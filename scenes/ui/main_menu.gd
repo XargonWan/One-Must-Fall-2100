@@ -43,6 +43,13 @@ var _t: float = 0.0
 
 
 func _ready() -> void:
+	if "--check-data" in OS.get_cmdline_user_args():
+		for f: String in ["FIGHTR0.AF", "ARENA0.BK", "MELEE.BK", "SOUNDS.DAT"]:
+			print("data ", f, " -> '", OriginalData.find(f), "' res_exists=",
+					FileAccess.file_exists("res://assets/original/unlicensed/" + f))
+		print("dir ", DirAccess.get_files_at("res://assets/original/unlicensed/"))
+		get_tree().quit()
+		return
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	if ResourceLoader.exists(LOCAL_UI + "main/main_bg.png"):
