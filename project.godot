@@ -3,8 +3,8 @@ config_version=5
 [application]
 config/name="One Must Fall: 2100"
 config/features=PackedStringArray("4.7", "Mobile")
-run/main_scene="res://scenes/ui/boot.tscn"
-config/version="0.0.1"
+run/main_scene="res://scenes/ui/main_menu.tscn"
+config/version="0.0.2"
 
 [display]
 window/size/viewport_width=1280
@@ -19,3 +19,7 @@ renderer/rendering_method.mobile="gl_compatibility"
 [debug]
 gdscript/warnings/untyped_declaration=1
 gdscript/warnings/inferred_declaration=0
+
+[autoload]
+
+DevScreenshot="*res://src/presentation/dev_screenshot.gd"

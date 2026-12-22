@@ -1,0 +1,174 @@
+## Main menu, laid out like OMF:2097 / OpenOMF (src/game/scenes/mainmenu.c):
+## 320x200 logical screen, MAIN.BK background, menu frame at (165,5) size 151x119, big font.
+## Only VERSUS (prototype test mode) and QUIT are enabled for now.
+extends Control
+
+const BASE: Vector2 = Vector2(320, 200)
+const FRAME: Rect2 = Rect2(165, 5, 151, 119)
+const LOCAL_UI: String = "res://assets/ui/unlicensed/"
+const MUSIC_ORIGINAL: String = "res://assets/audio/unlicensed/original/menu.ogg"
+const MUSIC_FALLBACK: String = "res://assets/audio/unlicensed/menu_theme.ogg"
+const VERSUS_SCENE: String = "res://scenes/modes/versus_proto.tscn"
+
+# Colours from MAIN.BK palette indices used by OpenOMF's main menu
+# (0xFE primary/inactive, 0xFF active, 0xC0 disabled + shadow, 0xFE border).
+var col_inactive: Color = Color("#ffc779")
+var col_active: Color = Color("#ffffff")
+var col_disabled: Color = Color("#796945")
+var col_shadow: Color = Color("#796945")
+var col_border: Color = Color("#ffc779")
+
+## [label, enabled, action]
+var items: Array[Array] = [
+	["VERSUS", true, "versus"],
+	["ONE PLAYER GAME", false, ""],
+	["TWO PLAYER GAME", false, ""],
+	["TOURNAMENT PLAY", false, ""],
+	["NETWORK PLAY", false, ""],
+	["CONFIGURATION", false, ""],
+	["GAMEPLAY", false, ""],
+	["HELP", false, ""],
+	["DEMO", false, ""],
+	["SCOREBOARD", false, ""],
+	["QUIT", true, "quit"],
+]
+var selected: int = 0
+var bg: Texture2D
+var font: OmfBitmapFont
+var small_font: OmfBitmapFont
+var _t: float = 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	if ResourceLoader.exists(LOCAL_UI + "main/main_bg.png"):
+		bg = load(LOCAL_UI + "main/main_bg.png")
+	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
+	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
+	_load_colors()
+	_play_music()
+
+
+func _load_colors() -> void:
+	var p: String = LOCAL_UI + "main/menu_colors.json"
+	if not FileAccess.file_exists(p):
+		return
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if d is Dictionary:
+		col_inactive = Color(d.get("0xFE", "#ffc779"))
+		col_border = col_inactive
+		col_active = Color(d.get("0xFF", "#ffffff"))
+		col_disabled = Color(d.get("0xC0", "#796945"))
+		col_shadow = col_disabled
+
+
+func _play_music() -> void:
+	var path: String = MUSIC_ORIGINAL if ResourceLoader.exists(MUSIC_ORIGINAL) else MUSIC_FALLBACK
+	if not ResourceLoader.exists(path):
+		return
+	var stream: AudioStream = load(path)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	var player: AudioStreamPlayer = AudioStreamPlayer.new()
+	player.stream = stream
+	add_child(player)
+	player.play()
+
+
+func _process(delta: float) -> void:
+	_t += delta
+	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_down"):
+		_move(1)
+	elif event.is_action_pressed("ui_up"):
+		_move(-1)
+	elif event.is_action_pressed("ui_accept"):
+		_activate()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var i: int = _item_at(_to_base(event.position))
+		if i >= 0 and items[i][1]:
+			selected = i
+			_activate()
+	elif event is InputEventScreenTouch and event.pressed:
+		var i: int = _item_at(_to_base(event.position))
+		if i >= 0 and items[i][1]:
+			selected = i
+			_activate()
+
+
+func _move(dir: int) -> void:
+	var n: int = items.size()
+	for step: int in n:
+		selected = (selected + dir + n) % n
+		if items[selected][1]:
+			return
+
+
+func _activate() -> void:
+	match items[selected][2]:
+		"versus":
+			get_tree().change_scene_to_file(VERSUS_SCENE)
+		"quit":
+			get_tree().quit()
+
+
+func _scale() -> float:
+	return minf(size.x / BASE.x, size.y / BASE.y)
+
+
+func _origin() -> Vector2:
+	return (size - BASE * _scale()) * 0.5
+
+
+func _to_base(p: Vector2) -> Vector2:
+	return (p - _origin()) / _scale()
+
+
+func _item_y(i: int) -> float:
+	return FRAME.position.y + 8.0 + i * 10.0
+
+
+func _item_at(p: Vector2) -> int:
+	if not FRAME.has_point(p):
+		return -1
+	for i: int in items.size():
+		if p.y >= _item_y(i) - 1 and p.y < _item_y(i) + 9:
+			return i
+	return -1
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	draw_set_transform(_origin(), 0.0, Vector2(_scale(), _scale()))
+	if bg:
+		draw_texture(bg, Vector2.ZERO)
+	else:
+		draw_rect(Rect2(Vector2.ZERO, BASE), Color(0.05, 0.05, 0.15))
+	# Frame: darkened area + 1px border (OpenOMF draws bg with a darkening remap).
+	draw_rect(FRAME, Color(0, 0, 0, 0.55))
+	draw_rect(FRAME, col_border, false, 1.0)
+	var pulse: float = 0.6 + 0.4 * absf(sin(_t * 4.0))
+	for i: int in items.size():
+		var label: String = items[i][0]
+		var enabled: bool = items[i][1]
+		var c: Color = col_disabled
+		if enabled:
+			c = col_active.lerp(col_inactive, 1.0 - pulse) if i == selected else col_inactive
+		var y: float = _item_y(i)
+		if font:
+			var x: float = FRAME.position.x + (FRAME.size.x - font.text_width(label)) * 0.5
+			font.draw(self, Vector2(x + 1, y + 1), label, col_shadow)
+			font.draw(self, Vector2(x, y), label, c)
+		else:
+			var df: Font = ThemeDB.fallback_font
+			var w: float = df.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+			draw_string(df, Vector2(FRAME.position.x + (FRAME.size.x - w) * 0.5, y + 7), label,
+					HORIZONTAL_ALIGNMENT_LEFT, -1, 8, c)
+	var note: String = "OMF:2100 PROTOTYPE - NOT FINAL"
+	if small_font:
+		small_font.draw(self, Vector2(4, 192), note, col_disabled)
+	draw_set_transform(Vector2.ZERO)
