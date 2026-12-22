@@ -407,6 +407,30 @@ func _draw_pilot_portrait(pid: int, ox: int = 0, face_left: bool = false) -> voi
 	draw_texture_rect_region(t, r, src)
 
 
+## New-style grid thumbnails: cell (11 + 62*col, 115 + 42*row) 51x36, pilot = 5*row + col.
+## Selected cells full brightness with the player cursor colour as a 1px frame.
+func _draw_new_thumbnails() -> void:
+	if not use_new_portraits:
+		return
+	for i: int in 10:
+		var t: Texture2D = _new_portrait(i)
+		if t == null:
+			continue
+		var cell: Rect2 = Rect2(11 + 62 * (i % 5), 115 + 42 * (i / 5), 51, 36)
+		var tw: Vector2 = Vector2(t.get_width(), t.get_height())
+		var crop: Vector2 = Vector2(tw.x, tw.x * cell.size.y / cell.size.x)
+		var src: Rect2 = Rect2(Vector2(0, tw.y * 0.12), crop)
+		var sel: bool = _cursor_index(0) == i or (two_players and _cursor_index(1) == i)
+		draw_rect(cell, Color.BLACK)
+		draw_texture_rect_region(t, cell, src, Color.WHITE if sel else Color(0.45, 0.45, 0.5))
+	for p: int in (2 if two_players else 1):
+		var c: int = _cursor_index(p)
+		var col: Color = Color(0.9, 0.1, 0.1) if p == 0 else Color(0.2, 0.3, 1.0)
+		if two_players and _cursors_match():
+			col = Color(0.8, 0.2, 0.8)
+		draw_rect(Rect2(11 + 62 * (c % 5), 115 + 42 * (c / 5), 51, 36), col, false, 1.0)
+
+
 func _draw_static(anim: int, idx: int, ox: int = 0, oy: int = 0, face_left: bool = false,
 		offset: int = 0, limit: int = 255, remap_gray: bool = false) -> void:
 	var s: AfFile.AfSprite = _sprite(anim, idx)
@@ -525,6 +549,8 @@ func _render_pilot_select() -> void:
 		_draw_pilot_portrait(pilot_id_b, 320, true)
 		if fade_time == 0:
 			_draw_static(3, _cursor_index(1))
+	if fade_time == 0:
+		_draw_new_thumbnails()
 
 
 func _render_stats_panel(player: int, stats_x: int, bio_x: int, text_x: int) -> void:

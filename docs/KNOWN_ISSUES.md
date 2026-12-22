@@ -27,3 +27,7 @@ Versus demo with all 11 HARs (v0.2.0). Upstream = OpenOMF @ 16f10739.
 - 1-player mode picks a random CPU pilot (not the player's) and HAR as upstream, but the single-player progression (`sp_wins`, Kreissack/Nova unlock) is not ported. Punch+kick (undo) needs the other button held when pressing.
 - VS screen (vs.c): scientist, welder and gantry ambient animations and the tournament plug report are not shown. After a 1P/2P match the game returns to the melee HAR page (no scoreboard/newsroom).
 - CPU vs CPU demo picks random pilots, HARs and arena with Godot's RNG (upstream uses `rand_int`).
+
+## Owner design notes (OMF:2100 changes, to apply after the faithful 2097 port)
+- Dr. Lynn Yarr replaces the original professor/scientist who repairs the robots (VS screen / repair role). She is NOT a rival pilot: never add her to opponent lists.
+- New owner-made pilot portraits replace the originals in the melee screen (big portrait and grid thumbnails; F3 toggles back to the originals).
