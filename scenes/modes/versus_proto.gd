@@ -134,7 +134,7 @@ func _start_fight() -> void:
 	if afs[0] == null or afs[1] == null:
 		phase = PHASE_NO_DATA
 		return
-	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF)
+	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF, MatchSetup.settings)
 	ais = [null, null]
 	var seed: int = int(Time.get_ticks_usec()) & 0x7FFFFFFF
 	if mode == 0:
@@ -184,6 +184,30 @@ func _process(delta: float) -> void:
 ## arena.c: back to the melee HAR page after a 1P/2P match, menu after the demo.
 func _leave_arena() -> void:
 	Sfx.stop_all()
+	if TournamentRun.active and TournamentRun.sim_fight:
+		TournamentRun.sim_fight = false
+		get_tree().change_scene_to_file("res://scenes/tournament/mechlab.tscn")
+		return
+	if (ArcadeRun.active or TournamentRun.active) and sim != null:
+		var hp: Array = [maxi(sim.hars[0].health, 0), maxi(sim.hars[1].health, 0)]
+		var mx: Array = [sim.hars[0].health_max, sim.hars[1].health_max]
+		if not sim.finished:
+			# ESC during the fight: forfeit (arena.c PLUG_FORFEIT / quit to the menu in arcade)
+			if TournamentRun.active:
+				TournamentRun.record_result(1, [0, hp[1]], mx, [0, 0], [0, 0])
+				TournamentRun.fight.plug_text = TournamentRun.PLUG_FORFEIT
+				get_tree().change_scene_to_file("res://scenes/tournament/plug_report.tscn")
+			else:
+				ArcadeRun.stop()
+				get_tree().change_scene_to_file(MENU_SCENE)
+			return
+		var w: int = sim.winner
+		if TournamentRun.active:
+			TournamentRun.record_result(w, hp, mx, [0, 0], [0, 0])
+		else:
+			ArcadeRun.record_result(w, hp[w] * 100 / maxi(1, mx[w]) if w >= 0 else 0)
+		get_tree().change_scene_to_file("res://scenes/modes/newsroom.tscn")
+		return
 	if mode == MatchSetup.MODE_DEMO or not MatchSetup.configured:
 		get_tree().change_scene_to_file(MENU_SCENE)
 	else:

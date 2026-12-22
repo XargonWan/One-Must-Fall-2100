@@ -317,9 +317,14 @@ func _select(player: int) -> void:
 	for i: int in 2:
 		if nova[i] and cursor[i][0] == 1 and cursor[i][1] == 2:
 			hars[i] = MatchSetup.HAR_NOVA
-	if not two_players:
-		# 1 player: random CPU pilot (not the player's) and HAR (rand_int(10)); the
-		# tournament-progress (sp_wins / Kreissack) branch is not ported.
+	if not two_players and ArcadeRun.active:
+		# ONE PLAYER GAME: unbeaten opponent / Kreissack on Nova (melee.c sp_wins branch)
+		MatchSetup.pilot_ids = [pilot_id_a, pilot_id_b]
+		ArcadeRun.pick_opponent()
+		pilot_id_b = MatchSetup.pilot_ids[1]
+		hars[1] = MatchSetup.har_ids[1]
+	elif not two_players:
+		# VERSUS test mode vs CPU: random CPU pilot (not the player's) and HAR (rand_int(10))
 		while true:
 			var i: int = rng.randi_range(0, 9)
 			if i == pilot_id_a:

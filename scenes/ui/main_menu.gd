@@ -1,6 +1,7 @@
 ## Main menu, laid out like OMF:2097 / OpenOMF (src/game/scenes/mainmenu.c):
 ## 320x200 logical screen, MAIN.BK background, menu frame at (165,5) size 151x119, big font.
-## Only VERSUS (prototype test mode) and QUIT are enabled for now.
+## Enabled: VERSUS (test mode), ONE PLAYER GAME (Arcade, mainmenu_1v1), TWO PLAYER GAME
+## (mainmenu_1v2 -> melee), TOURNAMENT PLAY (mainmenu_mechlab), QUIT.
 extends Control
 
 const BASE: Vector2 = Vector2(320, 200)
@@ -9,6 +10,8 @@ const LOCAL_UI: String = "res://assets/ui/unlicensed/"
 const MUSIC_ORIGINAL: String = "res://assets/audio/unlicensed/original/menu.ogg"
 const MUSIC_FALLBACK: String = "res://assets/audio/unlicensed/menu_theme.ogg"
 const VERSUS_SCENE: String = "res://scenes/modes/versus_proto.tscn"
+const MELEE_SCENE: String = "res://scenes/modes/melee_select.tscn"
+const MECHLAB_SCENE: String = "res://scenes/tournament/mechlab.tscn"
 
 # Colours from MAIN.BK palette indices used by OpenOMF's main menu
 # (0xFE primary/inactive, 0xFF active, 0xC0 disabled + shadow, 0xFE border).
@@ -21,9 +24,9 @@ var col_border: Color = Color("#ffc779")
 ## [label, enabled, action]
 var items: Array[Array] = [
 	["VERSUS", true, "versus"],
-	["ONE PLAYER GAME", false, ""],
-	["TWO PLAYER GAME", false, ""],
-	["TOURNAMENT PLAY", false, ""],
+	["ONE PLAYER GAME", true, "arcade"],
+	["TWO PLAYER GAME", true, "two_players"],
+	["TOURNAMENT PLAY", true, "tournament"],
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", false, ""],
 	["GAMEPLAY", false, ""],
@@ -113,9 +116,23 @@ func _move(dir: int) -> void:
 
 func _activate() -> void:
 	Sfx.play_simple(20) # button.c: button activate sound
+	# mainmenu.c cleanups: reset single player data, leave any tournament session
+	ArcadeRun.stop()
+	TournamentRun.leave()
+	MatchSetup.configured = false
+	MatchSetup.wins = [0, 0]
+	MatchSetup.reset_stats()
 	match items[selected][2]:
 		"versus":
 			get_tree().change_scene_to_file(VERSUS_SCENE)
+		"arcade":
+			ArcadeRun.start(int(Time.get_ticks_usec()) & 0x7FFFFFFF)
+			get_tree().change_scene_to_file(MELEE_SCENE)
+		"two_players":
+			MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
+			get_tree().change_scene_to_file(MELEE_SCENE)
+		"tournament":
+			get_tree().change_scene_to_file(MECHLAB_SCENE)
 		"quit":
 			get_tree().quit()
 
