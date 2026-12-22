@@ -21,8 +21,9 @@ static func from_int(v: int) -> int:
 
 
 static func to_int(v: int) -> int:
-	# C right-shift on signed value: arithmetic shift (floor).
-	return v >> FBITS
+	# fixedptc: fixedpt_toint(F) = F / FIXEDPT_ONE, C division truncates toward zero.
+	var q: int = absi(v) >> FBITS
+	return -q if v < 0 else q
 
 
 static func mul(a: int, b: int) -> int:
@@ -38,3 +39,28 @@ static func div(a: int, b: int) -> int:
 
 static func to_float(v: int) -> float:
 	return float(v) / float(ONE)
+
+
+## fixedpt_sqrt (vendored fixedptc.h, Newton iterations); -1 on negative input.
+static func sqrt_fp(a: int) -> int:
+	var invert: bool = false
+	var iters: int = FBITS
+	if a < 0:
+		return -1
+	if a == 0 or a == ONE:
+		return a
+	if a < ONE and a > 6:
+		invert = true
+		a = div(ONE, a)
+	if a > ONE:
+		var s: int = a
+		iters = 0
+		while s > 0:
+			s >>= 2
+			iters += 1
+	var l: int = (a >> 1) + 1
+	for i: int in iters:
+		l = (l + div(a, l)) >> 1
+	if invert:
+		return div(ONE, l)
+	return l

@@ -22,7 +22,7 @@ func test_fixedpt_basics() -> void:
 	assert_eq(Fixedpt.from_int(8), 0x800, "8.0")
 	assert_eq(Fixedpt.mul(0x800, 0x200), 0x1000, "8*2")
 	assert_eq(Fixedpt.div(0x1000, 0x200), 0x800, "16/2")
-	assert_eq(Fixedpt.to_int(-0x180), -2, "floor(-1.5)")
+	assert_eq(Fixedpt.to_int(-0x180), -1, "trunc(-1.5), fixedpt_toint is C division")
 
 
 func test_clock_decouples_from_framerate() -> void:

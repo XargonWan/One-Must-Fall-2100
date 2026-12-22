@@ -1,0 +1,338 @@
+## Authoritative match simulation: object list, OMF dynamic tick order, hit pause, slowdown,
+## push_players, round flow (best of N), wall slam, HAR event hooks.
+## Logical port of OpenOMF src/game/game_state.c (dynamic tick, collide) and
+## src/game/scenes/arena.c (arena_dynamic_tick, arena_reset, hooks) (MIT, OpenOMF Project).
+## Deterministic: integer math, seeded OmfRandom, inputs supplied per tick.
+class_name MatchSim
+extends RefCounted
+
+const A = preload("res://src/simulation/arena_const.gd")
+
+enum { ARENA_STARTING, ARENA_FIGHTING, ARENA_ENDING }
+const MS_PER_OMF_TICK_SLOWEST: int = 0x3c00
+
+var objects: Array[SimObject] = []
+var hars: Array[Har] = []
+var tick: int = 0
+var rand: OmfRandom
+var hit_pause: int = 0
+var speed: int = 10 # settings speed 5 + 5 (game_state_create)
+var speed_slowdown_previous: int = 10
+var speed_slowdown_time: int = -1
+var screen_shake_vertical: int = 0
+var screen_shake_horizontal: int = 0
+var events: Array = []
+var god_mode: Array[bool] = [false, false]
+var match_settings: Dictionary = {
+	"throw_range": 100, "hit_pause": 4, "block_damage": 0, "vitality": 100, "jump_height": 100,
+	"rehit": false, "defensive_throws": false, "power1": 5, "power2": 5, "hazards": false,
+	"rounds": 1, "fight_mode": false,
+}
+var arena_state: int = ARENA_STARTING
+var state_ticks: int = 0
+var round_no: int = 0
+var rounds: int = 3
+var rounds_won: Array[int] = [0, 0]
+var over: bool = false
+var winner: int = -1
+var finished: bool = false # arena_end reached
+var round_start_tick: int = 0
+var _next_id: int = 1
+
+
+func next_object_id() -> int:
+	_next_id += 1
+	return _next_id - 1
+
+
+## pilots: [{power, agility, endurance_level, ...}, ...]; afs: AfFile per player.
+func _init(afs: Array, har_ids: Array, pilots: Array, seed: int = 1, settings: Dictionary = {}) -> void:
+	rand = OmfRandom.new(seed)
+	for k: String in settings:
+		match_settings[k] = settings[k]
+	match int(match_settings.rounds):
+		0: rounds = 1
+		1: rounds = 3
+		2: rounds = 5
+		3: rounds = 7
+		_: rounds = 1
+	var dirs: Array[int] = [A.FACE_RIGHT, A.FACE_LEFT]
+	var xs: Array[int] = [A.HAR1_START_POS, A.HAR2_START_POS]
+	for i: int in 2:
+		var h: Har = Har.new(self, afs[i], dirs[i], har_ids[i], i, pilots[i], xs[i], A.FLOOR)
+		hars.append(h)
+		objects.append(h)
+	hars[0].enemy = hars[1]
+	hars[1].enemy = hars[0]
+	reset_round()
+
+
+func add_object(o: SimObject) -> void:
+	objects.append(o)
+
+
+func hars_alive() -> bool:
+	return hars.size() == 2 and hars[0].health >= 0 and hars[1].health >= 0
+
+
+func arena_is_over() -> int:
+	return winner if over else -1
+
+
+func hit_pause_start() -> void:
+	hit_pause = int(match_settings.hit_pause)
+
+
+func slowdown(ticks: int, rate: int) -> void:
+	if speed_slowdown_time < 0:
+		speed_slowdown_previous = speed
+		speed_slowdown_time = ticks
+		speed = maxi(rate, 0)
+
+
+## game_state_ms_per_dyntick for arena scenes.
+func ms_per_tick() -> int:
+	var tmp: int = 0x800 + MS_PER_OMF_TICK_SLOWEST - Fixedpt.div(Fixedpt.mul(Fixedpt.from_int(speed), MS_PER_OMF_TICK_SLOWEST), 0xf00)
+	return Fixedpt.to_int(tmp)
+
+
+func reset_round() -> void:
+	arena_state = ARENA_STARTING
+	state_ticks = 0
+	var keep: Array[SimObject] = []
+	for o: SimObject in objects:
+		if o is Har:
+			keep.append(o)
+	objects = keep
+	var dirs: Array[int] = [A.FACE_RIGHT, A.FACE_LEFT]
+	var xs: Array[int] = [A.HAR1_START_POS, A.HAR2_START_POS]
+	for i: int in 2:
+		var h: Har = hars[i]
+		h.reset_for_round()
+		h.pos_x = Fixedpt.from_int(xs[i])
+		h.pos_y = Fixedpt.from_int(A.FLOOR)
+		h.vel_x = 0
+		h.vel_y = 0
+		h.direction = dirs[i]
+	round_start_tick = tick
+	events.append({"type": "round_reset", "round": round_no})
+
+
+# ---- per tick ------------------------------------------------------------------
+
+## actions: controller actions for P1/P2 for this tick (already debounced, see InputController).
+func step(actions: Array) -> void:
+	if hit_pause > 0:
+		hit_pause -= 1
+		return
+	if screen_shake_horizontal > 0:
+		screen_shake_horizontal -= 1
+	if screen_shake_vertical > 0:
+		screen_shake_vertical -= 1
+	_arena_dynamic_tick()
+	if finished:
+		return
+	for i: int in 2:
+		hars[i].act(int(actions[i]))
+	# cleanup
+	var alive: Array[SimObject] = []
+	for o: SimObject in objects:
+		if o is Har or not o.is_finished():
+			alive.append(o)
+	objects = alive
+	var i0: int = 0
+	while i0 < objects.size():
+		objects[i0].dynamic_tick_advance()
+		i0 += 1
+	i0 = 0
+	while i0 < objects.size():
+		objects[i0].object_move()
+		i0 += 1
+	_call_collide()
+	i0 = 0
+	while i0 < objects.size():
+		objects[i0].dynamic_tick_apply()
+		i0 += 1
+	tick += 1
+	if speed_slowdown_time == 0:
+		speed = speed_slowdown_previous
+	if speed_slowdown_time >= 0:
+		speed_slowdown_time -= 1
+
+
+func _call_collide() -> void:
+	var size: int = objects.size()
+	for i: int in size:
+		var a: SimObject = objects[i]
+		for k: int in range(i + 1, size):
+			var b: SimObject = objects[k]
+			if a.group != b.group or a.group == A.GROUP_UNKNOWN or b.group == A.GROUP_UNKNOWN or (a.group == A.GROUP_HAR and b.group == A.GROUP_HAR):
+				if (a.layers & b.layers) != 0:
+					a.on_collide(b)
+
+
+func _push_players() -> void:
+	var p1: Har = hars[0]
+	var p2: Har = hars[1]
+	if not (p1.pos_y == A.FLOOR_PT or p2.pos_y == A.FLOOR_PT) or p1.health < 0 or p2.health < 0:
+		return
+	var clearance: int = p1.height if p1.pos_y < p2.pos_y else p2.height
+	while absi(p1.px() - p2.px()) < 30 and absi(p1.py() - p2.py()) < clearance and p1.throw_duration == 0 and p2.throw_duration == 0:
+		var x1: int = p1.pos_x
+		var x2: int = p2.pos_x
+		if x1 < x2:
+			x1 -= Fixedpt.ONE
+			x2 += Fixedpt.ONE
+		else:
+			x1 += Fixedpt.ONE
+			x2 -= Fixedpt.ONE
+		var c1: int = clampi(x1, A.LEFT_WALL_PT, A.RIGHT_WALL_PT)
+		var c2: int = clampi(x2, A.LEFT_WALL_PT, A.RIGHT_WALL_PT)
+		if c1 == p1.pos_x and c2 == p2.pos_x:
+			break # both pinned against the same wall; upstream would spin forever here
+		p1.pos_x = c1
+		p2.pos_x = c2
+
+
+func _defeated_at_rest(h: Har) -> bool:
+	var defeat_anim: int = h.custom_defeat_animation if h.custom_defeat_animation != 0 else Har.ANIM_DEFEAT
+	return h.anim_id == defeat_anim and not h.is_airborne() and h.vel_x == 0
+
+
+func _winner_needs_victory_pose(h: Har) -> bool:
+	return not h.is_airborne() and (h.state == Har.STATE_DONE or h.state == Har.STATE_VICTORY) and h.anim_id != Har.ANIM_VICTORY
+
+
+func _arena_dynamic_tick() -> void:
+	_push_players()
+	state_ticks += 1
+	if arena_state == ARENA_STARTING:
+		if state_ticks == A.CROSSFADE_TICKS:
+			events.append({"type": "round_start", "round": round_no, "rounds": rounds})
+		elif state_ticks == 90:
+			arena_state = ARENA_FIGHTING
+			state_ticks = 0
+			events.append({"type": "fight"})
+	elif arena_state == ARENA_ENDING:
+		var h0: Har = hars[0]
+		var h1: Har = hars[1]
+		if _defeated_at_rest(h0) and _winner_needs_victory_pose(h1):
+			h1.face_enemy(h0)
+			h1.set_ani(Har.ANIM_VICTORY, false)
+		elif _defeated_at_rest(h1) and _winner_needs_victory_pose(h0):
+			h0.face_enemy(h1)
+			h0.set_ani(Har.ANIM_VICTORY, false)
+		if h0.frame_isset(ScriptTag.BE) or h1.frame_isset(ScriptTag.BE) or _scrap_walking(h0) or _scrap_walking(h1):
+			state_ticks = 50
+		var target_end_ticks: int = 80
+		if state_ticks >= target_end_ticks:
+			var progress: int = state_ticks - target_end_ticks
+			if progress >= A.CROSSFADE_TICKS:
+				if over:
+					finished = true
+					events.append({"type": "match_over", "winner": winner})
+				else:
+					round_no += 1
+					reset_round()
+
+
+func _scrap_walking(h: Har) -> bool:
+	return h.walk_destination > 0 and h.walk_done_anim != 0
+
+
+# ---- HAR hooks (arena_har_hook) ------------------------------------------------
+
+func on_har_event(h: Har, ev: int, move: AfFile.AfMove, value: int) -> void:
+	match ev:
+		Har.EV_HIT_WALL:
+			_hit_wall_hook(h, value)
+		Har.EV_ATTACK:
+			if h.is_airborne():
+				h.air_attacked = true
+		Har.EV_AIR_ATTACK_DONE:
+			h.air_attacked = false
+		Har.EV_DEFEAT:
+			if arena_state != ARENA_ENDING:
+				arena_state = ARENA_ENDING
+				state_ticks = 0
+				_defeat_hook(h.player_id)
+		Har.EV_TAKE_HIT, Har.EV_TAKE_HIT_PROJECTILE:
+			events.append({"type": "take_hit", "player": h.player_id, "move": move.id if move != null else -1})
+		Har.EV_BLOCK, Har.EV_BLOCK_PROJECTILE:
+			events.append({"type": "blocked", "player": h.player_id})
+		Har.EV_STUN:
+			events.append({"type": "stun", "player": h.player_id})
+	var ai: Variant = ai_hooks[h.player_id]
+	if ai != null:
+		ai.call(h, ev, move)
+
+
+var ai_hooks: Array = [null, null]
+
+
+func _defeat_hook(loser: int) -> void:
+	var w: int = absi(loser - 1)
+	var wh: Har = hars[w]
+	rounds_won[w] += 1
+	events.append({"type": "ko", "loser": loser, "winner": w})
+	if rounds_won[w] >= ceili(rounds / 2.0):
+		wh.state = Har.STATE_VICTORY
+		if not wh.executing_move and _defeated_at_rest(hars[loser]):
+			wh.face_enemy(hars[loser])
+			wh.set_ani(Har.ANIM_VICTORY, false)
+		over = true
+		winner = w
+	else:
+		wh.state = Har.STATE_DONE
+
+
+func _can_wallslam(h: Har) -> bool:
+	var o: Har = hars[1 - h.player_id]
+	if o.frame_isset(ScriptTag.CW):
+		return true
+	if h.is_grabbed:
+		return false
+	if h.pos_y >= A.FLOOR_PT - 0xa00:
+		return false
+	return true
+
+
+## arena_har_hit_wall_hook (BK wall animations / dust are presentation-only here).
+func _hit_wall_hook(h: Har, wall: int) -> void:
+	if not _can_wallslam(h):
+		return
+	var o: Har = hars[1 - h.player_id]
+	var abs_v: int = Fixedpt.div(absi(h.vel_x), h.hvm)
+	if o.frame_isset(ScriptTag.CW):
+		abs_v = 0x700
+	if abs_v > 0x200:
+		var tolerance: int = Fixedpt.from_int(A.WALL_SLAM_TOLERANCE_DEFAULT)
+		if abs_v + 0x80 > tolerance and (h.state == Har.STATE_RECOIL or h.state == Har.STATE_DEFEAT):
+			h.state = Har.STATE_WALLDAMAGE
+			if h.pos_y == A.FLOOR_PT:
+				h.pos_y -= 0xa00
+			events.append({"type": "sound", "id": 36, "volume": 100, "pitch": 0, "pan": 0})
+			events.append({"type": "wallslam", "player": h.player_id, "wall": wall})
+			h.set_animation(h.af.get_move(Har.ANIM_DAMAGE))
+			h.repeat = false
+			screen_shake_horizontal = int(3 * absf(Fixedpt.to_float(h.vel_x)))
+			h.set_custom_string("hQ1-hQ7-x-3Q5-x-2L5-x-2M900")
+			if wall == 1:
+				h.pos_x = A.RIGHT_WALL_PT - 0x200
+				h.direction = A.FACE_RIGHT
+			else:
+				h.pos_x = A.LEFT_WALL_PT + 0x200
+				h.direction = A.FACE_LEFT
+
+
+# ---- state hashing -------------------------------------------------------------
+
+func state_hash() -> String:
+	var parts: Array = [tick, rand.seed, hit_pause, arena_state, state_ticks, round_no, rounds_won, speed]
+	for o: SimObject in objects:
+		parts.append(o.state_array())
+	return str(parts).md5_text()
+
+
+func round_ticks() -> int:
+	return tick - round_start_tick
