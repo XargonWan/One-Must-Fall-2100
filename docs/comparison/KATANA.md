@@ -19,3 +19,20 @@ IoU (Blender ortho render vs sprite): idle 0.891, kick 0.663, punch 0.693
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Silhouette (horned head, blade forearms, broad shoulders) matches. Still off: the sprite torso is mostly red/tertiary centre with blue sides; the model torso is mostly blue with a red patch (paint sampling owner order), blades thinner than in sprite.
+
+## v3 hand-authored faceted armour (feat/har-models-v3)
+
+`tools/blender/hars/katana.py`: 44 named faceted pieces (tools/blender/armour.py), traced on the zoomed idle
+sprite (m11 f0) and checked on punch, kick, walk, crouch and jump frames. Fixes the inverted torso
+colours: chest centre, abdomen front, hip skirt and visor are primary (red in the default colours),
+chest sides/arms/thighs/feet tertiary (blue), horned helmet, pad rims, near forearm, shins and the
+blade secondary (cream). Pieces: helmet bowl with front V horns and back horn, red visor, cheek guard,
+red chest plate on blue chest, cream chest band, ribbed far thigh (dark rib strips), cream knee caps
+and shins, near shoulder pad with red stripe/blue insert, forearm fin, blade with dark tsuba on
+`x_katana_blade_r`. Same skeleton/joints, pose library unchanged.
+
+IoU (render vs sprite): idle 0.842, punch 0.679, kick 0.634, walk 0.696, walk2 0.771, crouch 0.698,
+jump 0.670 (v2 idle ~0.88). Recognisable from colour layout, horns, pads, shins and blade; honest gaps:
+the torso reads boxier than the sprite's tapered waist, the far arm's forearm blade is small, and
+walk/punch sprites turn the torso to the camera, which screen-plane poses cannot do.
+Review sheet (local only): `build/katana/sheet_v3.png`.

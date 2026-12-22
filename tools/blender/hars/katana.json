@@ -2,7 +2,8 @@
  "har": "katana",
  "id": 5,
  "idle": [11, 0],
- "poses": {"punch": [42, 2], "kick": [41, 2]},
+ "poses": {"punch": [42, 2], "kick": [41, 2], "walk": [10, 3], "crouch": [4, 0], "jump": [1, 3], "walk2": [10, 1]},
+ "preview_colors": {"P": [0.75, 0.06, 0.04], "S": [0.78, 0.72, 0.55], "T": [0.10, 0.20, 0.70], "#": [0.06, 0.06, 0.08]},
  "side_depth": {"l": 6, "r": -6},
  "extra_bones": {"x_katana_blade_r": ["wrist_r", "blade_b", "forearm_r"]},
  "joints": {
