@@ -1,0 +1,9 @@
+.godot/
+.import/
+build/
+*.translation
+/reference/local/
+/reference/omf2097-data/
+*.REC.local
+__pycache__/
+.venv/

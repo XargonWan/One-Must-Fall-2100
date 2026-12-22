@@ -1,0 +1,17 @@
+name: ci
+on: [push, pull_request]
+env:
+  GODOT_VERSION: "4.7.1-stable"
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive, lfs: true }
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}_linux.x86_64 /usr/local/bin/godot
+      - run: godot --headless --path . --import
+      - name: Unit tests
+        run: godot --headless --path . -s tests/unit/test_runner.gd
