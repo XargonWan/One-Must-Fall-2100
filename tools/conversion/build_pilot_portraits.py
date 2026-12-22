@@ -8,6 +8,7 @@ size, so the 4x-scaled menus draw them 1:1 without runtime resampling:
   assets/pilots/portraits/<slug>_big.png    53x45 UI px  -> 212x180
   assets/pilots/portraits/<slug>_thumb.png  51x36 UI px  -> 204x144
 """
+import json
 import re
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from PIL import Image, ImageChops
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art_source/portraits"
 DST = ROOT / "assets/pilots/portraits"
+OVERRIDES = SRC / "framing.json"  # per-portrait manual framing (face centre + width)
 SCALE = 4
 TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7)}  # w, h, crop width / head width
 
@@ -33,7 +35,16 @@ def subject_mask(img: Image.Image) -> Image.Image:
     return m
 
 
-def head_crop(img: Image.Image, w: int, h: int, span: float) -> Image.Image:
+def head_crop(img: Image.Image, w: int, h: int, span: float, override: dict | None = None) -> Image.Image:
+    if override:
+        # Manual framing: face centre (fx, fy) and crop width fw as fractions of the source image.
+        cw = override["fw"] * img.width
+        ch = cw * h / w
+        cx, cy = override["fx"] * img.width, override["fy"] * img.height
+        left = min(max(0.0, cx - cw / 2), img.width - cw)
+        upper = min(max(0.0, cy - ch / 2), img.height - ch)
+        return img.crop((round(left), round(upper), round(left + cw), round(upper + ch))).resize(
+            (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
     mask = subject_mask(img)
     x0, y0, x1, y1 = mask.getbbox() or (0, 0, img.width, img.height)
     # Head band: the top third of the subject; its horizontal extent gives centre and width.
@@ -55,10 +66,12 @@ def main() -> None:
     DST.mkdir(parents=True, exist_ok=True)
     for old in DST.glob("*.png"):
         old.unlink()
+    overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     for f in sorted(SRC.glob("*.png")):
         img = Image.open(f).convert("RGBA")
         for kind, (w, h, span) in TARGETS.items():
-            head_crop(img, w, h, span).save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
+            ov = overrides.get(slug(f.stem), {}).get(kind)
+            head_crop(img, w, h, span, ov).save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
         print(f.name, "->", slug(f.stem))
 
 
