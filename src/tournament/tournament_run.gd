@@ -1,0 +1,425 @@
+## OMF:2097 Tournament Mode state (the CHR "career" file) and its rules. Logical port of OpenOMF
+## (MIT, (C) OpenOMF Project): formats/chr.c (sd_chr_from_trn, simulate_enemy_competition,
+## reset_enemy_ranks), scenes/mechlab.c (new pilot, mechlab_next_opponent, registration fee),
+## mechlab/lab_menu_main.c (difficulty mapping for the AI), scenes/arena.c arena_end() tournament
+## branch (ranks, repair cost, winnings, bonuses, Plug texts, selling parts when in debt), vs.c
+## (calculate_available_trades before the Plug report) and resources/sgmanager.c (one save per pilot).
+## Deviation: saves are JSON in user://saves/ instead of the binary .CHR format (KNOWN_ISSUES).
+## This class is the seam the future OMF:2100 career mode replaces/extends; scenes only call it.
+class_name TournamentRun
+extends RefCounted
+
+const SAVE_DIR: String = "user://saves/"
+const SETTINGS_PATH: String = "user://tournament.cfg"
+const TRN_FILES: PackedStringArray = ["NORTH_AM.TRN", "KATUSHAI.TRN", "WAR.TRN", "WORLD.TRN"]
+const PLUG_TEXT_START: int = 587
+enum { PLUG_ENHANCEMENT = 0, PLUG_FORFEIT = 1, PLUG_LOSE = 2, PLUG_WIN = 7, PLUG_WIN_OK = 10, PLUG_WIN_BIG = 13,
+	PLUG_WARNING = 16, PLUG_KICK_OUT = 17, PLUG_SOLD_UPGRADE = 18 }
+## lab_menu_main_arena: pilot difficulty (Aluminium, Iron, Steel, Heavy Metal) -> AI difficulty
+## (VETERAN, CHAMPION, DEADLY, ULTIMATE = settings scale 2, 4, 5, 6).
+const AI_DIFFICULTY_FOR: Array[int] = [2, 4, 5, 6]
+
+## Running tournament session (game_player->chr != NULL)
+static var active: bool = false
+static var chr: Dictionary = {}
+static var enemy_idx: int = -1
+static var fight: Dictionary = {}
+static var last_winner: int = -1
+static var last_health: int = 0
+static var just_became_champion: bool = false
+## lab_dash_sim / match_settings.sim: practice fight, arena_end goes straight back to the mechlab.
+static var sim_fight: bool = false
+static var rng: OmfRandom = OmfRandom.new(7)
+static var _pic_cache: Dictionary = {}
+
+
+# ---- pilots & photos ---------------------------------------------------------------
+
+static func pic(file: String) -> Array:
+	var key: String = file.to_upper()
+	if not _pic_cache.has(key):
+		_pic_cache[key] = TrnFormats.load_pic(OriginalData.find(key))
+	return _pic_cache[key]
+
+
+static func players_pic() -> Array:
+	return pic("PLAYERS.PIC")
+
+
+## Photo entry for the player pilot or an enemy: {pal, sprite, sex} or {}.
+static func photo_for(p: Dictionary, is_player: bool) -> Dictionary:
+	var list: Array = players_pic() if is_player else pic(String(chr.get("pilot", {}).get("trn_image", "")))
+	var id: int = int(p.get("photo_id", 0))
+	return list[id] if id >= 0 and id < list.size() else {}
+
+
+## lab_dash newplayer: memset 0, 2000 credits, Jaguar, colours from the photo (16).
+static func new_pilot(pname: String, photo_id: int, difficulty: int) -> Dictionary:
+	var p: Dictionary = TrnFormats.new_pilot()
+	p.name = pname
+	p.power = 0
+	p.agility = 0
+	p.endurance_level = 0
+	p.money = 2000
+	p.har_id = 0
+	p.color_1 = 16
+	p.color_2 = 16
+	p.color_3 = 16
+	p.photo_id = photo_id
+	p.difficulty = difficulty
+	var ph: Array = players_pic()
+	p.female = photo_id < ph.size() and int(ph[photo_id].sex) != 0
+	return p
+
+
+static func list_tournaments() -> Array:
+	var out: Array = []
+	for f: String in TRN_FILES:
+		var t: Dictionary = TrnFormats.load_trn(OriginalData.find(f))
+		if not t.is_empty():
+			out.append(t)
+	return out
+
+
+## mechlab_tick DASHBOARD_SELECT_TOURNAMENT + sd_chr_from_trn()
+static func start_tournament(pilot: Dictionary, trn: Dictionary) -> void:
+	var p: Dictionary = pilot.duplicate(true)
+	p.money = 0 if int(p.money) < int(trn.registration_fee) else int(p.money) - int(trn.registration_fee)
+	p.trn_name = trn.filename
+	p.trn_desc = trn.title
+	p.trn_image = String(trn.pic_file).to_upper()
+	p.wins = 0
+	p.losses = 0
+	var total: int = HarEconomy.calculate_upgrades_value(p) + int(p.money)
+	var enemies: Array = []
+	var ranked: int = 0
+	var photos: Array = pic(p.trn_image)
+	for i: int in int(trn.enemy_count):
+		var e: Dictionary = (trn.enemies[i] as Dictionary).duplicate(true)
+		e.money = int(e.money) + total / 2
+		if int(e.har_id) == 255:
+			HarEconomy.purchase_random_har(e)
+		e.trn_index = i
+		if int(e.secret) == 0:
+			ranked += 1
+			e.rank = ranked
+		else:
+			e.rank = 0
+		var pid: int = int(e.photo_id)
+		e.female = pid < photos.size() and int(photos[pid].sex) != 0
+		enemies.append(e)
+	p.enemies_inc_unranked = trn.enemy_count
+	p.enemies_ex_unranked = ranked
+	p.rank = ranked + 1
+	chr = {"pilot": p, "enemies": enemies, "bk_name": String(trn.bk_name).to_upper(),
+		"tournament_id": trn.tournament_id, "winnings_multiplier": float(trn.winnings_multiplier),
+		"cutscene_text": (trn.end_texts[int(p.har_id)] if trn.end_texts.size() > int(p.har_id) else []),
+		"end_texts": trn.end_texts}
+	_rebuild_rank_index()
+	var surplus: int = (total - int(trn.assumed_initial_value)) / 320
+	var sim_rounds: int = clampi((surplus * 5) / 3, 0, 1500)
+	for i: int in sim_rounds:
+		simulate_enemy_competition(false)
+	for i: int in 60:
+		for e: Dictionary in enemies:
+			HarEconomy.enemy_handle_money(e)
+	for e: Dictionary in enemies:
+		e.money = clampi(int(e.money), 0, 10000)
+	p.trn_rank_money = (ranked + 10) * 0.5 + (sim_rounds / 15)
+	active = true
+	save()
+
+
+static func pilot() -> Dictionary:
+	return chr.get("pilot", {})
+
+
+static func enemies() -> Array:
+	return chr.get("enemies", [])
+
+
+static func _rebuild_rank_index() -> void:
+	var idx: Array = []
+	idx.resize(int(pilot().enemies_ex_unranked) + 3)
+	idx.fill(-1)
+	for i: int in int(pilot().enemies_ex_unranked):
+		var r: int = int(enemies()[i].rank)
+		if r >= 0 and r < idx.size():
+			idx[r] = i
+	chr.rank_to_index = idx
+
+
+static func simulate_enemy_competition(after_match: bool) -> void:
+	var ranked: int = int(pilot().enemies_ex_unranked)
+	var en: Array = enemies()
+	var idx: Array = chr.rank_to_index
+	var excluded: Dictionary = {}
+	if after_match and int(pilot().rank) >= 2:
+		excluded[idx[int(pilot().rank) - 1]] = true
+	var mult: float = float(chr.winnings_multiplier)
+	for r: int in range(ranked + 1, 1, -1):
+		var ia: int = idx[r]
+		var ib: int = idx[r - 1]
+		if ia < 0 or ib < 0:
+			continue
+		var a: Dictionary = en[ia]
+		var b: Dictionary = en[ib]
+		if HarEconomy.rand_int(100) < 65:
+			if int(a.movement) != 0 and not excluded.has(ia) and not excluded.has(ib):
+				excluded[ia] = true
+				excluded[ib] = true
+				var ar: int = HarEconomy.enemy_strength_rating(a)
+				var br: int = HarEconomy.enemy_strength_rating(b)
+				var ac: int = (ar * 17) / 10 + HarEconomy.rand_int(maxi(1, (ar * 3) / 2))
+				var bc: int = (br * 12) / 10 + HarEconomy.rand_int(maxi(1, (br * 13) / 10))
+				if (bc < ac or HarEconomy.rand_int(10) == 0) and int(b.movement) != 0:
+					var ls: int = HarEconomy.enemy_strength_rating(b)
+					var purse: float = (ls * 6 + int(b.winnings)) * sqrt(mult)
+					a.money = int(a.money) + int((purse * 3) / 5)
+					b.money = int(b.money) - (ls * 3) / 5
+					a.wins = int(a.wins) + 1
+					b.losses = int(b.losses) + 1
+					var tmp: int = int(a.rank)
+					a.rank = b.rank
+					b.rank = tmp
+					idx[r] = ib
+					idx[r - 1] = ia
+				else:
+					var ls2: int = HarEconomy.enemy_strength_rating(a)
+					var purse2: int = ls2 * 6 + int(a.winnings)
+					b.money = int(b.money) + purse2 * 6
+					a.money = int(a.money) - ls2 * 6
+					b.wins = int(b.wins) + 1
+					a.losses = int(a.losses) + 1
+				HarEconomy.enemy_handle_money(a)
+				HarEconomy.enemy_handle_money(b)
+			if int(b.movement) == 0 and not excluded.has(ib) and HarEconomy.rand_int(5) == 0:
+				b.losses = int(b.losses) + 1
+	for i: int in ranked:
+		en[i].money = int(en[i].money) + 800
+		HarEconomy.enemy_handle_money(en[i])
+
+
+static func reset_enemy_ranks() -> void:
+	var idx: Array = chr.rank_to_index
+	var rank: int = 1
+	for r: int in range(1, int(pilot().enemies_ex_unranked) + 2):
+		var i: int = idx[r] if r < idx.size() else -1
+		if i < 0:
+			continue
+		elif rank == int(pilot().rank):
+			rank += 1
+		enemies()[i].rank = rank
+		rank += 1
+	_rebuild_rank_index()
+
+
+## mechlab_next_opponent(): the enemy one rank above the player.
+static func next_opponent() -> int:
+	var p: Dictionary = pilot()
+	if p.is_empty() or int(p.rank) == 1:
+		return -1
+	for i: int in enemies().size():
+		if int(enemies()[i].rank) == int(p.rank) - 1:
+			return i
+	return -1
+
+
+static func fight_pilot(player: int) -> Dictionary:
+	if player == 0:
+		return pilot()
+	return enemies()[enemy_idx] if enemy_idx >= 0 and enemy_idx < enemies().size() else {}
+
+
+## lab_menu_main_arena(): set up the VS / arena for the next ranked opponent.
+static func prepare_fight(idx: int) -> void:
+	enemy_idx = idx
+	var e: Dictionary = enemies()[idx]
+	MatchSetup.mode = MatchSetup.MODE_VS_CPU
+	MatchSetup.configured = true
+	MatchSetup.pilot_ids = [0, int(e.pilot_id)]
+	MatchSetup.har_ids = [int(pilot().har_id), int(e.har_id)]
+	MatchSetup.ai_difficulty = AI_DIFFICULTY_FOR[clampi(int(pilot().difficulty), 0, 3)]
+	MatchSetup.arena = rng.next_int(5) # vs.c: tournament picks a random arena
+	MatchSetup.override_pilots = [sim_pilot(pilot()), sim_pilot(e)]
+	MatchSetup.settings = {"tournament": true, "rounds": 0, "power1": 5, "power2": 5, "vitality": 100}
+	fight = {}
+
+
+## Pilot dictionary as Har reads it (tournament fields + display colours).
+static func sim_pilot(p: Dictionary) -> Dictionary:
+	var d: Dictionary = p.duplicate(true)
+	d.colors = [int(p.color_1) % 16, int(p.color_2) % 16, int(p.color_3) % 16]
+	return d
+
+
+## arena.c arena_end(), tournament branch. hp/max_hp of each HAR at the end.
+static func record_result(winner: int, hp: Array, max_hp: Array, hits: Array, attacks: Array) -> void:
+	var p: Dictionary = pilot()
+	var e: Dictionary = enemies()[enemy_idx]
+	var fs: Dictionary = {"winner": winner, "winnings": 0, "bonuses": 0, "repair_cost": 0, "profit": 0,
+		"plug_text": PLUG_LOSE, "sold": "", "hits": hits, "attacks": attacks}
+	just_became_champion = false
+	if int(p.rank) > 2:
+		simulate_enemy_competition(true)
+	if winner == 0:
+		# secret players have no rank and don't move the player's rank
+		if int(e.rank) > 0:
+			p.rank = maxi(int(p.rank) - 1, 1)
+		fs.repair_cost = HarEconomy.calculate_repair_cost(p, int(max_hp[0]) - int(hp[0]))
+		fs.winnings = HarEconomy.calculate_winnings(p, e, float(chr.winnings_multiplier))
+	else:
+		if int(p.rank) <= int(p.enemies_ex_unranked) and int(e.rank) > 0:
+			p.rank = mini(int(p.rank) + 1, int(p.enemies_ex_unranked) + 1)
+		fs.repair_cost = HarEconomy.calculate_repair_cost(p, int(max_hp[0]) - int(hp[0]))
+	reset_enemy_ranks()
+	# newsroom: beating rank 2 while ranked 1 means new champion
+	just_became_champion = winner == 0 and int(p.rank) == 1 and int(e.rank) == 2
+	if winner == 0:
+		p.wins = int(p.wins) + 1
+		e.losses = int(e.losses) + 1
+	else:
+		p.losses = int(p.losses) + 1
+		e.wins = int(e.wins) + 1
+	# score/1000 bonuses: the arcade score counter is not ported -> 0 (KNOWN_ISSUES)
+	fs.profit = int(fs.bonuses) + int(fs.winnings) - int(fs.repair_cost)
+	var warning_given: bool = int(p.money) < 0
+	p.money = int(p.money) + int(fs.profit)
+	var pct: int = (int(hp[0]) * 100 / maxi(1, int(max_hp[0]))) if winner == 0 else 0
+	if winner == 0:
+		if pct >= 70:
+			fs.plug_text = PLUG_WIN_BIG + HarEconomy.rand_int(3)
+		elif pct >= 30:
+			fs.plug_text = PLUG_WIN_OK + HarEconomy.rand_int(3)
+		else:
+			fs.plug_text = PLUG_WIN + HarEconomy.rand_int(3)
+	else:
+		var sold: String = HarEconomy.sell_highest_value_upgrade(p) if int(p.money) < 0 else ""
+		if not sold.is_empty():
+			fs.plug_text = PLUG_SOLD_UPGRADE
+			fs.sold = sold
+		elif warning_given and int(p.money) < 0:
+			fs.plug_text = PLUG_KICK_OUT
+			p.money = 0
+			p.rank = 0 # sd_pilot_exit_tournament
+			p.trn_name = ""
+		elif int(p.money) < 0:
+			fs.plug_text = PLUG_WARNING
+		else:
+			fs.plug_text = PLUG_LOSE + HarEconomy.rand_int(5)
+	last_winner = winner
+	last_health = int(hp[winner]) * 100 / maxi(1, int(max_hp[winner])) if winner >= 0 else 0
+	fight = fs
+	save()
+
+
+## newsroom -> (TRN cutscene for a new champion) -> VS Plug report -> mechlab
+static func after_newsroom_scene() -> String:
+	if just_became_champion and not (chr.get("cutscene_text", []) as Array).is_empty():
+		var cs: GDScript = load("res://scenes/modes/cutscene.gd")
+		cs.stage = 3
+		cs.trn_bk = String(chr.bk_name)
+		var pages: PackedStringArray = []
+		for s: String in chr.cutscene_text:
+			if not s.is_empty():
+				pages.append(s)
+		cs.trn_pages = pages
+		cs.trn_next = "res://scenes/tournament/plug_report.tscn"
+		return "res://scenes/modes/cutscene.tscn"
+	return "res://scenes/tournament/plug_report.tscn"
+
+
+## vs.c before the Plug report.
+static func refresh_trades() -> void:
+	if pilot().is_empty():
+		return
+	pilot().har_trades = HarEconomy.calculate_available_trades(pilot())
+
+
+static func plug_text() -> String:
+	var t: String = OmfLanguage.get_text(PLUG_TEXT_START + int(fight.get("plug_text", PLUG_LOSE)))
+	return t.replace("%s", String(fight.get("sold", "")))
+
+
+# ---- save / load (sgmanager) --------------------------------------------------------------
+
+static func sanitized(pname: String) -> String:
+	var out: String = ""
+	for c: String in pname:
+		out += c.to_upper() if (c.unicode_at(0) < 128 and (c.is_valid_identifier() or c.is_valid_int())) and c != "_" else "_"
+	return out
+
+
+static func save() -> void:
+	if chr.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+	var f: FileAccess = FileAccess.open(SAVE_DIR + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(chr))
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("tournament", "last_name", String(pilot().name))
+	cfg.save(SETTINGS_PATH)
+
+
+static func list_saves() -> Array:
+	var out: Array = []
+	var d: DirAccess = DirAccess.open(SAVE_DIR)
+	if d == null:
+		return out
+	for fn: String in d.get_files():
+		if fn.ends_with(".json"):
+			var c: Dictionary = _read(SAVE_DIR + fn)
+			if not c.is_empty():
+				out.append(c)
+	return out
+
+
+static func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (v is Dictionary) or not (v as Dictionary).has("pilot"):
+		return {}
+	var c: Dictionary = v
+	# JSON numbers come back as floats: keep integer fields integral
+	for p: Dictionary in [c.pilot] + Array(c.get("enemies", [])):
+		for k: String in p.keys():
+			if p[k] is float and not (k in ["trn_rank_money", "trn_winnings_mult", "learning", "forget"]):
+				p[k] = int(p[k])
+		if p.has("enhancements"):
+			p.enhancements = (p.enhancements as Array).map(func(x: Variant) -> int: return int(x))
+	return c
+
+
+static func load_chr(c: Dictionary) -> void:
+	chr = c
+	_rebuild_rank_index()
+	active = true
+
+
+## mechlab_find_last_player()
+static func load_last() -> bool:
+	if active and not chr.is_empty():
+		return true
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return false
+	var last: String = String(cfg.get_value("tournament", "last_name", ""))
+	if last.is_empty():
+		return false
+	var c: Dictionary = _read(SAVE_DIR + sanitized(last) + ".json")
+	if c.is_empty():
+		return false
+	load_chr(c)
+	return true
+
+
+static func delete_save(pname: String) -> void:
+	DirAccess.remove_absolute(SAVE_DIR + sanitized(pname) + ".json")
+
+
+static func leave() -> void:
+	active = false
+	MatchSetup.override_pilots = []
+	MatchSetup.settings = {}

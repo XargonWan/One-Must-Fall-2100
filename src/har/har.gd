@@ -58,12 +58,17 @@ const POS_OPP_FIRE_ICE_DESTRUCT: int = 0x4000
 
 const ESS_ARM_SPEED: int = 1
 const ESS_LEG_SPEED: int = 2
+const ESS_SPECIAL_ARM: int = 3
+const ESS_SPECIAL_LEG: int = 4
+const ESS_SPECIAL: int = 5
 
 var af: AfFile
 var har_id: int = 0
 var player_id: int = 0
 var pilot: Dictionary = {}
 var state: int = STATE_STANDING
+## is_tournament(gs): tournament formulas for HP/stun/damage, pilot upgrades (arm/leg power+speed, armor, stun resistance).
+var tournament: bool = false
 var executing_move: bool = false
 var close: bool = false
 var damage_done: bool = false
@@ -118,6 +123,7 @@ func _init(w: MatchSim, af_data: AfFile, dir: int, p_har_id: int, p_player_id: i
 	har_id = p_har_id
 	player_id = p_player_id
 	pilot = p_pilot
+	tournament = bool(w.match_settings.get("tournament", false))
 	_create(dir)
 
 
@@ -142,13 +148,23 @@ func _create(dir: int) -> void:
 		power = ms.power1
 	var endl: int = int(pilot.get("endurance_level", 9))
 	var agility: int = int(pilot.get("agility", 16))
-	# non-tournament branch
-	var jump_multiplier: int = _cdiv(Fixedpt.from_int(ms.jump_height), 100)
-	var vitality_multiplier: int = _cdiv(Fixedpt.from_int(ms.vitality), 100)
-	var power_multiplier: int = 0x240 - 0x40 * power
-	endurance_max = af.endurance * 36 * (endl + 16) / 23 / 10
-	stun_factor = 192 * (endl + 30) / 25
-	var hp_adjust: int = 0x119
+	var jump_multiplier: int = Fixedpt.ONE
+	var vitality_multiplier: int = Fixedpt.ONE
+	var power_multiplier: int = Fixedpt.ONE
+	var hp_adjust: int
+	if not tournament:
+		jump_multiplier = _cdiv(Fixedpt.from_int(ms.jump_height), 100)
+		vitality_multiplier = _cdiv(Fixedpt.from_int(ms.vitality), 100)
+		power_multiplier = 0x240 - 0x40 * power
+		endurance_max = af.endurance * 36 * (endl + 16) / 23 / 10
+		stun_factor = 192 * (endl + 30) / 25
+		hp_adjust = 0x119
+	else:
+		var sr: int = int(pilot.get("stun_resistance", 0))
+		endurance_max = af.endurance * 36 * (endl + 25) / 37 / 10
+		endurance_max = (endurance_max * (sr + 2)) / 3
+		stun_factor = (sr + 3) * 144 * (endl + 30) / 125
+		hp_adjust = 0x180
 	var base_hp: int = Fixedpt.from_int(af.health * (endl + 25) / 35)
 	health_max = Fixedpt.to_int(Fixedpt.mul(Fixedpt.mul(Fixedpt.mul(base_hp, hp_adjust), power_multiplier), vitality_multiplier))
 	health = health_max
@@ -173,16 +189,29 @@ func _create(dir: int) -> void:
 		inputs[i] = 53
 	inputs[10] = 0
 	# Per-HAR animation strings (normal fight mode, no enhancements).
-	var extra_index: int = 1 if ms.fight_mode else 0
+	var enh: int = 0
+	var enhs: Array = pilot.get("enhancements", [])
+	if har_id < enhs.size():
+		enh = int(enhs[har_id])
 	var new_moves: Dictionary = {}
 	for mid: int in af.moves:
 		var src: AfFile.AfMove = af.moves[mid]
 		var m: AfFile.AfMove = _clone_move(src)
+		var extra_index: int = 1 if ms.fight_mode else 0
 		if m.extra_strings.size() > 0 and m.extra_string_selector != ESS_ARM_SPEED and m.extra_string_selector != ESS_LEG_SPEED:
+			if enh > 0:
+				var es: int = mini(1 + enh, m.extra_strings.size() - 1)
+				if es >= 2:
+					extra_index = es
 			if extra_index < m.extra_strings.size():
 				var s: String = m.extra_strings[extra_index]
 				if s.length() != 0 and s != "!":
 					m.anim_string = s
+		if tournament and m.extra_strings.size() > 0:
+			if m.extra_string_selector == ESS_ARM_SPEED:
+				m.anim_string = m.extra_strings[mini(int(pilot.get("arm_speed", 0)), m.extra_strings.size() - 1)]
+			elif m.extra_string_selector == ESS_LEG_SPEED:
+				m.anim_string = m.extra_strings[mini(int(pilot.get("leg_speed", 0)), m.extra_strings.size() - 1)]
 		if m.anim_string == "A1":
 			m.move_string = "!"
 		new_moves[mid] = m
@@ -616,8 +645,23 @@ func calc_damage_and_stun(move: AfFile.AfMove) -> Array:
 	var damage: int = _cdiv(move.damage * multiplier, 100)
 	if multiplier < 100:
 		damage += 1
-	var stun: int = damage
-	damage = _cdiv(damage * (20 + int(pilot.get("power", 5))), 30) + 1
+	var pw: int = int(pilot.get("power", 5))
+	var stun: int
+	if not tournament:
+		stun = damage
+		damage = _cdiv(damage * (20 + pw), 30) + 1
+	else:
+		stun = _cdiv(damage * (35 + pw), 45)
+		damage = _cdiv(damage * (25 + pw), 35) + 1
+		var leg_power: int = Fixedpt.mul(Fixedpt.from_int(int(pilot.get("leg_power", 0)) + 3), 0x31)
+		var arm_power: int = Fixedpt.mul(Fixedpt.from_int(int(pilot.get("arm_power", 0)) + 3), 0x31)
+		match move.extra_string_selector:
+			ESS_ARM_SPEED, ESS_SPECIAL_ARM:
+				damage = Fixedpt.to_int(Fixedpt.mul(Fixedpt.from_int(damage), arm_power))
+			ESS_LEG_SPEED, ESS_SPECIAL_LEG:
+				damage = Fixedpt.to_int(Fixedpt.mul(Fixedpt.from_int(damage), leg_power))
+			ESS_SPECIAL:
+				damage = Fixedpt.to_int(Fixedpt.mul(Fixedpt.from_int(damage), Fixedpt.mul(arm_power, leg_power)))
 	return [damage, stun]
 
 
@@ -630,6 +674,10 @@ func take_damage(move: AfFile.AfMove) -> void:
 	var damage: int = ds[0]
 	var stun: int = ds[1]
 	damage = _cdiv(10 * damage, 6) if rehit_combo else damage
+	if tournament:
+		# damage mitigated by armor: (Armor + 2.5) * 0.25
+		var divisor: int = Fixedpt.mul(Fixedpt.from_int(int(pilot.get("armor", 0))) + 0x280, 0x40)
+		damage = Fixedpt.to_int(Fixedpt.div(Fixedpt.from_int(damage), divisor))
 	last_damage_value = damage
 	last_stun_value = stun
 	executing_move = false

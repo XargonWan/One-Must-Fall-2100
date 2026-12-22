@@ -45,3 +45,22 @@ static func get_text(id: int, fallback: String = "") -> String:
 	if id >= 0 and id < _strings.size():
 		return _strings[id]
 	return fallback
+
+
+## newsroom_fixup_capitalization(): upper-case the first letter and every letter after two spaces.
+static func capitalize_fixup(t: String) -> String:
+	if t.is_empty():
+		return t
+	var out: String = t.substr(0, 1).to_upper()
+	var i: int = 1
+	while i < t.length():
+		var j: int = t.find("  ", i)
+		if j < 0:
+			out += t.substr(i)
+			break
+		out += t.substr(i, j + 2 - i)
+		i = j + 2
+		if i < t.length():
+			out += t.substr(i, 1).to_upper()
+			i += 1
+	return out

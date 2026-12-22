@@ -35,9 +35,15 @@ static var configured: bool = false
 static var wins: Array[int] = [0, 0]
 ## Set by the VS screen: the arena scene starts the fight immediately.
 static var start_fight: bool = false
+## Tournament: full sd_pilot dictionaries for both fighters (replaces the pilot table) and extra
+## MatchSim match_settings (tournament formulas, one round). Empty outside tournament fights.
+static var override_pilots: Array = []
+static var settings: Dictionary = {}
 
 
 static func pilot(player: int) -> Dictionary:
+	if override_pilots.size() == 2:
+		return override_pilots[player]
 	var pid: int = pilot_ids[player]
 	var info: Array = PILOT_INFO[pid]
 	var st: Array = stats[player] if stats[player].size() == 3 else [info[0], info[1], info[2]]

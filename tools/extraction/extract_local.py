@@ -88,7 +88,9 @@ def copy_runtime_data(out: Path) -> list[str]:
     """Files the game parses at runtime (af_file.gd, bk_file.gd, sound_bank.gd, omf_language.gd)."""
     out.mkdir(parents=True, exist_ok=True)
     names = [f"FIGHTR{i}.AF" for i in range(11)] + [f"ARENA{i}.BK" for i in range(5)] + [
-        "ALTPALS.DAT", "SOUNDS.DAT", "MELEE.BK", "VS.BK", "ENGLISH.DAT"]
+        "ALTPALS.DAT", "SOUNDS.DAT", "MELEE.BK", "VS.BK", "ENGLISH.DAT",
+        "NEWSROOM.BK", "MECHLAB.BK", "END.BK", "END1.BK", "END2.BK", "PLAYERS.PIC"] + [
+        f"{t}.{e}" for t in ("NORTH_AM", "KATUSHAI", "WAR", "WORLD") for e in ("TRN", "PIC", "BK")]
     done = []
     for n in names:
         if (RAW / n).exists():
