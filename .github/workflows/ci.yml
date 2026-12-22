@@ -28,7 +28,6 @@ jobs:
         with: { lfs: true }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
-      - uses: android-actions/setup-android@v3
       - name: Install Godot, export templates, appimagetool
         run: |
           curl -fsSL -o godot.zip "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
@@ -47,7 +46,7 @@ jobs:
           {
             echo '[gd_resource type="EditorSettings" format=3]'
             echo '[resource]'
-            echo "export/android/android_sdk_path = \"$ANDROID_SDK_ROOT\""
+            echo "export/android/android_sdk_path = \"${ANDROID_HOME:-/usr/local/lib/android/sdk}\""
             echo "export/android/java_sdk_path = \"$JAVA_HOME\""
             echo "export/android/debug_keystore = \"$PWD/debug.keystore\""
             echo 'export/android/debug_keystore_user = "androiddebugkey"'
