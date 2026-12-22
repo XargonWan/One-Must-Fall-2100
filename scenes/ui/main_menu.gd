@@ -39,6 +39,11 @@ var bg: Texture2D
 var font: OmfBitmapFont
 var small_font: OmfBitmapFont
 var _t: float = 0.0
+## 3D city + green HUD (default); the original 2D MAIN.BK menu stays as fallback
+## (`--menu-2d`, headless, or F4 toggles at runtime).
+var use_3d: bool = true
+var city: MenuCity3D
+var hud: MenuHud = MenuHud.new()
 
 
 func _ready() -> void:
@@ -57,6 +62,20 @@ func _ready() -> void:
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	_load_colors()
 	_play_music()
+	use_3d = not ("--menu-2d" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
+	_set_3d(use_3d)
+
+
+func _set_3d(on: bool) -> void:
+	use_3d = on
+	if on and city == null:
+		city = MenuCity3D.new()
+		add_child(city)
+	elif not on and city != null:
+		city.queue_free()
+		city = null
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if on else CanvasItem.TEXTURE_FILTER_NEAREST
+	queue_redraw()
 
 
 func _load_colors() -> void:
@@ -91,6 +110,15 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
+		_set_3d(not use_3d)
+		return
+	if event is InputEventMouseMotion and use_3d:
+		var h: int = hud.item_at(event.position)
+		if h >= 0 and items[h][1] and h != selected:
+			selected = h
+			Sfx.play_simple(19)
+		return
 	if event.is_action_pressed("ui_down"):
 		_move(1)
 	elif event.is_action_pressed("ui_up"):
@@ -100,12 +128,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_cancel") and not main_items.is_empty():
 		_close_submenu()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var i: int = _item_at(_to_base(event.position))
+		var i: int = _item_at(event.position)
 		if i >= 0 and items[i][1]:
 			selected = i
 			_activate()
 	elif event is InputEventScreenTouch and event.pressed:
-		var i: int = _item_at(_to_base(event.position))
+		var i: int = _item_at(event.position)
 		if i >= 0 and items[i][1]:
 			selected = i
 			_activate()
@@ -208,6 +236,9 @@ func _item_y(i: int) -> float:
 
 
 func _item_at(p: Vector2) -> int:
+	if use_3d:
+		return hud.item_at(p)
+	p = _to_base(p)
 	if not FRAME.has_point(p):
 		return -1
 	for i: int in items.size():
@@ -217,6 +248,9 @@ func _item_at(p: Vector2) -> int:
 
 
 func _draw() -> void:
+	if use_3d:
+		hud.draw(self, size, "MAIN MENU", items, selected, _t, main_items.is_empty())
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	draw_set_transform(_origin(), 0.0, Vector2(_scale(), _scale()))
 	if bg:

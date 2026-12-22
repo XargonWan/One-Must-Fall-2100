@@ -124,11 +124,30 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 
 
 func _apply(i: int, pose: Dictionary) -> void:
-	var sk: Skeleton3D = skeletons[i]
+	apply_pose(skeletons[i], _rest[i], pose)
+
+
+## Recolour material for player slot `player` of `palette` (also used by the 3D main menu).
+static func make_material(palette: PackedColorArray, player: int) -> ShaderMaterial:
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, player)))
+	return mat
+
+
+static func rest_of(sk: Skeleton3D) -> Array:
+	var rest: Array[Transform3D] = []
+	if sk != null:
+		for b: int in sk.get_bone_count():
+			rest.append(sk.get_bone_global_rest(b))
+	return rest
+
+
+## Applies one pose-library entry (per bone [cum_angle, dx, dz] vs rest) to a skeleton.
+static func apply_pose(sk: Skeleton3D, rest: Array, pose: Dictionary) -> void:
 	if sk == null:
 		return
 	var b: Dictionary = pose.get("b", {})
-	var rest: Array = _rest[i]
 	var g: Array[Transform3D] = []
 	for bi: int in sk.get_bone_count():
 		var r: Transform3D = rest[bi]
