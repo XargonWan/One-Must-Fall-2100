@@ -1,0 +1,229 @@
+{
+ "har": "nova",
+ "har_id": 10,
+ "px_to_m": 0.05,
+ "facing": "+X",
+ "up": "+Z (Blender) / +Y (glTF)",
+ "paint": {
+  "attribute": "COLOR_0 (Blender 'paint')",
+  "R": "primary",
+  "G": "secondary",
+  "B": "tertiary",
+  "black": "fixed metal/joints",
+  "source": "original sprite palette indices 0x00-0x0F/0x10-0x1F/0x20-0x2F"
+ },
+ "bones": {
+  "root": null,
+  "pelvis": "root",
+  "spine": "pelvis",
+  "chest": "spine",
+  "neck": "chest",
+  "head": "neck",
+  "shoulder_l": "chest",
+  "upperarm_l": "shoulder_l",
+  "forearm_l": "upperarm_l",
+  "hand_l": "forearm_l",
+  "thigh_l": "pelvis",
+  "shin_l": "thigh_l",
+  "foot_l": "shin_l",
+  "shoulder_r": "chest",
+  "upperarm_r": "shoulder_r",
+  "forearm_r": "upperarm_r",
+  "hand_r": "forearm_r",
+  "thigh_r": "pelvis",
+  "shin_r": "thigh_r",
+  "foot_r": "shin_r",
+  "x_nova_fin_l": "chest",
+  "x_nova_fin_r": "chest"
+ },
+ "components": {
+  "head": {
+   "mesh": "nova_head",
+   "socket": "socket_head",
+   "socket_bone": "neck",
+   "bones": [
+    "head",
+    "neck"
+   ],
+   "parts": [
+    "helmet",
+    "neck",
+    "antenna_l",
+    "antenna_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 173,
+    "secondary": 11,
+    "primary": 64
+   },
+   "material": "nova_head_paint",
+   "stats": {}
+  },
+  "torso": {
+   "mesh": "nova_torso",
+   "socket": "socket_torso",
+   "socket_bone": "spine",
+   "bones": [
+    "chest",
+    "spine",
+    "x_nova_fin_l",
+    "x_nova_fin_r"
+   ],
+   "parts": [
+    "chest_plate",
+    "waist",
+    "fin_l",
+    "fin_r"
+   ],
+   "faces_per_channel": {
+    "secondary": 28,
+    "tertiary": 340,
+    "primary": 288
+   },
+   "material": "nova_torso_paint",
+   "stats": {}
+  },
+  "pelvis": {
+   "mesh": "nova_pelvis",
+   "socket": "socket_pelvis",
+   "socket_bone": "pelvis",
+   "bones": [
+    "pelvis"
+   ],
+   "parts": [
+    "abdomen",
+    "hip_skirt"
+   ],
+   "faces_per_channel": {
+    "tertiary": 129,
+    "primary": 82,
+    "secondary": 9
+   },
+   "material": "nova_pelvis_paint",
+   "stats": {}
+  },
+  "arm_r": {
+   "mesh": "nova_arm_r",
+   "socket": "socket_arm_r",
+   "socket_bone": "shoulder_r",
+   "bones": [
+    "forearm_r",
+    "hand_r",
+    "upperarm_r"
+   ],
+   "parts": [
+    "shoulder_pad_r",
+    "upperarm_r",
+    "elbow_r",
+    "forearm_r",
+    "hand_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 223,
+    "secondary": 31,
+    "fixed": 22,
+    "primary": 26
+   },
+   "material": "nova_arm_r_paint",
+   "stats": {}
+  },
+  "leg_r": {
+   "mesh": "nova_leg_r",
+   "socket": "socket_leg_r",
+   "socket_bone": "thigh_r",
+   "bones": [
+    "foot_r",
+    "shin_r",
+    "thigh_r"
+   ],
+   "parts": [
+    "hip_r",
+    "thigh_r",
+    "knee_r",
+    "shin_r",
+    "foot_r"
+   ],
+   "faces_per_channel": {
+    "secondary": 198,
+    "primary": 40,
+    "fixed": 44,
+    "tertiary": 344
+   },
+   "material": "nova_leg_r_paint",
+   "stats": {}
+  },
+  "arm_l": {
+   "mesh": "nova_arm_l",
+   "socket": "socket_arm_l",
+   "socket_bone": "shoulder_l",
+   "bones": [
+    "forearm_l",
+    "hand_l",
+    "upperarm_l"
+   ],
+   "parts": [
+    "shoulder_pad_l",
+    "upperarm_l",
+    "elbow_l",
+    "forearm_l",
+    "hand_l"
+   ],
+   "faces_per_channel": {
+    "secondary": 68,
+    "tertiary": 237,
+    "primary": 7,
+    "fixed": 22
+   },
+   "material": "nova_arm_l_paint",
+   "stats": {}
+  },
+  "leg_l": {
+   "mesh": "nova_leg_l",
+   "socket": "socket_leg_l",
+   "socket_bone": "thigh_l",
+   "bones": [
+    "foot_l",
+    "shin_l",
+    "thigh_l"
+   ],
+   "parts": [
+    "hip_l",
+    "thigh_l",
+    "knee_l",
+    "shin_l",
+    "foot_l"
+   ],
+   "faces_per_channel": {
+    "primary": 45,
+    "tertiary": 391,
+    "fixed": 44,
+    "secondary": 146
+   },
+   "material": "nova_leg_l_paint",
+   "stats": {}
+  }
+ },
+ "reference_poses": {
+  "idle": {
+   "frame": [
+    11,
+    0
+   ],
+   "iou_2d": 0.932
+  },
+  "punch": {
+   "frame": [
+    43,
+    2
+   ],
+   "iou_2d": 0.679
+  },
+  "kick": {
+   "frame": [
+    42,
+    2
+   ],
+   "iou_2d": 0.562
+  }
+ }
+}
