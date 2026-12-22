@@ -8,3 +8,6 @@ Rule: nothing is committed to `assets/` or `art_source/` unless its row below sa
 | Menu music: OMF 2097 main theme remix | not committed | Sidnify (remix); composer Kenny Chow (original) | **none stated** | **UNLICENSED, local placeholder for concept builds only** (assets/audio/unlicensed, git-ignored); permission needed from Sidnify, and the original composition is owned by the original rights holders | YouTube description |
 
 Research on external models: `docs/HAR_MODEL_RESEARCH.md`.
+
+## Takedown / concerns
+All assets are provisional and not final. If you believe your work is used improperly, open an issue on this repository to request removal or to discuss it with the developers.

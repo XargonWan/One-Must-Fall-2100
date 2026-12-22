@@ -12,3 +12,7 @@ godot --headless --path . --import
 godot --headless --path . -s tests/unit/test_runner.gd
 ```
 Pinned: Godot 4.7.1-stable. Original game data is **not** included; see `reference/README.md`.
+
+## Rights holders and takedown
+This is a work-in-progress fan project. Everything here, including placeholder assets, is **not final** and may be replaced.
+If you believe your work has been used improperly, please open an issue on this repository: we will remove it or discuss it with you. Asset provenance is tracked in `ASSET_LICENSES.md`.
