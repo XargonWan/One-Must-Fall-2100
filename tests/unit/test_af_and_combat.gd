@@ -147,11 +147,13 @@ func test_cpu_match_completes() -> void:
 	if _af() == null:
 		return
 	var sim: MatchSim = _sim(2)
-	var ais: Array = [BasicAi.new(0, 6), BasicAi.new(1, 14)]
+	var ais: Array = [AiController.new(0, 4, 1, 6), AiController.new(1, 4, 2, 14)]
+	ais[0].attach(sim)
+	ais[1].attach(sim)
 	var c: Array = [InputController.new(), InputController.new()]
 	var n: int = 0
 	while not sim.finished and n < 40000:
-		sim.step([c[0].poll(ais[0].think(sim)), c[1].poll(ais[1].think(sim))])
+		sim.step([ais[0].poll(sim), ais[1].poll(sim)])
 		n += 1
 	print("     cpu match: ", n, " ticks, winner P", sim.winner + 1, " rounds ", sim.rounds_won)
 	assert_eq(sim.finished, true, "best of 3 finished")

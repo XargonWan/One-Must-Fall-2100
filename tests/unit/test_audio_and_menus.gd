@@ -35,13 +35,15 @@ func test_sim_sound_events_reference_existing_samples() -> void:
 	var sb: SoundBank = SoundBank.load_path(p)
 	var pil: Dictionary = {"power": 10, "agility": 10, "endurance_level": 10}
 	var sim: MatchSim = MatchSim.new([OriginalData.load_af(3), OriginalData.load_af(4)], [3, 4], [pil, pil], 3)
-	var ais: Array = [BasicAi.new(0, 1), BasicAi.new(1, 2)]
+	var ais: Array = [AiController.new(0, 4, 1, 1), AiController.new(1, 4, 2, 2)]
+	ais[0].attach(sim)
+	ais[1].attach(sim)
 	var c: Array = [InputController.new(), InputController.new()]
 	var n: int = 0
 	var missing: int = 0
 	for t: int in 1500:
 		sim.events.clear()
-		sim.step([c[0].poll(ais[0].think(sim)), c[1].poll(ais[1].think(sim))])
+		sim.step([ais[0].poll(sim), ais[1].poll(sim)])
 		for e: Dictionary in sim.events:
 			if e.type == "sound":
 				n += 1

@@ -24,6 +24,8 @@ const PILOT_INFO: Array = [
 ]
 
 static var mode: int = MODE_VS_CPU
+## settings gameplay.difficulty (0..), default 1 as settings.c; AI uses difficulty + 1.
+static var ai_difficulty: int = 1
 static var pilot_ids: Array[int] = [0, 1]
 static var har_ids: Array[int] = [0, 0]
 static var arena: int = 0

@@ -71,11 +71,13 @@ func test_every_har_finishes_a_cpu_match() -> void:
 	for a: int in 11:
 		var b: int = (a + 5) % 11
 		var sim: MatchSim = MatchSim.new([OriginalData.load_af(a), OriginalData.load_af(b)], [a, b], [pil, pil], 11 + a)
-		var ais: Array = [BasicAi.new(0, 3 + a), BasicAi.new(1, 9 + a)]
+		var ais: Array = [AiController.new(0, 4, 1, 3 + a), AiController.new(1, 4, 2, 9 + a)]
+		ais[0].attach(sim)
+		ais[1].attach(sim)
 		var c: Array = [InputController.new(), InputController.new()]
 		var t: int = 0
 		while t < 20000 and not sim.finished:
 			sim.events.clear()
-			sim.step([c[0].poll(ais[0].think(sim)), c[1].poll(ais[1].think(sim))])
+			sim.step([ais[0].poll(sim), ais[1].poll(sim)])
 			t += 1
 		assert_eq(sim.finished, true, "HAR %d vs %d finished" % [a, b])

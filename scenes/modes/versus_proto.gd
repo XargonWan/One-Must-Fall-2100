@@ -136,11 +136,15 @@ func _start_fight() -> void:
 		return
 	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF)
 	ais = [null, null]
+	var seed: int = int(Time.get_ticks_usec()) & 0x7FFFFFFF
 	if mode == 0:
-		ais[1] = BasicAi.new(1, 7)
+		ais[1] = AiController.new(1, MatchSetup.ai_difficulty, pilots[1].get("pilot_id", 0), seed)
 	elif mode == 2:
-		ais[0] = BasicAi.new(0, 3)
-		ais[1] = BasicAi.new(1, 7)
+		ais[0] = AiController.new(0, MatchSetup.ai_difficulty, pilots[0].get("pilot_id", 0), seed ^ 0x5bd1e995)
+		ais[1] = AiController.new(1, MatchSetup.ai_difficulty, pilots[1].get("pilot_id", 0), seed)
+	for a: Variant in ais:
+		if a != null:
+			a.attach(sim)
 	phase = PHASE_FIGHT
 	end_timer = -1.0
 	if show_3d:
@@ -157,8 +161,7 @@ func _process(delta: float) -> void:
 				break
 			var acts: Array = [0, 0]
 			for p: int in 2:
-				var held: int = ais[p].think(sim) if ais[p] != null else InputSetup.held(p)
-				acts[p] = ctrls[p].poll(held)
+				acts[p] = ais[p].poll(sim) if ais[p] != null else ctrls[p].poll(InputSetup.held(p))
 			sim.events.clear()
 			sim.step(acts)
 			_handle_events()

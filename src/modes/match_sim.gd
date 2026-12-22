@@ -133,7 +133,12 @@ func step(actions: Array) -> void:
 	if finished:
 		return
 	for i: int in 2:
-		hars[i].act(int(actions[i]))
+		# an Array is the controller's event chain for this tick (AI): act once per action, none if empty
+		if actions[i] is Array:
+			for a: int in actions[i]:
+				hars[i].act(a)
+		else:
+			hars[i].act(int(actions[i]))
 	# cleanup
 	var alive: Array[SimObject] = []
 	for o: SimObject in objects:
