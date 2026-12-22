@@ -32,7 +32,13 @@
   "crest_a": [21.0, 9.0, -1],
   "crest_b": [19.5, 4.0, -1],
   "fin_a": [38.0, 13, 4],
-  "fin_b": [44.5, 7, 4]
+  "fin_b": [44.5, 7, 4],
+  "claw_r1_a": [45.5, 28.5, -7],
+  "claw_r1_b": [49, 29.5, -7],
+  "claw_r2_a": [45.5, 31.5, -7],
+  "claw_r2_b": [48.5, 33.5, -7],
+  "crest_tip_a": [23, 3, -1],
+  "crest_tip_b": [23.5, 0, -1]
  },
  "parts": [
   {"name": "helmet", "component": "head", "bone": "head", "a": "head", "b": "head_top", "chamfer": 0.45, "sections": [[-0.1, 8.0, 8, -0.5], [0.25, 10.0, 10, -1.5], [0.7, 15.0, 10, -2.0], [0.9, 13.0, 9, -3.5], [1.02, 6, 7, -1]]},
@@ -63,6 +69,9 @@
   {"name": "thigh_l", "component": "leg_l", "bone": "thigh_l", "a": "hip_l", "b": "knee_l", "chamfer": 0.4, "sections": [[0.0, 7.0, 9, 1.0], [0.45, 10, 10, 0.5], [1.0, 7.5, 8]]},
   {"name": "knee_l", "component": "leg_l", "bone": "shin_l", "shape": "hinge", "a": "knee_l", "r": 3.2, "d": 8.5},
   {"name": "shin_l", "component": "leg_l", "bone": "shin_l", "a": "knee_l", "b": "ankle_l", "chamfer": 0.4, "sections": [[0.0, 6.0, 8], [0.25, 8.0, 9, 0.5], [0.8, 7, 8], [1.0, 6, 7]]},
-  {"name": "foot_l", "component": "leg_l", "bone": "foot_l", "a": "ankle_l", "b": "toe_l", "chamfer": 0.3, "sections": [[-0.25, 6.5, 7, -1.5], [0.4, 3.5, 8, -1.5], [1.05, 2.5, 6, -1]]}
+  {"name": "foot_l", "component": "leg_l", "bone": "foot_l", "a": "ankle_l", "b": "toe_l", "chamfer": 0.3, "sections": [[-0.25, 6.5, 7, -1.5], [0.4, 3.5, 8, -1.5], [1.05, 2.5, 6, -1]]},
+  {"name": "claw_r1", "component": "arm_r", "bone": "hand_r", "a": "claw_r1_a", "b": "claw_r1_b", "chamfer": 0.2, "sections": [[0, 2, 2], [1, 0.8, 1.2]]},
+  {"name": "claw_r2", "component": "arm_r", "bone": "hand_r", "a": "claw_r2_a", "b": "claw_r2_b", "chamfer": 0.2, "sections": [[0, 2, 2], [1, 0.8, 1.2]]},
+  {"name": "crest_tip", "component": "head", "bone": "head", "a": "crest_tip_a", "b": "crest_tip_b", "chamfer": 0.2, "sections": [[0, 3, 2], [1, 1.2, 1.5]]}
  ]
 }

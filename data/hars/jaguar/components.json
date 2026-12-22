@@ -48,10 +48,11 @@
     "helmet",
     "visor",
     "crest",
-    "neck"
+    "neck",
+    "crest_tip"
    ],
    "faces_per_channel": {
-    "tertiary": 322,
+    "tertiary": 332,
     "secondary": 13,
     "primary": 9
    },
@@ -113,13 +114,15 @@
     "upperarm_r",
     "elbow_r",
     "forearm_r",
-    "fist_r"
+    "fist_r",
+    "claw_r1",
+    "claw_r2"
    ],
    "faces_per_channel": {
-    "tertiary": 200,
+    "tertiary": 221,
     "secondary": 30,
     "fixed": 22,
-    "primary": 2
+    "primary": 1
    },
    "material": "jaguar_arm_r_paint",
    "stats": {}
@@ -202,14 +205,14 @@
     11,
     0
    ],
-   "iou_2d": 0.938
+   "iou_2d": 0.94
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.752
+   "iou_2d": 0.753
   },
   "kick": {
    "frame": [

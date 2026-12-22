@@ -4,7 +4,7 @@ Silhouette IoU of the Blender render (8x, ortho, sprite framing) against the ori
 
 | HAR | idle | punch | kick | log |
 |---|---|---|---|---|
-| jaguar | 0.895 | 0.741 | 0.612 | [JAGUAR.md](JAGUAR.md) |
+| jaguar | 0.898 | 0.741 | 0.612 | [JAGUAR.md](JAGUAR.md) |
 | shadow | 0.892 | 0.785 | 0.633 | [SHADOW.md](SHADOW.md) |
 | thorn | 0.826 | 0.625 | 0.524 | [THORN.md](THORN.md) |
 | pyros | 0.929 | 0.747 | 0.686 | [PYROS.md](PYROS.md) |
