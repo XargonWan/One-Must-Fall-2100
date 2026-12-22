@@ -161,17 +161,26 @@ static func _read_animation(r: ByteReader, m: AfMove, table: Dictionary) -> void
 		elif s.missing > 0 and table.has(s.index):
 			s.pixels = (table[s.index] as AfSprite).pixels
 		if s.pixels.is_empty():
-			s.pixels.resize(maxi(s.w * s.h, 1))
+			s.pixels.resize(maxi(s.w * s.h, 1) if s.w * s.h <= MAX_SPRITE_PIXELS else 1)
 		m.sprites.append(s)
 
 
 ## sd_sprite_vga_decode: RLE-ish op stream into palette indices.
+## Sprites larger than this are corrupt headers; they decode to a 1-byte (transparent) buffer.
+const MAX_SPRITE_PIXELS: int = 320 * 200 * 4
+
+
 static func decode_sprite(d: PackedByteArray, w: int, h: int) -> PackedByteArray:
 	var out: PackedByteArray = PackedByteArray()
-	out.resize(maxi(w * h, 1))
 	if w == 0 or h == 0:
+		out.resize(1)
 		return out
 	var dst_size: int = w * h
+	if dst_size > MAX_SPRITE_PIXELS:
+		# garbage headers (e.g. 60537x60537 in VS.BK/MECHLAB.BK/FIGHTR5.AF) would allocate GBs
+		out.resize(1)
+		return out
+	var written: int = 0 # out.size() while runs arrive in order
 	var i: int = 0
 	var x: int = 0
 	var y: int = 0
@@ -186,6 +195,22 @@ static func decode_sprite(d: PackedByteArray, w: int, h: int) -> PackedByteArray
 		elif op == 2:
 			y = val
 		elif op == 1:
+			# fast path: runs written in increasing order are appended in one block
+			var pos0: int = y * w + x
+			var cnt: int = mini(mini(val, n - i), dst_size - pos0)
+			if pos0 >= written and cnt > 0:
+				if pos0 > written:
+					out.resize(pos0) # zero-filled gap (transparent)
+				out.append_array(d.slice(i, i + cnt))
+				written = pos0 + cnt
+				i += cnt
+				if cnt < val and pos0 + cnt >= dst_size:
+					break
+				x = 0
+				continue
+			if written < dst_size:
+				out.resize(dst_size)
+				written = dst_size
 			while val > 0 and i < n:
 				var pos: int = y * w + x
 				if pos >= dst_size:
@@ -197,4 +222,6 @@ static func decode_sprite(d: PackedByteArray, w: int, h: int) -> PackedByteArray
 			x = 0
 		else:
 			break
+	if out.size() < dst_size:
+		out.resize(dst_size)
 	return out

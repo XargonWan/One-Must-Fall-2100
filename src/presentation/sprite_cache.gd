@@ -43,7 +43,7 @@ func texture(player: int, owner_key: String, move_id: int, sprite_id: int, s: Af
 	if _tex.has(key):
 		return _tex[key]
 	var t: ImageTexture = null
-	if s.w > 0 and s.h > 0:
+	if s.w > 0 and s.h > 0 and s.pixels.size() >= s.w * s.h:
 		var off: int = player * 48
 		var lim: int = (player + 1) * 48
 		var data: PackedByteArray = PackedByteArray()
