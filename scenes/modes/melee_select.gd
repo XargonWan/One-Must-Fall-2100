@@ -12,7 +12,7 @@ const BASE: Vector2 = Vector2(320, 200)
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const VS_SCENE: String = "res://scenes/modes/vs_screen.tscn"
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
-const MUSIC: String = "res://assets/audio/unlicensed/original/menu.ogg"
+const MUSIC: String = "res://assets/audio/unlicensed/menu_theme.ogg"
 const TICK_MS: float = 10.0
 const FADE_TIME: int = 32
 const MAX_STAT: int = 20
@@ -408,10 +408,7 @@ func _draw_pilot_portrait(pid: int, ox: int = 0, face_left: bool = false) -> voi
 	if face_left:
 		r.position.x = ox - BIG_RECT.position.x - BIG_RECT.size.x
 	draw_rect(r, Color.BLACK)
-	var src: Rect2 = Rect2(Vector2.ZERO, Vector2(t.get_width(), t.get_height()))
-	if face_left:
-		src = Rect2(Vector2(src.size.x, 0), Vector2(-src.size.x, src.size.y))
-	draw_texture_rect_region(t, r, src)
+	PilotPortraits.draw(self, t, r, face_left)
 
 
 ## New-style grid thumbnails: cell (11 + 62*col, 115 + 42*row) 51x36, pilot = 5*row + col.

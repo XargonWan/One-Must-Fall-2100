@@ -32,7 +32,7 @@ func _ready() -> void:
 		pal = PackedColorArray()
 		pal.resize(256)
 		pal.fill(Color(0.8, 0.8, 0.3))
-	UiKit.play_music(self, "res://assets/audio/unlicensed/original/menu.ogg")
+	UiKit.play_music(self, "res://assets/audio/unlicensed/menu_theme.ogg")
 
 
 func _unhandled_input(event: InputEvent) -> void:

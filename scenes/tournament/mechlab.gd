@@ -13,7 +13,7 @@ const A = preload("res://src/simulation/arena_const.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const VS_SCENE: String = "res://scenes/modes/vs_screen.tscn"
-const MUSIC: String = "res://assets/audio/unlicensed/original/menu.ogg"
+const MUSIC: String = "res://assets/audio/unlicensed/menu_theme.ogg"
 const TEXT_TRN_BLUE: int = 0xAB
 const MECHLAB_DARK_GREEN: int = 165
 const MECHLAB_BRIGHT_GREEN: int = 167
@@ -86,6 +86,12 @@ func _ready() -> void:
 			"--mechlab-menu=train": _open_training()
 			"--mechlab-menu=trnselect": _open_trnselect()
 			"--mechlab-menu=new": _open_new_player()
+			"--mechlab-menu=photo":
+				new_pilot = TournamentRun.new_pilot("XARGON", 0, 1)
+				view = new_pilot
+				_open_photo_select()
+			"--mechlab-menu=arena": _go_arena.call_deferred()
+			"--mechlab-menu=autofight": _dev_autofight.call_deferred()
 
 
 # ---- palette ---------------------------------------------------------------------
@@ -253,6 +259,18 @@ func _open_main() -> void:
 		8: [false, [1, 0, 0, 0]]})
 	menu = {}
 	_set_menu({"sheet": [1, 2], "buttons": b, "esc": func() -> void: get_tree().change_scene_to_file(MENU_SCENE)})
+
+
+## dev: CPU vs CPU tournament fight straight from the mechlab (headless flow smoke test).
+func _dev_autofight() -> void:
+	var i: int = TournamentRun.next_opponent()
+	if i < 0:
+		return
+	TournamentRun.sim_fight = false
+	TournamentRun.prepare_fight(i)
+	MatchSetup.mode = MatchSetup.MODE_DEMO
+	MatchSetup.start_fight = true
+	get_tree().change_scene_to_file("res://scenes/modes/versus_proto.tscn")
 
 
 func _go_arena() -> void:
@@ -791,8 +809,11 @@ func _draw_button(b: Dictionary, selected: bool) -> void:
 
 ## lab_dash_main: photo, name/rank/wins/losses/money/tournament, HAR name + moves, gauges.
 func _draw_dashboard(p: Dictionary) -> void:
+	var np: Texture2D = PilotPortraits.for_tournament(p, not p.has("trn_index"))
 	var ph: Dictionary = TournamentRun.photo_for(p, true) if not p.has("trn_index") else {}
-	if not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
+	if np != null:
+		PilotPortraits.draw(self, np, Rect2(12, 1, 64, 56))
+	elif not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
 		var key: String = "photo/%d" % int(p.photo_id)
 		if not tex_cache.has(key):
 			tex_cache[key] = PalTex.make(ph.sprite.pixels, ph.sprite.w, ph.sprite.h, pal, 0)
@@ -867,7 +888,10 @@ func _draw_sim() -> void:
 		return
 	var e: Dictionary = TournamentRun.enemies()[idx]
 	var ph: Dictionary = TournamentRun.photo_for(e, false)
-	if not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
+	var np: Texture2D = PilotPortraits.for_tournament(e, false)
+	if np != null:
+		PilotPortraits.draw(self, np, Rect2(126, 0, 64, 56))
+	elif not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
 		var ppal: PackedColorArray = pal.duplicate()
 		for i: int in 48:
 			ppal[i] = ph.pal[i]

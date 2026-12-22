@@ -134,7 +134,10 @@ func _draw() -> void:
 	var n2: String
 	if TournamentRun.active:
 		for p: int in 2:
-			if photo_tex[p] != null:
+			var np: Texture2D = PilotPortraits.for_tournament(TournamentRun.fight_pilot(p), p == 0)
+			if np != null:
+				PilotPortraits.draw(self, np, Rect2(0 if p == 0 else 320 - 64, 200 - 56, 64, 56), p == 1)
+			elif photo_tex[p] != null:
 				var ph: Dictionary = photo_sprite[p]
 				var pos: Vector2 = Vector2(-10 + int(ph.x), 150 + int(ph.y)) if p == 0 else Vector2(330 - int(ph.x) - int(ph.w), 150 + int(ph.y))
 				# portraits stand on the bottom edge like the anim 4 sprites
@@ -144,8 +147,17 @@ func _draw() -> void:
 		n1 = String(p1.name).strip_edges()
 		n2 = String(p2.name).strip_edges()
 	else:
-		_draw_obj(4, p1.pilot_id, -10, 150)
-		_draw_obj(4, p2.pilot_id, 330, 150, true)
+		for p: int in 2:
+			var pid: int = p1.pilot_id if p == 0 else p2.pilot_id
+			var t: Texture2D = PilotPortraits.get_tex(pid, "vs")
+			if t != null:
+				# Bust standing on the bottom corner, like the anim 4 sprites.
+				var r: Rect2 = Rect2(0 if p == 0 else 320 - 64, 200 - 56, 64, 56)
+				PilotPortraits.draw(self, t, r, p == 1)
+			elif p == 0:
+				_draw_obj(4, p1.pilot_id, -10, 150)
+			else:
+				_draw_obj(4, p2.pilot_id, 330, 150, true)
 		n1 = OmfLanguage.get_text(20 + p1.pilot_id, p1.name).strip_edges()
 		n2 = OmfLanguage.get_text(20 + p2.pilot_id, p2.name).strip_edges()
 	PalTex.draw_text(self, small_font, Rect2(0, 3, 320, 6), "%s VS. %s" % [n1, n2], pal[COLOR_YELLOW], pal[202], Vector2(1, 1), 1, 0)

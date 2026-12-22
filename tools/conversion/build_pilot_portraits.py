@@ -7,6 +7,7 @@ on the head (upper part of the subject) and writes crops at exactly 4x the 320x2
 size, so the 4x-scaled menus draw them 1:1 without runtime resampling:
   assets/pilots/portraits/<slug>_big.png    53x45 UI px  -> 212x180
   assets/pilots/portraits/<slug>_thumb.png  51x36 UI px  -> 204x144
+  assets/pilots/portraits/<slug>_vs.png     64x56 UI px  -> 256x224 (VS screen bust)
 """
 import json
 import re
@@ -19,7 +20,7 @@ SRC = ROOT / "art_source/portraits"
 DST = ROOT / "assets/pilots/portraits"
 OVERRIDES = SRC / "framing.json"  # per-portrait manual framing (face centre + width)
 SCALE = 4
-TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7)}  # w, h, crop width / head width
+TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7), "vs": (64, 56, 2.2)}  # w, h, crop width / head width
 
 
 def slug(name: str) -> str:

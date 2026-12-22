@@ -7,8 +7,8 @@ extends Control
 const BASE: Vector2 = Vector2(320, 200)
 const FRAME: Rect2 = Rect2(165, 5, 151, 119)
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
-const MUSIC_ORIGINAL: String = "res://assets/audio/unlicensed/original/menu.ogg"
-const MUSIC_FALLBACK: String = "res://assets/audio/unlicensed/menu_theme.ogg"
+const MUSIC_ORIGINAL: String = "res://assets/audio/unlicensed/menu_theme.ogg" # owner-chosen remix (unlicensed placeholder)
+const MUSIC_FALLBACK: String = "res://assets/audio/unlicensed/original/menu.ogg"
 const VERSUS_SCENE: String = "res://scenes/modes/versus_proto.tscn"
 const MELEE_SCENE: String = "res://scenes/modes/melee_select.tscn"
 const MECHLAB_SCENE: String = "res://scenes/tournament/mechlab.tscn"
