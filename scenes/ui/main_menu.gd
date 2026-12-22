@@ -23,7 +23,6 @@ var col_border: Color = Color("#ffc779")
 
 ## [label, enabled, action]
 var items: Array[Array] = [
-	["VERSUS", true, "versus"],
 	["ONE PLAYER GAME", true, "arcade"],
 	["TWO PLAYER GAME", true, "two_players"],
 	["TOURNAMENT PLAY", true, "tournament"],
@@ -31,7 +30,7 @@ var items: Array[Array] = [
 	["CONFIGURATION", false, ""],
 	["GAMEPLAY", false, ""],
 	["HELP", false, ""],
-	["DEMO", false, ""],
+	["DEMO", true, "vs_demo"],
 	["SCOREBOARD", false, ""],
 	["QUIT", true, "quit"],
 ]
