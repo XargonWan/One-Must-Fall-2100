@@ -16,3 +16,6 @@ Pinned: Godot 4.7.2-stable. Local AppImage: `tools/build/build_appimage.sh`; CI 
 ## Rights holders and takedown
 This is a work-in-progress fan project. Everything here, including placeholder assets, is **not final** and may be replaced.
 If you believe your work has been used improperly, please open an issue on this repository: we will remove it or discuss it with you. Asset provenance is tracked in `ASSET_LICENSES.md`.
+
+## License
+Code: GPL-3.0 (see `LICENSE`). OpenOMF-derived parts keep their MIT notice (`THIRD_PARTY_NOTICES.md`). Assets have their own licenses (`ASSET_LICENSES.md`).
