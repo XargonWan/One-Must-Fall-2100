@@ -19,3 +19,30 @@ IoU (Blender ortho render vs sprite): idle 0.887, kick 0.603, punch 0.738
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Vision review of side-by-side (idle/punch/kick): silhouette and proportions match (big near shoulder pad, ear fin, visor head); armour is now smooth rounded plates instead of chamfered boxes. Still off: kick pose puts the raised leg behind the body (pose-fit depth), the sprite reads more flat-paneled/angular than the model, no panel-line detail.
+
+## v3 hand-authored faceted armour (feat/har-models-v3)
+
+New path: `tools/blender/hars/jaguar.py` lists 50 named pieces built with `tools/blender/armour.py`
+(`slab` = sprite-traced outline extruded in depth with bevelled edges, `loft` = wedge rings, `pin` = joint
+n-gon). Outlines were traced on the zoomed idle sprite (m11 f0) and checked on walk (m10), punch (m42),
+kick (m41), crouch (m4) and jump (m1) frames. Flat shading (planar facets), explicit paint per piece:
+body tertiary, joints/belt/neck primary, cat-head emblem and visor eye secondary, recesses fixed metal.
+Same skeleton and joints as v2, so `data/hars/jaguar/poses.json` is unchanged and valid; review renders
+now use the pose-library transforms (what the game shows) instead of a fresh fit.
+
+Pieces: wedge helmet brim + face, dark visor with cream eye, antenna, V shoulder spikes (near one on
+`x_jaguar_fin`, far one on the chest; the idle "crest" behind the head is the far spike seen edge-on),
+chest plate, cat-head emblem with eye slit, red belt with buckle, ribbed abdomen, hip plate, deep near
+shoulder pad, big angled far pad slab, forearm guard with ridge, red hand with three metal claws, thigh
+plates, shin guards, pointed feet, red octagonal joint pins.
+
+IoU (Blender ortho render vs sprite): idle 0.841, punch 0.715, kick 0.706, walk 0.736, walk2 0.823,
+crouch 0.670, jump 0.689 (v2: idle 0.887, punch 0.738, kick 0.603). Idle silhouette is a little lower
+than v2 (traced outlines are tighter, bevels round off one pixel); the gain is recognisability: angular
+plates, the emblem, pads, spikes and claws now read like the sprite. The raised kick leg is the near
+leg and draws in front of the body.
+
+Honest gaps: walk/punch sprites turn the torso towards the camera (emblem centred), which a
+screen-plane pose cannot do, so the emblem stays at the chest's near-right edge in those frames;
+joint pins are a little large; the far forearm is a simple bar hidden behind the waist.
+Review sheet (local only, contains original art): `build/jaguar/sheet_v3.png`.

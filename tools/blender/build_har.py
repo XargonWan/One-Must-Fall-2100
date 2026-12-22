@@ -349,6 +349,97 @@ def build_components(rig) -> dict:
     return info
 
 
+# ------------------------------------------------------------------ hand-authored armour (hars/<har>.py)
+def authored_pieces():
+    """PIECES of tools/blender/hars/<har>.py when the HAR has a hand-authored module, else None."""
+    path = Path(__file__).resolve().parent / "hars" / f"{HAR}.py"
+    if not path.exists():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(f"har_{HAR}", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.PIECES
+
+
+def build_piece(bm, pc) -> list:
+    """Capped ring stack in idle-sprite px -> faceted mesh (origin space, metres)."""
+    ch = SPEC["idle_map"]
+    rings = [[bm.verts.new(((x + ch["x"]) * PX, d * PX, -(y + ch["y"]) * PX)) for x, y, d in r] for r in pc["rings"]]
+    faces = []
+    n = len(rings[0])
+    for r0, r1 in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+    faces.append(bm.faces.new(rings[0]))
+    faces.append(bm.faces.new(list(reversed(rings[-1]))))
+    bmesh.ops.remove_doubles(bm, verts=[v for r in rings for v in r], dist=1e-5)
+    return [f for f in faces if f.is_valid]
+
+
+def build_authored(rig, pieces) -> dict:
+    comps = {}
+    for pc in pieces:
+        comps.setdefault(pc["component"], []).append(pc)
+    info = {}
+    for comp, pcs in comps.items():
+        mesh = bpy.data.meshes.new(f"{HAR}_{comp}")
+        bm = bmesh.new()
+        bone_l = bm.verts.layers.int.new("bone")
+        ch_l = bm.faces.layers.int.new("ch")
+        bone_names = []
+        for pc in pcs:
+            if pc["bone"] not in bone_names:
+                bone_names.append(pc["bone"])
+            bi = bone_names.index(pc["bone"])
+            new = build_piece(bm, pc)
+            fs = set(new)
+            # orient outward per piece (ring order may be either winding)
+            bmesh.ops.recalc_face_normals(bm, faces=new)
+            for f in fs:
+                f[ch_l] = "PST#".index(pc["paint"]) + 1
+                for v in f.verts:
+                    v[bone_l] = bi
+        col = bm.loops.layers.color.new("paint")
+        cnt = {}
+        for f in bm.faces:
+            c = "PST#"[f[ch_l] - 1]
+            cnt[hm.CHANNELS[c]] = cnt.get(hm.CHANNELS[c], 0) + 1
+            for lp in f.loops:
+                lp[col] = CH_RGBA[c]
+        vg_of = {v.index: bone_names[v[bone_l]] for v in bm.verts}
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.color_attributes.active_color_name = "paint"
+        mesh.color_attributes.render_color_index = mesh.color_attributes.find("paint")
+        for poly in mesh.polygons:  # planar 1994-style facets
+            poly.use_smooth = False
+        obj = bpy.data.objects.new(f"{HAR}_{comp}", mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        for vi, b in vg_of.items():
+            vg = obj.vertex_groups.get(b) or obj.vertex_groups.new(name=b)
+            vg.add([vi], 1.0, "REPLACE")
+        mod = obj.modifiers.new("rig", "ARMATURE")
+        mod.object = rig
+        obj.parent = rig
+        obj.data.materials.append(make_material(f"{HAR}_{comp}_paint"))
+        obj["omf_component"] = comp
+        bones = sorted({p["bone"] for p in pcs})
+        sock_bone = hm.SOCKETS.get(comp, bones[0])
+        if sock_bone not in rig.data.bones:
+            sock_bone = bones[0]
+        emp = bpy.data.objects.new(f"socket_{comp}", None)
+        emp.empty_display_size = 0.1
+        bpy.context.scene.collection.objects.link(emp)
+        emp.parent, emp.parent_type, emp.parent_bone = rig, "BONE", sock_bone
+        emp.matrix_world = rig.matrix_world @ rig.data.bones[sock_bone].matrix_local
+        info[comp] = {"mesh": obj.name, "socket": emp.name, "socket_bone": sock_bone, "bones": bones,
+                      "parts": [p["name"] for p in pcs], "faces_per_channel": cnt,
+                      "material": f"{HAR}_{comp}_paint", "stats": {}}
+    return info
+
+
 # ------------------------------------------------------------------ poses / renders
 AXIS = Vector((0, -1, 0))  # CCW as seen from the camera (camera at -Y looking +Y)
 
@@ -382,7 +473,7 @@ def setup_scene():
         sun.rotation_euler = tuple(math.radians(v) for v in rot)
         scn.collection.objects.link(sun)
     scn.world = bpy.data.worlds.new("w")
-    scn.world.color = (0.08, 0.08, 0.09)
+    scn.world.color = (0.30, 0.30, 0.33)
     engines = [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items]
     scn.render.engine = "BLENDER_EEVEE" if "BLENDER_EEVEE" in engines else "BLENDER_EEVEE_NEXT"
     scn.render.film_transparent = True
@@ -401,13 +492,24 @@ def render_frame(cam, ch: dict, path: Path) -> None:
 def main() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig = make_rig()
-    info = build_components(rig)
+    pieces = authored_pieces()
+    info = build_authored(rig, pieces) if pieces else build_components(rig)
     cam = setup_scene()
     poses = {"idle": {"frame": SPEC["idle"], "angles": {}, "offset": [0, 0]}}
+    lib_path = hm.ROOT / f"data/hars/{HAR}/poses.json"
+    lib = json.loads(lib_path.read_text()) if lib_path.exists() else None
     for tag, (mv, fr) in SPEC.get("poses", {}).items():
         ch = hm.load_channels(SPEC, mv, fr)
         if NOFIT and (OUT / "poses.json").exists():
             poses[tag] = json.loads((OUT / "poses.json").read_text())[tag]
+            continue
+        lp = lib and lib["poses"].get(str(mv), {}).get(str(fr))
+        if lp:  # same transforms the game applies (pose library), converted to local angles
+            b = lp["b"]
+            ang = {n: b[n][0] - (b[SPEC["bones"][n][2]][0] if SPEC["bones"][n][2] else 0.0)
+                   for n in b if n in SPEC["bones"]}
+            off = (b["root"][1] / PX, b["root"][2] / PX)
+            poses[tag] = {"frame": [mv, fr], "angles": ang, "offset": list(off), "source": "pose_library"}
             continue
         ang, off, sc = hm.fit_pose(SPEC, ch)
         poses[tag] = {"frame": [mv, fr], "angles": ang, "offset": list(off), "fit_iou_2d": round(sc, 3)}

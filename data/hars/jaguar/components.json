@@ -45,15 +45,18 @@
     "neck"
    ],
    "parts": [
-    "helmet",
+    "helmet_brim",
+    "helmet_face",
     "visor",
-    "crest",
-    "neck",
-    "crest_tip"
+    "visor_eye",
+    "antenna",
+    "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 672,
-    "primary": 32
+    "tertiary": 48,
+    "fixed": 14,
+    "secondary": 14,
+    "primary": 14
    },
    "material": "jaguar_head_paint",
    "stats": {}
@@ -68,15 +71,23 @@
     "x_jaguar_fin"
    ],
    "parts": [
+    "shoulder_spike_l",
     "chest_plate",
-    "sternum",
-    "waist",
-    "fin"
+    "emblem",
+    "emblem_eyes",
+    "belt",
+    "belt_buckle",
+    "abdomen",
+    "abdomen_rib",
+    "shoulder_spike_r",
+    "shoulder_stud_1",
+    "shoulder_stud_2"
    ],
    "faces_per_channel": {
-    "tertiary": 579,
-    "secondary": 87,
-    "primary": 22
+    "tertiary": 79,
+    "secondary": 35,
+    "fixed": 28,
+    "primary": 66
    },
    "material": "jaguar_torso_paint",
    "stats": {}
@@ -89,12 +100,12 @@
     "pelvis"
    ],
    "parts": [
-    "abdomen",
-    "hip_skirt"
+    "waist_joint",
+    "hip_plate"
    ],
    "faces_per_channel": {
-    "tertiary": 252,
-    "primary": 20
+    "primary": 14,
+    "tertiary": 14
    },
    "material": "jaguar_pelvis_paint",
    "stats": {}
@@ -113,15 +124,16 @@
     "upperarm_r",
     "elbow_r",
     "forearm_r",
-    "fist_r",
+    "forearm_r_ridge",
+    "hand_r",
     "claw_r1",
-    "claw_r2"
+    "claw_r2",
+    "claw_r3"
    ],
    "faces_per_channel": {
-    "tertiary": 708,
-    "secondary": 54,
-    "fixed": 26,
-    "primary": 54
+    "tertiary": 68,
+    "primary": 40,
+    "fixed": 33
    },
    "material": "jaguar_arm_r_paint",
    "stats": {}
@@ -137,14 +149,15 @@
    ],
    "parts": [
     "shoulder_pad_l",
+    "upperarm_l_edge",
     "elbow_l",
     "forearm_l",
-    "fist_l"
+    "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 320,
-    "fixed": 26,
-    "primary": 112
+    "tertiary": 37,
+    "fixed": 14,
+    "primary": 40
    },
    "material": "jaguar_arm_l_paint",
    "stats": {}
@@ -161,14 +174,16 @@
    "parts": [
     "hip_r",
     "thigh_r",
+    "thigh_r_plate",
     "knee_r",
     "shin_r",
+    "shin_r_guard",
+    "ankle_r",
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 428,
-    "fixed": 52,
-    "primary": 100
+    "primary": 78,
+    "tertiary": 94
    },
    "material": "jaguar_leg_r_paint",
    "stats": {}
@@ -187,12 +202,12 @@
     "thigh_l",
     "knee_l",
     "shin_l",
+    "ankle_l",
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 455,
-    "fixed": 52,
-    "primary": 73
+    "primary": 78,
+    "tertiary": 66
    },
    "material": "jaguar_leg_l_paint",
    "stats": {}
@@ -211,14 +226,42 @@
     42,
     2
    ],
-   "iou_2d": 0.753
+   "iou_2d": 0.755
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.617
+   "iou_2d": 0.757
+  },
+  "walk": {
+   "frame": [
+    10,
+    3
+   ],
+   "iou_2d": 0.799
+  },
+  "crouch": {
+   "frame": [
+    4,
+    0
+   ],
+   "iou_2d": 0.698
+  },
+  "jump": {
+   "frame": [
+    1,
+    3
+   ],
+   "iou_2d": 0.754
+  },
+  "walk2": {
+   "frame": [
+    10,
+    1
+   ],
+   "iou_2d": 0.848
   }
  }
 }

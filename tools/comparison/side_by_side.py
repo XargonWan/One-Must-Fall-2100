@@ -12,16 +12,16 @@ from pathlib import Path
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from sprite_tint import tinted  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 har, out = sys.argv[1], sys.argv[2]
 hid = json.loads((ROOT / f"tools/blender/hars/{har}.json").read_text())["id"]
 cols = []
 for r in sorted((ROOT / f"build/{har}").glob(f"{har}_*_m*_f*.png")):
     m = re.search(r"_(m\d+_f\d+)\.png$", r.name)
-    spr = ROOT / f"reference/local/hars/{hid}/frames/{m.group(1)}.png"
-    if not spr.exists():
-        spr = ROOT / f"reference/local/hars/{hid}/channels/{m.group(1)}.png"
-    a = Image.open(spr).convert("RGBA")
+    a = tinted(hid, m.group(1))  # player-colour channels tinted, shading from the sprite
     a = a.resize((a.width * 8, a.height * 8), Image.NEAREST)
     b = Image.open(r).convert("RGBA")
     cols.append((a, b))
