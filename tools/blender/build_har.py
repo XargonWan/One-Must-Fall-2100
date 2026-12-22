@@ -93,6 +93,14 @@ def build_loft(bm, part) -> list:
             faces.append(bm.faces.new((r0[i], r0[(i + 1) % 8], r1[(i + 1) % 8], r1[i])))
     faces.append(bm.faces.new(list(reversed(rings[0]))))
     faces.append(bm.faces.new(rings[-1]))
+    # subdivide so the palette-channel mask is sampled at ~2-3 sprite px resolution
+    span = max(max(s[1] for s in part["sections"]), (part["sections"][-1][0] - part["sections"][0][0]) * ln)
+    cuts = 0 if span < 6 else 1 if span < 14 else 2
+    if cuts:
+        edges = list({e for f in faces for e in f.edges})
+        new = bmesh.ops.subdivide_edges(bm, edges=edges, cuts=cuts, use_grid_fill=True)
+        faces = list({f for f in faces if f.is_valid} | {f for f in new["geom"] if isinstance(f, bmesh.types.BMFace)})
+        faces = list({f for v in {v for f in faces for v in f.verts} for f in v.link_faces})
     return faces
 
 
@@ -149,11 +157,14 @@ def sample(i: int, part: dict, owner, default: str, p: Vector) -> str:
         return default
     ch = SPEC["idle_map"]
     px, py = int(math.floor(p.x / PX - ch["x"])), int(math.floor(-p.z / PX - ch["y"]))
-    for r in (0, 1):
-        for yy in range(py - r, py + r + 1):
-            for xx in range(px - r, px + r + 1):
-                if 0 <= yy < ch["h"] and 0 <= xx < ch["w"] and owner[yy][xx] == i and ch["rows"][yy][xx] != ".":
-                    return ch["rows"][yy][xx]
+    cnt = {}
+    for yy in range(py - 2, py + 3):  # 5x5 majority of the pixels this part owns: smooth, no speckle
+        for xx in range(px - 2, px + 3):
+            if 0 <= yy < ch["h"] and 0 <= xx < ch["w"] and owner[yy][xx] == i and ch["rows"][yy][xx] != ".":
+                c = ch["rows"][yy][xx]
+                cnt[c] = cnt.get(c, 0) + (3 if abs(yy - py) + abs(xx - px) <= 1 else 1)
+    if cnt:
+        return max(cnt, key=cnt.get)
     return default
 
 
@@ -195,20 +206,28 @@ def build_components(rig) -> dict:
     for comp, parts in comps.items():
         mesh = bpy.data.meshes.new(f"{HAR}_{comp}")
         bm = bmesh.new()
-        groups, face_ch = {}, {}
+        bone_l = bm.verts.layers.int.new("bone")
+        ch_l = bm.faces.layers.int.new("ch")
+        bone_names = []
         for i, part in parts:
             faces = build_round(bm, part) if part.get("shape") in ("hinge", "ball") else build_loft(bm, part)
             default = part_default(i, part, owner)
+            if part["bone"] not in bone_names:
+                bone_names.append(part["bone"])
+            bi = bone_names.index(part["bone"])
             for f in faces:
-                face_ch[f] = sample(i, part, owner, default, f.calc_center_median())
+                f[ch_l] = "PST#".index(sample(i, part, owner, default, f.calc_center_median())) + 1
                 for v in f.verts:
-                    groups[v] = part["bone"]
+                    v[bone_l] = bi
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         col = bm.loops.layers.color.new("paint")
-        for f, c in face_ch.items():
+        face_ch = {}
+        for f in bm.faces:
+            c = "PST#"[max(f[ch_l], 1) - 1]
+            face_ch[f.index] = c
             for lp in f.loops:
                 lp[col] = CH_RGBA[c]
-        vg_of = {v.index: b for v, b in groups.items()}
+        vg_of = {v.index: bone_names[v[bone_l]] for v in bm.verts}
         bm.to_mesh(mesh)
         bm.free()
         mesh.color_attributes.active_color_name = "paint"
