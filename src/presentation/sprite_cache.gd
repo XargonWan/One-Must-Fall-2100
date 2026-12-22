@@ -38,8 +38,8 @@ static func load_altpal() -> PackedColorArray:
 	return BkFile.read_palette(r)
 
 
-func texture(player: int, owner_key: String, move_id: int, sprite_id: int, s: AfFile.AfSprite) -> ImageTexture:
-	var key: String = "%d/%s/%d/%d" % [player, owner_key, move_id, sprite_id]
+func texture(player: int, owner_key: String, move_id: int, sprite_id: int, s: AfFile.AfSprite, flip: int = 0) -> ImageTexture:
+	var key: String = "%d/%s/%d/%d/%d" % [player, owner_key, move_id, sprite_id, flip]
 	if _tex.has(key):
 		return _tex[key]
 	var t: ImageTexture = null
@@ -60,6 +60,10 @@ func texture(player: int, owner_key: String, move_id: int, sprite_id: int, s: Af
 			data[i * 4 + 2] = c.b8
 			data[i * 4 + 3] = 255
 		var img: Image = Image.create_from_data(s.w, s.h, false, Image.FORMAT_RGBA8, data)
+		if (flip & 1) != 0:
+			img.flip_x()
+		if (flip & 2) != 0:
+			img.flip_y()
 		t = ImageTexture.create_from_image(img)
 	_tex[key] = t
 	return t

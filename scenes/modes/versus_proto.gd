@@ -244,6 +244,7 @@ func _ensure_3d() -> void:
 	viewport3d.size = Vector2i(320 * 4, 200 * 4)
 	viewport3d.transparent_bg = true
 	viewport3d.own_world_3d = true
+	viewport3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(viewport3d)
 	var cam: Camera3D = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -266,7 +267,7 @@ func _update_3d() -> void:
 	for i: int in models.size():
 		var h: Har = sim.hars[i]
 		models[i].position = Vector3((h.px() - 160) * 0.05, (200 - h.py()) * 0.05, 0)
-		models[i].rotation_degrees.y = 0.0 if h.direction == A.FACE_RIGHT else 180.0
+		models[i].rotation_degrees.y = 180.0 if h.direction == A.FACE_RIGHT else 0.0
 
 
 # ---- drawing ------------------------------------------------------------------
@@ -305,6 +306,9 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(0, 0, 320, 200), Color(0.08, 0.1, 0.16))
 		draw_rect(Rect2(0, A.FLOOR, 320, 10), Color(0.2, 0.18, 0.15))
+	if show_3d and viewport3d != null:
+		# 3D blockout drawn behind the sprites (rest pose only, not animated yet)
+		draw_texture_rect(viewport3d.get_texture(), Rect2(Vector2.ZERO, BASE), false, Color(1, 1, 1, 0.85))
 	match phase:
 		PHASE_NO_DATA:
 			_draw_no_data()
@@ -313,8 +317,6 @@ func _draw() -> void:
 		PHASE_FIGHT:
 			_draw_fight()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if show_3d and viewport3d != null:
-		draw_texture_rect(viewport3d.get_texture(), Rect2(_origin(), BASE * _scale()), false, Color(1, 1, 1, 0.75))
 
 
 func _draw_no_data() -> void:
@@ -392,14 +394,11 @@ func _draw_object(o: SimObject, shadow: bool) -> void:
 		var sh: float = r.size.y / 4.0
 		var sy: float = A.FLOOR + (s.y + o.o_correction_y) * o.y_percent / 100.0 / 4.0
 		dst = Rect2(r.position.x, sy, r.size.x, sh)
-	if (flip & A.FLIP_HORIZONTAL) != 0:
-		dst = Rect2(dst.position.x + dst.size.x, dst.position.y, -dst.size.x, dst.size.y)
-	if (flip & A.FLIP_VERTICAL) != 0 and not shadow:
-		dst = Rect2(dst.position.x, dst.position.y + dst.size.y, dst.size.x, -dst.size.y)
-	if shadow:
-		draw_texture_rect(tex, dst, false, Color(0, 0, 0, 0.45 * alpha))
-	else:
-		draw_texture_rect(tex, dst, false, Color(1, 1, 1, alpha))
+	var tflip: int = flip & (A.FLIP_HORIZONTAL | (0 if shadow else A.FLIP_VERTICAL))
+	if tflip != 0:
+		tex = cache.texture(p, "af", o.anim_id, o.cur_sprite_id, s, tflip)
+	var mod: Color = Color(0, 0, 0, 0.45 * alpha) if shadow else Color(1, 1, 1, alpha)
+	draw_texture_rect(tex, dst, false, mod)
 	if debug and not shadow:
 		draw_rect(r, Color(0, 1, 0, 0.6), false, 0.5)
 		draw_rect(Rect2(o.px() - 2, o.py() - 2, 4, 4), Color(1, 0, 1))
@@ -459,7 +458,7 @@ func _draw_hud() -> void:
 
 
 func _draw_debug() -> void:
-	draw_rect(Rect2(0, 150, 320, 50), Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(0, 144, 320, 56), Color(0, 0, 0, 0.6))
 	for i: int in 2:
 		var h: Har = sim.hars[i]
 		var f: AnimScript.Frame = h.current_frame()
@@ -470,5 +469,5 @@ func _draw_debug() -> void:
 			"POS %d,%d VEL %d,%d IN %s" % [h.px(), h.py(), Fixedpt.to_int(h.vel_x), Fixedpt.to_int(h.vel_y), Har._cstring(h.inputs)],
 		]
 		for k: int in lines.size():
-			_text(small_font, Vector2(4 + i * 160, 152 + k * 8), lines[k], Color(0.7, 1, 0.7))
+			_text(small_font, Vector2(4, 146 + (i * 3 + k) * 7), lines[k], Color(0.7, 1, 0.7) if i == 0 else Color(0.7, 0.85, 1))
 	_text(small_font, Vector2(4, 190), "TICK %d MS/TICK %d HITPAUSE %d OBJ %d" % [sim.tick, sim.ms_per_tick(), sim.hit_pause, sim.objects.size()], Color(1, 1, 0.6))

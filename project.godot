@@ -10,6 +10,11 @@ config/version="0.0.2"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 
+[filesystem]
+
+import/blender/enabled=false
+import/fbx2gltf/enabled=false
+
 [rendering]
 
 textures/vram_compression/import_etc2_astc=true
