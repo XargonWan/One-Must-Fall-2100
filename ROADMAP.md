@@ -14,3 +14,6 @@ Phases follow the project brief (§23). Checked = done and verified.
 - [ ] Phase 3 Combat simulation
 - [ ] Phase 4 First playable match
 - [ ] Phase 5 Validation
+
+## Owner decision 2026-12-22
+After Jaguar, implement all original HARs: movesets first (from original AF data, HAR-agnostic sim), then 3D models. Goal: working Versus with every HAR. This overrides the brief rule "no HAR other than Jaguar in the first milestone".
