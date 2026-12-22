@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools/extraction"))
-from extract_local import RAW  # noqa: E402
+from extract_local import RAW, write_png  # noqa: E402
 from omf_formats import read_af  # noqa: E402
 
 
@@ -53,13 +53,22 @@ def main(har: int, picks: list[tuple[int, int]], quiet: bool = False) -> None:
     af = read_af((RAW / f"FIGHTR{har}.AF").read_bytes())
     out = ROOT / f"reference/local/hars/{har}/channels"
     out.mkdir(parents=True, exist_ok=True)
+    # OpenOMF sd_af_postprocess: 'missing' sprites share data by sprite index across all moves (move order)
+    table = {}
+    for _, m in sorted(af["moves"].items()):
+        for sp in m["animation"].sprites:
+            if not sp.missing and sp.data:
+                table.setdefault(sp.index, sp)
     for move, frame in picks:
         a = af["moves"][move]["animation"]
         s = a.sprites[frame]
-        src = s if s.data else a.sprites[s.index]
+        src = table[s.index] if s.missing or not s.data else s
         rows = ["".join("." if v < 0 else channel(v) for v in r) for r in indices(src)]
         (out / f"m{move:02d}_f{frame:02d}.json").write_text(json.dumps(
             {"w": s.w, "h": s.h, "x": s.x, "y": s.y, "rows": rows}))
+        col = {".": (0, 0, 0, 0), "P": (200, 60, 50, 255), "S": (220, 210, 190, 255), "T": (90, 110, 140, 255),
+               "#": (60, 60, 60, 255)}
+        write_png(out / f"m{move:02d}_f{frame:02d}.png", s.w, s.h, b"".join(bytes(col[c]) for r in rows for c in r))
         if not quiet:
             print(f"# har {har} move {move} frame {frame} {s.w}x{s.h} at ({s.x},{s.y})")
             print("    " + "".join(str(i % 10) for i in range(s.w)))

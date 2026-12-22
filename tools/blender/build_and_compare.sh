@@ -14,11 +14,13 @@ sprite_ref.main(s['id'], [tuple(s['idle'])] + [tuple(v) for v in s.get('poses', 
 EOF
 blender -b -P tools/blender/build_har.py -- "$HAR" "build/$HAR" > "build/$HAR.log" 2>&1 || { tail -30 "build/$HAR.log"; exit 1; }
 grep HAR_BUILD_OK "build/$HAR.log"
+rm -f "build/$HAR/compare.txt"
 for r in build/$HAR/${HAR}_*_m*_f*.png; do
   b=$(basename "$r" .png); mf=${b#*_*_}; tag=${b#${HAR}_}; tag=${tag%%_m*}
   echo -n "$tag $mf "
   PYTHONWARNINGS=ignore uv run -q --no-project --with pillow python tools/comparison/silhouette_compare.py \
-    "reference/local/hars/$ID/frames/$mf.png" "$r" "build/$HAR/compare_${tag}.png"
+    "reference/local/hars/$ID/channels/$mf.png" "$r" "build/$HAR/compare_${tag}.png" | tee -a "build/$HAR/compare.txt"
+  sed -i "$ s/^/$tag $mf /" "build/$HAR/compare.txt"
 done
 # install generated own-work assets (no original data in them)
 mkdir -p "assets/hars/$HAR/models" "art_source/blender" "data/hars/$HAR"

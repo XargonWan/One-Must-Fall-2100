@@ -9,7 +9,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 har, out, names = sys.argv[1], sys.argv[2], sys.argv[3:]
-ims = [Image.open(ROOT / f"reference/local/hars/{har}/frames/{n}.png").convert("RGBA") for n in names]
+ims = [Image.open(ROOT / f"reference/local/hars/{har}/channels/{n}.png").convert("RGBA") for n in names]
 S = 5
 W = sum(i.width * S + 10 for i in ims)
 H = max(i.height for i in ims) * S
