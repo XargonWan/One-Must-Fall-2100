@@ -15,8 +15,33 @@ var anims: Dictionary = {} # id -> AfFile.AfMove (animation part only)
 var sound_table: PackedByteArray = PackedByteArray() # 30 entries, sound id + 1
 
 
+## Parsed BKs are cached across scenes (read-only after parse); AssetPreload warms it at boot.
+static var _cache: Dictionary = {}
+static var _mutex: Mutex = Mutex.new()
+var _bg_tex: Dictionary = {} # palette hash -> ImageTexture
+
+
 static func load_path(path: String) -> BkFile:
-	if path.is_empty() or not FileAccess.file_exists(path):
+	if path.is_empty():
+		return null
+	_mutex.lock()
+	var hit: BkFile = _cache.get(path)
+	_mutex.unlock()
+	if hit != null:
+		return hit
+	var bk: BkFile = _parse(path)
+	if bk != null:
+		_mutex.lock()
+		if _cache.has(path):
+			bk = _cache[path]
+		else:
+			_cache[path] = bk
+		_mutex.unlock()
+	return bk
+
+
+static func _parse(path: String) -> BkFile:
+	if not FileAccess.file_exists(path):
 		return null
 	var r: ByteReader = ByteReader.new(FileAccess.get_file_as_bytes(path))
 	var bk: BkFile = BkFile.new()
@@ -66,7 +91,17 @@ static func read_palette(r: ByteReader) -> PackedColorArray:
 	return out
 
 
+## Cached per palette (texture builds are main-thread work on scene entry).
 func background_texture(pal: PackedColorArray) -> ImageTexture:
+	var key: int = hash(pal)
+	if _bg_tex.has(key):
+		return _bg_tex[key]
+	var t: ImageTexture = ImageTexture.create_from_image(background_image(pal))
+	_bg_tex[key] = t
+	return t
+
+
+func background_image(pal: PackedColorArray) -> Image:
 	var img: Image = Image.create_empty(width, height, false, Image.FORMAT_RGBA8)
 	var data: PackedByteArray = PackedByteArray()
 	data.resize(width * height * 4)
@@ -77,4 +112,4 @@ func background_texture(pal: PackedColorArray) -> ImageTexture:
 		data[i * 4 + 2] = c.b8
 		data[i * 4 + 3] = 255
 	img.set_data(width, height, false, Image.FORMAT_RGBA8, data)
-	return ImageTexture.create_from_image(img)
+	return img

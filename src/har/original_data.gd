@@ -27,13 +27,25 @@ static func find(file_name: String) -> String:
 
 
 ## FIGHTR<id>.AF for HAR id 0..10 (0 = Jaguar). Cached; Har clones what it mutates.
+## Thread-safe: AssetPreload parses AFs on worker threads at boot.
+static var _af_mutex: Mutex = Mutex.new()
+
+
 static func load_af(har_id: int) -> AfFile:
-	if _af_cache.has(har_id):
-		return _af_cache[har_id]
+	_af_mutex.lock()
+	var hit: AfFile = _af_cache.get(har_id)
+	_af_mutex.unlock()
+	if hit != null:
+		return hit
 	var p: String = find("FIGHTR%d.AF" % har_id)
 	if p.is_empty():
 		return null
 	var af: AfFile = AfFile.load_path(p)
 	if af != null:
-		_af_cache[har_id] = af
+		_af_mutex.lock()
+		if _af_cache.has(har_id):
+			af = _af_cache[har_id]
+		else:
+			_af_cache[har_id] = af
+		_af_mutex.unlock()
 	return af
