@@ -35,8 +35,9 @@ NOFIT = "--nofit" in ARGS
 SPEC = hm.load(HAR)
 PX = hm.PX
 CH_RGBA = {"P": (1, 0, 0, 1), "S": (0, 1, 0, 1), "T": (0, 0, 1, 1), "#": (0, 0, 0, 1)}
-PREVIEW = SPEC.get("preview_colors", {"P": [0.55, 0.12, 0.10], "S": [0.75, 0.72, 0.68], "T": [0.30, 0.34, 0.40],
-                                      "#": [0.22, 0.22, 0.24]})
+# Preview only (distinct per channel for review); the runtime shader substitutes the player colours.
+PREVIEW = SPEC.get("preview_colors", {"P": [0.50, 0.08, 0.06], "S": [0.72, 0.66, 0.52], "T": [0.12, 0.18, 0.36],
+                                      "#": [0.30, 0.30, 0.32]})
 
 
 def J(name: str) -> Vector:
@@ -162,7 +163,8 @@ def sample(i: int, part: dict, owner, default: str, p: Vector) -> str:
         for xx in range(px - 2, px + 3):
             if 0 <= yy < ch["h"] and 0 <= xx < ch["w"] and owner[yy][xx] == i and ch["rows"][yy][xx] != ".":
                 c = ch["rows"][yy][xx]
-                cnt[c] = cnt.get(c, 0) + (3 if abs(yy - py) + abs(xx - px) <= 1 else 1)
+                # fixed-palette pixels are mostly effects (sparks, arcs) drawn over armour: low weight
+                cnt[c] = cnt.get(c, 0) + (3 if abs(yy - py) + abs(xx - px) <= 1 else 1) * (0.25 if c == "#" else 1)
     if cnt:
         return max(cnt, key=cnt.get)
     return default
@@ -190,7 +192,7 @@ def make_material(name: str) -> bpy.types.Material:
         mix.inputs[7].default_value = (*PREVIEW[key], 1)
         cur = mix.outputs[2]
     nt.links.new(cur, bsdf.inputs["Base Color"])
-    bsdf.inputs["Metallic"].default_value = 0.55
+    bsdf.inputs["Metallic"].default_value = 0.4
     bsdf.inputs["Roughness"].default_value = 0.42
     mat["omf_paint_channels"] = "vertex colour 'paint': R=primary G=secondary B=tertiary, black=fixed metal"
     return mat
