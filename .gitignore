@@ -1,6 +1,6 @@
 .godot/
 .import/
-build/
+/build/
 *.translation
 /reference/local/
 /reference/omf2097-data/
