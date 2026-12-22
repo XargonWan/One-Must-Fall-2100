@@ -242,8 +242,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 # ---- 3D blockout overlay (F2) ------------------------------------------------
 
+func _model_path(har_id: int) -> String:
+	return "res://assets/hars/%s/models/%s.glb" % [HAR_NAMES[har_id].to_lower(), HAR_NAMES[har_id].to_lower()]
+
+
 func _ensure_3d() -> void:
-	if viewport3d != null or not ResourceLoader.exists(BLOCKOUT):
+	if viewport3d != null:
 		return
 	viewport3d = SubViewport.new()
 	viewport3d.size = Vector2i(320 * 4, 200 * 4)
@@ -259,8 +263,11 @@ func _ensure_3d() -> void:
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-40, -30, 0)
 	viewport3d.add_child(sun)
-	var scene: PackedScene = load(BLOCKOUT)
 	for i: int in 2:
+		var path: String = _model_path(har_ids[i])
+		if not ResourceLoader.exists(path):
+			path = BLOCKOUT
+		var scene: PackedScene = load(path)
 		var m: Node3D = scene.instantiate()
 		viewport3d.add_child(m)
 		models.append(m)
