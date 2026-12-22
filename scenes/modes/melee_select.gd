@@ -226,6 +226,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
 			get_tree().change_scene_to_file(MENU_SCENE)
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+		use_new_portraits = not use_new_portraits
+		queue_redraw()
+		return
 	if fade_time > 0:
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -371,6 +375,38 @@ func _sprite(anim: int, idx: int) -> AfFile.AfSprite:
 	return m.sprites[idx]
 
 
+## Owner-made OMF:2100 portraits (assets/pilots/portraits, project-licensed). F3 toggles
+## them against the original MELEE.BK portraits. Falls back to the original when missing.
+var use_new_portraits: bool = true
+var _new_portraits: Dictionary = {}
+
+
+func _new_portrait(pid: int) -> Texture2D:
+	if not _new_portraits.has(pid):
+		var slug: String = MatchSetup.PILOT_NAMES[pid].to_lower().replace("-", "_")
+		var path: String = "res://assets/pilots/portraits/%s.png" % slug
+		_new_portraits[pid] = load(path) if ResourceLoader.exists(path) else null
+	return _new_portraits[pid]
+
+
+func _draw_pilot_portrait(pid: int, ox: int = 0, face_left: bool = false) -> void:
+	var t: Texture2D = _new_portrait(pid) if use_new_portraits else null
+	var s: AfFile.AfSprite = _sprite(4, pid)
+	if t == null or s == null:
+		_draw_static(4, pid, ox, 0, face_left)
+		return
+	var p: Vector2 = PalTex.sprite_pos(s, ox, 0, face_left)
+	var r: Rect2 = Rect2(p, Vector2(s.w, s.h))
+	# Fit (cover) the square portrait into the original portrait box.
+	var side: float = maxf(r.size.x, r.size.y)
+	var tw: Vector2 = Vector2(t.get_width(), t.get_height())
+	var crop: Vector2 = tw * (r.size / side)
+	var src: Rect2 = Rect2((tw - crop) * 0.5, crop)
+	if face_left:
+		src = Rect2(src.position + Vector2(src.size.x, 0), Vector2(-src.size.x, src.size.y))
+	draw_texture_rect_region(t, r, src)
+
+
 func _draw_static(anim: int, idx: int, ox: int = 0, oy: int = 0, face_left: bool = false,
 		offset: int = 0, limit: int = 255, remap_gray: bool = false) -> void:
 	var s: AfFile.AfSprite = _sprite(anim, idx)
@@ -481,12 +517,12 @@ func _render_pilot_select() -> void:
 	else:
 		_text(Rect2(160, 97, 160, 6), OmfLanguage.get_text(187, "CHOOSE YOUR PILOT"), true)
 	_draw_static(0, 0)
-	_draw_static(4, pilot_id_a)
+	_draw_pilot_portrait(pilot_id_a)
 	if fade_time == 0:
 		_render_highlights()
 		_draw_static(3, _cursor_index(0))
 	if two_players:
-		_draw_static(4, pilot_id_b, 320, 0, true)
+		_draw_pilot_portrait(pilot_id_b, 320, true)
 		if fade_time == 0:
 			_draw_static(3, _cursor_index(1))
 
@@ -505,11 +541,11 @@ func _render_stats_panel(player: int, stats_x: int, bio_x: int, text_x: int) -> 
 func _render_har_select() -> void:
 	_draw_static(5, 0 if two_players else 1)
 	_draw_static(1, 0, 0, 0, false, 0, 255, fade_time == 0)
-	_draw_static(4, pilot_id_a)
+	_draw_pilot_portrait(pilot_id_a)
 	_text(Rect2(0, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_a, MatchSetup.PILOT_NAMES[pilot_id_a]), false)
 	if two_players:
 		_text(Rect2(320 - 66, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_b, MatchSetup.PILOT_NAMES[pilot_id_b]), false)
-		_draw_static(4, pilot_id_b, 320, 0, true)
+		_draw_pilot_portrait(pilot_id_b, 320, true)
 	else:
 		_text(Rect2(160, 97, 160, 6), OmfLanguage.get_text(186, "CHOOSE YOUR ROBOT"), true)
 	if fade_time == 0:
