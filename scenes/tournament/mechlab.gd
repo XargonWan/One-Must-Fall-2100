@@ -1,0 +1,885 @@
+## Mechlab (MECHLAB.BK): the OMF:2097 Tournament Mode hub. Logical port of OpenOMF
+## src/game/scenes/mechlab.c and mechlab/* (lab_menu_main, lab_menu_training, lab_menu_customize,
+## lab_menu_trade, lab_menu_confirm, lab_menu_select, lab_menu_difficultyselect, lab_dash_main,
+## lab_dash_newplayer, lab_dash_trnselect) and game/gui/trn_menu.c + spritebutton.c + gauge.c
+## (MIT, (C) OpenOMF Project). Sprite-button menus use the BK sheets/buttons (anims 1-13), the
+## dashboard draws pilot stats + gauges, the HAR turntable is anim 15 + har_id.
+## All rules live in TournamentRun / HarEconomy so the future OMF:2100 career mode can swap screens.
+## Not ported: the "hand of doom" pointer animation (anim 29), HAR spin-on-focus, SIM vs other CHRs,
+## the cutscene replay cheat; the pilot name is typed on the keyboard and confirmed with Enter.
+extends Control
+
+const A = preload("res://src/simulation/arena_const.gd")
+const BASE: Vector2 = Vector2(320, 200)
+const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
+const VS_SCENE: String = "res://scenes/modes/vs_screen.tscn"
+const MUSIC: String = "res://assets/audio/unlicensed/original/menu.ogg"
+const TEXT_TRN_BLUE: int = 0xAB
+const MECHLAB_DARK_GREEN: int = 165
+const MECHLAB_BRIGHT_GREEN: int = 167
+const MECHLAB_YELLOW: int = 207
+const TEXT_MEDIUM_GREEN: int = 0xFE
+const TICK_MS: float = 10.0
+
+enum { DASH_STATS, DASH_NEW_PLAYER, DASH_SELECT_PIC, DASH_DIFFICULTY, DASH_TRNSELECT, DASH_LOAD, DASH_DELETE, DASH_SIM }
+
+var bk: BkFile
+var base_pal: PackedColorArray
+var pal: PackedColorArray
+var altpal: PackedColorArray
+var font: OmfBitmapFont
+var big_font: OmfBitmapFont
+var tex_cache: Dictionary = {}
+var menu: Dictionary = {}
+var stack: Array = []
+var dash: int = DASH_STATS
+var hint: String = ""
+var popup: String = ""
+var selling: bool = false
+## Pilot shown on the dashboard (the CHR pilot, a save being browsed, a new pilot being made).
+var view: Dictionary = {}
+var new_pilot: Dictionary = {}
+var name_input: String = ""
+var photo_sel: int = 0
+var saves: Array = []
+var save_idx: int = 0
+var trns: Array = []
+var trn_idx: int = 0
+var sim_rank: int = 2
+var header_text: String = ""
+var details_text: String = ""
+var mech_frame: int = 0
+var _acc: float = 0.0
+var _ticks: int = 0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	InputSetup.ensure()
+	font = UiKit.font_small()
+	big_font = UiKit.font_big()
+	bk = BkFile.load_path(OriginalData.find("MECHLAB.BK"))
+	altpal = SpriteCache.load_altpal()
+	if bk != null and not bk.palettes.is_empty():
+		base_pal = bk.palettes[0].duplicate()
+	else:
+		base_pal = PackedColorArray()
+		base_pal.resize(256)
+		base_pal.fill(Color(0.1, 0.15, 0.1))
+		for i: int in [MECHLAB_DARK_GREEN, MECHLAB_BRIGHT_GREEN, TEXT_TRN_BLUE, MECHLAB_YELLOW, TEXT_MEDIUM_GREEN, 0xA5, 0xA7]:
+			base_pal[i] = Color(0.4, 1, 0.4)
+	UiKit.play_music(self, MUSIC)
+	if TournamentRun.load_last():
+		view = TournamentRun.pilot()
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	# dev: --mechlab-dev-pilot starts a NORTH_AM tournament for screenshots; --mechlab-menu=buy|train|trnselect|new
+	if "--mechlab-dev-pilot" in args and not TournamentRun.active:
+		var t: Array = TournamentRun.list_tournaments()
+		if not t.is_empty():
+			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
+	_update_palette()
+	_open_main()
+	for a: String in args:
+		match a:
+			"--mechlab-menu=buy": _open_customize(false)
+			"--mechlab-menu=train": _open_training()
+			"--mechlab-menu=trnselect": _open_trnselect()
+			"--mechlab-menu=new": _open_new_player()
+
+
+# ---- palette ---------------------------------------------------------------------
+
+## palette_load_player_colors(&pilot->palette, 0): photo palette for colour 16, ALTPALS otherwise.
+func _update_palette() -> void:
+	pal = base_pal.duplicate()
+	if view.is_empty():
+		tex_cache.clear()
+		return
+	var ph: Dictionary = TournamentRun.photo_for(view, true) if not view.has("trn_index") else {}
+	var cols: Array = [int(view.color_3), int(view.color_2), int(view.color_1)]
+	for dst: int in 3:
+		for k: int in 16:
+			var c: int = cols[dst]
+			if c < 16 and altpal.size() == 256:
+				pal[dst * 16 + k] = altpal[c * 16 + k]
+			elif not ph.is_empty():
+				pal[dst * 16 + k] = ph.pal[dst * 16 + k]
+	tex_cache.clear()
+
+
+# ---- trn_menu -----------------------------------------------------------------------
+
+func _sprite(anim: int, idx: int) -> AfFile.AfSprite:
+	if bk == null:
+		return null
+	var m: AfFile.AfMove = bk.anims.get(anim)
+	if m == null or idx < 0 or idx >= m.sprites.size():
+		return null
+	return m.sprites[idx]
+
+
+## button: [anim, idx, label, action, enabled, focus, vertical]
+func _button(anim: int, idx: int, label: String, action: Callable, enabled: Callable = Callable(),
+		focus: Callable = Callable(), vertical: bool = false, offset: Vector2 = Vector2.ZERO, always: bool = false) -> Dictionary:
+	var s: AfFile.AfSprite = _sprite(anim, idx)
+	var r: Rect2 = Rect2(Vector2(s.x, s.y) + offset, Vector2(s.w, s.h)) if s != null else Rect2(40 + idx * 30, 150, 28, 14)
+	return {"anim": anim, "idx": idx, "rect": r, "label": label, "action": action, "enabled": enabled,
+		"focus": focus, "vertical": vertical, "always": always}
+
+
+## button_details valign / text_margin {left, right, top, bottom}
+static func _layout(buttons: Array, table: Dictionary) -> void:
+	for i: int in table:
+		if i < buttons.size():
+			buttons[i].top = table[i][0]
+			buttons[i].margin = table[i][1]
+
+
+func _set_menu(m: Dictionary, push: bool = false) -> void:
+	if push and not menu.is_empty():
+		stack.append(menu)
+	menu = m
+	if not menu.has("selected"):
+		menu.selected = 0
+	if not _selectable(menu.buttons[menu.selected]):
+		for i: int in menu.buttons.size():
+			if _selectable(menu.buttons[i]):
+				menu.selected = i
+				break
+	_focus()
+
+
+func _finish_menu() -> void:
+	if menu.has("on_finish"):
+		var f: Callable = menu.on_finish
+		if not stack.is_empty():
+			menu = stack.pop_back()
+		f.call()
+		_focus()
+		return
+	if not stack.is_empty():
+		menu = stack.pop_back()
+		_focus()
+	else:
+		get_tree().change_scene_to_file(MENU_SCENE)
+
+
+func _enabled(b: Dictionary) -> bool:
+	return not (b.enabled as Callable).is_valid() or bool((b.enabled as Callable).call())
+
+
+func _selectable(b: Dictionary) -> bool:
+	return b.get("selectable", true) and (_enabled(b) or b.get("select_disabled", false))
+
+
+func _focus() -> void:
+	if menu.is_empty() or menu.buttons.is_empty():
+		return
+	var b: Dictionary = menu.buttons[menu.selected]
+	if (b.focus as Callable).is_valid():
+		b.focus.call()
+	queue_redraw()
+
+
+## find_next_button(): nearest selectable button in the pressed direction (component centres).
+func _find_next(act: int) -> int:
+	var cur: Rect2 = menu.buttons[menu.selected].rect
+	var best: float = INF
+	var best_i: int = -1
+	for i: int in menu.buttons.size():
+		var b: Dictionary = menu.buttons[i]
+		if not _selectable(b):
+			continue
+		var t: Rect2 = b.rect
+		var d: float = INF
+		match act:
+			A.ACT_LEFT:
+				if t.position.x < cur.position.x:
+					d = Vector2(t.end.x, t.get_center().y).distance_to(Vector2(cur.position.x, cur.get_center().y))
+			A.ACT_RIGHT:
+				if t.position.x > cur.position.x:
+					d = Vector2(t.position.x, t.get_center().y).distance_to(Vector2(cur.end.x, cur.get_center().y))
+			A.ACT_UP:
+				if t.position.y < cur.position.y:
+					d = t.get_center().distance_to(cur.get_center())
+			A.ACT_DOWN:
+				if t.position.y > cur.position.y:
+					d = t.get_center().distance_to(cur.get_center())
+		if d < best:
+			best = d
+			best_i = i
+	return best_i
+
+
+# ---- menus -------------------------------------------------------------------------
+
+func _in_tournament() -> bool:
+	return TournamentRun.active and int(TournamentRun.pilot().get("rank", 0)) != 0
+
+
+func _chr_loaded() -> bool:
+	return TournamentRun.active
+
+
+func _hint(id: int) -> Callable:
+	return func() -> void: hint = OmfLanguage.get_text(id)
+
+
+## lab_menu_main_create(): sheet 1#2, buttons anim 8.
+func _open_main() -> void:
+	dash = DASH_STATS
+	view = TournamentRun.pilot() if TournamentRun.active else {}
+	_update_palette()
+	stack.clear()
+	var arena_focus: Callable = func() -> void:
+		var i: int = TournamentRun.next_opponent()
+		if i >= 0:
+			hint = OmfLanguage.get_text(537).replace("%s", String(TournamentRun.enemies()[i].name))
+	var b: Array = [
+		_button(8, 0, "ARENA", _go_arena, func() -> bool: return TournamentRun.active and int(TournamentRun.pilot().rank) > 1, arena_focus),
+		_button(8, 1, "TRAINING COURSES", _open_training, _in_tournament, _hint(538)),
+		_button(8, 2, "BUY", func() -> void: _open_customize(false), _in_tournament, _hint(539)),
+		_button(8, 3, "SELL", func() -> void: _open_customize(true), _in_tournament, _hint(540)),
+		_button(8, 4, "LOAD", _open_load, Callable(), _hint(541)),
+		_button(8, 5, "NEW", _open_new_player, Callable(), _hint(542)),
+		_button(8, 6, "DELETE", _open_delete, Callable(), _hint(543)),
+		_button(8, 7, "SIM", _open_sim, _in_tournament, _hint(544)),
+		_button(8, 8, "QUIT", func() -> void: get_tree().change_scene_to_file(MENU_SCENE), Callable(), _hint(545), true),
+		_button(8, 9, "NEW TOURNAMENT", _open_trnselect, _chr_loaded, _hint(546)),
+	]
+	_layout(b, {0: [true, [0, 0, 2, 0]], 1: [false, [22, 0, 0, 0]], 2: [true, [0, 0, 2, 0]], 3: [true, [0, 0, 2, 0]],
+		4: [false, [12, 0, 0, 0]], 5: [false, [12, 0, 0, 0]], 6: [false, [12, 0, 0, 0]], 7: [true, [0, 0, 2, 0]],
+		8: [false, [1, 0, 0, 0]]})
+	menu = {}
+	_set_menu({"sheet": [1, 2], "buttons": b, "esc": func() -> void: get_tree().change_scene_to_file(MENU_SCENE)})
+
+
+func _go_arena() -> void:
+	var i: int = TournamentRun.next_opponent()
+	if i < 0:
+		return
+	TournamentRun.sim_fight = false
+	TournamentRun.prepare_fight(i)
+	get_tree().change_scene_to_file(VS_SCENE)
+
+
+func _open_training() -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	var stats: Array = [["power", "POWER", 512, 533], ["agility", "AGILITY", 513, 534], ["endurance_level", "ENDUR.", 514, 535]]
+	var b: Array = []
+	for i: int in 3:
+		var st: Array = stats[i]
+		var key: String = st[0]
+		var focus: Callable = func() -> void:
+			header_text = OmfLanguage.get_text(st[2])
+			details_text = "UNAVAILABLE" if int(p[key]) > 23 else "$ %sK" % _fmt(HarEconomy.training_price(p, key))
+			hint = OmfLanguage.get_text(st[3])
+		b.append(_button(9, i, st[1], func() -> void:
+			HarEconomy.train(p, key)
+			_after_change()
+			focus.call(), func() -> bool: return HarEconomy.can_train(p, key), focus))
+	b.append(_button(9, 3, "DONE", _finish_menu, Callable(), func() -> void:
+		header_text = ""
+		details_text = ""
+		hint = OmfLanguage.get_text(536), true))
+	for x: Dictionary in b:
+		x.select_disabled = true
+	_layout(b, {0: [true, [0, 0, 2, 0]], 1: [true, [0, 0, 2, 0]], 2: [true, [0, 0, 2, 0]], 3: [false, [1, 0, 0, 0]]})
+	_set_menu({"sheet": [1, 1], "buttons": b, "labels": [[Rect2(200, 148, 90, 110), "h", 0xA5], [Rect2(200, 186, 90, 110), "d", 0xA7]],
+		"on_finish": func() -> void: header_text = ""}, true)
+
+
+## lab_menu_customize_create(): sheet 1#0, buttons anim 3, HAR picture anim 5.
+func _open_customize(sell: bool) -> void:
+	selling = sell
+	var p: Dictionary = TournamentRun.pilot()
+	var names: Array = [["ARM POWER", HarEconomy.ARM_POWER, "arm"], ["LEG POWER", HarEconomy.LEG_POWER, "leg"],
+		["ARM SPEED", HarEconomy.ARM_SPEED, "arm"], ["LEG SPEED", HarEconomy.LEG_SPEED, "leg"],
+		["ARMOR", HarEconomy.ARMOR, ""], ["STUN RES.", HarEconomy.STUN_RES, ""]]
+	var hint_ids: Dictionary = {HarEconomy.ARMOR: [557, 558], HarEconomy.STUN_RES: [559, 560]}
+	var b: Array = []
+	var color_hint: Array = [[547, 548], [551, 552], [549, 550]]
+	var color_keys: Array = ["color_1", "color_3", "color_2"]
+	for i: int in 3:
+		var ck: String = color_keys[i]
+		var ch: Array = color_hint[i]
+		b.append(_button(3, i, "", func() -> void:
+			p[ck] = (int(p[ck]) + 1) % 17
+			_after_change(), Callable(), func() -> void:
+			hint = OmfLanguage.get_text(ch[0] if selling else ch[1])
+			header_text = ""
+			details_text = ""))
+	for n: Array in names:
+		var upg: int = n[1]
+		var title: String = n[0]
+		var limb: String = n[2]
+		var focus: Callable = func() -> void:
+			if selling:
+				header_text = "%s:\n\nSALES PRICE:" % title
+				var pr: int = HarEconomy.current_level_price(p, upg)
+				details_text = "Unavailable\n\nUnavailable" if pr < 1 else "Level %d\n\n$ %sK" % [HarEconomy.level(p, upg), _fmt((pr * 70) / 100)]
+			else:
+				header_text = "%s:\n\nUPGRADE COST:" % title
+				details_text = "Unavailable\n\nUnavailable" if HarEconomy.level(p, upg) >= HarEconomy.max_level(p, upg) else \
+					"Level %d\n\n$ %sK" % [HarEconomy.level(p, upg) + 1, _fmt(HarEconomy.upgrade_price(p, upg))]
+			if limb.is_empty():
+				hint = OmfLanguage.get_text(hint_ids[upg][0] if selling else hint_ids[upg][1])
+			else:
+				hint = OmfLanguage.get_text(553 if selling else 554).replace("%s", limb)
+		var en: Callable = func() -> bool:
+			return HarEconomy.current_level_price(p, upg) >= 1 if selling else HarEconomy.can_buy(p, upg)
+		b.append(_button(3, 3 + names.find(n), title, func() -> void:
+			if selling:
+				HarEconomy.sell(p, upg)
+			else:
+				HarEconomy.buy(p, upg)
+			_after_change()
+			focus.call(), en, focus))
+	b.append(_button(3, 9, "TRADE ROBOT", _open_trade, func() -> bool:
+		for h: int in 11:
+			if HarEconomy.can_trade_for(p, h):
+				return true
+		return false, func() -> void:
+			header_text = ""
+			details_text = ""
+			hint = OmfLanguage.get_text(561)))
+	b.append(_button(3, 10, "DONE", _finish_menu, Callable(), func() -> void:
+		header_text = ""
+		details_text = ""
+		hint = OmfLanguage.get_text(562), true))
+	for x: Dictionary in b:
+		x.select_disabled = true
+	_layout(b, {3: [false, [1, 0, 0, 0]], 4: [false, [1, 0, 0, 0]], 5: [false, [1, 0, 0, 0]], 6: [false, [1, 0, 0, 0]],
+		7: [false, [1, 0, 0, 0]], 10: [false, [1, 0, 0, 0]]})
+	_set_menu({"sheet": [1, 0], "buttons": b, "har_picture": true,
+		"labels": [[Rect2(210, 150, 90, 80), "h", 0xA5], [Rect2(210, 158, 90, 80), "d", 0xA7]],
+		"on_finish": func() -> void: header_text = ""}, true)
+
+
+## lab_menu_trade_create(): anim 13 HAR buttons for the allowed trades, preview pilot without upgrades.
+func _open_trade() -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	var preview: Dictionary = p.duplicate(true)
+	for u: Array in HarEconomy.UPGRADES:
+		preview[u[0]] = 0
+	var b: Array = []
+	var x: int = 24
+	for i: int in 11:
+		if i == int(p.har_id) or ((int(p.har_trades) >> i) & 1) == 0:
+			continue
+		var har: int = i
+		var s: AfFile.AfSprite = _sprite(13, i)
+		var btn: Dictionary = _button(13, i, "", func() -> void: _confirm_trade(har), Callable(), func() -> void:
+			preview.har_id = har
+			view = preview
+			mech_frame = 0
+			queue_redraw(), false, Vector2(x, 148), true)
+		x += s.w if s != null else 55
+		b.append(btn)
+	if b.is_empty():
+		return
+	_set_menu({"sheet": null, "buttons": b, "on_finish": func() -> void:
+		view = TournamentRun.pilot()
+		_update_palette()}, true)
+
+
+func _confirm_trade(har: int) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	var tv: int = HarEconomy.calculate_trade_value(p)
+	var hv: int = HarEconomy.HAR_PRICES[har]
+	var cur: String = OmfLanguage.get_text(31 + int(p.har_id)).strip_edges()
+	var nw: String = OmfLanguage.get_text(31 + har).strip_edges()
+	var t: String
+	if tv == hv:
+		t = _sprintf(OmfLanguage.get_text(520), [cur, nw])
+	elif tv > hv:
+		t = _sprintf(OmfLanguage.get_text(518), [cur, nw, "$ %dK" % (tv - hv)])
+	else:
+		t = _sprintf(OmfLanguage.get_text(519), [cur, "$ %dK" % (hv - tv), nw])
+	var done: Callable = func() -> void:
+		view = TournamentRun.pilot()
+		_update_palette()
+		# trade + confirm both close back to the customize menu
+		if not stack.is_empty():
+			menu = stack.pop_back()
+		_focus()
+	var b: Array = [
+		_button(6, 0, OmfLanguage.get_text(229, "YES"), func() -> void:
+			HarEconomy.trade(p, har)
+			TournamentRun.save()
+			done.call()),
+		_button(6, 1, OmfLanguage.get_text(228, "NO"), done),
+	]
+	_set_menu({"sheet": [1, 3], "buttons": b, "labels": [[Rect2(10, 155, 300, 10), t, TEXT_MEDIUM_GREEN]], "esc": done}, true)
+
+
+## lab_menu_select_create(): sheet 1#4, buttons anim 7 (select, left, right), title at 87,155.
+func _select_menu(title: String, on_select: Callable, on_left: Callable, on_right: Callable, on_finish: Callable) -> Dictionary:
+	var b: Array = [
+		_button(7, 0, OmfLanguage.get_text(223, "SELECT"), func() -> void:
+			on_select.call()),
+		_button(7, 1, "", func() -> void: on_left.call(), Callable(), func() -> void: pass),
+		_button(7, 2, "", func() -> void: on_right.call(), Callable(), func() -> void: pass),
+	]
+	return {"sheet": [1, 4], "buttons": b, "labels": [[Rect2(87, 155, 150, 10), title, TEXT_MEDIUM_GREEN]],
+		"on_finish": on_finish, "lr": [on_left, on_right]}
+
+
+func _open_load() -> void:
+	saves = TournamentRun.list_saves().filter(func(c: Dictionary) -> bool:
+		return not TournamentRun.active or String(c.pilot.name) != String(TournamentRun.pilot().name))
+	if saves.is_empty():
+		popup = OmfLanguage.get_text(158 if TournamentRun.active else 157)
+		return
+	save_idx = 0
+	dash = DASH_LOAD
+	hint = ""
+	_show_save()
+	_set_menu(_select_menu(OmfLanguage.get_text(225), func() -> void:
+		TournamentRun.load_chr(saves[save_idx])
+		TournamentRun.save()
+		_open_main(), _prev_save, _next_save, _open_main), true)
+
+
+func _open_delete() -> void:
+	saves = TournamentRun.list_saves().filter(func(c: Dictionary) -> bool:
+		return not TournamentRun.active or String(c.pilot.name) != String(TournamentRun.pilot().name))
+	if saves.is_empty():
+		popup = OmfLanguage.get_text(159)
+		return
+	save_idx = 0
+	dash = DASH_DELETE
+	hint = ""
+	_show_save()
+	_set_menu(_select_menu(OmfLanguage.get_text(226), func() -> void:
+		TournamentRun.delete_save(String(saves[save_idx].pilot.name))
+		_open_main(), _prev_save, _next_save, _open_main), true)
+
+
+func _show_save() -> void:
+	view = saves[save_idx].pilot
+	_update_palette()
+	queue_redraw()
+
+
+func _prev_save() -> void:
+	save_idx = (save_idx - 1 + saves.size()) % saves.size()
+	_show_save()
+
+
+func _next_save() -> void:
+	save_idx = (save_idx + 1) % saves.size()
+	_show_save()
+
+
+## DASHBOARD_SIM: practice fight against any ranked pilot; the result is not recorded.
+func _open_sim() -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	sim_rank = int(p.rank) - 1
+	if sim_rank < 1:
+		sim_rank = 2
+	dash = DASH_SIM
+	hint = ""
+	var move: Callable = func(d: int) -> void:
+		var r: int = clampi(sim_rank + d, 1, int(p.enemies_ex_unranked) + 1)
+		if r == int(p.rank):
+			r = clampi(r + d, 1, int(p.enemies_ex_unranked) + 1)
+		if r != int(p.rank):
+			sim_rank = r
+		queue_redraw()
+	_set_menu(_select_menu(OmfLanguage.get_text(227), func() -> void:
+		var idx: int = _enemy_at_rank(sim_rank)
+		if idx >= 0:
+			TournamentRun.prepare_fight(idx)
+			TournamentRun.sim_fight = true
+			get_tree().change_scene_to_file(VS_SCENE), func() -> void: move.call(-1), func() -> void: move.call(1), _open_main), true)
+
+
+func _enemy_at_rank(r: int) -> int:
+	for i: int in TournamentRun.enemies().size():
+		if int(TournamentRun.enemies()[i].rank) == r:
+			return i
+	return -1
+
+
+# ---- new pilot chain: name -> photo -> difficulty -> tournament ----------------------------
+
+func _open_new_player() -> void:
+	dash = DASH_NEW_PLAYER
+	hint = ""
+	name_input = ""
+	new_pilot = TournamentRun.new_pilot("", 0, 0)
+	view = new_pilot
+	_update_palette()
+	menu = {"sheet": null, "buttons": [], "selected": 0}
+	queue_redraw()
+
+
+func _open_photo_select() -> void:
+	dash = DASH_SELECT_PIC
+	hint = ""
+	photo_sel = 0
+	var n: int = maxi(1, TournamentRun.players_pic().size())
+	var set_photo: Callable = func(d: int) -> void:
+		photo_sel = (photo_sel + d + n) % n
+		new_pilot.photo_id = photo_sel
+		var ph: Array = TournamentRun.players_pic()
+		new_pilot.female = photo_sel < ph.size() and int(ph[photo_sel].sex) != 0
+		_update_palette()
+		queue_redraw()
+	stack.clear()
+	menu = {}
+	_set_menu(_select_menu(_sprintf(OmfLanguage.get_text(224, "SELECT A PHOTO FOR %s"), [new_pilot.name]),
+		_open_difficulty, func() -> void: set_photo.call(-1), func() -> void: set_photo.call(1), _open_main))
+
+
+func _open_difficulty() -> void:
+	dash = DASH_DIFFICULTY
+	hint = ""
+	var b: Array = []
+	for i: int in 4:
+		var d: int = i
+		b.append(_button(2, i, OmfLanguage.get_text(444 + i, ["ALUMINIUM", "IRON", "STEEL", "HEAVY METAL"][i]), func() -> void:
+			new_pilot.difficulty = d
+			_open_trnselect_for(new_pilot)))
+	stack.clear()
+	menu = {}
+	_set_menu({"sheet": [1, 6], "buttons": b, "labels": [[Rect2(87, 155, 150, 10), "SELECT A DIFFICULTY LEVEL", TEXT_MEDIUM_GREEN]],
+		"esc": _open_main})
+
+
+func _open_trnselect() -> void:
+	_open_trnselect_for(TournamentRun.pilot().duplicate(true))
+
+
+func _open_trnselect_for(p: Dictionary) -> void:
+	trns = TournamentRun.list_tournaments()
+	if trns.is_empty():
+		popup = "NO TOURNAMENT FILES (*.TRN) FOUND"
+		return
+	trn_idx = 0
+	hint = ""
+	dash = DASH_TRNSELECT
+	stack.clear()
+	menu = {}
+	var m: Dictionary = _select_menu(OmfLanguage.get_text(486, "SELECT TOURNAMENT"), func() -> void:
+		TournamentRun.start_tournament(p, trns[trn_idx])
+		_open_main(), func() -> void:
+			trn_idx = (trn_idx - 1 + trns.size()) % trns.size()
+			tex_cache.erase("logo")
+			queue_redraw(), func() -> void:
+			trn_idx = (trn_idx + 1) % trns.size()
+			tex_cache.erase("logo")
+			queue_redraw(), _open_main)
+	_set_menu(m)
+
+
+# ---- helpers -----------------------------------------------------------------------
+
+func _after_change() -> void:
+	TournamentRun.save()
+	view = TournamentRun.pilot()
+	_update_palette()
+	queue_redraw()
+
+
+## score_format(): thousands separators.
+static func _fmt(v: int) -> String:
+	var s: String = str(absi(v))
+	var out: String = ""
+	while s.length() > 3:
+		out = "," + s.right(3) + out
+		s = s.left(s.length() - 3)
+	return ("-" if v < 0 else "") + s + out
+
+
+static func _sprintf(fmt: String, args: Array) -> String:
+	var out: String = fmt
+	for a: Variant in args:
+		var i: int = out.find("%s")
+		if i < 0:
+			break
+		out = out.substr(0, i) + str(a) + out.substr(i + 2)
+	return out
+
+
+# ---- input -------------------------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not popup.is_empty():
+		if event.is_pressed() and not event.is_echo():
+			popup = ""
+			queue_redraw()
+		return
+	if dash == DASH_NEW_PLAYER:
+		_name_input(event)
+		return
+	var esc: bool = event.is_action_pressed("ui_cancel")
+	var pa: Array = InputSetup.event_action(event)
+	var act: int = pa[1] if not pa.is_empty() else 0
+	if act == 0:
+		if event.is_action_pressed("ui_left"): act = A.ACT_LEFT
+		elif event.is_action_pressed("ui_right"): act = A.ACT_RIGHT
+		elif event.is_action_pressed("ui_up"): act = A.ACT_UP
+		elif event.is_action_pressed("ui_down"): act = A.ACT_DOWN
+		elif event.is_action_pressed("ui_accept"): act = A.ACT_PUNCH
+	if esc:
+		Sfx.play_simple(20)
+		if menu.has("esc"):
+			(menu.esc as Callable).call()
+		else:
+			_finish_menu()
+		queue_redraw()
+		return
+	if menu.is_empty() or menu.buttons.is_empty():
+		return
+	if act in [A.ACT_LEFT, A.ACT_RIGHT, A.ACT_UP, A.ACT_DOWN]:
+		# lab_menu_select: focusing the arrow buttons scrolls; here left/right scroll directly
+		if menu.has("lr") and (act == A.ACT_LEFT or act == A.ACT_RIGHT):
+			Sfx.play_simple(19)
+			(menu.lr[0 if act == A.ACT_LEFT else 1] as Callable).call()
+			return
+		var n: int = _find_next(act)
+		if n >= 0 and n != menu.selected:
+			menu.selected = n
+			Sfx.play_simple(19)
+			_focus()
+	elif (act & (A.ACT_PUNCH | A.ACT_KICK)) != 0:
+		var b: Dictionary = menu.buttons[menu.selected]
+		if _enabled(b):
+			Sfx.play_simple(20)
+			(b.action as Callable).call()
+			queue_redraw()
+
+
+func _name_input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed:
+		return
+	var k: InputEventKey = event
+	if k.keycode == KEY_ESCAPE:
+		_open_main()
+	elif k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
+		if not name_input.strip_edges().is_empty():
+			new_pilot.name = name_input.strip_edges()
+			_open_photo_select()
+	elif k.keycode == KEY_BACKSPACE:
+		name_input = name_input.left(name_input.length() - 1)
+	else:
+		var c: String = String.chr(k.unicode).to_upper() if k.unicode > 0 else ""
+		if c.length() == 1 and " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".contains(c) and name_input.length() < 16:
+			name_input += c
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_acc += delta * 1000.0
+	var changed: bool = false
+	while _acc >= TICK_MS:
+		_acc -= TICK_MS
+		_ticks += 1
+		if _ticks % 5 == 0:
+			mech_frame += 1
+			changed = true
+	if changed:
+		queue_redraw()
+
+
+# ---- drawing -----------------------------------------------------------------------
+
+func _tex(key: String, s: AfFile.AfSprite, p: PackedColorArray, dim: bool = false) -> Texture2D:
+	if not tex_cache.has(key):
+		var use: PackedColorArray = p
+		if dim:
+			# video_draw_offset(img, x, y, 5, 0x5F): disabled buttons are drawn with shifted colours
+			use = p.duplicate()
+			for i: int in 0x60:
+				use[i] = p[mini(i + 5, 255)]
+		tex_cache[key] = PalTex.make(s.pixels, s.w, s.h, use, 0)
+	return tex_cache[key]
+
+
+func _draw_sprite(anim: int, idx: int, offset: Vector2 = Vector2.ZERO, dim: bool = false) -> void:
+	var s: AfFile.AfSprite = _sprite(anim, idx)
+	if s == null:
+		return
+	var t: Texture2D = _tex("%d/%d/%s" % [anim, idx, dim], s, pal, dim)
+	if t != null:
+		draw_texture(t, Vector2(s.x, s.y) + offset)
+
+
+func _c(i: int) -> Color:
+	return pal[i] if i < pal.size() else Color.WHITE
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	var sc: float = minf(size.x / BASE.x, size.y / BASE.y)
+	draw_set_transform((size - BASE * sc) * 0.5, 0.0, Vector2(sc, sc))
+	if bk == null:
+		UiKit.text_line(self, font, Vector2(60, 90), "MECHLAB.BK MISSING (ORIGINAL DATA NEEDED)", Color.WHITE)
+		UiKit.text_line(self, font, Vector2(60, 100), "ESC: BACK", Color.WHITE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	if not tex_cache.has("bg"):
+		tex_cache["bg"] = bk.background_texture(pal)
+	draw_texture(tex_cache["bg"], Vector2.ZERO)
+	for i: int in 3:
+		if (dash == DASH_TRNSELECT or dash == DASH_SIM) and i > 0:
+			continue
+		_draw_sprite(14, i)
+	# menu sheet + buttons
+	if not menu.is_empty():
+		if menu.get("sheet") != null:
+			_draw_sprite(menu.sheet[0], menu.sheet[1])
+		for i: int in menu.buttons.size():
+			_draw_button(menu.buttons[i], i == menu.selected)
+		if menu.get("har_picture", false):
+			_draw_sprite(5, int(TournamentRun.pilot().har_id))
+		for l: Array in menu.get("labels", []):
+			var txt: String = header_text if l[1] == "h" else (details_text if l[1] == "d" else String(l[1]))
+			PalTex.draw_text(self, font, l[0], txt, _c(l[2]), Color(0, 0, 0, 0), Vector2(1, 1), 0 if l[1] in ["h", "d"] else 1, 0)
+	# HAR turntable (anim 15 + har)
+	if not view.is_empty() and not (dash in [DASH_NEW_PLAYER, DASH_TRNSELECT, DASH_SIM]):
+		var m: AfFile.AfMove = bk.anims.get(15 + int(view.har_id))
+		if m != null and not m.sprites.is_empty():
+			var fi: int = mech_frame % m.sprites.size()
+			_draw_sprite(15 + int(view.har_id), fi)
+	match dash:
+		DASH_STATS, DASH_LOAD, DASH_DELETE, DASH_SELECT_PIC, DASH_DIFFICULTY:
+			if not view.is_empty():
+				_draw_dashboard(view)
+		DASH_NEW_PLAYER:
+			_draw_sprite(1, 5)
+			PalTex.draw_text(self, font, Rect2(110, 43, 100, 50), OmfLanguage.get_text(192, "ENTER YOUR NAME"), _c(TEXT_MEDIUM_GREEN), Color(0, 0, 0, 0), Vector2(1, 1), 1, 0)
+			var cursor: String = "_" if (_ticks / 30) % 2 == 0 else ""
+			UiKit.text_line(self, font, Vector2(114, 62), name_input + cursor, _c(MECHLAB_BRIGHT_GREEN), false)
+		DASH_TRNSELECT:
+			_draw_trnselect()
+		DASH_SIM:
+			_draw_sim()
+	if not hint.is_empty() and dash != DASH_NEW_PLAYER:
+		PalTex.draw_text(self, font, Rect2(32, 131, 248, 13), hint, _c(MECHLAB_YELLOW))
+	if not popup.is_empty():
+		UiKit.draw_box(self, Rect2(40, 70 - 24, 240, 48), 0.85)
+		PalTex.draw_text(self, big_font, Rect2(60, 70 - 24, 200, 48), popup, _c(TEXT_MEDIUM_GREEN))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _draw_button(b: Dictionary, selected: bool) -> void:
+	var en: bool = _enabled(b)
+	var r: Rect2 = b.rect
+	var off: Vector2 = r.position - Vector2(_sprite(b.anim, b.idx).x, _sprite(b.anim, b.idx).y) if _sprite(b.anim, b.idx) != null else Vector2.ZERO
+	if not en:
+		_draw_sprite(b.anim, b.idx, off, true)
+	elif selected or b.always:
+		_draw_sprite(b.anim, b.idx, off)
+	var label: String = b.label
+	if label.is_empty():
+		return
+	var col: Color = _c(TEXT_TRN_BLUE)
+	var mg: Array = b.get("margin", [0, 0, 0, 0])
+	r = Rect2(r.position.x + mg[0], r.position.y + mg[2], r.size.x - mg[0] - mg[1], r.size.y - mg[2] - mg[3])
+	if b.vertical:
+		var y: float = r.position.y + floorf((r.size.y - label.length() * 7) / 2.0)
+		for ch: String in label:
+			UiKit.text_line(self, font, Vector2(r.position.x + floorf((r.size.x - 6) / 2.0) + 1, y), ch, col, false)
+			y += 7
+	else:
+		PalTex.draw_text(self, font, r, label, col, Color(0, 0, 0, 0), Vector2(1, 1), 1, 0 if b.get("top", false) else 1)
+
+
+## lab_dash_main: photo, name/rank/wins/losses/money/tournament, HAR name + moves, gauges.
+func _draw_dashboard(p: Dictionary) -> void:
+	var ph: Dictionary = TournamentRun.photo_for(p, true) if not p.has("trn_index") else {}
+	if not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
+		var key: String = "photo/%d" % int(p.photo_id)
+		if not tex_cache.has(key):
+			tex_cache[key] = PalTex.make(ph.sprite.pixels, ph.sprite.w, ph.sprite.h, pal, 0)
+		if tex_cache[key] != null:
+			draw_texture(tex_cache[key], Vector2(12, 1))
+	var dg: Color = _c(MECHLAB_DARK_GREEN)
+	var bg: Color = _c(MECHLAB_BRIGHT_GREEN)
+	UiKit.text_line(self, font, Vector2(12, 58), String(p.name), bg, false)
+	UiKit.text_line(self, font, Vector2(18, 64), "RANK: NO RANK" if int(p.rank) == 0 else "RANK: %d" % int(p.rank), dg, false)
+	UiKit.text_line(self, font, Vector2(18, 70), "WINS: %d" % int(p.wins), dg, false)
+	UiKit.text_line(self, font, Vector2(12, 76), "LOSES: %d" % int(p.losses), dg, false)
+	UiKit.text_line(self, font, Vector2(12, 82), "MONEY: $ %sK" % _fmt(int(p.money)), dg, false)
+	UiKit.text_line(self, font, Vector2(12, 88), String(p.get("trn_desc", "")), bg, false)
+	var hn: String = OmfLanguage.get_text(31 + int(p.har_id), MatchSetup.HAR_NAMES[int(p.har_id)]).strip_edges()
+	UiKit.text_center(self, font, 2, 220, 100, hn, bg)
+	PalTex.draw_text(self, font, Rect2(220, 19, 100, 70), OmfLanguage.get_text(492 + int(p.har_id)), bg, Color(0, 0, 0, 0), Vector2(1, 1), 1, 0)
+	_draw_gauges(p)
+
+
+func _draw_gauges(p: Dictionary) -> void:
+	var dg: Color = _c(MECHLAB_DARK_GREEN)
+	var h: int = int(p.har_id)
+	var small: Array = [["POWER", "power", 95], ["AGILITY", "agility", 106], ["ENDURANCE", "endurance_level", 117]]
+	for g: Array in small:
+		UiKit.text_line(self, font, Vector2(12, g[2]), g[0], dg, false)
+		_gauge(Vector2(12, g[2] + 7), 25, int(p[g[1]]) + 1, false)
+	var big: Array = [["ARM POWER", "arm_power", HarEconomy.MAX_ARM_POWER, 125, 95], ["LEG POWER", "leg_power", HarEconomy.MAX_LEG_POWER, 125, 106],
+		["ARMOR", "armor", HarEconomy.MAX_ARMOR, 125, 117], ["ARM SPEED", "arm_speed", HarEconomy.MAX_ARM_SPEED, 228, 95],
+		["LEG SPEED", "leg_speed", HarEconomy.MAX_LEG_SPEED, 228, 106], ["STUN RES", "stun_resistance", HarEconomy.MAX_STUN_RES, 228, 117]]
+	for g: Array in big:
+		UiKit.text_line(self, font, Vector2(g[3], g[4]), g[0], dg, false)
+		_gauge(Vector2(g[3], g[4] + 7), int((g[2] as Array)[h]) + 1, int(p[g[1]]) + 1, true)
+
+
+## gauge.c: small 3x3 / big 8x3 blocks in palette 0xA0..0xA7, lit then unlit.
+func _gauge(at: Vector2, count: int, lit: int, big: bool) -> void:
+	var w: int = 8 if big else 3
+	for i: int in count:
+		var on: bool = i < lit
+		var rows: Array = [0xA7, 0xA5, 0xA3] if on else [0xA3, 0xA2, 0xA1]
+		for y: int in 3:
+			draw_rect(Rect2(at.x + i * w, at.y + y, w - (0 if big else 0), 1), _c(rows[y]))
+		draw_rect(Rect2(at.x + i * w + w - 1, at.y, 1, 3), _c(0xA1 if on else 0xA0))
+
+
+## trnselect.c: tournament logo (palette 128..167 from the TRN) and stripped description.
+func _draw_trnselect() -> void:
+	var t: Dictionary = trns[trn_idx]
+	var tp: PackedColorArray = pal.duplicate()
+	for i: int in 40:
+		tp[128 + i] = t.pal[i]
+	var lg: Dictionary = t.logo
+	if not tex_cache.has("logo") and not (lg.pixels as PackedByteArray).is_empty():
+		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
+	if tex_cache.get("logo") != null:
+		draw_texture(tex_cache["logo"], Vector2(lg.x, lg.y))
+	var m: Dictionary = t.desc_meta
+	var w: int = int(m.width)
+	var x: int = 0
+	if int(m.center) != 0:
+		x = int(m.center) - w / 2
+	elif w != 320:
+		x = (320 - w) / 2
+	var col: Color = tp[int(m.color)] if int(m.color) >= 0 else _c(0xA5)
+	PalTex.draw_text(self, font, Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), col)
+
+
+## lab_dash_sim: the selected rank's pilot.
+func _draw_sim() -> void:
+	var idx: int = _enemy_at_rank(sim_rank)
+	if idx < 0:
+		return
+	var e: Dictionary = TournamentRun.enemies()[idx]
+	var ph: Dictionary = TournamentRun.photo_for(e, false)
+	if not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
+		var ppal: PackedColorArray = pal.duplicate()
+		for i: int in 48:
+			ppal[i] = ph.pal[i]
+		var key: String = "sim/%d" % idx
+		if not tex_cache.has(key):
+			tex_cache[key] = PalTex.make(ph.sprite.pixels, ph.sprite.w, ph.sprite.h, ppal, 0)
+		if tex_cache[key] != null:
+			draw_texture(tex_cache[key], Vector2(126, 0))
+	var dg: Color = _c(TEXT_MEDIUM_GREEN)
+	UiKit.text_center(self, font, 58, 126, 50, "Rank %d" % sim_rank, dg)
+	UiKit.text_line(self, font, Vector2(18, 70), "NAME: %s" % String(e.name), dg, false)
+	UiKit.text_line(self, font, Vector2(12, 76), "MODEL: %s" % OmfLanguage.get_text(31 + int(e.har_id)).strip_edges(), dg, false)
+	UiKit.text_line(self, font, Vector2(168, 70), "WINS: %d" % int(e.wins), dg, false)
+	UiKit.text_line(self, font, Vector2(162, 76), "LOSES: %d" % int(e.losses), dg, false)
+	_draw_gauges(e)
