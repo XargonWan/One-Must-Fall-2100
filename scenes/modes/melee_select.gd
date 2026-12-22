@@ -379,50 +379,54 @@ func _sprite(anim: int, idx: int) -> AfFile.AfSprite:
 ## them against the original MELEE.BK portraits. Falls back to the original when missing.
 var use_new_portraits: bool = true
 var _new_portraits: Dictionary = {}
+## Visible inner area of the big portrait frame (UI px) for P1; P2 is mirrored.
+const BIG_RECT: Rect2 = Rect2(5, 5, 53, 45)
 
 
-func _new_portrait(pid: int) -> Texture2D:
-	if not _new_portraits.has(pid):
+## kind: "big" (192x160) or "thumb" (204x144), built by tools/conversion/build_pilot_portraits.py
+## at 4x UI size; wrapped in a CanvasTexture with linear filtering (the menu itself is NEAREST).
+func _new_portrait(pid: int, kind: String) -> Texture2D:
+	var key: String = "%d_%s" % [pid, kind]
+	if not _new_portraits.has(key):
 		var slug: String = MatchSetup.PILOT_NAMES[pid].to_lower().replace("-", "_")
-		var path: String = "res://assets/pilots/portraits/%s.png" % slug
-		_new_portraits[pid] = load(path) if ResourceLoader.exists(path) else null
-	return _new_portraits[pid]
+		var path: String = "res://assets/pilots/portraits/%s_%s.png" % [slug, kind]
+		var ct: CanvasTexture = null
+		if ResourceLoader.exists(path):
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = load(path)
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_new_portraits[key] = ct
+	return _new_portraits[key]
 
 
 func _draw_pilot_portrait(pid: int, ox: int = 0, face_left: bool = false) -> void:
-	var t: Texture2D = _new_portrait(pid) if use_new_portraits else null
-	var s: AfFile.AfSprite = _sprite(4, pid)
-	if t == null or s == null:
+	var t: Texture2D = _new_portrait(pid, "big") if use_new_portraits else null
+	if t == null:
 		_draw_static(4, pid, ox, 0, face_left)
 		return
-	var p: Vector2 = PalTex.sprite_pos(s, ox, 0, face_left)
-	var r: Rect2 = Rect2(p, Vector2(s.w, s.h))
-	# Fit (cover) the square portrait into the original portrait box.
-	var side: float = maxf(r.size.x, r.size.y)
-	var tw: Vector2 = Vector2(t.get_width(), t.get_height())
-	var crop: Vector2 = tw * (r.size / side)
-	var src: Rect2 = Rect2((tw - crop) * 0.5, crop)
+	var r: Rect2 = BIG_RECT
 	if face_left:
-		src = Rect2(src.position + Vector2(src.size.x, 0), Vector2(-src.size.x, src.size.y))
+		r.position.x = ox - BIG_RECT.position.x - BIG_RECT.size.x
+	draw_rect(r, Color.BLACK)
+	var src: Rect2 = Rect2(Vector2.ZERO, Vector2(t.get_width(), t.get_height()))
+	if face_left:
+		src = Rect2(Vector2(src.size.x, 0), Vector2(-src.size.x, src.size.y))
 	draw_texture_rect_region(t, r, src)
 
 
 ## New-style grid thumbnails: cell (11 + 62*col, 115 + 42*row) 51x36, pilot = 5*row + col.
-## Selected cells full brightness with the player cursor colour as a 1px frame.
+## Selected cells full brightness, cursor colour as a 1px frame.
 func _draw_new_thumbnails() -> void:
 	if not use_new_portraits:
 		return
 	for i: int in 10:
-		var t: Texture2D = _new_portrait(i)
+		var t: Texture2D = _new_portrait(i, "thumb")
 		if t == null:
 			continue
 		var cell: Rect2 = Rect2(11 + 62 * (i % 5), 115 + 42 * (i / 5), 51, 36)
-		var tw: Vector2 = Vector2(t.get_width(), t.get_height())
-		var crop: Vector2 = Vector2(tw.x, tw.x * cell.size.y / cell.size.x)
-		var src: Rect2 = Rect2(Vector2(0, tw.y * 0.12), crop)
 		var sel: bool = _cursor_index(0) == i or (two_players and _cursor_index(1) == i)
 		draw_rect(cell, Color.BLACK)
-		draw_texture_rect_region(t, cell, src, Color.WHITE if sel else Color(0.45, 0.45, 0.5))
+		draw_texture_rect(t, cell, false, Color.WHITE if sel else Color(0.45, 0.45, 0.5))
 	for p: int in (2 if two_players else 1):
 		var c: int = _cursor_index(p)
 		var col: Color = Color(0.9, 0.1, 0.1) if p == 0 else Color(0.2, 0.3, 1.0)
