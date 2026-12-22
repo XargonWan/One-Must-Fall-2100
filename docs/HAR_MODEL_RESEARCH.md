@@ -12,6 +12,13 @@ Status: **initial pass, 2026-12-22. Licenses NOT yet verified from the source pa
 | Jaguar | Anees Animates | Sketchfab 73d82c3 | – | – | – | Realistic muscle model, **not OMF** |
 | OMF-2097-Remastered (HD frames rendered from Blender models) | Jared-woodruff (+forks) | https://github.com/Jared-woodruff/OMF-2097-Remastered | repo + NOTICE.md | to verify | repo says robots rendered in Blender from "the same models" | **Key lead**: check whether the Blender models are published and under what license |
 
+## Dey models (best lead, downloaded 2026-12-22)
+- Author: Attila "Dey" Deák (http://dey-animation.com/), via the Sidnify OMF remix video credits.
+- Contents: Jaguar, Nova, Electra as **Maya binary .mb** (Maya 2024) with rig, plus PBR textures (Jaguar PNG, others EXR).
+- License: **CC BY-NC-SA 4.0** (license file inside the archive). Usable for a free, non-commercial fan game with attribution; derived models must stay CC BY-NC-SA. Code license (MIT) is unaffected.
+- Blocker: Blender cannot read .mb. It needs a conversion to FBX/glTF in Maya (author or someone with Maya), or a request to the author for FBX.
+- Stored locally only in reference/local/dey-models (git-ignored) until the conversion is done and attribution is in place.
+
 ## Next steps
 1. Read each source page in a browser and record the exact license text.
 2. Inspect OMF-2097-Remastered NOTICE.md and its "how" doc for model availability.

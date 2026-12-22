@@ -4,6 +4,7 @@ Rule: nothing is committed to `assets/` or `art_source/` unless its row below sa
 
 | Asset | Path | Origin | License | Redistributable | Evidence |
 |---|---|---|---|---|---|
-| _(none yet)_ | | | | | |
+| Dey HAR models (Jaguar, Nova, Electra) | not committed yet | Attila "Dey" Deák | CC BY-NC-SA 4.0 | yes, non-commercial + attribution + share-alike | license file in the archive |
+| Menu music: OMF 2097 main theme remix | not committed | Sidnify (remix); composer Kenny Chow (original) | **none stated** | **no**, permission needed from Sidnify, and the original composition is owned by the original rights holders | YouTube description |
 
 Research on external models: `docs/HAR_MODEL_RESEARCH.md`.

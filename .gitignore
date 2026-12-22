@@ -7,3 +7,5 @@ build/
 *.REC.local
 __pycache__/
 .venv/
+/*.dosz
+/*.webm
