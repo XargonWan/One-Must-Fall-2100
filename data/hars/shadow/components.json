@@ -44,11 +44,16 @@
     "neck"
    ],
    "parts": [
-    "helmet",
+    "hood",
+    "face",
+    "eye_slit",
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 272
+    "tertiary": 26,
+    "fixed": 17,
+    "secondary": 14,
+    "primary": 14
    },
    "material": "shadow_head_paint",
    "stats": {}
@@ -62,13 +67,25 @@
     "spine"
    ],
    "parts": [
-    "chest_plate",
+    "shoulder_yoke",
+    "chest",
+    "chest_ridge",
+    "yoke_tip_l",
+    "yoke_tip_r",
+    "rivet0",
+    "rivet1",
+    "rivet2",
+    "rivet3",
+    "rivet4",
+    "rivet5",
+    "rivet6",
+    "rivet7",
+    "belt",
     "waist"
    ],
    "faces_per_channel": {
-    "primary": 20,
-    "tertiary": 336,
-    "secondary": 12
+    "tertiary": 77,
+    "secondary": 202
    },
    "material": "shadow_torso_paint",
    "stats": {}
@@ -81,12 +98,10 @@
     "pelvis"
    ],
    "parts": [
-    "abdomen",
-    "hip_skirt"
+    "hip_plate"
    ],
    "faces_per_channel": {
-    "tertiary": 245,
-    "secondary": 27
+    "tertiary": 14
    },
    "material": "shadow_pelvis_paint",
    "stats": {}
@@ -101,46 +116,27 @@
     "upperarm_r"
    ],
    "parts": [
-    "shoulder_pad_r",
-    "upperarm_r",
+    "sleeve_r",
+    "sleeve_r_band0",
+    "sleeve_r_band1",
+    "sleeve_r_band2",
+    "sleeve_r_band3",
+    "sleeve_r_band4",
+    "sleeve_r_band5",
     "elbow_r",
     "forearm_r",
     "hand_r",
-    "claw_r_up",
-    "claw_r_down"
+    "claw_r1",
+    "claw_r2",
+    "claw_r3"
    ],
    "faces_per_channel": {
-    "tertiary": 718,
-    "secondary": 61,
-    "primary": 37,
-    "fixed": 26
+    "primary": 14,
+    "fixed": 36,
+    "tertiary": 54,
+    "secondary": 33
    },
    "material": "shadow_arm_r_paint",
-   "stats": {}
-  },
-  "leg_r": {
-   "mesh": "shadow_leg_r",
-   "socket": "socket_leg_r",
-   "socket_bone": "thigh_r",
-   "bones": [
-    "foot_r",
-    "shin_r",
-    "thigh_r"
-   ],
-   "parts": [
-    "hip_r",
-    "thigh_r",
-    "knee_r",
-    "shin_r",
-    "foot_r"
-   ],
-   "faces_per_channel": {
-    "primary": 139,
-    "fixed": 52,
-    "tertiary": 215,
-    "secondary": 174
-   },
-   "material": "shadow_leg_r_paint",
    "stats": {}
   },
   "arm_l": {
@@ -153,21 +149,56 @@
     "upperarm_l"
    ],
    "parts": [
-    "shoulder_pad_l",
-    "upperarm_l",
-    "elbow_l",
+    "sleeve_l",
+    "sleeve_l_band0",
+    "sleeve_l_band1",
+    "sleeve_l_band2",
+    "sleeve_l_band3",
+    "sleeve_l_band4",
     "forearm_l",
-    "hand_l",
-    "claw_l_up",
-    "claw_l_down"
+    "claw_l1",
+    "claw_l2",
+    "claw_l3"
    ],
    "faces_per_channel": {
-    "tertiary": 469,
-    "secondary": 244,
-    "primary": 103,
-    "fixed": 26
+    "primary": 17,
+    "fixed": 30,
+    "tertiary": 14,
+    "secondary": 33
    },
    "material": "shadow_arm_l_paint",
+   "stats": {}
+  },
+  "leg_r": {
+   "mesh": "shadow_leg_r",
+   "socket": "socket_leg_r",
+   "socket_bone": "thigh_r",
+   "bones": [
+    "foot_r",
+    "shin_r",
+    "thigh_r"
+   ],
+   "parts": [
+    "thigh_r",
+    "shin_r",
+    "shin_r_band0",
+    "shin_r_band1",
+    "shin_r_band2",
+    "shin_r_band3",
+    "shin_r_band4",
+    "shin_r_band5",
+    "shin_r_band6",
+    "foot_r",
+    "toe_claw_r1",
+    "toe_claw_r2"
+   ],
+   "faces_per_channel": {
+    "tertiary": 34,
+    "primary": 20,
+    "fixed": 42,
+    "secondary": 28
+   },
+   "material": "shadow_leg_r_paint",
    "stats": {}
   },
   "leg_l": {
@@ -180,17 +211,24 @@
     "thigh_l"
    ],
    "parts": [
-    "hip_l",
     "thigh_l",
-    "knee_l",
     "shin_l",
-    "foot_l"
+    "shin_l_band0",
+    "shin_l_band1",
+    "shin_l_band2",
+    "shin_l_band3",
+    "shin_l_band4",
+    "shin_l_band5",
+    "shin_l_band6",
+    "foot_l",
+    "toe_claw_l1",
+    "toe_claw_l2"
    ],
    "faces_per_channel": {
-    "tertiary": 296,
-    "fixed": 52,
-    "primary": 109,
-    "secondary": 123
+    "tertiary": 37,
+    "primary": 20,
+    "fixed": 42,
+    "secondary": 28
    },
    "material": "shadow_leg_l_paint",
    "stats": {}
@@ -209,14 +247,42 @@
     43,
     2
    ],
-   "iou_2d": 0.797
+   "iou_2d": 0.765
   },
   "kick": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.639
+   "iou_2d": 0.736
+  },
+  "walk": {
+   "frame": [
+    10,
+    3
+   ],
+   "iou_2d": 0.798
+  },
+  "crouch": {
+   "frame": [
+    4,
+    0
+   ],
+   "iou_2d": 0.748
+  },
+  "jump": {
+   "frame": [
+    1,
+    3
+   ],
+   "iou_2d": 0.794
+  },
+  "walk2": {
+   "frame": [
+    10,
+    1
+   ],
+   "iou_2d": 0.845
   }
  }
 }

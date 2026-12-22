@@ -19,3 +19,17 @@ IoU (Blender ortho render vs sprite): idle 0.890, kick 0.631, punch 0.784
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## v3 hand-authored faceted armour (feat/har-models-v3)
+
+`tools/blender/hars/shadow.py`: faceted ninja built from named pieces (tools/blender/armour.py), traced on the
+zoomed idle sprite (m11 f0) and checked on punch (m43), kick (m42), walk, crouch and jump. Paint: blue
+(tertiary) round hood, wide riveted shoulder yoke tapering to the waist, forearms, thighs, feet; red
+(primary) coiled sleeves and shins with dark coil bands; cream (secondary) rivets, belt, eye slit,
+three-prong hand claws and toe claws; dark face recess. Same skeleton, pose library unchanged.
+
+IoU (render vs sprite): idle 0.781, punch 0.679, kick 0.675, walk 0.723, walk2 0.779, crouch 0.671,
+jump 0.729 (v2 idle ~0.88). Lower silhouette IoU than v2: the authored limbs are slimmer than the
+sprite's motion-blurred coil sleeves and the overlay shows a ~1 px horizontal offset to chase. Reads as
+Shadow (hood, yoke, red coils, claws) but less polished than Jaguar/Katana: the sprite's red diagonal
+chest sash and the hood's forward slant are simplified. Review sheet (local only): `build/shadow/sheet_v3.png`.
