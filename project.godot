@@ -29,3 +29,4 @@ gdscript/warnings/inferred_declaration=0
 
 DevScreenshot="*res://src/presentation/dev_screenshot.gd"
 Sfx="*res://src/audio/sfx.gd"
+SceneTiming="*res://src/presentation/scene_timing.gd"
