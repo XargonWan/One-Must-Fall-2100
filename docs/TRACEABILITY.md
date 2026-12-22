@@ -11,7 +11,7 @@ Status: `planned` / `partial` / `done`. Upstream paths relative to `reference/op
 | src/formats/{bk,palette,altpal}.c | arena background + palettes, player colours | src/presentation/bk_file.gd, sprite_cache.gd | partial (background, palette 0, ALTPALS colours; BK animations/hazards not used) |
 | src/formats/{script,script_reader,tag_list,tag_list_helpers}.c | animation strings | src/simulation/anim_script.gd, script_tag.gd (generated) | done (unit-tested) |
 | src/formats/rec.c, rec_assertion.c | replays + assertions | — | planned |
-| src/game/protos/object.c, player.c | object tick, animation player and tag effects | src/simulation/sim_object.gd | done except palette/video tags (presentation) and sound playback |
+| src/game/protos/object.c, player.c | object tick, animation player and tag effects | src/simulation/sim_object.gd | done except palette/video tags (presentation); `s` sound tag emits upstream sound_opts (l, sb, sf, sp, sc, sd, sa, sl/se) |
 | src/game/protos/intersect.c | hit pixels vs sprite pixels | src/combat/intersect.gd | done |
 | src/game/objects/har.c | HAR state machine, input buffer, move matching, damage/stun/block, throws, wall hits, stun recovery | src/har/har.gd | done; cosmetic spawns (scrap/oil/dust/trail) and palette fades emitted as events only |
 | src/game/objects/projectile.c | HAR projectiles | src/combat/projectile.gd | done |
@@ -19,3 +19,11 @@ Status: `planned` / `partial` / `done`. Upstream paths relative to `reference/op
 | src/game/scenes/arena.c | round flow (90-tick start, ending, best of N), push_players, wall slam, defeat hook | src/modes/match_sim.gd | partial (no score, no BK announcements/hazards/screencaps) |
 | src/controller/keyboard.c, controller.c | held keys → action per tick, punch/kick debounce | src/input/input_controller.gd | done |
 | src/controller/ai_controller.c | CPU | src/ai/basic_ai.gd | planned (basic placeholder AI, not a port) |
+| src/formats/sounds.c, resources/sounds_loader.c | SOUNDS.DAT (u8 PCM, freq = 1000000/(256-key)) | src/audio/sound_bank.gd | done (unit-tested) |
+| src/audio/audio.c, backends/sdl/sdl_backend.c, sound_opts.h | 3 channels, priority eviction, skip/stop duplicate, forced channel, volume, Mix_SetPanning, pitched_samplerate, pan sweep | src/audio/sfx.gd (autoload Sfx) | done except object-follow panning |
+| src/game/gui/menu.c, button.c (sounds) | menu move 19 / activate 20 | scenes/ui/main_menu.gd | done |
+| src/formats/language.c | ENGLISH.DAT strings | src/presentation/omf_language.gd | done |
+| src/resources/pilots.c, game/common_defines.c | pilot stats/colours, pilot/HAR names | src/modes/match_setup.gd | done |
+| src/game/scenes/melee.c | pilot + HAR selection (MELEE.BK), 1P CPU pick, Nova cheat | scenes/modes/melee_select.gd | partial (palette-range fade approximated, stat cheat and colour hotkeys not ported) |
+| src/game/scenes/vs.c | VS screen, 2P arena selection, 1P insults, 1P arena cycling | scenes/modes/vs_screen.gd | partial (no scientist/welder ambient objects, no tournament plug screen) |
+| src/game/scenes/arena.c (ARENA0-4) | arena per gs->arena, arena music | scenes/modes/versus_proto.gd | done for background/music; hazards planned |

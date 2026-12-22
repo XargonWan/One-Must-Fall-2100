@@ -1,12 +1,12 @@
 # Known issues and deviations from OpenOMF
 
-Jaguar vs Jaguar demo (v0.1.0). Upstream = OpenOMF @ 16f10739.
+Versus demo with all 11 HARs (v0.2.0). Upstream = OpenOMF @ 16f10739.
 
 ## Simulation
 - Arena hazards, scrap/oil debris objects, landing dust, motion trails and the "you win/you lose" announcement objects are not simulated as objects. Upstream draws them from the *global* `rand_int` (not `gs->rand`), so gameplay state is unaffected; we emit events instead.
 - HAR palette effects (`pd/pe/ptd/ptp/ptr/pa`, `bp*` tags) and positional lighting are not implemented (visual only).
 - `ma` tag (spawn angle) uses float cos/sin instead of fixedptc trig. Jaguar does not use `ma`.
-- Pilot stats: versus uses OpenOMF's `pilot_get_info` values for Crystal (P1) and Steffan (P2); no pilot select yet. Tournament-mode code paths (`is_tournament`) are not ported.
+- Pilot stats come from OpenOMF's `pilot_get_info` for the pilots picked on the melee screen (default Crystal/Steffan with dev autostart). Tournament-mode code paths (`is_tournament`) are not ported.
 - `push_players` stops when both HARs are pinned against the same wall (upstream loops; cannot happen in practice).
 - Score/combo counters (`chr_score`) are not ported.
 - No REC (`rectests/*.REC`) comparison yet: the parser and assertion runner are planned, so fidelity is backed by code review against upstream plus behaviour tests, not by per-tick oracle data.
@@ -14,9 +14,16 @@ Jaguar vs Jaguar demo (v0.1.0). Upstream = OpenOMF @ 16f10739.
 - Scrap/destruction finishers are reachable by input only after the final KO, as upstream; the CPU never attempts them.
 
 ## Presentation
-- No sound effects yet (SOUNDS.DAT not decoded); sim emits sound events with upstream ids. Arena music plays when the local OGG exists.
+- Sound effects: object-follow panning (`sa` tag, sound ids < 10 follow the emitting object) is not implemented; the pan stays at the start value. Pan/volume are baked into a stereo copy of the sample instead of SDL_mixer channel effects (same gains). Arena music plays when the local OGG exists.
+- The 3D blockout overlay (F2) always shows the Jaguar blockout (only HAR modelled so far).
 - Round timer shows elapsed seconds: OMF:2097 has no round time limit.
 - READY/ROUND/FIGHT/KO are text banners, not the BK announcement animations.
 - Shadows are a darkened, flattened copy of the sprite (upstream uses remap tables).
 - 3D blockout (F2) is the static rest pose placed at the HAR position; it is not animated.
 - The CPU opponent (`src/ai/basic_ai.gd`) is a simple placeholder, not a port of `ai_controller.c`.
+
+## Selection screens
+- Melee (melee.c): the page fade darkens the whole screen; upstream darkens only palette range 0x00-0x5F. Pilot-stat cheat (kick + direction after visiting all pilots) and the 1-6 player colour hotkeys are not ported. Menu scenes run at a fixed 10 ms tick.
+- 1-player mode picks a random CPU pilot (not the player's) and HAR as upstream, but the single-player progression (`sp_wins`, Kreissack/Nova unlock) is not ported. Punch+kick (undo) needs the other button held when pressing.
+- VS screen (vs.c): scientist, welder and gantry ambient animations and the tournament plug report are not shown. After a 1P/2P match the game returns to the melee HAR page (no scoreboard/newsroom).
+- CPU vs CPU demo picks random pilots, HARs and arena with Godot's RNG (upstream uses `rand_int`).

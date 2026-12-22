@@ -1,7 +1,9 @@
-## VERSUS test mode: Jaguar vs Jaguar (any HAR id) on ARENA0, driven by the authoritative
-## MatchSim. Presentation only reads simulation state; the clock converts wall time to
+## VERSUS mode arena: any two of the 11 original HARs on ARENA0-4 (chosen on the melee/VS
+## screens via MatchSetup), driven by the authoritative MatchSim. Presentation only reads simulation state; the clock converts wall time to
 ## OMF ticks (game_state_ms_per_dyntick). Sprites are the original AF frames decoded with
-## the arena palette + ALTPALS player colours (local data only, git-ignored).
+## the arena palette + ALTPALS player colours (local data only, git-ignored). Sim sound
+## events are played by the Sfx autoload (SOUNDS.DAT).
+## Dev flags: --versus-autostart --versus-mode=0|1|2 --versus-hars=a,b --versus-arena=n
 ## Keys: P1 arrows + A punch / S kick, P2 I J K L + O punch / P kick, pads 1/2.
 ## F1 debug overlay, F2 3D blockout overlay, ESC back to menu.
 extends Control
@@ -10,14 +12,10 @@ const A = preload("res://src/simulation/arena_const.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
-const MUSIC: String = "res://assets/audio/unlicensed/original/arena0.ogg"
+const MUSIC: String = "res://assets/audio/unlicensed/original/arena%d.ogg"
+const MELEE_SCENE: String = "res://scenes/modes/melee_select.tscn"
 const BLOCKOUT: String = "res://assets/hars/jaguar/models/jaguar_blockout.glb"
-const PILOTS: Array = [
-	{"name": "CRYSTAL", "power": 5, "agility": 16, "endurance_level": 9, "colors": [5, 11, 8]},
-	{"name": "STEFFAN", "power": 13, "agility": 9, "endurance_level": 8, "colors": [10, 15, 7]},
-]
-const HAR_NAMES: PackedStringArray = ["JAGUAR", "SHADOW", "THORN", "PYROS", "ELECTRA", "KATANA", "SHREDDER",
-	"FLAIL", "GARGOYLE", "CHRONOS", "NOVA"]
+const HAR_NAMES: PackedStringArray = MatchSetup.HAR_NAMES
 const MODES: PackedStringArray = ["1 PLAYER VS CPU", "2 PLAYERS", "CPU VS CPU (DEMO)"]
 
 enum { PHASE_SELECT, PHASE_FIGHT, PHASE_NO_DATA }
@@ -25,6 +23,8 @@ enum { PHASE_SELECT, PHASE_FIGHT, PHASE_NO_DATA }
 var phase: int = PHASE_SELECT
 var mode: int = 0
 var har_ids: Array[int] = [0, 0]
+var pilots: Array = []
+var arena: int = 0
 var sim: MatchSim
 var clock: SimClock = SimClock.new()
 var ctrls: Array[InputController] = [InputController.new(), InputController.new()]
@@ -49,79 +49,58 @@ var _t: float = 0.0
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_setup_input_map()
+	InputSetup.ensure()
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
-	for i: int in 2:
-		afs.append(OriginalData.load_af(har_ids[i]))
-	if afs[0] == null or afs[1] == null:
-		phase = PHASE_NO_DATA
-	bk = BkFile.load_path(OriginalData.find("ARENA0.BK"))
-	var pal: PackedColorArray = PackedColorArray()
-	if bk != null and not bk.palettes.is_empty():
-		pal = bk.palettes[0]
-		bg_tex = bk.background_texture(pal)
-	cache.setup(pal, SpriteCache.load_altpal(), [PILOTS[0].colors, PILOTS[1].colors])
-	_play_music()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var autostart: bool = MatchSetup.start_fight or "--versus-autostart" in args
+	mode = MatchSetup.mode
 	for a: String in args:
 		if a.begins_with("--versus-mode="):
 			mode = clampi(a.get_slice("=", 1).to_int(), 0, 2)
+		elif a.begins_with("--versus-hars="):
+			var hs: PackedStringArray = a.get_slice("=", 1).split(",")
+			MatchSetup.har_ids = [clampi(hs[0].to_int(), 0, 10), clampi(hs[hs.size() - 1].to_int(), 0, 10)]
+		elif a.begins_with("--versus-arena="):
+			MatchSetup.arena = clampi(a.get_slice("=", 1).to_int(), 0, 4)
 		elif a == "--versus-debug":
 			debug = true
 		elif a == "--versus-3d":
 			show_3d = true
-	if "--versus-autostart" in args and phase == PHASE_SELECT:
+	MatchSetup.start_fight = false
+	if OriginalData.find("FIGHTR0.AF").is_empty():
+		phase = PHASE_NO_DATA
+	elif autostart:
 		_start_fight()
+	else:
+		_load_match_data()
 
 
-func _setup_input_map() -> void:
-	var keys: Dictionary = {
-		"p1_up": [KEY_UP], "p1_down": [KEY_DOWN], "p1_left": [KEY_LEFT], "p1_right": [KEY_RIGHT],
-		"p1_punch": [KEY_A], "p1_kick": [KEY_S],
-		"p2_up": [KEY_I], "p2_down": [KEY_K], "p2_left": [KEY_J], "p2_right": [KEY_L],
-		"p2_punch": [KEY_O], "p2_kick": [KEY_P],
-	}
-	for action: String in keys:
-		if InputMap.has_action(action):
-			continue
-		InputMap.add_action(action, 0.4)
-		for k: int in keys[action]:
-			var ev: InputEventKey = InputEventKey.new()
-			ev.physical_keycode = k as Key
-			InputMap.action_add_event(action, ev)
-		var dev: int = 0 if action.begins_with("p1") else 1
-		var name: String = action.substr(3)
-		match name:
-			"up": _add_pad(action, dev, JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0)
-			"down": _add_pad(action, dev, JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0)
-			"left": _add_pad(action, dev, JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0)
-			"right": _add_pad(action, dev, JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0)
-			"punch":
-				_add_pad(action, dev, JOY_BUTTON_X, -1, 0)
-				_add_pad(action, dev, JOY_BUTTON_Y, -1, 0)
-			"kick":
-				_add_pad(action, dev, JOY_BUTTON_A, -1, 0)
-				_add_pad(action, dev, JOY_BUTTON_B, -1, 0)
-
-
-func _add_pad(action: String, dev: int, button: int, axis: int, axis_value: float) -> void:
-	var b: InputEventJoypadButton = InputEventJoypadButton.new()
-	b.device = dev
-	b.button_index = button as JoyButton
-	InputMap.action_add_event(action, b)
-	if axis >= 0:
-		var m: InputEventJoypadMotion = InputEventJoypadMotion.new()
-		m.device = dev
-		m.axis = axis as JoyAxis
-		m.axis_value = axis_value
-		InputMap.action_add_event(action, m)
+func _load_match_data() -> void:
+	har_ids = [MatchSetup.har_ids[0], MatchSetup.har_ids[1]]
+	pilots = [MatchSetup.pilot(0), MatchSetup.pilot(1)]
+	arena = MatchSetup.arena
+	afs = []
+	for i: int in 2:
+		afs.append(OriginalData.load_af(har_ids[i]))
+	bk = BkFile.load_path(OriginalData.find("ARENA%d.BK" % arena))
+	var pal: PackedColorArray = PackedColorArray()
+	bg_tex = null
+	if bk != null and not bk.palettes.is_empty():
+		pal = bk.palettes[0]
+		bg_tex = bk.background_texture(pal)
+	cache.setup(pal, SpriteCache.load_altpal(), [pilots[0].colors, pilots[1].colors])
+	_play_music()
 
 
 func _play_music() -> void:
-	if not ResourceLoader.exists(MUSIC):
+	for c: Node in get_children():
+		if c is AudioStreamPlayer:
+			c.queue_free()
+	var path: String = MUSIC % arena
+	if not ResourceLoader.exists(path):
 		return
-	var stream: AudioStream = load(MUSIC)
+	var stream: AudioStream = load(path)
 	if stream is AudioStreamOggVorbis:
 		(stream as AudioStreamOggVorbis).loop = true
 	var p: AudioStreamPlayer = AudioStreamPlayer.new()
@@ -131,8 +110,30 @@ func _play_music() -> void:
 	p.play()
 
 
+## Mode menu: demo picks random pilots/HARs/arena (vs.c: rand_int(5) for demo play) and
+## fights at once; 1P / 2P go through the melee selection screen.
+func _choose_mode() -> void:
+	MatchSetup.mode = mode
+	MatchSetup.configured = false
+	MatchSetup.wins = [0, 0]
+	MatchSetup.reset_stats()
+	Sfx.play_simple(20)
+	if mode == MatchSetup.MODE_DEMO:
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.randomize()
+		MatchSetup.pilot_ids = [rng.randi_range(0, 9), rng.randi_range(0, 9)]
+		MatchSetup.har_ids = [rng.randi_range(0, 9), rng.randi_range(0, 9)]
+		MatchSetup.arena = rng.randi_range(0, 4)
+		_start_fight()
+	else:
+		get_tree().change_scene_to_file(MELEE_SCENE)
+
+
 func _start_fight() -> void:
-	var pilots: Array = [PILOTS[0], PILOTS[1]]
+	_load_match_data()
+	if afs[0] == null or afs[1] == null:
+		phase = PHASE_NO_DATA
+		return
 	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF)
 	ais = [null, null]
 	if mode == 0:
@@ -146,18 +147,6 @@ func _start_fight() -> void:
 		_ensure_3d()
 
 
-func _held(p: int) -> int:
-	var pre: String = "p%d_" % (p + 1)
-	var h: int = 0
-	if Input.is_action_pressed(pre + "up"): h |= A.ACT_UP
-	if Input.is_action_pressed(pre + "down"): h |= A.ACT_DOWN
-	if Input.is_action_pressed(pre + "left"): h |= A.ACT_LEFT
-	if Input.is_action_pressed(pre + "right"): h |= A.ACT_RIGHT
-	if Input.is_action_pressed(pre + "punch"): h |= A.ACT_PUNCH
-	if Input.is_action_pressed(pre + "kick"): h |= A.ACT_KICK
-	return h
-
-
 func _process(delta: float) -> void:
 	_t += delta
 	if phase == PHASE_FIGHT and sim != null:
@@ -168,7 +157,7 @@ func _process(delta: float) -> void:
 				break
 			var acts: Array = [0, 0]
 			for p: int in 2:
-				var held: int = ais[p].think(sim) if ais[p] != null else _held(p)
+				var held: int = ais[p].think(sim) if ais[p] != null else InputSetup.held(p)
 				acts[p] = ctrls[p].poll(held)
 			sim.events.clear()
 			sim.step(acts)
@@ -183,15 +172,26 @@ func _process(delta: float) -> void:
 				end_timer = 3.0
 			end_timer -= delta
 			if end_timer <= 0.0:
-				get_tree().change_scene_to_file(MENU_SCENE)
+				_leave_arena()
 		if show_3d:
 			_update_3d()
 	queue_redraw()
 
 
+## arena.c: back to the melee HAR page after a 1P/2P match, menu after the demo.
+func _leave_arena() -> void:
+	Sfx.stop_all()
+	if mode == MatchSetup.MODE_DEMO or not MatchSetup.configured:
+		get_tree().change_scene_to_file(MENU_SCENE)
+	else:
+		get_tree().change_scene_to_file(MELEE_SCENE)
+
+
 func _handle_events() -> void:
 	for e: Dictionary in sim.events:
 		match e.type:
+			"sound":
+				Sfx.play_event(e)
 			"round_start":
 				banner = "READY" if e.rounds == 1 else "ROUND %d" % (e.round + 1)
 				banner_ticks = 60
@@ -207,12 +207,17 @@ func _handle_events() -> void:
 				banner_ticks = 80
 			"match_over":
 				banner = "PLAYER %d WINS" % (e.winner + 1)
+				if e.winner >= 0 and e.winner < 2:
+					MatchSetup.wins[e.winner] += 1
 				banner_ticks = 100000
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
-		get_tree().change_scene_to_file(MENU_SCENE)
+		if phase == PHASE_FIGHT:
+			_leave_arena()
+		else:
+			get_tree().change_scene_to_file(MENU_SCENE)
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F1:
@@ -232,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("ui_up"):
 			mode = (mode + MODES.size() - 1) % MODES.size()
 		elif event.is_action_pressed("ui_accept"):
-			_start_fight()
+			_choose_mode()
 
 
 # ---- 3D blockout overlay (F2) ------------------------------------------------
@@ -325,7 +330,7 @@ func _draw_no_data() -> void:
 		var x: float = [A.HAR1_START_POS, A.HAR2_START_POS][i]
 		draw_rect(Rect2(x - 15, A.FLOOR - 70, 30, 70), Color(0.6, 0.3, 0.2) if i == 0 else Color(0.2, 0.4, 0.7))
 	_text(font, Vector2(160, 40), "ORIGINAL DATA MISSING", Color("#ffc779"), true)
-	_text(small_font, Vector2(160, 60), "COPY FIGHTR0.AF AND ARENA0.BK", Color.WHITE, true)
+	_text(small_font, Vector2(160, 60), "COPY THE OMF2097 FILES (FIGHTR*.AF, *.BK)", Color.WHITE, true)
 	_text(small_font, Vector2(160, 70), "RUN TOOLS/EXTRACTION/EXTRACT_LOCAL.PY", Color.WHITE, true)
 	_text(small_font, Vector2(160, 90), "ESC: BACK", Color(0.8, 0.8, 0.8), true)
 
@@ -333,7 +338,7 @@ func _draw_no_data() -> void:
 func _draw_select() -> void:
 	draw_rect(Rect2(60, 50, 200, 100), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(60, 50, 200, 100), Color("#ffc779"), false)
-	_text(font, Vector2(160, 58), "%s VS %s" % [HAR_NAMES[har_ids[0]], HAR_NAMES[har_ids[1]]], Color("#ffc779"), true)
+	_text(font, Vector2(160, 58), "VERSUS", Color("#ffc779"), true)
 	for i: int in MODES.size():
 		var c: Color = Color.WHITE if i == mode else Color("#796945")
 		_text(font, Vector2(160, 78 + i * 12), MODES[i], c, true)
@@ -445,7 +450,7 @@ func _draw_hud() -> void:
 		var ex: float = x0 if i == 1 else x0 + 120.0 - ew
 		var flash: bool = en < 0.5 and int(_t * 8) % 2 == 0
 		draw_rect(Rect2(ex, 16, ew, 2), Color(0.95, 0.85, 0.2) if not flash else Color(1, 1, 1))
-		var label: String = "%s %s" % [PILOTS[i].name, HAR_NAMES[h.har_id]]
+		var label: String = "%s %s" % [pilots[i].name, HAR_NAMES[h.har_id]]
 		_text(small_font, Vector2(x0 if i == 0 else x0 + 120 - label.length() * 6, 21), label, Color("#ffc779"))
 		for k: int in ceili(sim.rounds / 2.0):
 			var px: float = (x0 + 4 + k * 8) if i == 0 else (x0 + 112 - k * 8)

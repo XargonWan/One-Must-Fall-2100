@@ -22,7 +22,9 @@ Phases follow the project brief (§23). Checked = done and verified.
   - [ ] Hazards, scrap debris, scores
 - [ ] Phase 4 First playable match
   - [x] Jaguar vs Jaguar versus demo (1P vs CPU, 2P, CPU vs CPU), best of 3, HUD, debug overlays
-  - [ ] Sound effects, pilot/HAR select
+  - [x] Sound effects (SOUNDS.DAT, upstream pan/pitch/volume/channels) + menu sounds
+  - [x] All 11 original HARs playable in Versus (headless: every input special reachable, every HAR finishes a CPU match)
+  - [x] Pilot/HAR selection (melee.c, MELEE.BK), VS screen (vs.c, VS.BK), arena choice ARENA0-4 (v0.2.0)
 - [ ] Phase 5 Validation
 
 ## Owner decision 2026-12-22

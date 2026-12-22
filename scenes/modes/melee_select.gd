@@ -1,0 +1,556 @@
+## Pilot + HAR selection (MELEE.BK). Logical port of OpenOMF src/game/scenes/melee.c
+## (MIT, (C) OpenOMF Project): 5x2 cursor grid for P1 (red) / P2 (blue, violet when both on
+## the same cell), pilot page with stats/bio, HAR page with idle animations, ESC back to the
+## pilot page, punch selects, punch+kick undoes, 1P mode picks a random CPU pilot/HAR, the
+## Nova cheat (visit all cells, press down 11 times on Katana, select Flail).
+## Deviations (docs/KNOWN_ISSUES.md): page fade darkens the whole screen instead of palette
+## range 0..0x5F; the pilot-stat cheat and colour hotkeys are not ported.
+extends Control
+
+const A = preload("res://src/simulation/arena_const.gd")
+const BASE: Vector2 = Vector2(320, 200)
+const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
+const VS_SCENE: String = "res://scenes/modes/vs_screen.tscn"
+const LOCAL_UI: String = "res://assets/ui/unlicensed/"
+const MUSIC: String = "res://assets/audio/unlicensed/original/menu.ogg"
+const TICK_MS: float = 10.0
+const FADE_TIME: int = 32
+const MAX_STAT: int = 20
+const TEXT_GREEN: int = 0xA6
+const TEXT_SHADOW_GREEN: int = 0xA2
+const TEXT_BLACK: int = 0xD1
+const TEXT_SHADOW_BLACK: int = 0xD7
+
+enum { PILOT_SELECT = 0, HAR_SELECT = 1 }
+
+var bk: BkFile
+var bk_pal: PackedColorArray
+var pal: PackedColorArray
+var altpal: PackedColorArray
+var bg_tex: Texture2D
+var small_font: OmfBitmapFont
+var tex_cache: Dictionary = {}
+var two_players: bool = false
+var page: int = PILOT_SELECT
+var next_page: int = PILOT_SELECT
+var fade_time: int = 0
+var cursor: Array = [[0, 0, false], [0, 0, false]] # row, column, done
+var pilot_id_a: int = MatchSetup.PILOT_CRYSTAL
+var pilot_id_b: int = MatchSetup.PILOT_SHIRRO
+var stats: Array = [[0, 0, 0], [0, 0, 0]]
+var ticks: int = 0
+var tickbase: Array[int] = [0, 0]
+var har_tick: Array[int] = [0, 0]
+var har_script: Array = [null, null]
+var cheat_selected: Array = [[], []]
+var katana_down_count: Array[int] = [0, 0]
+var _acc: float = 0.0
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	InputSetup.ensure()
+	rng.randomize()
+	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS
+	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
+	altpal = SpriteCache.load_altpal()
+	bk = BkFile.load_path(OriginalData.find("MELEE.BK"))
+	if bk == null or bk.palettes.is_empty():
+		return
+	bk_pal = bk.palettes[0]
+	pal = bk_pal.duplicate()
+	for i: int in 2:
+		cheat_selected[i] = []
+		cheat_selected[i].resize(10)
+		cheat_selected[i].fill(0)
+	for a: String in OS.get_cmdline_user_args():
+		if a == "--melee-har-page":
+			MatchSetup.configured = true
+	if MatchSetup.configured:
+		page = HAR_SELECT
+		pilot_id_a = MatchSetup.pilot_ids[0]
+		pilot_id_b = MatchSetup.pilot_ids[1]
+		_restore_cursors_to(MatchSetup.har_ids[0], MatchSetup.har_ids[1])
+		_create_grayscale_har_colors()
+		_load_pilot_colors(0)
+		if two_players:
+			_load_pilot_colors(1)
+	else:
+		page = PILOT_SELECT
+		_restore_cursors_to(pilot_id_a, pilot_id_b)
+		_load_pilot_portraits_palette()
+	_load_pilot_stats(0)
+	_load_pilot_stats(1)
+	_update_har(0)
+	if two_players:
+		_update_har(1)
+	_play_music()
+
+
+func _play_music() -> void:
+	if not ResourceLoader.exists(MUSIC):
+		return
+	var stream: AudioStream = load(MUSIC)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	var p: AudioStreamPlayer = AudioStreamPlayer.new()
+	p.stream = stream
+	p.volume_db = -6.0
+	add_child(p)
+	p.play()
+
+
+# ---- palette ------------------------------------------------------------------
+
+func _set_pal(i: int, c: Color) -> void:
+	pal[i] = c
+	tex_cache.clear()
+
+
+func _load_pilot_portraits_palette() -> void:
+	pal = bk_pal.duplicate()
+	for idx: int in range(0x01, 0x60):
+		var src: Color = bk_pal[idx + 0xA0]
+		pal[idx] = Color8(PalTex.c6to8((src.r8 >> 2) / 2), PalTex.c6to8((src.g8 >> 2) / 2), PalTex.c6to8((src.b8 >> 2) / 2))
+	tex_cache.clear()
+
+
+func _create_grayscale_har_colors() -> void:
+	for i: int in 16:
+		var v: int = (i << 3) | (i >> 1)
+		for k: int in 3:
+			pal[i + 16 * k] = Color8(v, v, v)
+	pal[0] = Color.BLACK
+	tex_cache.clear()
+
+
+## load_pilot_colors(): pilot colours from ALTPALS into player range (palette_load_player_colors).
+func _load_pilot_colors(player: int) -> void:
+	if altpal.size() != 256:
+		return
+	var pid: int = pilot_id_a if player == 0 else pilot_id_b
+	var info: Array = MatchSetup.PILOT_INFO[pid]
+	var by_dst: Array = [info[5], info[4], info[3]]
+	for dst: int in 3:
+		for k: int in 16:
+			pal[player * 48 + dst * 16 + k] = altpal[int(by_dst[dst]) * 16 + k]
+	pal[0] = Color.BLACK
+	tex_cache.clear()
+
+
+# ---- state ----------------------------------------------------------------------
+
+func _cursor_index(p: int) -> int:
+	return 5 * cursor[p][0] + cursor[p][1]
+
+
+func _cursors_match() -> bool:
+	return cursor[0][0] == cursor[1][0] and cursor[0][1] == cursor[1][1]
+
+
+func _restore_cursors_to(a: int, b: int) -> void:
+	if a == MatchSetup.HAR_NOVA:
+		a = MatchSetup.HAR_FLAIL
+	if b == MatchSetup.HAR_NOVA:
+		b = MatchSetup.HAR_FLAIL
+	cursor = [[a / 5, a % 5, false], [b / 5, b % 5, false]]
+
+
+func _load_pilot_stats(player: int) -> void:
+	var pid: int = pilot_id_a if player == 0 else pilot_id_b
+	var info: Array = MatchSetup.PILOT_INFO[pid]
+	stats[player] = [info[0], info[1], info[2]]
+
+
+func _update_har(player: int) -> void:
+	var m: AfFile.AfMove = bk.anims.get(18 + _cursor_index(player))
+	har_script[player] = AnimScript.parse(m.anim_string) if m != null else null
+	har_tick[player] = 0
+
+
+func _reset_cursor_blinky(player: int) -> void:
+	if _cursors_match() or player == 0:
+		tickbase[0] = ticks
+	if _cursors_match() or player == 1:
+		tickbase[1] = ticks
+
+
+func _start_page_transition(p: int) -> void:
+	next_page = p
+	fade_time = FADE_TIME
+	if page == HAR_SELECT:
+		_create_grayscale_har_colors()
+
+
+func _finish_page_transition() -> void:
+	page = next_page
+	if page == PILOT_SELECT:
+		_load_pilot_portraits_palette()
+	else:
+		_create_grayscale_har_colors()
+
+
+func _process(delta: float) -> void:
+	if bk == null:
+		queue_redraw()
+		return
+	_acc += delta * 1000.0
+	var n: int = 0
+	while _acc >= TICK_MS and n < 10:
+		_acc -= TICK_MS
+		n += 1
+		_tick()
+	queue_redraw()
+
+
+## melee_tick()
+func _tick() -> void:
+	if page == HAR_SELECT and ticks % 10 == 1:
+		for p: int in (2 if two_players else 1):
+			har_tick[p] += 1
+	ticks += 1
+	if fade_time > 0:
+		fade_time -= 1
+		if fade_time == FADE_TIME / 2:
+			_finish_page_transition()
+		elif fade_time == 0 and page == HAR_SELECT:
+			_load_pilot_colors(0)
+			if two_players:
+				_load_pilot_colors(1)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if bk == null:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
+			get_tree().change_scene_to_file(MENU_SCENE)
+		return
+	if fade_time > 0:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		Sfx.play_simple(20)
+		if page == HAR_SELECT:
+			_restore_cursors_to(pilot_id_a, pilot_id_b)
+			_start_page_transition(PILOT_SELECT)
+		else:
+			MatchSetup.configured = false
+			get_tree().change_scene_to_file(MENU_SCENE)
+		return
+	var pa: Array = InputSetup.event_action(event)
+	if pa.is_empty():
+		return
+	var player: int = pa[0]
+	if player == 1 and not two_players:
+		return
+	handle_action(player, pa[1])
+
+
+## handle_action()
+func handle_action(player: int, action: int) -> void:
+	var c: Array = cursor[player]
+	if c[2]:
+		if action == (A.ACT_PUNCH | A.ACT_KICK):
+			c[2] = false
+		return
+	var old_row: int = c[0]
+	var old_col: int = c[1]
+	match action:
+		A.ACT_LEFT:
+			c[1] -= 1
+			if c[1] < 0:
+				c[1] = 4
+			_reset_cursor_blinky(player)
+		A.ACT_RIGHT:
+			c[1] += 1
+			if c[1] > 4:
+				c[1] = 0
+			_reset_cursor_blinky(player)
+		A.ACT_UP:
+			if c[0] == 1:
+				c[0] = 0
+			_reset_cursor_blinky(player)
+		A.ACT_DOWN:
+			if c[0] == 0:
+				c[0] = 1
+			_reset_cursor_blinky(player)
+			if c[0] == 1 and c[1] == 0:
+				katana_down_count[player] = mini(katana_down_count[player] + 1, 11)
+		A.ACT_PUNCH, A.ACT_KICK:
+			_select(player)
+	if old_row != c[0] or old_col != c[1]:
+		Sfx.play_simple(19, c[1] * 100 / 5 - 50)
+		if page == PILOT_SELECT:
+			if player == 0:
+				pilot_id_a = _cursor_index(player)
+			else:
+				pilot_id_b = _cursor_index(player)
+			_load_pilot_stats(player)
+		else:
+			_update_har(player)
+	cheat_selected[player][_cursor_index(player)] = 1
+
+
+func _select(player: int) -> void:
+	cursor[player][2] = true
+	Sfx.play_simple(20)
+	if not (cursor[0][2] and (cursor[1][2] or not two_players)):
+		return
+	cursor[0][2] = false
+	cursor[1][2] = false
+	if page == PILOT_SELECT:
+		_start_page_transition(HAR_SELECT)
+		_update_har(0)
+		pilot_id_a = _cursor_index(0)
+		for i: int in 2:
+			cheat_selected[i].fill(0)
+		cheat_selected[0][pilot_id_a] = 1
+		if two_players:
+			_update_har(1)
+			pilot_id_b = _cursor_index(1)
+			cheat_selected[1][pilot_id_b] = 1
+		return
+	var nova: Array[bool] = [false, false]
+	for i: int in 2:
+		nova[i] = katana_down_count[i] >= 11 and not (0 in cheat_selected[i])
+	var hars: Array[int] = [_cursor_index(0), _cursor_index(1)]
+	for i: int in 2:
+		if nova[i] and cursor[i][0] == 1 and cursor[i][1] == 2:
+			hars[i] = MatchSetup.HAR_NOVA
+	if not two_players:
+		# 1 player: random CPU pilot (not the player's) and HAR (rand_int(10)); the
+		# tournament-progress (sp_wins / Kreissack) branch is not ported.
+		while true:
+			var i: int = rng.randi_range(0, 9)
+			if i == pilot_id_a:
+				continue
+			pilot_id_b = i
+			hars[1] = rng.randi_range(0, 9)
+			break
+	MatchSetup.pilot_ids = [pilot_id_a, pilot_id_b]
+	MatchSetup.har_ids = [hars[0], hars[1]]
+	MatchSetup.stats = [stats[0].duplicate(), stats[1].duplicate()]
+	MatchSetup.configured = true
+	get_tree().change_scene_to_file(VS_SCENE)
+
+
+# ---- drawing ----------------------------------------------------------------------
+
+func _scale() -> float:
+	return minf(size.x / BASE.x, size.y / BASE.y)
+
+
+func _tex(key: String, s: AfFile.AfSprite, transparent: int = 0, offset: int = 0, limit: int = 255,
+		flip: bool = false, remap_gray: bool = false) -> ImageTexture:
+	if s == null:
+		return null
+	if tex_cache.has(key):
+		return tex_cache[key]
+	var px: PackedByteArray = s.pixels
+	if remap_gray:
+		# surface_convert_har_to_grayscale(sheet, 8)
+		px = px.duplicate()
+		for i: int in px.size():
+			var v: int = px[i]
+			if v != transparent and v < 0x60:
+				px[i] = 0xD0 + 8 * (v % 0x10) / 0x0F
+	var t: ImageTexture = PalTex.make(px, s.w, s.h, pal, transparent, offset, limit, flip)
+	tex_cache[key] = t
+	return t
+
+
+func _sprite(anim: int, idx: int) -> AfFile.AfSprite:
+	var m: AfFile.AfMove = bk.anims.get(anim)
+	if m == null or idx < 0 or idx >= m.sprites.size():
+		return null
+	return m.sprites[idx]
+
+
+func _draw_static(anim: int, idx: int, ox: int = 0, oy: int = 0, face_left: bool = false,
+		offset: int = 0, limit: int = 255, remap_gray: bool = false) -> void:
+	var s: AfFile.AfSprite = _sprite(anim, idx)
+	if s == null:
+		return
+	var t: ImageTexture = _tex("%d/%d/%s/%d/%s" % [anim, idx, face_left, offset, remap_gray], s, 0, offset, limit, face_left, remap_gray)
+	if t != null:
+		draw_texture(t, PalTex.sprite_pos(s, ox, oy, face_left))
+
+
+func _text(rect: Rect2, s: String, green: bool, halign: int = 1, margin: int = 0) -> void:
+	if green:
+		PalTex.draw_text(self, small_font, rect, s, pal[TEXT_GREEN], pal[TEXT_SHADOW_GREEN], Vector2(1, 1), halign, 1, margin)
+	else:
+		PalTex.draw_text(self, small_font, rect, s, pal[TEXT_BLACK], pal[TEXT_SHADOW_BLACK], Vector2(-1, -1), halign, 1, margin)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
+	var sc: float = _scale()
+	draw_set_transform((size - BASE * sc) * 0.5, 0.0, Vector2(sc, sc))
+	if bk == null:
+		var df: Font = ThemeDB.fallback_font
+		draw_string(df, Vector2(40, 90), "MELEE.BK MISSING: RUN TOOLS/EXTRACTION/EXTRACT_LOCAL.PY", HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		draw_string(df, Vector2(40, 110), "ESC: BACK", HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	if not tex_cache.has("bg"):
+		tex_cache["bg"] = bk.background_texture(pal)
+	draw_texture(tex_cache["bg"], Vector2.ZERO)
+	if page == PILOT_SELECT:
+		_render_pilot_select()
+	else:
+		_render_har_select()
+	if two_players:
+		_text(Rect2(8, 107, 152, 6), "Wins: %d" % MatchSetup.wins[0], false, 0)
+		_text(Rect2(160, 107, 152, 6), "Wins: %d" % MatchSetup.wins[1], false, 2)
+	if fade_time > 0:
+		var level: int
+		if fade_time < FADE_TIME / 2:
+			level = 4 - (FADE_TIME / 2 - fade_time) * 8 / FADE_TIME
+		else:
+			level = (FADE_TIME - fade_time) * 8 / FADE_TIME
+		draw_rect(Rect2(Vector2.ZERO, BASE), Color(0, 0, 0, level / 4.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func _menu_bg(r: Rect2) -> void:
+	# menu_background_create(MenuBackgroundMeleeVs): grid lines 172, borders 162/164, bg transparent
+	var w: int = int(r.size.x)
+	var h: int = int(r.size.y)
+	var o: Vector2 = r.position
+	for x: int in range(5, w, 5):
+		draw_rect(Rect2(o.x + x, o.y, 1, h), pal[172])
+	for y: int in range(4, h, 5):
+		draw_rect(Rect2(o.x, o.y + y, w, 1), pal[172])
+	draw_rect(Rect2(o.x + 1.5, o.y + 1.5, w - 3, h - 3), pal[162], false, 1.0)
+	draw_rect(Rect2(o.x + 0.5, o.y + 0.5, w - 2, h - 2), pal[164], false, 1.0)
+
+
+func _bar(x: int, y: int, value: int) -> void:
+	# progressbar PROGRESSBAR_THEME_MELEE (80x8): bevel 0xA2, fill 0xA7 / 0xA5 / 0xA3
+	var w: int = 80
+	var h: int = 8
+	draw_rect(Rect2(x, y, w, h), pal[0])
+	draw_rect(Rect2(x + 0.5, y + 0.5, w - 1, h - 1), pal[0xA2], false, 1.0)
+	var fw: int = (w - 2) * (value * 100 / MAX_STAT) / 100
+	if fw > 0:
+		draw_rect(Rect2(x + 1, y + 1, fw, h - 2), pal[0xA5])
+		draw_rect(Rect2(x + 1, y + 1, fw, 1), pal[0xA7])
+		draw_rect(Rect2(x + 1, y + 1, 1, h - 2), pal[0xA7])
+		draw_rect(Rect2(x + 1, y + h - 2, fw, 1), pal[0xA3])
+		draw_rect(Rect2(x + fw, y + 1, 1, h - 2), pal[0xA3])
+
+
+func _blinky(t: int) -> int:
+	return roundi((cos(float(t) / 25.0) + 1.0) * 64.0)
+
+
+func _render_highlights() -> void:
+	var base: int = 120
+	var a_off: int = _blinky(ticks - tickbase[0])
+	var b_off: int = _blinky(ticks - tickbase[1])
+	var red: Color = Color8(base + (64 if cursor[0][2] else a_off), 0, 0)
+	var blue: Color = Color8(0, 0, base + (64 if cursor[1][2] else b_off))
+	var violet: Color = Color8(base + a_off, 0, base + a_off)
+	if two_players and _cursors_match():
+		_highlight(cursor[0], violet)
+	else:
+		if two_players:
+			_highlight(cursor[1], blue)
+		_highlight(cursor[0], red)
+
+
+func _highlight(c: Array, col: Color) -> void:
+	draw_rect(Rect2(11 + 62 * c[1], 115 + 42 * c[0], 51, 36), col)
+
+
+func _render_pilot_select() -> void:
+	_text(Rect2(0, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_a, MatchSetup.PILOT_NAMES[pilot_id_a]), false)
+	if fade_time == 0:
+		_render_stats_panel(0, 70, 0, 74)
+	_draw_static(5, 0 if two_players else 1)
+	if two_players:
+		_text(Rect2(320 - 66, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_b, MatchSetup.PILOT_NAMES[pilot_id_b]), false)
+		if fade_time == 0:
+			_render_stats_panel(1, 320 - 70 - 90, 320 - 160, 320 - 66 - 90)
+	else:
+		_text(Rect2(160, 97, 160, 6), OmfLanguage.get_text(187, "CHOOSE YOUR PILOT"), true)
+	_draw_static(0, 0)
+	_draw_static(4, pilot_id_a)
+	if fade_time == 0:
+		_render_highlights()
+		_draw_static(3, _cursor_index(0))
+	if two_players:
+		_draw_static(4, pilot_id_b, 320, 0, true)
+		if fade_time == 0:
+			_draw_static(3, _cursor_index(1))
+
+
+func _render_stats_panel(player: int, stats_x: int, bio_x: int, text_x: int) -> void:
+	var pid: int = pilot_id_a if player == 0 else pilot_id_b
+	_menu_bg(Rect2(stats_x, 0, 90, 61))
+	_menu_bg(Rect2(bio_x, 62, 160, 43))
+	_text(Rect2(bio_x + 4, 66, 156, 34), OmfLanguage.get_text(135 + pid), true, 1, 2)
+	var labels: PackedStringArray = ["POWER", "AGILITY", "ENDURANCE"]
+	for st: int in 3:
+		_text(Rect2(text_x, 4 + st * 18, 85, 6), OmfLanguage.get_text(216 + st, labels[st]), true)
+		_bar(text_x, 12 + st * 18, stats[player][st])
+
+
+func _render_har_select() -> void:
+	_draw_static(5, 0 if two_players else 1)
+	_draw_static(1, 0, 0, 0, false, 0, 255, fade_time == 0)
+	_draw_static(4, pilot_id_a)
+	_text(Rect2(0, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_a, MatchSetup.PILOT_NAMES[pilot_id_a]), false)
+	if two_players:
+		_text(Rect2(320 - 66, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_b, MatchSetup.PILOT_NAMES[pilot_id_b]), false)
+		_draw_static(4, pilot_id_b, 320, 0, true)
+	else:
+		_text(Rect2(160, 97, 160, 6), OmfLanguage.get_text(186, "CHOOSE YOUR ROBOT"), true)
+	if fade_time == 0:
+		_render_highlights()
+		_render_har_portrait(0)
+		_draw_har(0, 110, false)
+		var title: String = MatchSetup.HAR_NAMES[_cursor_index(0)]
+		if two_players:
+			title = "%s VS. %s" % [MatchSetup.HAR_NAMES[_cursor_index(0)], MatchSetup.HAR_NAMES[_cursor_index(1)]]
+		_text(Rect2(0, 107, 320, 6), title, false)
+		if two_players:
+			_render_har_portrait(1)
+			_draw_har(1, 210, true)
+
+
+## Enabled HAR portrait: 51x36 cell of the anim 1 sheet, transparent index 0xD0,
+## pal offset player*48 / limit (player+1)*48 (render_enabled_portrait).
+func _render_har_portrait(player: int) -> void:
+	var sheet: AfFile.AfSprite = _sprite(1, 0)
+	if sheet == null:
+		return
+	var row: int = cursor[player][0]
+	var col: int = cursor[player][1]
+	var key: String = "harp/%d/%d/%d" % [player, row, col]
+	if not tex_cache.has(key):
+		var px: PackedByteArray = PackedByteArray()
+		px.resize(51 * 36)
+		for y: int in 36:
+			for x: int in 51:
+				var sx: int = 62 * col + x
+				var sy: int = 42 * row + y
+				px[y * 51 + x] = sheet.pixels[sy * sheet.w + sx] if sx < sheet.w and sy < sheet.h else 0xD0
+		tex_cache[key] = PalTex.make(px, 51, 36, pal, 0xD0, player * 48, (player + 1) * 48)
+	var t: ImageTexture = tex_cache[key]
+	if t != null:
+		draw_texture(t, Vector2(sheet.x + 62 * col, sheet.y + 42 * row))
+
+
+func _draw_har(player: int, x: int, face_left: bool) -> void:
+	var sc: AnimScript = har_script[player]
+	var anim: int = 18 + _cursor_index(player)
+	if sc == null or sc.total_ticks() <= 0:
+		return
+	var f: AnimScript.Frame = sc.frame_at(har_tick[player] % sc.total_ticks())
+	if f == null:
+		return
+	var off: int = 48 if player == 1 else 0
+	var lim: int = 96 if player == 1 else 255
+	_draw_static(anim, f.sprite, x, 95, face_left, off, lim)
