@@ -33,3 +33,4 @@ After Jaguar, implement all original HARs: movesets first (from original AF data
 ## Owner requests 2026-12-22
 - Menu transitions are slow: profile and fix (BK parsing / texture builds on scene change).
 - After the 3D HAR models are refined: rebuild the menus in 3D.
+- 3D main menu target look: night 3D city (lit windows, blue glowing skyline, rooftop crowd silhouettes), the 3D HAR (Jaguar, victory pose arm raised) standing on a rooftop on the LEFT like the original MAIN.BK, menu frame on the right. Visual reference: Sidnify OMF 2097 remix video (youtube K3Jf4i4jG4U, 3D by Attila "Dey" Deák, CC BY-NC-SA); inspiration only, build our own assets. Local copy of the frame: reference/local/art_direction/menu3d_ref_sidnify.jpg (not committed).
