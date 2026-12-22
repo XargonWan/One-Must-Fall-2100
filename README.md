@@ -19,3 +19,6 @@ If you believe your work has been used improperly, please open an issue on this 
 
 ## License
 Code: GPL-3.0 (see `LICENSE`). OpenOMF-derived parts keep their MIT notice (`THIRD_PARTY_NOTICES.md`). Assets have their own licenses (`ASSET_LICENSES.md`).
+
+## Distribution
+The finished game will be distributed for free (non-commercial). Non-commercial asset licenses (e.g. CC BY-NC-SA) are therefore compatible, as long as attribution and share-alike are respected.
