@@ -9,3 +9,5 @@ __pycache__/
 .venv/
 /*.dosz
 /*.webm
+/assets/audio/unlicensed/*
+!/assets/audio/unlicensed/README.md
