@@ -48,8 +48,8 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 90,
-    "secondary": 10
+    "tertiary": 257,
+    "secondary": 15
    },
    "material": "chronos_head_paint",
    "stats": {}
@@ -67,9 +67,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 312,
-    "primary": 24,
-    "secondary": 28
+    "tertiary": 324,
+    "secondary": 38,
+    "primary": 6
    },
    "material": "chronos_torso_paint",
    "stats": {}
@@ -86,8 +86,8 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "tertiary": 145,
-    "primary": 35
+    "primary": 82,
+    "tertiary": 190
    },
    "material": "chronos_pelvis_paint",
    "stats": {}
@@ -110,9 +110,9 @@
     "fist_ball_r"
    ],
    "faces_per_channel": {
-    "primary": 229,
-    "tertiary": 179,
-    "fixed": 22
+    "primary": 385,
+    "tertiary": 367,
+    "fixed": 26
    },
    "material": "chronos_arm_r_paint",
    "stats": {}
@@ -134,9 +134,9 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 330,
-    "fixed": 22,
-    "primary": 116
+    "tertiary": 451,
+    "fixed": 26,
+    "primary": 237
    },
    "material": "chronos_leg_r_paint",
    "stats": {}
@@ -159,9 +159,9 @@
     "fist_ball_l"
    ],
    "faces_per_channel": {
-    "primary": 294,
-    "tertiary": 114,
-    "fixed": 22
+    "primary": 467,
+    "tertiary": 285,
+    "fixed": 26
    },
    "material": "chronos_arm_l_paint",
    "stats": {}
@@ -183,9 +183,9 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 286,
-    "fixed": 22,
-    "primary": 160
+    "tertiary": 473,
+    "fixed": 26,
+    "primary": 215
    },
    "material": "chronos_leg_l_paint",
    "stats": {}

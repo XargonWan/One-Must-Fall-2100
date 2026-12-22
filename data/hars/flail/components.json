@@ -52,10 +52,10 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 30,
-    "fixed": 22,
-    "primary": 18,
-    "secondary": 20
+    "primary": 16,
+    "fixed": 26,
+    "tertiary": 132,
+    "secondary": 76
    },
    "material": "flail_arm_r_paint",
    "stats": {}
@@ -77,10 +77,10 @@
     "column_low"
    ],
    "faces_per_channel": {
-    "primary": 199,
-    "fixed": 44,
-    "tertiary": 86,
-    "secondary": 27
+    "tertiary": 170,
+    "fixed": 52,
+    "primary": 396,
+    "secondary": 26
    },
    "material": "flail_leg_r_paint",
    "stats": {}
@@ -99,10 +99,10 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 32,
-    "fixed": 22,
-    "tertiary": 23,
-    "secondary": 13
+    "primary": 102,
+    "fixed": 26,
+    "tertiary": 71,
+    "secondary": 51
    },
    "material": "flail_arm_l_paint",
    "stats": {}
@@ -119,9 +119,9 @@
     "strut_r"
    ],
    "faces_per_channel": {
-    "tertiary": 264,
-    "primary": 66,
-    "secondary": 34
+    "tertiary": 278,
+    "primary": 62,
+    "secondary": 28
    },
    "material": "flail_torso_paint",
    "stats": {}
@@ -137,9 +137,8 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 139,
-    "secondary": 5,
-    "primary": 2
+    "tertiary": 154,
+    "secondary": 6
    },
    "material": "flail_head_paint",
    "stats": {}
@@ -156,9 +155,9 @@
     "strut_ball_l"
    ],
    "faces_per_channel": {
-    "primary": 64,
-    "tertiary": 10,
-    "fixed": 96
+    "primary": 73,
+    "tertiary": 39,
+    "fixed": 160
    },
    "material": "flail_equipment_strut_l_paint",
    "stats": {}
@@ -174,8 +173,8 @@
     "flail_l"
    ],
    "faces_per_channel": {
-    "tertiary": 73,
-    "primary": 145
+    "tertiary": 80,
+    "primary": 128
    },
    "material": "flail_equipment_flail_l_paint",
    "stats": {}
@@ -191,8 +190,8 @@
     "flail_r"
    ],
    "faces_per_channel": {
-    "tertiary": 97,
-    "primary": 121
+    "tertiary": 98,
+    "primary": 110
    },
    "material": "flail_equipment_flail_r_paint",
    "stats": {}
@@ -209,8 +208,8 @@
     "hub"
    ],
    "faces_per_channel": {
-    "tertiary": 22,
-    "primary": 22
+    "primary": 26,
+    "tertiary": 26
    },
    "material": "flail_leg_l_paint",
    "stats": {}
@@ -226,8 +225,9 @@
     "gearbox"
    ],
    "faces_per_channel": {
-    "secondary": 52,
-    "tertiary": 94
+    "secondary": 51,
+    "primary": 14,
+    "tertiary": 95
    },
    "material": "flail_pelvis_paint",
    "stats": {}

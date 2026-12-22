@@ -66,42 +66,77 @@ def make_rig() -> bpy.types.Object:
 
 
 # ------------------------------------------------------------------ geometry
+SEGS = 16  # cross-section resolution: smooth sculpted armour instead of chamfered boxes
+SUB = 2    # interpolated rings inserted between authored sections (Catmull-Rom)
+
+
 def ring(center: Vector, n2: Vector, w: float, d: float, ch: float) -> list[Vector]:
-    """Chamfered rectangle (octagon) cross-section: width along n2 (screen plane), depth along Y."""
+    """Superellipse cross-section: width along n2 (screen plane), depth along Y.
+
+    `chamfer` (0..0.6) sets the roundness: 0.45+ ~ ellipse (rounded pads), 0.2 ~ rounded box (plates)."""
     y = Vector((0, 1, 0))
-    c = min(w, d) * 0.5 * ch
+    n = max(2.6, min(6.0, 6.5 - 7.0 * ch))
     hw, hd = w / 2, d / 2
-    pts2 = [(hw, hd - c), (hw - c, hd), (-hw + c, hd), (-hw, hd - c), (-hw, -hd + c), (-hw + c, -hd), (hw - c, -hd),
-            (hw, -hd + c)]
-    return [center + n2 * u + y * v for u, v in pts2]
+    pts = []
+    for i in range(SEGS):
+        a = 2 * math.pi * (i + 0.5) / SEGS
+        ca, sa = math.cos(a), math.sin(a)
+        pts.append(center + n2 * (hw * math.copysign(abs(ca) ** (2 / n), ca))
+                   + y * (hd * math.copysign(abs(sa) ** (2 / n), sa)))
+    return pts
+
+
+def _catmull(p0, p1, p2, p3, u):
+    return 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u ** 3)
+
+
+def smooth_sections(secs: list) -> list:
+    """Densify the authored sections so silhouettes curve between them (bulging pads, tapering limbs)."""
+    rows = [[s[0], s[1], s[2], s[3] if len(s) > 3 else 0.0, s[4] if len(s) > 4 else 0.0] for s in secs]
+    if len(rows) < 2:
+        return rows
+    out = []
+    for k in range(len(rows) - 1):
+        p0, p1, p2 = rows[max(k - 1, 0)], rows[k], rows[k + 1]
+        p3 = rows[min(k + 2, len(rows) - 1)]
+        for j in range(SUB + 1):
+            u = j / (SUB + 1)
+            r = [_catmull(p0[c], p1[c], p2[c], p3[c], u) for c in range(5)]
+            # never overshoot the authored widths (keeps the sprite-measured silhouette)
+            for c in (1, 2):
+                r[c] = max(min(r[c], max(p1[c], p2[c])), min(p1[c], p2[c]), 0.3)
+            out.append(r)
+    out.append(rows[-1])
+    return out
 
 
 def build_loft(bm, part) -> list:
     (ax, az), (dx, dz), (nx, nz), ln = hm.section_frame(SPEC, part)
     yd = hm.part_depth(SPEC, part)
     n2 = Vector((nx, 0, nz))
+    axis = Vector((dx, 0, dz))
     ch = part.get("chamfer", 0.35)
     rings = []
-    for s in part["sections"]:
-        t, w, d = s[0], s[1], s[2]
-        o = s[3] if len(s) > 3 else 0.0
-        oy = s[4] if len(s) > 4 else 0.0
+    secs = smooth_sections(part["sections"])
+    centers = []
+    for t, w, d, o, oy in secs:
         c = Vector(((ax + dx * t * ln + nx * o) * PX, (yd + oy) * PX, (az + dz * t * ln + nz * o) * PX))
+        centers.append((c, w * PX, d * PX))
         rings.append([bm.verts.new(p) for p in ring(c, n2, w * PX, d * PX, ch)])
     faces = []
     for r0, r1 in zip(rings, rings[1:]):
-        for i in range(8):
-            faces.append(bm.faces.new((r0[i], r0[(i + 1) % 8], r1[(i + 1) % 8], r1[i])))
-    faces.append(bm.faces.new(list(reversed(rings[0]))))
-    faces.append(bm.faces.new(rings[-1]))
-    # subdivide so the palette-channel mask is sampled at ~2-3 sprite px resolution
-    span = max(max(s[1] for s in part["sections"]), (part["sections"][-1][0] - part["sections"][0][0]) * ln)
-    cuts = 0 if span < 6 else 1 if span < 14 else 2
-    if cuts:
-        edges = list({e for f in faces for e in f.edges})
-        new = bmesh.ops.subdivide_edges(bm, edges=edges, cuts=cuts, use_grid_fill=True)
-        faces = list({f for f in faces if f.is_valid} | {f for f in new["geom"] if isinstance(f, bmesh.types.BMFace)})
-        faces = list({f for v in {v for f in faces for v in f.verts} for f in v.link_faces})
+        for i in range(SEGS):
+            faces.append(bm.faces.new((r0[i], r0[(i + 1) % SEGS], r1[(i + 1) % SEGS], r1[i])))
+    # domed caps: shallow so the sprite-measured length is kept
+    for (c, w, d), r, sgn in ((centers[0], rings[0], -1), (centers[-1], rings[-1], 1)):
+        bulge = min(w, d) * 0.14 * sgn
+        inner = [bm.verts.new(c + (v.co - c) * 0.62 + axis * bulge) for v in r]
+        tip = bm.verts.new(c + axis * bulge * 1.4)
+        for i in range(SEGS):
+            q = (r[i], r[(i + 1) % SEGS], inner[(i + 1) % SEGS], inner[i])
+            faces.append(bm.faces.new(q if sgn > 0 else tuple(reversed(q))))
+            tri = (inner[i], inner[(i + 1) % SEGS], tip)
+            faces.append(bm.faces.new(tri if sgn > 0 else tuple(reversed(tri))))
     return faces
 
 
@@ -111,10 +146,10 @@ def build_round(bm, part) -> list:
     c = Vector(((c3[0] + ox) * PX, (c3[1] + part.get("dy", 0.0)) * PX, (c3[2] + oz) * PX))
     r = part["r"] * PX
     if part["shape"] == "ball":
-        ret = bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=r, matrix=Matrix.Translation(c))
+        ret = bmesh.ops.create_uvsphere(bm, u_segments=16, v_segments=10, radius=r, matrix=Matrix.Translation(c))
     else:  # hinge: cylinder along depth axis with a hub
         mat = Matrix.Translation(c) @ Matrix.Rotation(math.pi / 2, 4, "X")
-        ret = bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=r, radius2=r,
+        ret = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r, radius2=r,
                                     depth=part.get("d", 8) * PX, matrix=mat)
         hub = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r * 0.45, radius2=r * 0.45,
                                     depth=(part.get("d", 8) + 1.5) * PX, matrix=mat)
@@ -170,6 +205,50 @@ def sample(i: int, part: dict, owner, default: str, p: Vector) -> str:
     return default
 
 
+def clean_paint(bm, ch_l, part_l, iters: int = 4, min_island: int = 6) -> None:
+    """Contiguous colour regions: neighbour-majority filter, then absorb tiny islands (sprite noise)."""
+    bm.faces.ensure_lookup_table()
+    nb = {f: [g for e in f.edges for g in e.link_faces if g is not f and g[part_l] == f[part_l]] for f in bm.faces}
+    for _ in range(iters):
+        new = {}
+        for f, ns in nb.items():
+            if len(ns) < 3:
+                continue
+            cnt = {}
+            for g in ns:
+                cnt[g[ch_l]] = cnt.get(g[ch_l], 0) + 1
+            best = max(cnt, key=cnt.get)
+            if best != f[ch_l] and cnt[best] >= max(3, len(ns) * 0.6):
+                new[f] = best
+        for f, c in new.items():
+            f[ch_l] = c
+        if not new:
+            break
+    seen = set()
+    for f in bm.faces:
+        if f in seen:
+            continue
+        isl, stack = [], [f]
+        seen.add(f)
+        while stack:
+            g = stack.pop()
+            isl.append(g)
+            for h in nb[g]:
+                if h not in seen and h[ch_l] == f[ch_l]:
+                    seen.add(h)
+                    stack.append(h)
+        if len(isl) < min_island:
+            border = {}
+            for g in isl:
+                for h in nb[g]:
+                    if h[ch_l] != f[ch_l]:
+                        border[h[ch_l]] = border.get(h[ch_l], 0) + 1
+            if border:
+                c = max(border, key=border.get)
+                for g in isl:
+                    g[ch_l] = c
+
+
 # ------------------------------------------------------------------ material
 def make_material(name: str) -> bpy.types.Material:
     mat = bpy.data.materials.new(name)
@@ -192,8 +271,8 @@ def make_material(name: str) -> bpy.types.Material:
         mix.inputs[7].default_value = (*PREVIEW[key], 1)
         cur = mix.outputs[2]
     nt.links.new(cur, bsdf.inputs["Base Color"])
-    bsdf.inputs["Metallic"].default_value = 0.4
-    bsdf.inputs["Roughness"].default_value = 0.42
+    bsdf.inputs["Metallic"].default_value = 0.75
+    bsdf.inputs["Roughness"].default_value = 0.33
     mat["omf_paint_channels"] = "vertex colour 'paint': R=primary G=secondary B=tertiary, black=fixed metal"
     return mat
 
@@ -210,6 +289,7 @@ def build_components(rig) -> dict:
         bm = bmesh.new()
         bone_l = bm.verts.layers.int.new("bone")
         ch_l = bm.faces.layers.int.new("ch")
+        part_l = bm.faces.layers.int.new("part")
         bone_names = []
         for i, part in parts:
             faces = build_round(bm, part) if part.get("shape") in ("hinge", "ball") else build_loft(bm, part)
@@ -219,9 +299,13 @@ def build_components(rig) -> dict:
             bi = bone_names.index(part["bone"])
             for f in faces:
                 f[ch_l] = "PST#".index(sample(i, part, owner, default, f.calc_center_median())) + 1
+                f[part_l] = i
                 for v in f.verts:
                     v[bone_l] = bi
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        clean_paint(bm, ch_l, part_l)
+        for e in bm.edges:  # smooth metal, crisp creases only where armour folds sharply
+            e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(58))
         col = bm.loops.layers.color.new("paint")
         face_ch = {}
         for f in bm.faces:
@@ -235,7 +319,7 @@ def build_components(rig) -> dict:
         mesh.color_attributes.active_color_name = "paint"
         mesh.color_attributes.render_color_index = mesh.color_attributes.find("paint")
         for poly in mesh.polygons:
-            poly.use_smooth = False
+            poly.use_smooth = True
         obj = bpy.data.objects.new(f"{HAR}_{comp}", mesh)
         bpy.context.scene.collection.objects.link(obj)
         for vi, b in vg_of.items():
@@ -292,7 +376,7 @@ def setup_scene():
     scn.collection.objects.link(cam)
     cam.rotation_euler = (math.pi / 2, 0, 0)
     scn.camera = cam
-    for rot, e in (((50, 0, -30), 4.0), ((60, 0, 140), 1.5)):
+    for rot, e in (((50, 0, -30), 5.0), ((60, 0, 140), 2.5), ((-20, 0, 0), 1.5)):
         sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
         sun.data.energy = e
         sun.rotation_euler = tuple(math.radians(v) for v in rot)

@@ -7,3 +7,15 @@
 | 2026-12-22 | jaguar (same) | FIGHTR0.AF m42 f2 (punch) | 0.741 | Pose fitted automatically (screen-plane bone angles, `har_model.fit_pose`). Near arm extended matches; the sprite turns the torso towards the camera, which a screen-plane rig pose cannot reproduce (far shoulder pad stays visible). |
 | 2026-12-22 | jaguar (same) | FIGHTR0.AF m41 f2 (kick) | 0.612 | Far (back) leg front-kick found by the fitter; extended shin is right, foot tip and torso turn differ. Fitter also lifts the far pad to cover the turned torso: animation will need hand keys, the model is fine. Not yet "faithful": needs human review of the overlays (build/jaguar/compare_*.png, local only because they contain original sprites). |
 | 2026-12-22 | jaguar (detail pass 1: near-hand claw tips `claw_r1/claw_r2` on `hand_r`, helmet crest tip) | FIGHTR0.AF m11 f0 / m42 f2 / m41 f2 | idle 0.898 (was 0.895; 2D fit 0.940, was 0.938), punch 0.741, kick 0.612 (unchanged) | Closes the claw-tip and crest-tip misses of the idle overlay. Remaining misses: chest notch, the torso turn of punch/kick frames (pose library, see README). |
+
+## v2 smooth-armour pass (feat/har-models-v2)
+
+Generator change (all HARs): 16-segment superellipse cross-sections instead of octagons, Catmull-Rom
+densified sections (no overshoot of measured widths), domed caps, smooth shading with creases >58 deg,
+paint mask cleaned (neighbour-majority filter + island removal), metallic 0.75 / roughness 0.33.
+Bones unchanged, so data/hars/*/poses*.json stay valid.
+
+IoU (Blender ortho render vs sprite): idle 0.887, kick 0.603, punch 0.738
+(pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
+
+Review: Vision review of side-by-side (idle/punch/kick): silhouette and proportions match (big near shoulder pad, ear fin, visor head); armour is now smooth rounded plates instead of chamfered boxes. Still off: kick pose puts the raised leg behind the body (pose-fit depth), the sprite reads more flat-paneled/angular than the model, no panel-line detail.

@@ -51,9 +51,8 @@
     "beak"
    ],
    "faces_per_channel": {
-    "tertiary": 289,
-    "secondary": 20,
-    "primary": 17
+    "tertiary": 399,
+    "secondary": 33
    },
    "material": "thorn_head_paint",
    "stats": {}
@@ -73,9 +72,9 @@
     "spike"
    ],
    "faces_per_channel": {
-    "tertiary": 291,
-    "primary": 98,
-    "secondary": 121
+    "primary": 129,
+    "tertiary": 287,
+    "secondary": 112
    },
    "material": "thorn_torso_paint",
    "stats": {}
@@ -92,8 +91,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "tertiary": 135,
-    "primary": 5
+    "tertiary": 272
    },
    "material": "thorn_pelvis_paint",
    "stats": {}
@@ -117,10 +115,10 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "primary": 292,
-    "secondary": 121,
-    "tertiary": 205,
-    "fixed": 22
+    "tertiary": 223,
+    "primary": 375,
+    "secondary": 154,
+    "fixed": 26
    },
    "material": "thorn_arm_r_paint",
    "stats": {}
@@ -143,10 +141,10 @@
     "talon_r"
    ],
    "faces_per_channel": {
-    "primary": 185,
-    "secondary": 85,
-    "fixed": 44,
-    "tertiary": 226
+    "tertiary": 205,
+    "fixed": 52,
+    "secondary": 78,
+    "primary": 405
    },
    "material": "thorn_leg_r_paint",
    "stats": {}
@@ -168,10 +166,10 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 77,
-    "primary": 111,
-    "fixed": 22,
-    "secondary": 44
+    "primary": 265,
+    "tertiary": 209,
+    "fixed": 26,
+    "secondary": 118
    },
    "material": "thorn_arm_l_paint",
    "stats": {}
@@ -194,10 +192,10 @@
     "talon_l"
    ],
    "faces_per_channel": {
-    "primary": 147,
-    "tertiary": 205,
-    "fixed": 44,
-    "secondary": 64
+    "tertiary": 248,
+    "fixed": 52,
+    "primary": 280,
+    "secondary": 160
    },
    "material": "thorn_leg_l_paint",
    "stats": {}

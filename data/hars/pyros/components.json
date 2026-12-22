@@ -52,7 +52,7 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 252
+    "tertiary": 320
    },
    "material": "pyros_head_paint",
    "stats": {}
@@ -70,9 +70,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "secondary": 16,
-    "tertiary": 217,
-    "primary": 131
+    "tertiary": 221,
+    "secondary": 6,
+    "primary": 141
    },
    "material": "pyros_torso_paint",
    "stats": {}
@@ -89,9 +89,9 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "primary": 84,
-    "secondary": 88,
-    "tertiary": 48
+    "secondary": 135,
+    "tertiary": 23,
+    "primary": 114
    },
    "material": "pyros_pelvis_paint",
    "stats": {}
@@ -113,10 +113,10 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 82,
-    "primary": 246,
-    "secondary": 24,
-    "fixed": 22
+    "primary": 394,
+    "tertiary": 184,
+    "secondary": 14,
+    "fixed": 26
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -136,9 +136,9 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 83,
-    "secondary": 9,
-    "primary": 130
+    "secondary": 21,
+    "tertiary": 102,
+    "primary": 213
    },
    "material": "pyros_leg_r_paint",
    "stats": {}
@@ -160,10 +160,10 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 53,
-    "secondary": 153,
-    "primary": 226,
-    "fixed": 22
+    "secondary": 236,
+    "tertiary": 26,
+    "primary": 330,
+    "fixed": 26
    },
    "material": "pyros_arm_l_paint",
    "stats": {}
@@ -183,9 +183,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 90,
-    "primary": 125,
-    "secondary": 7
+    "tertiary": 116,
+    "primary": 220
    },
    "material": "pyros_leg_l_paint",
    "stats": {}
@@ -203,8 +202,9 @@
     "lowerfist_l"
    ],
    "faces_per_channel": {
-    "secondary": 26,
-    "primary": 42
+    "primary": 127,
+    "secondary": 87,
+    "tertiary": 10
    },
    "material": "pyros_equipment_lowerarm_l_paint",
    "stats": {}
@@ -222,8 +222,8 @@
     "lowerfist_r"
    ],
    "faces_per_channel": {
-    "secondary": 38,
-    "primary": 30
+    "primary": 124,
+    "secondary": 100
    },
    "material": "pyros_equipment_lowerarm_r_paint",
    "stats": {}
