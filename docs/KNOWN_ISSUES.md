@@ -15,11 +15,13 @@ Versus demo with all 11 HARs (v0.2.0). Upstream = OpenOMF @ 16f10739.
 
 ## Presentation
 - Sound effects: object-follow panning (`sa` tag, sound ids < 10 follow the emitting object) is not implemented; the pan stays at the start value. Pan/volume are baked into a stereo copy of the sample instead of SDL_mixer channel effects (same gains). Arena music plays when the local OGG exists.
-- The 3D blockout overlay (F2) always shows the Jaguar blockout (only HAR modelled so far).
+- 3D fighters (F2: sprites / 3D / overlay) are posed from a fitted pose library (one pose per original sprite frame, screen-plane bone angles, see docs/comparison/POSE_LIBRARY.md). Poses are fitted to silhouettes automatically, not hand keyed: frames where the sprite turns the torso towards the camera, rolls or uses foreshortening reach only IoU 0.4-0.7 and can look odd (limbs folded flat). Frames without a pose (corrupt sprite headers, vertical flip, scaled sprites) fall back to the original sprite for that frame.
+- No interpolation between pose frames: the models switch pose with the sprite frame, as the original does.
+- 3D projectiles, effects, shadows and hit sparks are still the 2D sprites/primitives; HAR shadows stay the flattened sprite.
+- Recolour shader uses the player palette ranges with banded lambert shading; fixed (non-paint) parts use a neutral metal ramp, not the arena palette.
 - Round timer shows elapsed seconds: OMF:2097 has no round time limit.
 - READY/ROUND/FIGHT/KO are text banners, not the BK announcement animations.
 - Shadows are a darkened, flattened copy of the sprite (upstream uses remap tables).
-- 3D blockout (F2) is the static rest pose placed at the HAR position; it is not animated.
 - The CPU opponent (`src/ai/basic_ai.gd`) is a simple placeholder, not a port of `ai_controller.c`.
 
 ## Selection screens

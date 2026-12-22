@@ -30,7 +30,7 @@ Upstream is C with `fixedpt`, so a GDScript port with 24.8 ints is feasible. No 
 - Data is parsed at runtime from the original files (AF/BK/ALTPALS) found by `OriginalData` in git-ignored `assets/original/unlicensed/` (copied by `tools/extraction/extract_local.py`). Without them the Versus screen shows a fallback layout; CI builds contain no original data.
 - HAR-agnostic: `OriginalData.load_af(id)` loads any FIGHTR0..10.AF; each `Har` clones the move table and applies `har_create`'s per-move animation-string selection. Only upstream's own HAR-id checks exist (Gargoyle jump stride, Nova projectiles/landing).
 - Inputs: `InputController` reproduces keyboard_poll + controller_cmd (one action per tick, punch/kick edge-triggered, ACT_STOP when idle). AI and replays feed the same held-bit interface, so the sim is replayable from per-tick held bits + seed; `MatchSim.state_hash()` is used by the determinism test.
-- Presentation (scenes/modes/versus_proto.gd) only reads sim state: sprites decoded per player palette, OMF object_render placement rules, HUD, F1 debug (hit pixels, sprite boxes, anim/frame/state), F2 3D blockout (rest pose) behind the sprites.
+- Presentation (scenes/modes/versus_proto.gd) only reads sim state: sprites decoded per player palette, OMF object_render placement rules, HUD, F1 debug (hit pixels, sprite boxes, anim/frame/state), F2 cycles the fighter view: original sprites / posed 3D models (`src/presentation/har_view_3d.gd`, recolour `har_recolor.gdshader`, pose per (anim id, sprite id) from `data/hars/<har>/poses.json`, sprite fallback for unposed frames) / both overlaid. The 3D view is read-only: positions, facing, animation and sprite ids come from the sim.
 
 ## Open items
 - Model licenses (see HAR_MODEL_RESEARCH.md).
