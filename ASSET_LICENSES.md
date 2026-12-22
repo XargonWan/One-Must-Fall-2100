@@ -18,3 +18,6 @@ All assets are provisional and not final. If you believe your work is used impro
 - Source: user's local copy of OMF:2097 (freeware since 1999, released by Epic MegaGames). Freeware status covers free distribution of the game as a whole; it is not an explicit license for extracted assets in other projects.
 - Decision (project owner): use the original music (.PSM) and sounds (SOUNDS.DAT) as placeholders for early builds, to be replaced later.
 - Handling: extracted at build/dev time from `reference/omf2097-data/` into git-ignored `assets/audio/unlicensed/`; not committed to the public repo until a clear redistribution permission exists.
+
+## Original OMF:2097 data read at runtime (UNLICENSED, local builds only)
+`assets/original/unlicensed/` (git-ignored): FIGHTR0-10.AF, ARENA0-4.BK, ALTPALS.DAT copied from the user's own OMF:2097 install by `tools/extraction/extract_local.py`. Parsed at runtime for HAR moves, sprites, arena background and player colours. Never committed; local concept builds may include them (export `include_filter`), CI builds do not. Not final.
