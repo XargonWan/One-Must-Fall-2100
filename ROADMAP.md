@@ -29,3 +29,7 @@ Phases follow the project brief (§23). Checked = done and verified.
 
 ## Owner decision 2026-12-22
 After Jaguar, implement all original HARs: movesets first (from original AF data, HAR-agnostic sim), then 3D models. Goal: working Versus with every HAR. This overrides the brief rule "no HAR other than Jaguar in the first milestone".
+
+## Owner requests 2026-12-22
+- Menu transitions are slow: profile and fix (BK parsing / texture builds on scene change).
+- After the 3D HAR models are refined: rebuild the menus in 3D.

@@ -98,6 +98,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_move(-1)
 	elif event.is_action_pressed("ui_accept"):
 		_activate()
+	elif event.is_action_pressed("ui_cancel") and not main_items.is_empty():
+		_close_submenu()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var i: int = _item_at(_to_base(event.position))
 		if i >= 0 and items[i][1]:
@@ -121,16 +123,62 @@ func _move(dir: int) -> void:
 		Sfx.play_simple(19) # menu.c: menu move sound
 
 
+## VERSUS submenu (OMF:2100 test mode entry): replaces the item list in place, ESC/BACK returns.
+var main_items: Array[Array] = []
+const VERSUS_ITEMS: Array[Array] = [
+	["1 PLAYER VS CPU", true, "vs_cpu"],
+	["2 PLAYERS", true, "vs_2p"],
+	["CPU VS CPU (DEMO)", true, "vs_demo"],
+	["BACK", true, "back"],
+]
+
+
+func _open_submenu(sub: Array[Array]) -> void:
+	main_items = items
+	items = sub
+	selected = 0
+
+
+func _close_submenu() -> void:
+	Sfx.play_simple(20)
+	items = main_items
+	main_items = []
+	selected = 0
+	queue_redraw()
+
+
 func _activate() -> void:
 	Sfx.play_simple(20) # button.c: button activate sound
+	var action: String = items[selected][2]
+	if action == "versus":
+		_open_submenu(VERSUS_ITEMS)
+		return
+	if action == "back":
+		items = main_items
+		main_items = []
+		selected = 0
+		return
 	# mainmenu.c cleanups: reset single player data, leave any tournament session
 	ArcadeRun.stop()
 	TournamentRun.leave()
 	MatchSetup.configured = false
 	MatchSetup.wins = [0, 0]
 	MatchSetup.reset_stats()
-	match items[selected][2]:
-		"versus":
+	match action:
+		"vs_cpu":
+			MatchSetup.mode = MatchSetup.MODE_VS_CPU
+			get_tree().change_scene_to_file(MELEE_SCENE)
+		"vs_2p":
+			MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
+			get_tree().change_scene_to_file(MELEE_SCENE)
+		"vs_demo":
+			var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+			rng.randomize()
+			MatchSetup.mode = MatchSetup.MODE_DEMO
+			MatchSetup.pilot_ids = [rng.randi_range(0, 9), rng.randi_range(0, 9)]
+			MatchSetup.har_ids = [rng.randi_range(0, 9), rng.randi_range(0, 9)]
+			MatchSetup.arena = rng.randi_range(0, 4)
+			MatchSetup.start_fight = true
 			get_tree().change_scene_to_file(VERSUS_SCENE)
 		"arcade":
 			ArcadeRun.start(int(Time.get_ticks_usec()) & 0x7FFFFFFF)
@@ -177,8 +225,9 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(Vector2.ZERO, BASE), Color(0.05, 0.05, 0.15))
 	# Frame: darkened area + 1px border (OpenOMF draws bg with a darkening remap).
-	draw_rect(FRAME, Color(0, 0, 0, 0.55))
-	draw_rect(FRAME, col_border, false, 1.0)
+	var fr: Rect2 = Rect2(FRAME.position, Vector2(FRAME.size.x, minf(FRAME.size.y, items.size() * 10.0 + 14.0)))
+	draw_rect(fr, Color(0, 0, 0, 0.55))
+	draw_rect(fr, col_border, false, 1.0)
 	var pulse: float = 0.6 + 0.4 * absf(sin(_t * 4.0))
 	for i: int in items.size():
 		var label: String = items[i][0]
