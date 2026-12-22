@@ -13,7 +13,7 @@ import json
 import re
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art_source/portraits"
@@ -63,13 +63,49 @@ def head_crop(img: Image.Image, w: int, h: int, span: float, override: dict | No
         (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
 
 
+def remove_solid_background(img: Image.Image, tol: int = 10) -> Image.Image:
+    """Opaque sources with a near-black backdrop: make the border-connected backdrop
+    transparent (flood fill from all edges), keep everything else, feather the edge 1px."""
+    a = img.getchannel("A")
+    corners = [a.getpixel(p) for p in ((0, 0), (img.width - 1, 0), (0, img.height - 1), (img.width - 1, img.height - 1))]
+    if min(corners) < 128:
+        return img  # already transparent
+    lum = img.convert("L")
+    w, h = img.size
+    # Candidate backdrop = near-black. Thin black line art (hair strands, outlines) also
+    # matches, so erode first: only wide dark areas can carry the flood fill from the edges.
+    cand = lum.point(lambda v: 255 if v <= tol else 0)
+    core = cand.filter(ImageFilter.MinFilter(9))
+    px = core.load()
+    bg = bytearray(w * h)
+    # Seed from top and the upper 60% of the sides only: busts touch the bottom edge
+    # (dark clothes there must not be treated as backdrop).
+    stack = [(x, 0) for x in range(w)] + [(x, y) for y in range(int(h * 0.6)) for x in (0, w - 1)]
+    while stack:
+        x, y = stack.pop()
+        i = y * w + x
+        if bg[i] or px[x, y] == 0:
+            continue
+        bg[i] = 1
+        if x > 0: stack.append((x - 1, y))
+        if x < w - 1: stack.append((x + 1, y))
+        if y > 0: stack.append((x, y - 1))
+        if y < h - 1: stack.append((x, y + 1))
+    grown = Image.frombytes("L", (w, h), bytes(255 if v else 0 for v in bg)).filter(ImageFilter.MaxFilter(9))
+    bgmask = ImageChops.multiply(grown, cand)  # restore the eroded border, only where dark
+    mask = ImageChops.invert(bgmask).filter(ImageFilter.GaussianBlur(1.2))
+    out = img.copy()
+    out.putalpha(ImageChops.multiply(a, mask))
+    return out
+
+
 def main() -> None:
     DST.mkdir(parents=True, exist_ok=True)
     for old in DST.glob("*.png"):
         old.unlink()
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     for f in sorted(SRC.glob("*.png")):
-        img = Image.open(f).convert("RGBA")
+        img = remove_solid_background(Image.open(f).convert("RGBA"))
         for kind, (w, h, span) in TARGETS.items():
             ov = overrides.get(slug(f.stem), {}).get(kind)
             head_crop(img, w, h, span, ov).save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
