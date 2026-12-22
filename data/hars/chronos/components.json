@@ -1,0 +1,217 @@
+{
+ "har": "chronos",
+ "har_id": 9,
+ "px_to_m": 0.05,
+ "facing": "+X",
+ "up": "+Z (Blender) / +Y (glTF)",
+ "paint": {
+  "attribute": "COLOR_0 (Blender 'paint')",
+  "R": "primary",
+  "G": "secondary",
+  "B": "tertiary",
+  "black": "fixed metal/joints",
+  "source": "original sprite palette indices 0x00-0x0F/0x10-0x1F/0x20-0x2F"
+ },
+ "bones": {
+  "root": null,
+  "pelvis": "root",
+  "spine": "pelvis",
+  "chest": "spine",
+  "neck": "chest",
+  "head": "neck",
+  "shoulder_l": "chest",
+  "upperarm_l": "shoulder_l",
+  "forearm_l": "upperarm_l",
+  "hand_l": "forearm_l",
+  "thigh_l": "pelvis",
+  "shin_l": "thigh_l",
+  "foot_l": "shin_l",
+  "shoulder_r": "chest",
+  "upperarm_r": "shoulder_r",
+  "forearm_r": "upperarm_r",
+  "hand_r": "forearm_r",
+  "thigh_r": "pelvis",
+  "shin_r": "thigh_r",
+  "foot_r": "shin_r"
+ },
+ "components": {
+  "head": {
+   "mesh": "chronos_head",
+   "socket": "socket_head",
+   "socket_bone": "neck",
+   "bones": [
+    "head",
+    "neck"
+   ],
+   "parts": [
+    "helmet",
+    "neck"
+   ],
+   "faces_per_channel": {
+    "tertiary": 90,
+    "secondary": 10
+   },
+   "material": "chronos_head_paint",
+   "stats": {}
+  },
+  "torso": {
+   "mesh": "chronos_torso",
+   "socket": "socket_torso",
+   "socket_bone": "spine",
+   "bones": [
+    "chest",
+    "spine"
+   ],
+   "parts": [
+    "chest_plate",
+    "waist"
+   ],
+   "faces_per_channel": {
+    "tertiary": 312,
+    "primary": 24,
+    "secondary": 28
+   },
+   "material": "chronos_torso_paint",
+   "stats": {}
+  },
+  "pelvis": {
+   "mesh": "chronos_pelvis",
+   "socket": "socket_pelvis",
+   "socket_bone": "pelvis",
+   "bones": [
+    "pelvis"
+   ],
+   "parts": [
+    "abdomen",
+    "hip_skirt"
+   ],
+   "faces_per_channel": {
+    "tertiary": 145,
+    "primary": 35
+   },
+   "material": "chronos_pelvis_paint",
+   "stats": {}
+  },
+  "arm_r": {
+   "mesh": "chronos_arm_r",
+   "socket": "socket_arm_r",
+   "socket_bone": "shoulder_r",
+   "bones": [
+    "forearm_r",
+    "hand_r",
+    "upperarm_r"
+   ],
+   "parts": [
+    "shoulder_pad_r",
+    "upperarm_r",
+    "elbow_r",
+    "forearm_r",
+    "hand_r",
+    "fist_ball_r"
+   ],
+   "faces_per_channel": {
+    "primary": 229,
+    "tertiary": 179,
+    "fixed": 22
+   },
+   "material": "chronos_arm_r_paint",
+   "stats": {}
+  },
+  "leg_r": {
+   "mesh": "chronos_leg_r",
+   "socket": "socket_leg_r",
+   "socket_bone": "thigh_r",
+   "bones": [
+    "foot_r",
+    "shin_r",
+    "thigh_r"
+   ],
+   "parts": [
+    "hip_r",
+    "thigh_r",
+    "knee_r",
+    "shin_r",
+    "foot_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 330,
+    "fixed": 22,
+    "primary": 116
+   },
+   "material": "chronos_leg_r_paint",
+   "stats": {}
+  },
+  "arm_l": {
+   "mesh": "chronos_arm_l",
+   "socket": "socket_arm_l",
+   "socket_bone": "shoulder_l",
+   "bones": [
+    "forearm_l",
+    "hand_l",
+    "upperarm_l"
+   ],
+   "parts": [
+    "shoulder_pad_l",
+    "upperarm_l",
+    "elbow_l",
+    "forearm_l",
+    "hand_l",
+    "fist_ball_l"
+   ],
+   "faces_per_channel": {
+    "primary": 294,
+    "tertiary": 114,
+    "fixed": 22
+   },
+   "material": "chronos_arm_l_paint",
+   "stats": {}
+  },
+  "leg_l": {
+   "mesh": "chronos_leg_l",
+   "socket": "socket_leg_l",
+   "socket_bone": "thigh_l",
+   "bones": [
+    "foot_l",
+    "shin_l",
+    "thigh_l"
+   ],
+   "parts": [
+    "hip_l",
+    "thigh_l",
+    "knee_l",
+    "shin_l",
+    "foot_l"
+   ],
+   "faces_per_channel": {
+    "tertiary": 286,
+    "fixed": 22,
+    "primary": 160
+   },
+   "material": "chronos_leg_l_paint",
+   "stats": {}
+  }
+ },
+ "reference_poses": {
+  "idle": {
+   "frame": [
+    11,
+    0
+   ],
+   "iou_2d": 0.933
+  },
+  "punch": {
+   "frame": [
+    42,
+    2
+   ],
+   "iou_2d": 0.842
+  },
+  "kick": {
+   "frame": [
+    41,
+    2
+   ],
+   "iou_2d": 0.572
+  }
+ }
+}

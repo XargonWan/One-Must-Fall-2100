@@ -1,0 +1,259 @@
+{
+ "har": "flail",
+ "har_id": 7,
+ "px_to_m": 0.05,
+ "facing": "+X",
+ "up": "+Z (Blender) / +Y (glTF)",
+ "paint": {
+  "attribute": "COLOR_0 (Blender 'paint')",
+  "R": "primary",
+  "G": "secondary",
+  "B": "tertiary",
+  "black": "fixed metal/joints",
+  "source": "original sprite palette indices 0x00-0x0F/0x10-0x1F/0x20-0x2F"
+ },
+ "bones": {
+  "root": null,
+  "pelvis": "root",
+  "spine": "pelvis",
+  "chest": "spine",
+  "neck": "chest",
+  "head": "neck",
+  "shoulder_l": "chest",
+  "upperarm_l": "shoulder_l",
+  "forearm_l": "upperarm_l",
+  "hand_l": "forearm_l",
+  "thigh_l": "pelvis",
+  "shin_l": "thigh_l",
+  "foot_l": "shin_l",
+  "shoulder_r": "chest",
+  "upperarm_r": "shoulder_r",
+  "forearm_r": "upperarm_r",
+  "hand_r": "forearm_r",
+  "thigh_r": "pelvis",
+  "shin_r": "thigh_r",
+  "foot_r": "shin_r",
+  "x_flail_strut_l": "chest",
+  "x_flail_chain_l": "chest",
+  "x_flail_chain_r": "hand_r"
+ },
+ "components": {
+  "arm_r": {
+   "mesh": "flail_arm_r",
+   "socket": "socket_arm_r",
+   "socket_bone": "shoulder_r",
+   "bones": [
+    "forearm_r",
+    "hand_r"
+   ],
+   "parts": [
+    "elbow_r",
+    "forearm_r",
+    "hand_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 30,
+    "fixed": 22,
+    "primary": 18,
+    "secondary": 20
+   },
+   "material": "flail_arm_r_paint",
+   "stats": {}
+  },
+  "leg_r": {
+   "mesh": "flail_leg_r",
+   "socket": "socket_leg_r",
+   "socket_bone": "thigh_r",
+   "bones": [
+    "shin_r",
+    "thigh_r"
+   ],
+   "parts": [
+    "hip_r",
+    "thigh_r",
+    "knee_r",
+    "shin_r",
+    "column",
+    "column_low"
+   ],
+   "faces_per_channel": {
+    "primary": 199,
+    "fixed": 44,
+    "tertiary": 86,
+    "secondary": 27
+   },
+   "material": "flail_leg_r_paint",
+   "stats": {}
+  },
+  "arm_l": {
+   "mesh": "flail_arm_l",
+   "socket": "socket_arm_l",
+   "socket_bone": "shoulder_l",
+   "bones": [
+    "forearm_l",
+    "hand_l"
+   ],
+   "parts": [
+    "elbow_l",
+    "forearm_l",
+    "hand_l"
+   ],
+   "faces_per_channel": {
+    "primary": 32,
+    "fixed": 22,
+    "tertiary": 23,
+    "secondary": 13
+   },
+   "material": "flail_arm_l_paint",
+   "stats": {}
+  },
+  "torso": {
+   "mesh": "flail_torso",
+   "socket": "socket_torso",
+   "socket_bone": "spine",
+   "bones": [
+    "chest"
+   ],
+   "parts": [
+    "body",
+    "strut_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 264,
+    "primary": 66,
+    "secondary": 34
+   },
+   "material": "flail_torso_paint",
+   "stats": {}
+  },
+  "head": {
+   "mesh": "flail_head",
+   "socket": "socket_head",
+   "socket_bone": "neck",
+   "bones": [
+    "head"
+   ],
+   "parts": [
+    "head"
+   ],
+   "faces_per_channel": {
+    "tertiary": 139,
+    "secondary": 5,
+    "primary": 2
+   },
+   "material": "flail_head_paint",
+   "stats": {}
+  },
+  "equipment_strut_l": {
+   "mesh": "flail_equipment_strut_l",
+   "socket": "socket_equipment_strut_l",
+   "socket_bone": "x_flail_strut_l",
+   "bones": [
+    "x_flail_strut_l"
+   ],
+   "parts": [
+    "strut_l",
+    "strut_ball_l"
+   ],
+   "faces_per_channel": {
+    "primary": 64,
+    "tertiary": 10,
+    "fixed": 96
+   },
+   "material": "flail_equipment_strut_l_paint",
+   "stats": {}
+  },
+  "equipment_flail_l": {
+   "mesh": "flail_equipment_flail_l",
+   "socket": "socket_equipment_flail_l",
+   "socket_bone": "x_flail_chain_l",
+   "bones": [
+    "x_flail_chain_l"
+   ],
+   "parts": [
+    "flail_l"
+   ],
+   "faces_per_channel": {
+    "tertiary": 73,
+    "primary": 145
+   },
+   "material": "flail_equipment_flail_l_paint",
+   "stats": {}
+  },
+  "equipment_flail_r": {
+   "mesh": "flail_equipment_flail_r",
+   "socket": "socket_equipment_flail_r",
+   "socket_bone": "x_flail_chain_r",
+   "bones": [
+    "x_flail_chain_r"
+   ],
+   "parts": [
+    "flail_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 97,
+    "primary": 121
+   },
+   "material": "flail_equipment_flail_r_paint",
+   "stats": {}
+  },
+  "leg_l": {
+   "mesh": "flail_leg_l",
+   "socket": "socket_leg_l",
+   "socket_bone": "thigh_l",
+   "bones": [
+    "foot_l"
+   ],
+   "parts": [
+    "wheel",
+    "hub"
+   ],
+   "faces_per_channel": {
+    "tertiary": 22,
+    "primary": 22
+   },
+   "material": "flail_leg_l_paint",
+   "stats": {}
+  },
+  "pelvis": {
+   "mesh": "flail_pelvis",
+   "socket": "socket_pelvis",
+   "socket_bone": "pelvis",
+   "bones": [
+    "pelvis"
+   ],
+   "parts": [
+    "gearbox"
+   ],
+   "faces_per_channel": {
+    "secondary": 52,
+    "tertiary": 94
+   },
+   "material": "flail_pelvis_paint",
+   "stats": {}
+  }
+ },
+ "reference_poses": {
+  "idle": {
+   "frame": [
+    11,
+    0
+   ],
+   "iou_2d": 0.84
+  },
+  "punch": {
+   "frame": [
+    42,
+    2
+   ],
+   "iou_2d": 0.545
+  },
+  "kick": {
+   "frame": [
+    41,
+    2
+   ],
+   "iou_2d": 0.518
+  }
+ }
+}

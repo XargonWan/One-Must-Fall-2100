@@ -1,0 +1,229 @@
+{
+ "har": "thorn",
+ "har_id": 2,
+ "px_to_m": 0.05,
+ "facing": "+X",
+ "up": "+Z (Blender) / +Y (glTF)",
+ "paint": {
+  "attribute": "COLOR_0 (Blender 'paint')",
+  "R": "primary",
+  "G": "secondary",
+  "B": "tertiary",
+  "black": "fixed metal/joints",
+  "source": "original sprite palette indices 0x00-0x0F/0x10-0x1F/0x20-0x2F"
+ },
+ "bones": {
+  "root": null,
+  "pelvis": "root",
+  "spine": "pelvis",
+  "chest": "spine",
+  "neck": "chest",
+  "head": "neck",
+  "shoulder_l": "chest",
+  "upperarm_l": "shoulder_l",
+  "forearm_l": "upperarm_l",
+  "hand_l": "forearm_l",
+  "thigh_l": "pelvis",
+  "shin_l": "thigh_l",
+  "foot_l": "shin_l",
+  "shoulder_r": "chest",
+  "upperarm_r": "shoulder_r",
+  "forearm_r": "upperarm_r",
+  "hand_r": "forearm_r",
+  "thigh_r": "pelvis",
+  "shin_r": "thigh_r",
+  "foot_r": "shin_r",
+  "x_thorn_spike": "chest",
+  "x_thorn_blade_r": "forearm_r"
+ },
+ "components": {
+  "head": {
+   "mesh": "thorn_head",
+   "socket": "socket_head",
+   "socket_bone": "neck",
+   "bones": [
+    "head",
+    "neck"
+   ],
+   "parts": [
+    "helmet",
+    "neck",
+    "beak"
+   ],
+   "faces_per_channel": {
+    "tertiary": 289,
+    "secondary": 20,
+    "primary": 17
+   },
+   "material": "thorn_head_paint",
+   "stats": {}
+  },
+  "torso": {
+   "mesh": "thorn_torso",
+   "socket": "socket_torso",
+   "socket_bone": "spine",
+   "bones": [
+    "chest",
+    "spine",
+    "x_thorn_spike"
+   ],
+   "parts": [
+    "chest_plate",
+    "waist",
+    "spike"
+   ],
+   "faces_per_channel": {
+    "tertiary": 291,
+    "primary": 98,
+    "secondary": 121
+   },
+   "material": "thorn_torso_paint",
+   "stats": {}
+  },
+  "pelvis": {
+   "mesh": "thorn_pelvis",
+   "socket": "socket_pelvis",
+   "socket_bone": "pelvis",
+   "bones": [
+    "pelvis"
+   ],
+   "parts": [
+    "abdomen",
+    "hip_skirt"
+   ],
+   "faces_per_channel": {
+    "tertiary": 135,
+    "primary": 5
+   },
+   "material": "thorn_pelvis_paint",
+   "stats": {}
+  },
+  "arm_r": {
+   "mesh": "thorn_arm_r",
+   "socket": "socket_arm_r",
+   "socket_bone": "shoulder_r",
+   "bones": [
+    "forearm_r",
+    "hand_r",
+    "upperarm_r",
+    "x_thorn_blade_r"
+   ],
+   "parts": [
+    "shoulder_pad_r",
+    "upperarm_r",
+    "elbow_r",
+    "forearm_r",
+    "hand_r",
+    "blade_r"
+   ],
+   "faces_per_channel": {
+    "primary": 292,
+    "secondary": 121,
+    "tertiary": 205,
+    "fixed": 22
+   },
+   "material": "thorn_arm_r_paint",
+   "stats": {}
+  },
+  "leg_r": {
+   "mesh": "thorn_leg_r",
+   "socket": "socket_leg_r",
+   "socket_bone": "thigh_r",
+   "bones": [
+    "foot_r",
+    "shin_r",
+    "thigh_r"
+   ],
+   "parts": [
+    "hip_r",
+    "thigh_r",
+    "knee_r",
+    "shin_r",
+    "foot_r",
+    "talon_r"
+   ],
+   "faces_per_channel": {
+    "primary": 185,
+    "secondary": 85,
+    "fixed": 44,
+    "tertiary": 226
+   },
+   "material": "thorn_leg_r_paint",
+   "stats": {}
+  },
+  "arm_l": {
+   "mesh": "thorn_arm_l",
+   "socket": "socket_arm_l",
+   "socket_bone": "shoulder_l",
+   "bones": [
+    "forearm_l",
+    "hand_l",
+    "upperarm_l"
+   ],
+   "parts": [
+    "shoulder_pad_l",
+    "upperarm_l",
+    "elbow_l",
+    "forearm_l",
+    "hand_l"
+   ],
+   "faces_per_channel": {
+    "tertiary": 77,
+    "primary": 111,
+    "fixed": 22,
+    "secondary": 44
+   },
+   "material": "thorn_arm_l_paint",
+   "stats": {}
+  },
+  "leg_l": {
+   "mesh": "thorn_leg_l",
+   "socket": "socket_leg_l",
+   "socket_bone": "thigh_l",
+   "bones": [
+    "foot_l",
+    "shin_l",
+    "thigh_l"
+   ],
+   "parts": [
+    "hip_l",
+    "thigh_l",
+    "knee_l",
+    "shin_l",
+    "foot_l",
+    "talon_l"
+   ],
+   "faces_per_channel": {
+    "primary": 147,
+    "tertiary": 205,
+    "fixed": 44,
+    "secondary": 64
+   },
+   "material": "thorn_leg_l_paint",
+   "stats": {}
+  }
+ },
+ "reference_poses": {
+  "idle": {
+   "frame": [
+    11,
+    0
+   ],
+   "iou_2d": 0.862
+  },
+  "punch": {
+   "frame": [
+    42,
+    2
+   ],
+   "iou_2d": 0.631
+  },
+  "kick": {
+   "frame": [
+    41,
+    2
+   ],
+   "iou_2d": 0.528
+  }
+ }
+}

@@ -17,3 +17,13 @@ Recolouring must work like the original: in OMF:2097 the HAR sprites use three p
 
 ## Data
 Component definitions in `data/hars/<har>/components.json` (mesh, socket, bones, paint channels, future stats). Gameplay stats per part are not decided yet (brief §17): keep the hook, do not impose rules.
+
+## Paint channels from the original palette (verified in OpenOMF)
+`palette_load_player_colors` / `palette_load_altpal_player_color` (reference/openomf-upstream/src/formats/palette.c) copy 16-colour ALTPALS blocks into `player*48 + channel*16`. For a HAR sprite this means palette index **0x00-0x0F = primary, 0x10-0x1F = secondary, 0x20-0x2F = tertiary**; anything >= 0x30 is fixed. `tools/blender/sprite_ref.py` turns a frame into a channel map (P/S/T/#) and the builder paints every face from the frame pixel it covers (front-most part owns the pixel, occluded faces take the part's majority channel; hinges are always fixed metal). Vertex colour `paint` (glTF `COLOR_0`): R=primary, G=secondary, B=tertiary, black=fixed.
+
+## Generator pipeline (all HARs)
+- `tools/blender/hars/<har>.json`: AF id, idle frame, reference poses (punch/kick move+frame), joints measured on the idle sprite (px, x right/y down, optional depth), `extra_bones` (`x_<har>_*`), and `parts`: lofted chamfered-octagon plates along a joint pair (`sections: [t, width, depth, offset, dy]` in sprite px), `hinge`/`ball` joints, each with `component` and `bone`.
+- `tools/blender/har_model.py` (stdlib): joints -> origin space (sprite frame offset, 1 px = 0.05 m), base skeleton, 2D projection, rasteriser, IoU, screen-plane pose fitter.
+- `tools/blender/tune_har.py <har> diff|tune`: ASCII overlay; bounded tuning (joints +-2 px, widths +-35 %, offsets +-2 px) of the hand-measured parameters.
+- `tools/blender/build_and_compare.sh <har>`: channel maps -> `blender -b -P tools/blender/build_har.py -- <har> build/<har>` (one skinned mesh per component, every vertex weight 1.0 on one bone, `socket_<component>` empties, `ref_idle/punch/kick` actions) -> renders at 8x -> `tools/comparison/silhouette_compare.py` -> installs GLB/.blend/components.json. Comparison images contain original sprites: keep them in build/, never commit.
+- Shoulder bones go neck -> shoulder joint; components: head (head+neck), torso (chest+spine+extras), pelvis, arm_l/r (shoulder..hand), leg_l/r (thigh..foot). `_r` = near side (towards the camera, -Y), `_l` = far side.
