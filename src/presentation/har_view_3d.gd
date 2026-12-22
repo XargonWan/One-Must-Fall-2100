@@ -1,0 +1,145 @@
+## 3D presentation of the two HARs: loads each HAR model (assets/hars/<har>/models/<har>.glb),
+## recolours it with the player's palette ranges (har_recolor.gdshader) and poses it every
+## frame from the sim's current animation id + sprite id using the fitted pose library
+## data/hars/<har>/poses.json (one pose per original sprite frame, tools/blender/fit_pose_library.py).
+## Read-only on sim state; gameplay never depends on it. has_pose() lets the caller fall
+## back to the original sprite for frames without a pose.
+class_name HarView3D
+extends RefCounted
+
+const PX: float = 0.05
+const SHADER: Shader = preload("res://src/presentation/har_recolor.gdshader")
+const METAL: PackedColorArray = [
+	Color8(10, 10, 12), Color8(18, 18, 22), Color8(26, 26, 31), Color8(34, 34, 40),
+	Color8(43, 43, 50), Color8(52, 52, 60), Color8(62, 62, 71), Color8(72, 72, 82),
+	Color8(83, 83, 93), Color8(94, 94, 105), Color8(106, 106, 117), Color8(118, 118, 129),
+	Color8(131, 131, 142), Color8(145, 145, 155), Color8(160, 160, 169), Color8(176, 176, 184)]
+
+var viewport: SubViewport
+var models: Array[Node3D] = []
+var skeletons: Array[Skeleton3D] = []
+var materials: Array[ShaderMaterial] = []
+var poses: Array[Dictionary] = []
+var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
+var _last_key: Array[String] = ["", ""]
+
+
+static func model_path(har_name: String) -> String:
+	return "res://assets/hars/%s/models/%s.glb" % [har_name, har_name]
+
+
+static func load_poses(har_name: String) -> Dictionary:
+	var p: String = "res://data/hars/%s/poses.json" % har_name
+	if not FileAccess.file_exists(p):
+		return {}
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	return d.get("poses", {}) if d is Dictionary else {}
+
+
+## palette: SpriteCache.base_palette (player ranges already applied); returns 16x4 ramp image.
+static func ramp_image(palette: PackedColorArray, player: int) -> Image:
+	var img: Image = Image.create(16, 4, false, Image.FORMAT_RGB8)
+	for ch: int in 3:
+		for k: int in 16:
+			var i: int = player * 48 + ch * 16 + k
+			img.set_pixel(k, ch, palette[i] if i < palette.size() else Color8(k * 16, k * 16, k * 16))
+	for k: int in 16:
+		img.set_pixel(k, 3, METAL[k])
+	return img
+
+
+func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_scene: String) -> void:
+	viewport = SubViewport.new()
+	viewport.size = Vector2i(320 * 4, 200 * 4)
+	viewport.transparent_bg = true
+	viewport.own_world_3d = true
+	viewport.msaa_3d = Viewport.MSAA_4X
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	parent.add_child(viewport)
+	# side view matching sprite scale: ortho, 200 px = 10 m tall, centred on the 320x200 screen
+	var cam: Camera3D = Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 200 * PX
+	cam.position = Vector3(0, 100 * PX, 40)
+	cam.far = 100.0
+	viewport.add_child(cam)
+	for i: int in 2:
+		var path: String = model_path(har_names[i])
+		if not ResourceLoader.exists(path):
+			path = fallback_scene
+		var m: Node3D = (load(path) as PackedScene).instantiate()
+		viewport.add_child(m)
+		models.append(m)
+		var sk: Skeleton3D = m.find_child("Skeleton3D", true, false) as Skeleton3D
+		skeletons.append(sk)
+		var mat: ShaderMaterial = ShaderMaterial.new()
+		mat.shader = SHADER
+		mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, i)))
+		materials.append(mat)
+		for mi: Node in m.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = mat
+		var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap != null:
+			ap.stop()
+		var rest: Array[Transform3D] = []
+		if sk != null:
+			for b: int in sk.get_bone_count():
+				rest.append(sk.get_bone_global_rest(b))
+		_rest.append(rest)
+		poses.append(load_poses(har_names[i]))
+
+
+func free_view() -> void:
+	if viewport != null:
+		viewport.get_parent().remove_child(viewport)
+		viewport.queue_free()
+	viewport = null
+	models.clear()
+
+
+func has_pose(i: int, anim_id: int, sprite_id: int) -> bool:
+	if i >= poses.size():
+		return false
+	var mv: Variant = poses[i].get(str(anim_id))
+	return mv is Dictionary and (mv as Dictionary).has(str(sprite_id))
+
+
+## Places fighter i at sprite-space position (x, y = ground point, 320x200 screen px) and applies
+## the pose of (anim_id, sprite_id). Returns false (model hidden) when no pose exists.
+func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_id: int, visible: bool, flash: float) -> bool:
+	var m: Node3D = models[i]
+	if not visible or not has_pose(i, anim_id, sprite_id):
+		m.visible = false
+		return false
+	m.visible = true
+	m.position = Vector3((x - 160.0) * PX, (200.0 - y) * PX, 0.0 if i == 0 else -2.0)
+	# models face +X; mirror (not rotate) for the left-facing side so near/far limbs stay as the sprites draw them
+	m.scale = Vector3(1, 1, 1) if face_right else Vector3(-1, 1, 1)
+	materials[i].set_shader_parameter("flash", flash)
+	var key: String = "%d:%d" % [anim_id, sprite_id]
+	if key != _last_key[i]:
+		_last_key[i] = key
+		_apply(i, poses[i][str(anim_id)][str(sprite_id)])
+	return true
+
+
+func _apply(i: int, pose: Dictionary) -> void:
+	var sk: Skeleton3D = skeletons[i]
+	if sk == null:
+		return
+	var b: Dictionary = pose.get("b", {})
+	var rest: Array = _rest[i]
+	var g: Array[Transform3D] = []
+	for bi: int in sk.get_bone_count():
+		var r: Transform3D = rest[bi]
+		var t: Variant = b.get(sk.get_bone_name(bi))
+		if t is Array:
+			var piv: Vector3 = r.origin
+			var rot: Basis = Basis(Vector3(0, 0, 1), float(t[0]))
+			var d: Vector3 = Vector3(float(t[1]), float(t[2]), 0)
+			r = Transform3D(rot * r.basis, rot * (r.origin - piv) + piv + d)
+		g.append(r)
+	for bi: int in sk.get_bone_count():
+		var p: int = sk.get_bone_parent(bi)
+		var local: Transform3D = g[bi] if p < 0 else g[p].affine_inverse() * g[bi]
+		sk.set_bone_pose(bi, local)

@@ -5,7 +5,8 @@
 ## events are played by the Sfx autoload (SOUNDS.DAT).
 ## Dev flags: --versus-autostart --versus-mode=0|1|2 --versus-hars=a,b --versus-arena=n
 ## Keys: P1 arrows + A punch / S kick, P2 I J K L + O punch / P kick, pads 1/2.
-## F1 debug overlay, F2 3D blockout overlay, ESC back to menu.
+## F1 debug overlay, F2 cycles fighters: original sprites / posed 3D models / both overlaid
+## (sprite fallback for frames without a fitted pose), ESC back to menu. --versus-3d / --versus-view=0|1|2.
 extends Control
 
 const A = preload("res://src/simulation/arena_const.gd")
@@ -36,13 +37,16 @@ var bg_tex: Texture2D
 var font: OmfBitmapFont
 var small_font: OmfBitmapFont
 var debug: bool = false
-var show_3d: bool = false
+enum { VIEW_SPRITES, VIEW_3D, VIEW_OVERLAY }
+const VIEW_NAMES: PackedStringArray = ["SPRITES", "3D", "OVERLAY"]
+var view_mode: int = VIEW_SPRITES
+var view_banner: float = 0.0
+var view3d: HarView3D
+var drawn_3d: Array[bool] = [false, false]
 var banner: String = ""
 var banner_ticks: int = 0
 var sparks: Array = [] # [x, y, ttl, color]
 var end_timer: float = -1.0
-var viewport3d: SubViewport
-var models: Array[Node3D] = []
 var _t: float = 0.0
 
 
@@ -66,7 +70,9 @@ func _ready() -> void:
 		elif a == "--versus-debug":
 			debug = true
 		elif a == "--versus-3d":
-			show_3d = true
+			view_mode = VIEW_3D
+		elif a.begins_with("--versus-view="):
+			view_mode = clampi(a.get_slice("=", 1).to_int(), 0, 2)
 	MatchSetup.start_fight = false
 	if OriginalData.find("FIGHTR0.AF").is_empty():
 		phase = PHASE_NO_DATA
@@ -147,7 +153,7 @@ func _start_fight() -> void:
 			a.attach(sim)
 	phase = PHASE_FIGHT
 	end_timer = -1.0
-	if show_3d:
+	if view_mode != VIEW_SPRITES:
 		_ensure_3d()
 
 
@@ -176,8 +182,9 @@ func _process(delta: float) -> void:
 			end_timer -= delta
 			if end_timer <= 0.0:
 				_leave_arena()
-		if show_3d:
+		if view_mode != VIEW_SPRITES:
 			_update_3d()
+	view_banner -= delta
 	queue_redraw()
 
 
@@ -250,14 +257,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_F1:
 			debug = not debug
 		elif event.keycode == KEY_F2:
-			show_3d = not show_3d
-			if show_3d:
+			view_mode = (view_mode + 1) % 3
+			view_banner = 1.5
+			if view_mode != VIEW_SPRITES:
 				_ensure_3d()
-			elif viewport3d != null:
-				viewport3d.get_parent().remove_child(viewport3d)
-				viewport3d.queue_free()
-				viewport3d = null
-				models.clear()
+				_update_3d()
+			elif view3d != null:
+				view3d.free_view()
+				view3d = null
+				drawn_3d = [false, false]
 	if phase == PHASE_SELECT:
 		if event.is_action_pressed("ui_down"):
 			mode = (mode + 1) % MODES.size()
@@ -267,46 +275,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			_choose_mode()
 
 
-# ---- 3D blockout overlay (F2) ------------------------------------------------
-
-func _model_path(har_id: int) -> String:
-	return "res://assets/hars/%s/models/%s.glb" % [HAR_NAMES[har_id].to_lower(), HAR_NAMES[har_id].to_lower()]
-
+# ---- 3D fighters (F2) ---------------------------------------------------------
 
 func _ensure_3d() -> void:
-	if viewport3d != null:
+	if view3d != null or phase != PHASE_FIGHT:
 		return
-	viewport3d = SubViewport.new()
-	viewport3d.size = Vector2i(320 * 4, 200 * 4)
-	viewport3d.transparent_bg = true
-	viewport3d.own_world_3d = true
-	viewport3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(viewport3d)
-	var cam: Camera3D = Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 200 * 0.05
-	cam.position = Vector3(0, 5, 20)
-	viewport3d.add_child(cam)
-	var sun: DirectionalLight3D = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-40, -30, 0)
-	viewport3d.add_child(sun)
-	for i: int in 2:
-		var path: String = _model_path(har_ids[i])
-		if not ResourceLoader.exists(path):
-			path = BLOCKOUT
-		var scene: PackedScene = load(path)
-		var m: Node3D = scene.instantiate()
-		viewport3d.add_child(m)
-		models.append(m)
+	view3d = HarView3D.new()
+	view3d.setup(self, [HAR_NAMES[har_ids[0]].to_lower(), HAR_NAMES[har_ids[1]].to_lower()], cache.base_palette, BLOCKOUT)
 
 
 func _update_3d() -> void:
-	if sim == null:
+	if sim == null or view3d == null:
 		return
-	for i: int in models.size():
+	for i: int in 2:
 		var h: Har = sim.hars[i]
-		models[i].position = Vector3((h.px() - 160) * 0.05, (200 - h.py()) * 0.05, 0)
-		models[i].rotation_degrees.y = 180.0 if h.direction == A.FACE_RIGHT else 0.0
+		var s: AfFile.AfSprite = h.current_sprite()
+		var ok: bool = s != null and (h.flipmode & A.FLIP_VERTICAL) == 0 and h.y_percent == 100
+		var fl: float = 0.4 if h.in_stasis_ticks > 0 else 0.0
+		drawn_3d[i] = view3d.update(i, h.px() + h.o_correction_x * (1 if h.direction == A.FACE_RIGHT else -1),
+				h.py() + h.o_correction_y, h.direction == A.FACE_RIGHT, h.anim_id, h.cur_sprite_id, ok, fl)
 
 
 # ---- drawing ------------------------------------------------------------------
@@ -345,9 +332,6 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(0, 0, 320, 200), Color(0.08, 0.1, 0.16))
 		draw_rect(Rect2(0, A.FLOOR, 320, 10), Color(0.2, 0.18, 0.15))
-	if show_3d and viewport3d != null:
-		# 3D blockout drawn behind the sprites (rest pose only, not animated yet)
-		draw_texture_rect(viewport3d.get_texture(), Rect2(Vector2.ZERO, BASE), false, Color(1, 1, 1, 0.85))
 	match phase:
 		PHASE_NO_DATA:
 			_draw_no_data()
@@ -409,7 +393,7 @@ func _owner_player(o: SimObject) -> int:
 	return oh.player_id if oh != null else 0
 
 
-func _draw_object(o: SimObject, shadow: bool) -> void:
+func _draw_object(o: SimObject, shadow: bool, alpha_mul: float = 1.0) -> void:
 	var s: AfFile.AfSprite = o.current_sprite()
 	if s == null:
 		return
@@ -436,6 +420,7 @@ func _draw_object(o: SimObject, shadow: bool) -> void:
 	var tflip: int = flip & (A.FLIP_HORIZONTAL | (0 if shadow else A.FLIP_VERTICAL))
 	if tflip != 0:
 		tex = cache.texture(p, "af", o.anim_id, o.cur_sprite_id, s, tflip)
+	alpha *= alpha_mul
 	var mod: Color = Color(0, 0, 0, 0.45 * alpha) if shadow else Color(1, 1, 1, alpha)
 	draw_texture_rect(tex, dst, false, mod)
 	if debug and not shadow:
@@ -453,9 +438,14 @@ func _draw_fight() -> void:
 		if o.cast_shadow:
 			_draw_object(o, true)
 	# HARs in list order, projectiles/effects on top
+	if view_mode != VIEW_SPRITES and view3d != null:
+		draw_texture_rect(view3d.viewport.get_texture(), Rect2(Vector2.ZERO, BASE), false)
 	for o: SimObject in sim.objects:
 		if o is Har:
-			_draw_object(o, false)
+			var hp: int = (o as Har).player_id
+			if view_mode == VIEW_3D and view3d != null and drawn_3d[hp]:
+				continue # posed model drawn; sprite is the fallback for unposed frames
+			_draw_object(o, false, 0.5 if view_mode == VIEW_OVERLAY and drawn_3d[hp] else 1.0)
 	for o: SimObject in sim.objects:
 		if not (o is Har):
 			_draw_object(o, false)
@@ -465,6 +455,8 @@ func _draw_fight() -> void:
 	_draw_hud()
 	if debug:
 		_draw_debug()
+	if view_banner > 0.0:
+		_text(small_font, Vector2(316 - VIEW_NAMES[view_mode].length() * 6, 190), VIEW_NAMES[view_mode], Color("#ffc779"))
 
 
 func _draw_hud() -> void:
