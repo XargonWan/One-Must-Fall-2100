@@ -11,7 +11,7 @@ git lfs install
 godot --headless --path . --import
 godot --headless --path . -s tests/unit/test_runner.gd
 ```
-Pinned: Godot 4.7.1-stable. Original game data is **not** included; see `reference/README.md`.
+Pinned: Godot 4.7.2-stable. Local AppImage: `tools/build/build_appimage.sh`; CI builds AppImage, Windows exe and Android apk as artifacts. Original game data is **not** included; see `reference/README.md`.
 
 ## Rights holders and takedown
 This is a work-in-progress fan project. Everything here, including placeholder assets, is **not final** and may be replaced.

@@ -3,7 +3,8 @@ config_version=5
 [application]
 config/name="One Must Fall: 2100"
 config/features=PackedStringArray("4.7", "Mobile")
-run/main_scene=""
+run/main_scene="res://scenes/ui/boot.tscn"
+config/version="0.0.1"
 
 [display]
 window/size/viewport_width=1280
