@@ -141,6 +141,8 @@ def _fit(job):
     out, warm = [], None
     for frame in frames:
         ch = hm.load_channels(_SPEC, move, frame)
+        if ch["w"] > 320 or ch["h"] > 200:  # corrupt/placeholder sprite headers (e.g. 60537x60537)
+            continue
         if not any("." != c for r in ch["rows"] for c in r):
             continue
         ang, off, score = fit_full(_SPEC, ch, warm)

@@ -17,3 +17,5 @@ Silhouette IoU of the Blender render (8x, ortho, sprite framing) against the ori
 | nova | 0.907 | 0.674 | 0.561 | [NOVA.md](NOVA.md) |
 
 Reproduce: `tools/blender/build_and_compare.sh <har>` (needs the local original data).
+
+In-game posing (one fitted pose per sprite frame, all 11 HARs, coverage and IoU): [POSE_LIBRARY.md](POSE_LIBRARY.md).
