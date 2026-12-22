@@ -84,6 +84,18 @@ def extract_font(name: str, h: int, out: Path) -> None:
     write_png(out / f"{name.split('.')[0].lower()}.png", cols * w, rows * h, bytes(img))
 
 
+def copy_runtime_data(out: Path) -> list[str]:
+    """Files the game parses at runtime (src/har/af_file.gd, src/presentation/bk_file.gd)."""
+    out.mkdir(parents=True, exist_ok=True)
+    names = [f"FIGHTR{i}.AF" for i in range(11)] + [f"ARENA{i}.BK" for i in range(5)] + ["ALTPALS.DAT"]
+    done = []
+    for n in names:
+        if (RAW / n).exists():
+            shutil.copyfile(RAW / n, out / n)
+            done.append(n)
+    return done
+
+
 if __name__ == "__main__":
     if not RAW.exists():
         sys.exit(f"missing original data in {RAW}")
@@ -96,3 +108,4 @@ if __name__ == "__main__":
     extract_font("GRAPHCHR.DAT", 8, ROOT / "assets/ui/unlicensed/fonts")
     extract_font("CHARSMAL.DAT", 6, ROOT / "assets/ui/unlicensed/fonts")
     print("music", convert_music(ROOT / "assets/audio/unlicensed/original"))
+    print("runtime data", copy_runtime_data(ROOT / "assets/original/unlicensed"))

@@ -98,3 +98,61 @@ func test_deterministic_replay() -> void:
 	run_script(b, script_inputs())
 	assert_eq(a.state_hash(), b.state_hash(), "same inputs+seed -> same hash")
 	assert_eq(a.tick > 300, true, "ran")
+
+
+static func run_both(sim: MatchSim, seq: Array) -> Array:
+	# seq: [[p1_held, p2_held, ticks], ...] -> all events
+	var c0: InputController = InputController.new()
+	var c1: InputController = InputController.new()
+	var evs: Array = []
+	for s: Array in seq:
+		for i: int in s[2]:
+			sim.events.clear()
+			sim.step([c0.poll(s[0]), c1.poll(s[1])])
+			evs.append_array(sim.events)
+	return evs
+
+
+static func _has(evs: Array, type: String, move: int = -1) -> bool:
+	for e: Dictionary in evs:
+		if e.type == type and (move < 0 or int(e.get("move", -1)) == move):
+			return true
+	return false
+
+
+func test_throw_block_and_jump() -> void:
+	if _af() == null:
+		return
+	var sim: MatchSim = _sim()
+	# walk in until pushing, then forward+punch: P6 throw (move 20, CAT_CLOSE)
+	var evs: Array = run_both(sim, [[0, 0, 90], [A.ACT_RIGHT, 0, 30], [A.ACT_RIGHT | A.ACT_PUNCH, 0, 1], [0, 0, 120]])
+	assert_eq(_has(evs, "hit", 20), true, "throw P6 connected")
+	# P2 holds back (right, away from P1) and blocks a punch
+	sim = _sim()
+	evs = run_both(sim, [[0, 0, 90], [A.ACT_RIGHT, 0, 12], [0, 0, 5], [A.ACT_PUNCH, A.ACT_RIGHT, 1], [0, A.ACT_RIGHT, 30]])
+	assert_eq(_has(evs, "blocked"), true, "standing block")
+	# jump: leaves the floor and lands back
+	sim = _sim()
+	var c0: InputController = InputController.new()
+	var min_y: int = 999
+	for i: int in 180:
+		var held: int = A.ACT_UP if i >= 90 and i < 93 else 0
+		sim.step([c0.poll(held), 0])
+		min_y = mini(min_y, sim.hars[0].py())
+	assert_eq(min_y < 120, true, "jump apex above floor (min y %d)" % min_y)
+	assert_eq(sim.hars[0].py(), 190, "landed")
+
+
+func test_cpu_match_completes() -> void:
+	if _af() == null:
+		return
+	var sim: MatchSim = _sim(2)
+	var ais: Array = [BasicAi.new(0, 6), BasicAi.new(1, 14)]
+	var c: Array = [InputController.new(), InputController.new()]
+	var n: int = 0
+	while not sim.finished and n < 40000:
+		sim.step([c[0].poll(ais[0].think(sim)), c[1].poll(ais[1].think(sim))])
+		n += 1
+	print("     cpu match: ", n, " ticks, winner P", sim.winner + 1, " rounds ", sim.rounds_won)
+	assert_eq(sim.finished, true, "best of 3 finished")
+	assert_eq(sim.rounds_won.max(), 2, "winner took 2 rounds")
