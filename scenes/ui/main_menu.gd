@@ -69,13 +69,21 @@ func _ready() -> void:
 func _set_3d(on: bool) -> void:
 	use_3d = on
 	if on and city == null:
-		city = MenuCity3D.new()
+		# kept alive across scene changes: rebuilding it costs ~0.5 s, freeing ~0.1 s
+		city = MenuCity3D.shared()
 		add_child(city)
+		city.cam.make_current()
 	elif not on and city != null:
-		city.queue_free()
+		remove_child(city)
 		city = null
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if on else CanvasItem.TEXTURE_FILTER_NEAREST
 	queue_redraw()
+
+
+func _exit_tree() -> void:
+	if city != null:
+		remove_child(city)
+		city = null
 
 
 func _load_colors() -> void:

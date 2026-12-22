@@ -16,21 +16,43 @@ var _frames: Array = [] # pose dictionaries of the victory animation, in sprite 
 var _t: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _mats: Dictionary = {}
+var _built: bool = false
+static var _shared: MenuCity3D
+
+
+## Session-wide instance (rebuilt only if the menu HAR preference changed).
+static func shared() -> MenuCity3D:
+	var pref: Dictionary = MenuHarPreference.current()
+	if _shared != null and _shared.pref_key != str(pref):
+		_shared.free()
+		_shared = null
+	if _shared == null:
+		_shared = MenuCity3D.new()
+		_shared.pref_key = str(pref)
+	return _shared
+
+
+var pref_key: String = ""
+
+
+func _init() -> void:
+	cam = Camera3D.new()
+	cam.fov = 50.0
+	cam.near = 0.1
+	cam.far = 400.0
 
 
 func _ready() -> void:
+	if _built:
+		return
+	_built = true
 	_rng.seed = 2100
 	_build_environment()
 	_build_city()
 	_build_crowd()
 	_build_string_lights()
 	_build_har()
-	cam = Camera3D.new()
-	cam.fov = 50.0
-	cam.near = 0.1
-	cam.far = 400.0
 	add_child(cam)
-	cam.make_current()
 	_process(0.0)
 
 
