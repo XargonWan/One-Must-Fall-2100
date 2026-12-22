@@ -52,7 +52,7 @@ func texture(player: int, owner_key: String, move_id: int, sprite_id: int, s: Af
 			var v: int = s.pixels[i]
 			if v == 0:
 				continue
-			if v <= lim:
+			if player >= 0 and v <= lim: # player < 0: BK sprite, no player palette offset
 				v = mini(v + off, lim)
 			var c: Color = base_palette[v]
 			data[i * 4] = c.r8

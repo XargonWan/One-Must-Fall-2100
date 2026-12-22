@@ -3,7 +3,7 @@
 Versus demo with all 11 HARs (v0.2.0). Upstream = OpenOMF @ 16f10739.
 
 ## Simulation
-- Arena hazards, scrap/oil debris objects, landing dust, motion trails and the "you win/you lose" announcement objects are not simulated as objects. Upstream draws them from the *global* `rand_int` (not `gs->rand`), so gameplay state is unaffected; we emit events instead.
+- Arena hazards, scrap/oil debris objects, landing dust and motion trails are not simulated as objects. Upstream draws them from the *global* `rand_int` (not `gs->rand`), so gameplay state is unaffected; we emit events instead.
 - HAR palette effects (`pd/pe/ptd/ptp/ptr/pa`, `bp*` tags) and positional lighting are not implemented (visual only).
 - `ma` tag (spawn angle) uses float cos/sin instead of fixedptc trig. Jaguar does not use `ma`.
 - Pilot stats come from OpenOMF's `pilot_get_info` for the pilots picked on the melee screen (default Crystal/Steffan with dev autostart). Tournament-mode code paths (`is_tournament`) are not ported.
@@ -20,7 +20,7 @@ Versus demo with all 11 HARs (v0.2.0). Upstream = OpenOMF @ 16f10739.
 - 3D projectiles, effects, shadows and hit sparks are still the 2D sprites/primitives; HAR shadows stay the flattened sprite.
 - Recolour shader uses the player palette ranges with banded lambert shading; fixed (non-paint) parts use a neutral metal ramp, not the arena palette.
 - Round timer shows elapsed seconds: OMF:2097 has no round time limit.
-- READY/ROUND/FIGHT/KO are text banners, not the BK announcement animations.
+- Announcer: READY / ROUND + number / FIGHT / YOU WIN / YOU LOSE are the arena BK animations (ids 11, 6+7, 10, 9, 8) with their voice samples, as in arena.c. Upstream has no KO, winner-name, 1P/2P or scrap/destruction announcer animations in the arena BKs (DESTRUCTION/SCRAP are `chr_score` texts, not ported); text banners remain only as fallback when ARENA*.BK is missing. Like upstream, 2P matches always show YOU WIN and demo always YOU LOSE. Animation `x` tags are ignored (upstream only scales by `y`).
 - Shadows are a darkened, flattened copy of the sprite (upstream uses remap tables).
 - The CPU opponent (`src/ai/basic_ai.gd`) is a simple placeholder, not a port of `ai_controller.c`.
 

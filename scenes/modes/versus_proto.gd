@@ -45,6 +45,7 @@ var view3d: HarView3D
 var drawn_3d: Array[bool] = [false, false]
 var banner: String = ""
 var banner_ticks: int = 0
+var verbose_sound: bool = "--log-sounds" in OS.get_cmdline_user_args()
 var sparks: Array = [] # [x, y, ttl, color]
 var end_timer: float = -1.0
 var _t: float = 0.0
@@ -141,6 +142,13 @@ func _start_fight() -> void:
 		phase = PHASE_NO_DATA
 		return
 	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF, MatchSetup.settings)
+	if bk != null:
+		sim.attach_bk(bk.anims, bk.sound_table)
+	sim.player_is_ai = [mode == 2, mode != 1]
+	for p: int in 2:
+		if not sim.player_is_ai[p]:
+			MenuHarPreference.record_used(har_ids[p])
+			break
 	ais = [null, null]
 	var seed: int = int(Time.get_ticks_usec()) & 0x7FFFFFFF
 	if mode == 0:
@@ -225,11 +233,20 @@ func _handle_events() -> void:
 	for e: Dictionary in sim.events:
 		match e.type:
 			"sound":
+				if verbose_sound:
+					print("[sound] tick=%d id=%d vol=%d" % [sim.tick, e.id, e.volume])
 				Sfx.play_event(e)
+			"announce":
+				if verbose_sound:
+					print("[announce] tick=%d kind=%d bk_anim=%d" % [sim.tick, e.kind, e.bk_anim])
 			"round_start":
+				if sim.has_announcements():
+					continue # BK READY / ROUND n animations replace the text fallback
 				banner = "READY" if e.rounds == 1 else "ROUND %d" % (e.round + 1)
 				banner_ticks = 60
 			"fight":
+				if sim.has_announcements():
+					continue
 				banner = "FIGHT!"
 				banner_ticks = 40
 			"hit":
@@ -237,12 +254,16 @@ func _handle_events() -> void:
 			"block":
 				sparks.append([e.x, e.y, 8, Color(0.5, 0.8, 1)])
 			"ko":
+				if sim.has_announcements():
+					continue
 				banner = "K.O."
 				banner_ticks = 80
 			"match_over":
-				banner = "PLAYER %d WINS" % (e.winner + 1)
 				if e.winner >= 0 and e.winner < 2:
 					MatchSetup.wins[e.winner] += 1
+				if sim.has_announcements():
+					continue # YOU WIN / YOU LOSE came from the BK
+				banner = "PLAYER %d WINS" % (e.winner + 1)
 				banner_ticks = 100000
 
 
@@ -397,8 +418,9 @@ func _draw_object(o: SimObject, shadow: bool, alpha_mul: float = 1.0) -> void:
 	var s: AfFile.AfSprite = o.current_sprite()
 	if s == null:
 		return
-	var p: int = _owner_player(o)
-	var tex: ImageTexture = cache.texture(p, "af", o.anim_id, o.cur_sprite_id, s)
+	var p: int = -1 if o is Announcement else _owner_player(o)
+	var src: String = "bk" if o is Announcement else "af"
+	var tex: ImageTexture = cache.texture(p, src, o.anim_id, o.cur_sprite_id, s)
 	if tex == null:
 		return
 	var rf: Array = _sprite_rect(o, s)
@@ -419,7 +441,7 @@ func _draw_object(o: SimObject, shadow: bool, alpha_mul: float = 1.0) -> void:
 		dst = Rect2(r.position.x, sy, r.size.x, sh)
 	var tflip: int = flip & (A.FLIP_HORIZONTAL | (0 if shadow else A.FLIP_VERTICAL))
 	if tflip != 0:
-		tex = cache.texture(p, "af", o.anim_id, o.cur_sprite_id, s, tflip)
+		tex = cache.texture(p, src, o.anim_id, o.cur_sprite_id, s, tflip)
 	alpha *= alpha_mul
 	var mod: Color = Color(0, 0, 0, 0.45 * alpha) if shadow else Color(1, 1, 1, alpha)
 	draw_texture_rect(tex, dst, false, mod)
@@ -447,8 +469,11 @@ func _draw_fight() -> void:
 				continue # posed model drawn; sprite is the fallback for unposed frames
 			_draw_object(o, false, 0.5 if view_mode == VIEW_OVERLAY and drawn_3d[hp] else 1.0)
 	for o: SimObject in sim.objects:
-		if not (o is Har):
+		if not (o is Har) and not (o is Announcement):
 			_draw_object(o, false)
+	for o: SimObject in sim.objects:
+		if o is Announcement:
+			_draw_object(o, false) # RENDER_LAYER_TOP
 	for s: Array in sparks:
 		var rr: float = 2.0 + (8 - s[2]) * 0.8
 		draw_circle(Vector2(s[0], s[1]), rr, Color(s[3], s[2] / 8.0))

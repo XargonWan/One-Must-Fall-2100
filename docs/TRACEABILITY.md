@@ -16,7 +16,7 @@ Status: `planned` / `partial` / `done`. Upstream paths relative to `reference/op
 | src/game/objects/har.c | HAR state machine, input buffer, move matching, damage/stun/block, throws, wall hits, stun recovery | src/har/har.gd | done; cosmetic spawns (scrap/oil/dust/trail) and palette fades emitted as events only |
 | src/game/objects/projectile.c | HAR projectiles | src/combat/projectile.gd | done |
 | src/game/objects/{scrap,hazard}.c | scrap debris, arena hazards | — | planned (hazards off in this demo) |
-| src/game/scenes/arena.c | round flow (90-tick start, ending, best of N), push_players, wall slam, defeat hook | src/modes/match_sim.gd | partial (no score, no BK announcements/hazards/screencaps) |
+| src/game/scenes/arena.c | round flow (90-tick start, ending, best of N), push_players, wall slam, defeat hook | src/modes/match_sim.gd | partial (BK announcements READY/ROUND/number/FIGHT/YOU WIN/YOU LOSE + tick timer done in match_sim.gd + src/combat/announcement.gd; no score/hazards/screencaps) |
 | src/controller/keyboard.c, controller.c | held keys → action per tick, punch/kick debounce | src/input/input_controller.gd | done |
 | src/controller/ai_controller.c | CPU | src/ai/basic_ai.gd | planned (basic placeholder AI, not a port) |
 | src/formats/sounds.c, resources/sounds_loader.c | SOUNDS.DAT (u8 PCM, freq = 1000000/(256-key)) | src/audio/sound_bank.gd | done (unit-tested) |
@@ -25,5 +25,6 @@ Status: `planned` / `partial` / `done`. Upstream paths relative to `reference/op
 | src/formats/language.c | ENGLISH.DAT strings | src/presentation/omf_language.gd | done |
 | src/resources/pilots.c, game/common_defines.c | pilot stats/colours, pilot/HAR names | src/modes/match_setup.gd | done |
 | src/game/scenes/melee.c | pilot + HAR selection (MELEE.BK), 1P CPU pick, Nova cheat | scenes/modes/melee_select.gd | partial (palette-range fade approximated, stat cheat and colour hotkeys not ported) |
+| src/formats/bk.c (soundtable) | BK sound translation table, used as the announcement objects' STL | src/presentation/bk_file.gd, src/simulation/sim_object.gd (`stl`) | done |
 | src/game/scenes/vs.c | VS screen, 2P arena selection, 1P insults, 1P arena cycling | scenes/modes/vs_screen.gd | partial (no scientist/welder ambient objects, no tournament plug screen) |
 | src/game/scenes/arena.c (ARENA0-4) | arena per gs->arena, arena music | scenes/modes/versus_proto.gd | done for background/music; hazards planned |

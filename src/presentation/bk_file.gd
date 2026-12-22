@@ -12,6 +12,7 @@ var height: int = 0
 var background: PackedByteArray = PackedByteArray()
 var palettes: Array[PackedColorArray] = []
 var anims: Dictionary = {} # id -> AfFile.AfMove (animation part only)
+var sound_table: PackedByteArray = PackedByteArray() # 30 entries, sound id + 1
 
 
 static func load_path(path: String) -> BkFile:
@@ -45,6 +46,7 @@ static func load_path(path: String) -> BkFile:
 	for i: int in npal:
 		bk.palettes.append(read_palette(r))
 		r.skip(256 * REMAP_COUNT)
+	bk.sound_table = r.bytes(30)
 	if not r.ok():
 		return null
 	return bk

@@ -43,6 +43,8 @@ var crossup_protection: bool = false
 var object_flags: int = 0
 var y_percent: int = 100 # 'y' tag, presentation only
 var finished_removed: bool = false
+## object_set_stl: sound translation table; empty = the owning HAR's AF table.
+var stl: PackedByteArray = PackedByteArray()
 
 # Animation
 var anim: AfFile.AfMove = null
@@ -634,14 +636,17 @@ static func _cdiv(a: int, b: int) -> int:
 
 
 func _emit_sound(frame: AnimScript.Frame) -> void:
-	var o: SimObject = owner_har()
-	var h: Har = (o if o != null else self) as Har
-	if h == null or h.af == null:
-		return
+	var table: PackedByteArray = stl
+	if table.is_empty():
+		var o: SimObject = owner_har()
+		var h: Har = (o if o != null else self) as Har
+		if h == null or h.af == null:
+			return
+		table = h.af.sound_table
 	var idx: int = frame.get_value(T.S)
-	if idx < 0 or idx >= h.af.sound_table.size():
+	if idx < 0 or idx >= table.size():
 		return
-	var sound_id: int = h.af.sound_table[idx] - 1
+	var sound_id: int = table[idx] - 1
 	if frame.has(T.T):
 		var ea: int = enemy.anim_id if enemy != null else -1
 		if not (ea == Har.ANIM_DAMAGE or ea == Har.ANIM_STANDING_BLOCK or ea == Har.ANIM_CROUCHING_BLOCK or world.hit_pause > 0):

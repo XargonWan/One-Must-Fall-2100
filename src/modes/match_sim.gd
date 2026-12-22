@@ -37,6 +37,21 @@ var over: bool = false
 var winner: int = -1
 var finished: bool = false # arena_end reached
 var round_start_tick: int = 0
+## Arena BK announcements (arena.c): anims by BK id, sound translation table (copied, then
+## patched per round like arena_reset), scene tick timers, you win / you lose state.
+enum { WIN_NONE, WIN_YOULOSE, WIN_YOUWIN, WIN_DONE }
+const BK_ANIM_ROUND: int = 6
+const BK_ANIM_NUMBER: int = 7
+const BK_ANIM_YOULOSE: int = 8
+const BK_ANIM_YOUWIN: int = 9
+const BK_ANIM_FIGHT: int = 10
+const BK_ANIM_READY: int = 11
+var bk_anims: Dictionary = {}
+var bk_stl: PackedByteArray = PackedByteArray()
+var tick_timers: Array = [] # [ticks, kind]
+var win_state: int = WIN_NONE
+## controller types: true = AI (is_singleplayer / is_demoplay)
+var player_is_ai: Array[bool] = [false, true]
 var _next_id: int = 1
 
 
@@ -65,6 +80,74 @@ func _init(afs: Array, har_ids: Array, pilots: Array, seed: int = 1, settings: D
 	hars[0].enemy = hars[1]
 	hars[1].enemy = hars[0]
 	reset_round()
+
+
+## Attaches the arena BK announcement animations and sound table (presentation data is
+## optional: without it no announcement objects are created and the sim is unchanged).
+func attach_bk(anims: Dictionary, sound_table: PackedByteArray) -> void:
+	bk_anims = anims
+	bk_stl = sound_table.duplicate()
+	_patch_round_stl()
+
+
+func has_announcements() -> bool:
+	return bk_stl.size() == 30 and bk_anims.has(BK_ANIM_READY) and bk_anims.has(BK_ANIM_FIGHT)
+
+
+## arena_reset: set correct sounds for READY, ROUND and NUMBER STL fields.
+func _patch_round_stl() -> void:
+	if bk_stl.size() != 30:
+		return
+	bk_stl[14] = 10 # READY
+	bk_stl[15] = 16 # ROUND
+	bk_stl[3] = 23 + round_no # NUMBER
+
+
+func _add_announcement(kind: int, bk_id: int, finish_cb: bool) -> Announcement:
+	var m: AfFile.AfMove = bk_anims.get(bk_id)
+	if m == null:
+		return null
+	var o: Announcement = Announcement.new(self, kind, m, bk_stl)
+	o.has_finish_cb = finish_cb
+	objects.append(o)
+	events.append({"type": "announce", "kind": kind, "bk_anim": bk_id})
+	return o
+
+
+## arena_create_roundstart_anim
+func _create_roundstart_anim() -> void:
+	if not has_announcements():
+		return
+	if rounds == 1:
+		_add_announcement(Announcement.KIND_READY, BK_ANIM_READY, true)
+	else:
+		_add_announcement(Announcement.KIND_ROUND, BK_ANIM_ROUND, true)
+		var n: Announcement = _add_announcement(Announcement.KIND_NUMBER, BK_ANIM_NUMBER, false)
+		if n != null:
+			n.select_sprite(round_no)
+			n.sprite_override = true
+
+
+## finish callbacks (scene_ready_anim_done / scene_youwin_anim_done / scene_youlose_anim_done)
+func on_announcement_done(o: Announcement) -> void:
+	match o.kind:
+		Announcement.KIND_READY, Announcement.KIND_ROUND:
+			tick_timers.append([10, Announcement.KIND_FIGHT]) # wait a moment before FIGHT
+		Announcement.KIND_YOUWIN, Announcement.KIND_YOULOSE:
+			win_state = WIN_DONE
+
+
+## ticktimer_run (scene_dynamic_tick, before the arena tick)
+func _run_tick_timers() -> void:
+	var keep: Array = []
+	for t: Array in tick_timers:
+		if t[0] <= 0:
+			if t[1] == Announcement.KIND_FIGHT:
+				_add_announcement(Announcement.KIND_FIGHT, BK_ANIM_FIGHT, false) # scene_fight_anim_start
+		else:
+			t[0] -= 1
+			keep.append(t)
+	tick_timers = keep
 
 
 func add_object(o: SimObject) -> void:
@@ -114,6 +197,8 @@ func reset_round() -> void:
 		h.vel_x = 0
 		h.vel_y = 0
 		h.direction = dirs[i]
+	tick_timers.clear()
+	_patch_round_stl()
 	round_start_tick = tick
 	events.append({"type": "round_reset", "round": round_no})
 
@@ -209,11 +294,13 @@ func _winner_needs_victory_pose(h: Har) -> bool:
 
 
 func _arena_dynamic_tick() -> void:
+	_run_tick_timers()
 	_push_players()
 	state_ticks += 1
 	if arena_state == ARENA_STARTING:
 		if state_ticks == A.CROSSFADE_TICKS:
 			events.append({"type": "round_start", "round": round_no, "rounds": rounds})
+			_create_roundstart_anim()
 		elif state_ticks == 90:
 			arena_state = ARENA_FIGHTING
 			state_ticks = 0
@@ -227,8 +314,16 @@ func _arena_dynamic_tick() -> void:
 		elif _defeated_at_rest(h1) and _winner_needs_victory_pose(h0):
 			h0.face_enemy(h1)
 			h0.set_ani(Har.ANIM_VICTORY, false)
-		if h0.frame_isset(ScriptTag.BE) or h1.frame_isset(ScriptTag.BE) or _scrap_walking(h0) or _scrap_walking(h1):
-			state_ticks = 50
+		if win_state != WIN_NONE and win_state != WIN_DONE and (_defeated_at_rest(h0) or _defeated_at_rest(h1)):
+			if win_state == WIN_YOULOSE:
+				_add_announcement(Announcement.KIND_YOULOSE, BK_ANIM_YOULOSE, true)
+			else:
+				_add_announcement(Announcement.KIND_YOUWIN, BK_ANIM_YOUWIN, true)
+			win_state = WIN_NONE
+		elif win_state == WIN_DONE:
+			# you win/lose animation is done
+			if h0.frame_isset(ScriptTag.BE) or h1.frame_isset(ScriptTag.BE) or _scrap_walking(h0) or _scrap_walking(h1):
+				state_ticks = 50
 		var target_end_ticks: int = 80
 		if state_ticks >= target_end_ticks:
 			var progress: int = state_ticks - target_end_ticks
@@ -278,6 +373,15 @@ var ai_hooks: Array = [null, null]
 func _defeat_hook(loser: int) -> void:
 	var w: int = absi(loser - 1)
 	var wh: Har = hars[w]
+	# arena_har_defeat_hook: which of YOU WIN / YOU LOSE is shown
+	if player_is_ai[0] and player_is_ai[1]:
+		win_state = WIN_YOULOSE # demo mode always shows "you lose"
+	elif not player_is_ai[1]:
+		win_state = WIN_YOUWIN # two player mode always shows "you win"
+	else:
+		win_state = WIN_YOUWIN if loser == 1 else WIN_YOULOSE
+	if not (bk_anims.has(BK_ANIM_YOUWIN) and bk_anims.has(BK_ANIM_YOULOSE)):
+		win_state = WIN_DONE # no BK data: nothing to wait for
 	rounds_won[w] += 1
 	events.append({"type": "ko", "loser": loser, "winner": w})
 	if rounds_won[w] >= ceili(rounds / 2.0):
