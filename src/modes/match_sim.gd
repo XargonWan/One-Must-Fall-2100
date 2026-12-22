@@ -311,7 +311,7 @@ func _hit_wall_hook(h: Har, wall: int) -> void:
 			h.state = Har.STATE_WALLDAMAGE
 			if h.pos_y == A.FLOOR_PT:
 				h.pos_y -= 0xa00
-			events.append({"type": "sound", "id": 36, "volume": 100, "pitch": 0, "pan": 0})
+			events.append({"type": "sound", "id": 36, "volume": 127, "pitch": 0, "pan": clampi(h.px() * 100 / 640 - 25, -100, 100)})
 			events.append({"type": "wallslam", "player": h.player_id, "wall": wall})
 			h.set_animation(h.af.get_move(Har.ANIM_DAMAGE))
 			h.repeat = false

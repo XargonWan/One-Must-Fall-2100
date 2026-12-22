@@ -646,10 +646,35 @@ func _emit_sound(frame: AnimScript.Frame) -> void:
 		var ea: int = enemy.anim_id if enemy != null else -1
 		if not (ea == Har.ANIM_DAMAGE or ea == Har.ANIM_STANDING_BLOCK or ea == Har.ANIM_CROUCHING_BLOCK or world.hit_pause > 0):
 			return
-	var vol: int = clampi(frame.get_value(T.L) * 2, 0, 127) if frame.has(T.L) else 100
-	var pitch: int = frame.get_value(T.SF) if frame.has(T.SF) else 0
-	world.events.append({"type": "sound", "id": sound_id, "volume": vol, "pitch": pitch,
-			"pan": clampi((px() - 160) * 100 / 160, -100, 100)})
+	var ev: Dictionary = {"type": "sound", "id": sound_id, "volume": 127, "pitch": 0, "priority": 10, "channel": -1}
+	if frame.has(T.L):
+		# original game: `l` is 0..63 and the driver volume is loudness*2 clamped to 127
+		ev.volume = clampi(frame.get_value(T.L) * 2, 0, 127)
+	if frame.has(T.SB):
+		ev.pan = clampi(frame.get_value(T.SB), -100, 100)
+	else:
+		ev.pan = clampi((px() - 160) * 100 / 160, -100, 100)
+	if frame.has(T.SF):
+		ev.pitch = frame.get_value(T.SF)
+	if frame.has(T.SP):
+		ev.priority = frame.get_value(T.SP)
+	if frame.has(T.SC):
+		var sc: int = frame.get_value(T.SC)
+		if sc == 0:
+			ev.stop_duplicate = true
+		else:
+			ev.channel = clampi(sc - 1, 0, 2)
+	if frame.has(T.SD):
+		ev.skip_duplicate = true
+	if frame.has(T.SA) or (sound_id >= 0 and sound_id < 10):
+		ev.follow_object_id = id
+	if frame.has(T.SL):
+		ev.pan_end = clampi(frame.get_value(T.SL), -100, 100)
+		ev.sweep = true
+	elif frame.has(T.SE):
+		ev.pan_end = clampi(frame.get_value(T.SE), -100, 100)
+		ev.sweep = true
+	world.events.append(ev)
 
 
 ## state->spawn callback: delegated to the owning HAR (cb_har_spawn_object).

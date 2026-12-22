@@ -102,13 +102,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _move(dir: int) -> void:
 	var n: int = items.size()
+	var old: int = selected
 	for step: int in n:
 		selected = (selected + dir + n) % n
 		if items[selected][1]:
-			return
+			break
+	if selected != old:
+		Sfx.play_simple(19) # menu.c: menu move sound
 
 
 func _activate() -> void:
+	Sfx.play_simple(20) # button.c: button activate sound
 	match items[selected][2]:
 		"versus":
 			get_tree().change_scene_to_file(VERSUS_SCENE)

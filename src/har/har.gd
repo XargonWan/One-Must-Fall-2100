@@ -570,6 +570,10 @@ func on_move() -> void:
 
 func _landing_fx(sound: bool) -> void:
 	world.events.append({"type": "dust", "x": px(), "y": py(), "sound": sound})
+	if sound:
+		# har.c har_spawn_landing_dust: landing sound 56, volume 38
+		world.events.append({"type": "sound", "id": 56, "volume": 38, "pitch": 0,
+				"pan": clampi((px() - 160) * 100 / 160, -100, 100)})
 
 
 # ---- damage -------------------------------------------------------------------

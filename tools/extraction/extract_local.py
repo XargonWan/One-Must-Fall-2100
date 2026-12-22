@@ -85,9 +85,10 @@ def extract_font(name: str, h: int, out: Path) -> None:
 
 
 def copy_runtime_data(out: Path) -> list[str]:
-    """Files the game parses at runtime (src/har/af_file.gd, src/presentation/bk_file.gd)."""
+    """Files the game parses at runtime (af_file.gd, bk_file.gd, sound_bank.gd, omf_language.gd)."""
     out.mkdir(parents=True, exist_ok=True)
-    names = [f"FIGHTR{i}.AF" for i in range(11)] + [f"ARENA{i}.BK" for i in range(5)] + ["ALTPALS.DAT"]
+    names = [f"FIGHTR{i}.AF" for i in range(11)] + [f"ARENA{i}.BK" for i in range(5)] + [
+        "ALTPALS.DAT", "SOUNDS.DAT", "MELEE.BK", "VS.BK", "ENGLISH.DAT"]
     done = []
     for n in names:
         if (RAW / n).exists():
