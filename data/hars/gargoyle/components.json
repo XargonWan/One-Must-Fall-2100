@@ -50,9 +50,9 @@
     "neck"
    ],
    "faces_per_channel": {
-    "primary": 42,
-    "tertiary": 164,
-    "secondary": 46
+    "primary": 43,
+    "tertiary": 216,
+    "secondary": 61
    },
    "material": "gargoyle_head_paint",
    "stats": {}
@@ -70,9 +70,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 264,
-    "primary": 48,
-    "secondary": 52
+    "tertiary": 298,
+    "primary": 28,
+    "secondary": 42
    },
    "material": "gargoyle_torso_paint",
    "stats": {}
@@ -88,8 +88,8 @@
     "abdomen"
    ],
    "faces_per_channel": {
-    "tertiary": 56,
-    "secondary": 18
+    "tertiary": 99,
+    "secondary": 13
    },
    "material": "gargoyle_pelvis_paint",
    "stats": {}
@@ -110,9 +110,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 124,
-    "secondary": 42,
-    "fixed": 22
+    "tertiary": 300,
+    "secondary": 132,
+    "fixed": 26
    },
    "material": "gargoyle_arm_r_paint",
    "stats": {}
@@ -134,9 +134,9 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 353,
-    "fixed": 44,
-    "secondary": 157
+    "tertiary": 365,
+    "fixed": 52,
+    "secondary": 163
    },
    "material": "gargoyle_leg_r_paint",
    "stats": {}
@@ -157,9 +157,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 73,
-    "secondary": 93,
-    "fixed": 22
+    "tertiary": 199,
+    "fixed": 26,
+    "secondary": 233
    },
    "material": "gargoyle_arm_l_paint",
    "stats": {}
@@ -181,9 +181,9 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 358,
-    "fixed": 44,
-    "secondary": 152
+    "tertiary": 400,
+    "fixed": 52,
+    "secondary": 128
    },
    "material": "gargoyle_leg_l_paint",
    "stats": {}
@@ -200,9 +200,9 @@
     "wing_claw_l"
    ],
    "faces_per_channel": {
-    "primary": 99,
-    "tertiary": 138,
-    "secondary": 55
+    "primary": 119,
+    "tertiary": 137,
+    "secondary": 64
    },
    "material": "gargoyle_equipment_wing_l_paint",
    "stats": {}
@@ -219,9 +219,8 @@
     "wing_claw_r"
    ],
    "faces_per_channel": {
-    "tertiary": 118,
-    "secondary": 47,
-    "primary": 15
+    "secondary": 107,
+    "tertiary": 165
    },
    "material": "gargoyle_equipment_wing_r_paint",
    "stats": {}
