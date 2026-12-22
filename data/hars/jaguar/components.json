@@ -1,0 +1,117 @@
+{
+ "har": "jaguar",
+ "px_to_m": 0.05,
+ "bones": {
+  "root": null,
+  "pelvis": "root",
+  "spine": "pelvis",
+  "neck": "spine",
+  "upperarm_l": "spine",
+  "forearm_l": "upperarm_l",
+  "hand_l": "forearm_l",
+  "thigh_l": "pelvis",
+  "shin_l": "thigh_l",
+  "foot_l": "shin_l",
+  "upperarm_r": "spine",
+  "forearm_r": "upperarm_r",
+  "hand_r": "forearm_r",
+  "thigh_r": "pelvis",
+  "shin_r": "thigh_r",
+  "foot_r": "shin_r"
+ },
+ "components": [
+  "arm_l",
+  "arm_r",
+  "head",
+  "leg_l",
+  "leg_r",
+  "pelvis",
+  "torso"
+ ],
+ "meshes": {
+  "head": {
+   "component": "head",
+   "bone": "neck"
+  },
+  "torso": {
+   "component": "torso",
+   "bone": "spine"
+  },
+  "fin": {
+   "component": "torso",
+   "bone": "spine"
+  },
+  "crest": {
+   "component": "head",
+   "bone": "neck"
+  },
+  "pelvis": {
+   "component": "pelvis",
+   "bone": "pelvis"
+  },
+  "upperarm_l": {
+   "component": "arm_l",
+   "bone": "upperarm_l"
+  },
+  "forearm_l": {
+   "component": "arm_l",
+   "bone": "forearm_l"
+  },
+  "hand_l": {
+   "component": "arm_l",
+   "bone": "hand_l"
+  },
+  "thigh_l": {
+   "component": "leg_l",
+   "bone": "thigh_l"
+  },
+  "shin_l": {
+   "component": "leg_l",
+   "bone": "shin_l"
+  },
+  "foot_l": {
+   "component": "leg_l",
+   "bone": "foot_l"
+  },
+  "joint_knee_l": {
+   "component": "leg_l",
+   "bone": "shin_l"
+  },
+  "joint_elbow_l": {
+   "component": "arm_l",
+   "bone": "forearm_l"
+  },
+  "upperarm_r": {
+   "component": "arm_r",
+   "bone": "upperarm_r"
+  },
+  "forearm_r": {
+   "component": "arm_r",
+   "bone": "forearm_r"
+  },
+  "hand_r": {
+   "component": "arm_r",
+   "bone": "hand_r"
+  },
+  "thigh_r": {
+   "component": "leg_r",
+   "bone": "thigh_r"
+  },
+  "shin_r": {
+   "component": "leg_r",
+   "bone": "shin_r"
+  },
+  "foot_r": {
+   "component": "leg_r",
+   "bone": "foot_r"
+  },
+  "joint_knee_r": {
+   "component": "leg_r",
+   "bone": "shin_r"
+  },
+  "joint_elbow_r": {
+   "component": "arm_r",
+   "bone": "forearm_r"
+  }
+ }
+}
