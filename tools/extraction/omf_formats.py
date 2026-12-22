@@ -149,6 +149,30 @@ def read_bk(data: bytes) -> BK:
     return BK(file_id, w, h, anims, bg, pals, r.take(30))
 
 
+def read_af(data: bytes) -> dict:
+    """Fighter file: header + moves {no: {animation, move fields}} (src/formats/af.c, move.c)."""
+    r = Reader(data)
+    h = {"fighter_id": r.u16(), "exec_window": r.u16(), "endurance": r.u32(), "jump_frame_limit": r.u8(),
+         "health": r.u16(), "forward_speed": r.u32(), "reverse_speed": r.u32(), "jump_speed": r.u32(),
+         "fall_speed": r.u32(), "version": r.u8(), "ai_projectile_y_threshold": r.u8()}
+    moves: dict[int, dict] = {}
+    while not r.eof():
+        no = r.u8()
+        if no >= MAX_AF_MOVES:
+            break
+        anim = read_animation(r)
+        m = {"ai_flags": r.u16(), "pos_constraint": r.u16(), "unknown": list(r.take(8))}
+        for k in ("play_if_hit", "category", "block_damage", "block_stun", "successor_id", "damage_amount",
+                  "throw_duration", "extra_string_selector", "points"):
+            m[k] = r.u8()
+        m["move_string"] = r.take(21).split(b"\0")[0].decode("latin-1")
+        m["footer"] = r.padded_str()
+        m["animation"] = anim
+        moves[no] = m
+    h["moves"] = moves
+    return h
+
+
 def decode_sprite(s: Sprite, palette: list[tuple[int, int, int]]) -> bytes:
     """RGBA bytes of a sprite (transparent where not drawn)."""
     out = bytearray(s.w * s.h * 4)
