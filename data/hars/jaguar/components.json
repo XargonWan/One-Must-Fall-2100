@@ -1,117 +1,221 @@
 {
  "har": "jaguar",
+ "har_id": 0,
  "px_to_m": 0.05,
+ "facing": "+X",
+ "up": "+Z (Blender) / +Y (glTF)",
+ "paint": {
+  "attribute": "COLOR_0 (Blender 'paint')",
+  "R": "primary",
+  "G": "secondary",
+  "B": "tertiary",
+  "black": "fixed metal/joints",
+  "source": "original sprite palette indices 0x00-0x0F/0x10-0x1F/0x20-0x2F"
+ },
  "bones": {
   "root": null,
   "pelvis": "root",
   "spine": "pelvis",
-  "neck": "spine",
-  "upperarm_l": "spine",
+  "chest": "spine",
+  "neck": "chest",
+  "head": "neck",
+  "shoulder_l": "chest",
+  "upperarm_l": "shoulder_l",
   "forearm_l": "upperarm_l",
   "hand_l": "forearm_l",
   "thigh_l": "pelvis",
   "shin_l": "thigh_l",
   "foot_l": "shin_l",
-  "upperarm_r": "spine",
+  "shoulder_r": "chest",
+  "upperarm_r": "shoulder_r",
   "forearm_r": "upperarm_r",
   "hand_r": "forearm_r",
   "thigh_r": "pelvis",
   "shin_r": "thigh_r",
-  "foot_r": "shin_r"
+  "foot_r": "shin_r",
+  "x_jaguar_fin": "chest"
  },
- "components": [
-  "arm_l",
-  "arm_r",
-  "head",
-  "leg_l",
-  "leg_r",
-  "pelvis",
-  "torso"
- ],
- "meshes": {
+ "components": {
   "head": {
-   "component": "head",
-   "bone": "neck"
+   "mesh": "jaguar_head",
+   "socket": "socket_head",
+   "socket_bone": "neck",
+   "bones": [
+    "head",
+    "neck"
+   ],
+   "parts": [
+    "helmet",
+    "visor",
+    "crest",
+    "neck"
+   ],
+   "faces_per_channel": {
+    "tertiary": 54,
+    "secondary": 7,
+    "primary": 3
+   },
+   "material": "jaguar_head_paint",
+   "stats": {}
   },
   "torso": {
-   "component": "torso",
-   "bone": "spine"
-  },
-  "fin": {
-   "component": "torso",
-   "bone": "spine"
-  },
-  "crest": {
-   "component": "head",
-   "bone": "neck"
+   "mesh": "jaguar_torso",
+   "socket": "socket_torso",
+   "socket_bone": "spine",
+   "bones": [
+    "chest",
+    "spine",
+    "x_jaguar_fin"
+   ],
+   "parts": [
+    "chest_plate",
+    "sternum",
+    "waist",
+    "fin"
+   ],
+   "faces_per_channel": {
+    "tertiary": 67,
+    "secondary": 8,
+    "primary": 5
+   },
+   "material": "jaguar_torso_paint",
+   "stats": {}
   },
   "pelvis": {
-   "component": "pelvis",
-   "bone": "pelvis"
+   "mesh": "jaguar_pelvis",
+   "socket": "socket_pelvis",
+   "socket_bone": "pelvis",
+   "bones": [
+    "pelvis"
+   ],
+   "parts": [
+    "abdomen",
+    "hip_skirt"
+   ],
+   "faces_per_channel": {
+    "tertiary": 26,
+    "primary": 2
+   },
+   "material": "jaguar_pelvis_paint",
+   "stats": {}
   },
-  "upperarm_l": {
-   "component": "arm_l",
-   "bone": "upperarm_l"
+  "arm_r": {
+   "mesh": "jaguar_arm_r",
+   "socket": "socket_arm_r",
+   "socket_bone": "shoulder_r",
+   "bones": [
+    "forearm_r",
+    "hand_r",
+    "upperarm_r"
+   ],
+   "parts": [
+    "shoulder_pad_r",
+    "upperarm_r",
+    "elbow_r",
+    "forearm_r",
+    "fist_r"
+   ],
+   "faces_per_channel": {
+    "tertiary": 57,
+    "secondary": 7,
+    "fixed": 22
+   },
+   "material": "jaguar_arm_r_paint",
+   "stats": {}
   },
-  "forearm_l": {
-   "component": "arm_l",
-   "bone": "forearm_l"
+  "arm_l": {
+   "mesh": "jaguar_arm_l",
+   "socket": "socket_arm_l",
+   "socket_bone": "shoulder_l",
+   "bones": [
+    "forearm_l",
+    "hand_l",
+    "upperarm_l"
+   ],
+   "parts": [
+    "shoulder_pad_l",
+    "elbow_l",
+    "forearm_l",
+    "fist_l"
+   ],
+   "faces_per_channel": {
+    "tertiary": 36,
+    "fixed": 22,
+    "primary": 10
+   },
+   "material": "jaguar_arm_l_paint",
+   "stats": {}
   },
-  "hand_l": {
-   "component": "arm_l",
-   "bone": "hand_l"
+  "leg_r": {
+   "mesh": "jaguar_leg_r",
+   "socket": "socket_leg_r",
+   "socket_bone": "thigh_r",
+   "bones": [
+    "foot_r",
+    "shin_r",
+    "thigh_r"
+   ],
+   "parts": [
+    "hip_r",
+    "thigh_r",
+    "knee_r",
+    "shin_r",
+    "foot_r"
+   ],
+   "faces_per_channel": {
+    "fixed": 44,
+    "tertiary": 55,
+    "primary": 7
+   },
+   "material": "jaguar_leg_r_paint",
+   "stats": {}
   },
-  "thigh_l": {
-   "component": "leg_l",
-   "bone": "thigh_l"
+  "leg_l": {
+   "mesh": "jaguar_leg_l",
+   "socket": "socket_leg_l",
+   "socket_bone": "thigh_l",
+   "bones": [
+    "foot_l",
+    "shin_l",
+    "thigh_l"
+   ],
+   "parts": [
+    "hip_l",
+    "thigh_l",
+    "knee_l",
+    "shin_l",
+    "foot_l"
+   ],
+   "faces_per_channel": {
+    "fixed": 44,
+    "tertiary": 53,
+    "primary": 9
+   },
+   "material": "jaguar_leg_l_paint",
+   "stats": {}
+  }
+ },
+ "reference_poses": {
+  "idle": {
+   "frame": [
+    11,
+    0
+   ],
+   "iou_2d": 0.938
   },
-  "shin_l": {
-   "component": "leg_l",
-   "bone": "shin_l"
+  "punch": {
+   "frame": [
+    42,
+    2
+   ],
+   "iou_2d": 0.752
   },
-  "foot_l": {
-   "component": "leg_l",
-   "bone": "foot_l"
-  },
-  "joint_knee_l": {
-   "component": "leg_l",
-   "bone": "shin_l"
-  },
-  "joint_elbow_l": {
-   "component": "arm_l",
-   "bone": "forearm_l"
-  },
-  "upperarm_r": {
-   "component": "arm_r",
-   "bone": "upperarm_r"
-  },
-  "forearm_r": {
-   "component": "arm_r",
-   "bone": "forearm_r"
-  },
-  "hand_r": {
-   "component": "arm_r",
-   "bone": "hand_r"
-  },
-  "thigh_r": {
-   "component": "leg_r",
-   "bone": "thigh_r"
-  },
-  "shin_r": {
-   "component": "leg_r",
-   "bone": "shin_r"
-  },
-  "foot_r": {
-   "component": "leg_r",
-   "bone": "foot_r"
-  },
-  "joint_knee_r": {
-   "component": "leg_r",
-   "bone": "shin_r"
-  },
-  "joint_elbow_r": {
-   "component": "arm_r",
-   "bone": "forearm_r"
+  "kick": {
+   "frame": [
+    41,
+    2
+   ],
+   "iou_2d": 0.617
   }
  }
 }
