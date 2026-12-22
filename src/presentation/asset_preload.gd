@@ -30,7 +30,8 @@ var _kept: Array[Resource] = []
 
 func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	if "--no-preload" in args or "--check-data" in args:
+	if "--no-preload" in args or "--check-data" in args or get_tree().get_script() != null:
+		# -s script runs (unit tests) quit before threaded loads finish
 		set_process(false)
 		return
 	_task = WorkerThreadPool.add_group_task(_load_one, BKS.size() + HAR_COUNT, 2, true, "asset preload")
