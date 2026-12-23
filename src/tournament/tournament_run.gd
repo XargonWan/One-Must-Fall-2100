@@ -220,6 +220,23 @@ static func enemies() -> Array:
 	return chr.get("enemies", [])
 
 
+## Full standings of the current tournament (ranked enemies + the player), sorted by rank:
+## [{rank, name, har_id, player, index}] (index = enemies() index, -1 for the player).
+static func standings() -> Array:
+	var out: Array = []
+	var p: Dictionary = pilot()
+	if p.is_empty():
+		return out
+	for i: int in enemies().size():
+		var e: Dictionary = enemies()[i]
+		if int(e.rank) > 0:
+			out.append({"rank": int(e.rank), "name": String(e.name), "har_id": int(e.har_id), "player": false, "index": i})
+	if int(p.rank) > 0:
+		out.append({"rank": int(p.rank), "name": String(p.name), "har_id": int(p.har_id), "player": true, "index": -1})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) < int(b.rank))
+	return out
+
+
 static func _rebuild_rank_index() -> void:
 	var idx: Array = []
 	idx.resize(int(pilot().enemies_ex_unranked) + 3)

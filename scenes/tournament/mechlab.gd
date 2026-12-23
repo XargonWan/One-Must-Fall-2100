@@ -75,11 +75,15 @@ func _ready() -> void:
 	if TournamentRun.load_last():
 		view = TournamentRun.pilot()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	# dev: --mechlab-dev-pilot starts a NORTH_AM tournament for screenshots; --mechlab-menu=buy|train|trnselect|new
-	if "--mechlab-dev-pilot" in args and not TournamentRun.active:
+	# dev: --mechlab-dev-pilot starts the first circuit tournament for screenshots (--dev-trn=N forces tournament N); --mechlab-menu=buy|train|trnselect|new
+	var dev_trn: int = -1
+	for a: String in args:
+		if a.begins_with("--dev-trn="):
+			dev_trn = a.trim_prefix("--dev-trn=").to_int()
+	if ("--mechlab-dev-pilot" in args and not TournamentRun.active) or dev_trn >= 0:
 		var t: Array = TournamentRun.list_tournaments()
 		if not t.is_empty():
-			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
+			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[clampi(dev_trn, 0, t.size() - 1)])
 	_update_palette()
 	_open_main()
 	_set_hd(HoloUi.is_hd())
@@ -957,6 +961,7 @@ func _draw_sim() -> void:
 
 var _stage: HarStage3D
 var _rows: Array = [] # [screen Rect2, button index]
+var _sim_rows: Array = [] # [screen Rect2, rank] of the HD standings list
 
 
 func _set_hd(on: bool) -> void:
@@ -984,6 +989,14 @@ func _hd_mouse(event: InputEvent) -> bool:
 		click = true
 	else:
 		return false
+	if dash == DASH_SIM:
+		for r: Array in _sim_rows:
+			if (r[0] as Rect2).has_point(pos):
+				if click and int(r[1]) != int(TournamentRun.pilot().rank) and int(r[1]) != sim_rank:
+					sim_rank = int(r[1])
+					Sfx.play_simple(19)
+					queue_redraw()
+				return true
 	for r: Array in _rows:
 		if (r[0] as Rect2).has_point(pos):
 			var i: int = r[1]
@@ -1054,6 +1067,7 @@ func _turntable_rect(har: int) -> Rect2:
 func _draw_hd() -> void:
 	var L: HoloLayout = HoloLayout.new(self, size, font)
 	_rows.clear()
+	_sim_rows.clear()
 	var room: Array = []
 	if bk != null:
 		if not tex_cache.has("bg"):
@@ -1227,3 +1241,57 @@ func _hd_sim(L: HoloLayout) -> void:
 	L.text_line(Vector2(168, 70), "WINS: %d" % int(e.wins), dg)
 	L.text_line(Vector2(162, 76), "LOSES: %d" % int(e.losses), dg)
 	_hd_gauges(L, e, HoloUi.P2)
+	_hd_standings(L)
+
+
+## OMF:2100: the whole tournament standings beside the selected pilot (original shows one pilot
+## at a time). Two columns in the free top-left/top-right areas, paged so the selected rank
+## stays visible; the player's row is amber, the selected opponent glows; click picks a rank.
+const STAND_COLS: Array = [Rect2(4, 2, 116, 56), Rect2(196, 2, 120, 56)]
+const STAND_ROWS: int = 10
+
+func _hd_standings(L: HoloLayout) -> void:
+	var st: Array = TournamentRun.standings()
+	if st.is_empty():
+		return
+	var per_page: int = STAND_ROWS * STAND_COLS.size()
+	var sel_pos: int = 0
+	for i: int in st.size():
+		if int(st[i].rank) == sim_rank:
+			sel_pos = i
+	var page: int = sel_pos / per_page
+	var pages: int = (st.size() + per_page - 1) / per_page
+	var row_h: float = 50.0 / STAND_ROWS
+	var fpx: int = int(row_h * L.sc * 0.78)
+	for c: int in STAND_COLS.size():
+		var cr: Rect2 = STAND_COLS[c]
+		if c > 0 and page * per_page + c * STAND_ROWS >= st.size():
+			break
+		L.panel(cr, HoloUi.GREEN_DIM, Color(0.0, 0.03, 0.02, 0.75), 2.0, false)
+		if c == 0:
+			var title: String = "STANDINGS %d" % st.size() + ("  %d/%d" % [page + 1, pages] if pages > 1 else "")
+			L.text_line(Vector2(cr.position.x + 3, cr.position.y - 0.5), title, HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fpx * 0.8))
+		for rw: int in STAND_ROWS:
+			var i: int = page * per_page + c * STAND_ROWS + rw
+			if i >= st.size():
+				break
+			var s: Dictionary = st[i]
+			var y: float = cr.position.y + 5.0 + rw * row_h
+			var rr: Rect2 = Rect2(cr.position.x + 1, y, cr.size.x - 2, row_h)
+			var col: Color = HoloUi.GREEN
+			if bool(s.player):
+				col = HoloUi.AMBER
+			elif int(s.rank) == sim_rank:
+				ci_rect(L, rr, HoloUi.P2)
+				col = Color(0.02, 0.06, 0.05)
+			var har: String = OmfLanguage.get_text(31 + int(s.har_id)).strip_edges() if int(s.har_id) >= 0 and int(s.har_id) < 11 else ""
+			var label: String = "%2d %s" % [int(s.rank), ("YOU (%s)" % String(s.name)) if bool(s.player) else String(s.name)]
+			var hp: Vector2 = L.p(Vector2(rr.position.x + 2, y))
+			var mid: float = row_h * L.sc * 0.5 + fpx * 0.36
+			draw_string(HoloUi.font(), hp + Vector2(0, mid), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, (rr.size.x - 34) * L.sc, fpx, col)
+			draw_string(HoloUi.font(), L.p(Vector2(rr.end.x - 32, y)) + Vector2(0, mid), har.to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, 30 * L.sc, int(fpx * 0.85), col if col != HoloUi.GREEN else HoloUi.GREEN_DIM)
+			_sim_rows.append([L.r(rr), int(s.rank)])
+
+
+func ci_rect(L: HoloLayout, lr: Rect2, col: Color) -> void:
+	draw_rect(L.r(lr), Color(col, 0.85))
