@@ -1,20 +1,261 @@
 {
  "_doc": "Manual tracing overrides for trace_pose_3d.py. Per move/frame ('*' = every frame of the move): targets {bone: [col,row]} = sprite pixel of the bone's head joint (forearm = elbow, hand = wrist, shin = knee, foot = ankle; tip_r/tip_l = claw tip), drop [bone] = ignore automatic target, rot {bone: [view,x,z] deg} post-solve local rotation, off [dx,dy] px post-solve shift, start '<frame>' = start from that frame's traced pose, copy '<frame>' = reuse it. r = near side, l = far side (yaw 45). Run with --from build/<har>/poses_before.json so results only depend on the fitter guess + this file.",
  "11": {
-  "0": {"targets": {"forearm_r": [3, 26], "hand_r": [20, 27], "forearm_l": [34, 30], "hand_l": [43, 29], "tip_l": [48, 30]}},
-  "1": {"targets": {"forearm_r": [3, 26], "hand_r": [21, 27], "forearm_l": [36, 30], "hand_l": [42, 25], "tip_l": [47, 24]}},
-  "2": {"targets": {"forearm_r": [4, 27], "hand_r": [22, 28], "forearm_l": [37, 30], "hand_l": [42, 22], "tip_l": [46, 21]}},
-  "3": {"targets": {"forearm_r": [8, 29], "hand_r": [24, 28], "forearm_l": [40, 30], "hand_l": [48, 22], "tip_l": [52, 19]}},
-  "4": {"targets": {"forearm_r": [8, 29], "hand_r": [24, 28], "forearm_l": [41, 30], "hand_l": [48, 22], "tip_l": [53, 18]}}
+  "0": {
+   "targets": {
+    "forearm_r": [
+     3,
+     26
+    ],
+    "hand_r": [
+     20,
+     27
+    ],
+    "forearm_l": [
+     34,
+     30
+    ],
+    "hand_l": [
+     43,
+     29
+    ],
+    "tip_l": [
+     48,
+     30
+    ]
+   }
+  },
+  "1": {
+   "targets": {
+    "forearm_r": [
+     3,
+     26
+    ],
+    "hand_r": [
+     21,
+     27
+    ],
+    "forearm_l": [
+     36,
+     30
+    ],
+    "hand_l": [
+     42,
+     25
+    ],
+    "tip_l": [
+     47,
+     24
+    ]
+   }
+  },
+  "2": {
+   "targets": {
+    "forearm_r": [
+     4,
+     27
+    ],
+    "hand_r": [
+     22,
+     28
+    ],
+    "forearm_l": [
+     37,
+     30
+    ],
+    "hand_l": [
+     42,
+     22
+    ],
+    "tip_l": [
+     46,
+     21
+    ]
+   }
+  },
+  "3": {
+   "targets": {
+    "forearm_r": [
+     8,
+     29
+    ],
+    "hand_r": [
+     24,
+     28
+    ],
+    "forearm_l": [
+     40,
+     30
+    ],
+    "hand_l": [
+     48,
+     22
+    ],
+    "tip_l": [
+     52,
+     19
+    ]
+   }
+  },
+  "4": {
+   "targets": {
+    "forearm_r": [
+     8,
+     29
+    ],
+    "hand_r": [
+     24,
+     28
+    ],
+    "forearm_l": [
+     41,
+     30
+    ],
+    "hand_l": [
+     48,
+     22
+    ],
+    "tip_l": [
+     53,
+     18
+    ]
+   }
+  }
  },
  "10": {
-  "0": {"targets": {"forearm_r": [3, 26], "hand_r": [17, 26], "hand_l": [40, 28], "tip_l": [44, 28]}},
-  "1": {"targets": {"forearm_r": [1, 25], "hand_r": [16, 24], "hand_l": [44, 26], "tip_l": [47, 24]}},
-  "2": {"targets": {"forearm_r": [1, 25], "hand_r": [14, 24], "hand_l": [44, 23], "tip_l": [46, 21]}},
-  "3": {"targets": {"forearm_r": [11, 30], "hand_r": [11, 34], "hand_l": [42, 21], "tip_l": [45, 20]}},
-  "4": {"targets": {"forearm_r": [9, 34], "hand_r": [10, 37], "hand_l": [42, 21], "tip_l": [45, 20]}}
+  "0": {
+   "targets": {
+    "forearm_r": [
+     3,
+     26
+    ],
+    "hand_r": [
+     17,
+     26
+    ],
+    "hand_l": [
+     40,
+     28
+    ],
+    "tip_l": [
+     44,
+     28
+    ]
+   }
+  },
+  "1": {
+   "targets": {
+    "forearm_r": [
+     1,
+     25
+    ],
+    "hand_r": [
+     16,
+     24
+    ],
+    "hand_l": [
+     44,
+     26
+    ],
+    "tip_l": [
+     47,
+     24
+    ]
+   }
+  },
+  "2": {
+   "targets": {
+    "forearm_r": [
+     1,
+     25
+    ],
+    "hand_r": [
+     14,
+     24
+    ],
+    "hand_l": [
+     44,
+     23
+    ],
+    "tip_l": [
+     46,
+     21
+    ]
+   }
+  },
+  "3": {
+   "targets": {
+    "forearm_r": [
+     11,
+     30
+    ],
+    "hand_r": [
+     11,
+     34
+    ],
+    "hand_l": [
+     42,
+     21
+    ],
+    "tip_l": [
+     45,
+     20
+    ]
+   }
+  },
+  "4": {
+   "targets": {
+    "forearm_r": [
+     9,
+     34
+    ],
+    "hand_r": [
+     10,
+     37
+    ],
+    "hand_l": [
+     42,
+     21
+    ],
+    "tip_l": [
+     45,
+     20
+    ]
+   }
+  }
  },
  "5": {
-  "0": {"targets": {"upperarm_r": [13, 16], "forearm_r": [30, 27], "hand_r": [38, 36], "tip_r": [39, 40], "forearm_l": [39, 5], "hand_l": [34, 3], "tip_l": [35, 0]}}
+  "0": {
+   "targets": {
+    "upperarm_r": [
+     13,
+     16
+    ],
+    "forearm_r": [
+     30,
+     27
+    ],
+    "hand_r": [
+     38,
+     36
+    ],
+    "tip_r": [
+     39,
+     40
+    ],
+    "forearm_l": [
+     39,
+     5
+    ],
+    "hand_l": [
+     34,
+     3
+    ],
+    "tip_l": [
+     35,
+     0
+    ]
+   }
+  }
  }
 }

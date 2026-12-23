@@ -273,6 +273,11 @@ def solve(tr: Tracer, ch, L0, off0, ov):
     skip = set(ov.get("drop", [])) | set(man)
     fit = [b for b in fp.FIT if b in L0]
     L = {b: v.copy() for b, v in L0.items()}
+    for b, v in ov.get("prerot", {}).items():  # pre-solve body turn: the solver then re-traces the limbs
+        for k in (0, 1, 2):
+            if v[k]:
+                L[b] = fp.rot(M.axes[k], math.radians(v[k])) @ L[b]
+    L0 = {b: v.copy() for b, v in L.items()}
     off = off0.copy()
     base = {b: L0[b].copy() for b in fit}
 

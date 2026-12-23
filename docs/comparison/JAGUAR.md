@@ -139,3 +139,13 @@ Pose library: the 3D fitter now traces landmarks too (red joint balls chamfer-ma
 emblem/eye S overlap, body-turn grid, 3-axis arm/leg grids); per-move overlay sheets via
 `render_pose3d_batch.py` + `tools/comparison/anim_sheet.py`. Body-frame IoU per move ~0.61-0.77; arms in idle
 and kick extensions still do not coincide: the per-frame manual tracing pass the owner asked for is NOT done.
+
+## Per-frame tracing pass, all moves (trace_pose_3d.py)
+
+Every move of the library now goes through the joint tracer (`trace_pose_3d.py jaguar --from
+build/jaguar/poses_before.json`, ~5 min). Manual targets exist for idle (11), walk (10) and m5 only.
+Body-move sheet IoU (anim_sheet, yaw 45): 15-17 0.64, 18/19 0.72, 20 0.63, 21 0.68, 22/39 0.67, 24 0.66,
+25/26/28 0.73, 27 0.70, 30 0.61, 32 0.69, 33 0.71, 41 0.69, 42 0.77, 43 0.65, 44 0.69, 48 0.75, 49 0.70,
+55/57 0.72 (f5 0.41). Not done: frames where the sprite turns the torso into profile (crouch punch m30 f2-3,
+m20 f3, m55 f5) stay frontal: the solver rotates a pre-turned pelvis back (new `prerot` override exists but
+did not hold; manual joint targets lowered IoU). These need hand posing in Blender, not the solver.
