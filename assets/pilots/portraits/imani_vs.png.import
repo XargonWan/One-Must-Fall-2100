@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3vretspp5gb1"
-path="res://.godot/imported/dr_lynn_yarr_vs.png-f6fc4089012be4fc0d519011e7e8a8e0.ctex"
+uid="uid://cj6w22pamsijo"
+path="res://.godot/imported/imani_vs.png-efe1a01e00bc37220c23e45fd15defe6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/pilots/portraits/dr_lynn_yarr_vs.png"
-dest_files=["res://.godot/imported/dr_lynn_yarr_vs.png-f6fc4089012be4fc0d519011e7e8a8e0.ctex"]
+source_file="res://assets/pilots/portraits/imani_vs.png"
+dest_files=["res://.godot/imported/imani_vs.png-efe1a01e00bc37220c23e45fd15defe6.ctex"]
 
 [params]
 

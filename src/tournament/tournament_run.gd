@@ -72,12 +72,94 @@ static func new_pilot(pname: String, photo_id: int, difficulty: int) -> Dictiona
 	return p
 
 
+## OMF:2100 circuit (data/tournaments/omf2100_tournaments.json): the six tournaments in order.
+const CIRCUIT_PATH: String = "res://data/tournaments/omf2100_tournaments.json"
+const STAT_KEYS: PackedStringArray = ["power", "agility", "endurance_level", "arm_power", "leg_power",
+	"arm_speed", "leg_speed", "armor", "stun_resistance"]
+
+
+static func circuit() -> Dictionary:
+	var f: FileAccess = FileAccess.open(CIRCUIT_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+
+## Info block under the description (registration fee, competitors, difficulty, winnings).
+static func info_text(c: Dictionary) -> String:
+	var fee: int = int(c.fee)
+	return "FEE: %s - WINNINGS: %s\n%d COMPETITORS - %s (%d/6)" % [
+		"FREE" if fee == 0 else "%sK" % _fmt_k(fee), String(c.winnings),
+		int(c.competitors), String(c.difficulty_label), int(c.difficulty)]
+
+
+static func _fmt_k(v: int) -> String:
+	return ("%d,%03d" % [v / 1000, v % 1000]) if v >= 1000 else str(v)
+
+
+## Original description without its trailing Winnings/Competitors/Fee lines.
+static func _story_part(desc: String) -> String:
+	var keep: PackedStringArray = []
+	for line: String in desc.split("\n"):
+		var u: String = line.strip_edges().to_upper()
+		if u.begins_with("WINNINGS:") or u.begins_with("COMPETITORS:") or u.begins_with("REGISTRATION FEE:"):
+			continue
+		keep.append(line)
+	return "\n".join(keep).strip_edges()
+
+
+static func _scaled_enemy(src: Dictionary, scale: float) -> Dictionary:
+	var e: Dictionary = src.duplicate(true)
+	for k: String in STAT_KEYS:
+		e[k] = int(round(int(e[k]) * scale))
+	e.money = int(int(e.money) * scale)
+	e.winnings = int(int(e.winnings) * scale)
+	e.secret = 0
+	e.movement = 1
+	return e
+
+
 static func list_tournaments() -> Array:
 	var out: Array = []
+	var c: Dictionary = circuit()
+	var rename: Dictionary = c.get("rename", {})
+	var trn_cache: Dictionary = {}
 	for f: String in TRN_FILES:
-		var t: Dictionary = TrnFormats.load_trn(OriginalData.find(f))
-		if not t.is_empty():
-			out.append(t)
+		trn_cache[f] = TrnFormats.load_trn(OriginalData.find(f))
+	for ct: Dictionary in c.get("tournaments", []):
+		var base: Dictionary = trn_cache.get(String(ct.trn), {})
+		if base.is_empty():
+			continue
+		var t: Dictionary = base.duplicate(true)
+		t.circuit = ct
+		t.filename = String(ct.id).to_upper()
+		t.title = String(ct.name)
+		t.registration_fee = int(ct.fee)
+		t.winnings_multiplier = float(ct.winnings_multiplier)
+		var story: String = String(ct.description) if String(ct.description) != "" else _story_part(String(base.description))
+		t.description = story
+		t.info = info_text(ct)
+		t.logo_tex = null
+		if String(ct.logo) != "" and ResourceLoader.exists(String(ct.logo)):
+			t.logo_tex = load(String(ct.logo))
+		if ct.opponents is Array:
+			var en: Array = []
+			for o: Dictionary in ct.opponents:
+				for e: Dictionary in (trn_cache.get(String(o.from), {}) as Dictionary).get("enemies", []):
+					if String(e.name) == String(o.name):
+						var ne: Dictionary = _scaled_enemy(e, float(o.scale))
+						ne.name = String(o.get("as", e.name))
+						en.append(ne)
+						break
+			t.enemies = en
+			t.enemy_count = en.size()
+			t.assumed_initial_value = 0
+			t.end_texts = [] # the original TRN's champion texts belong to the original tournament
+		for e: Dictionary in t.enemies:
+			if rename.has(String(e.name)):
+				e.name = String(rename[String(e.name)])
+		out.append(t)
 	return out
 
 
@@ -334,6 +416,20 @@ static func refresh_trades() -> void:
 	if pilot().is_empty():
 		return
 	pilot().har_trades = HarEconomy.calculate_available_trades(pilot())
+
+
+## OMF:2100: Dr. Lynn Yarr replaces Plug McEllis as the mechanic (original Plug lines kept for now).
+const MECHANIC_NAME: String = "DR. LYNN YARR"
+
+
+## Lynn's expression for a Plug text: good news / clean win -> happy, narrow win -> neutral,
+## loss / forfeit / debt -> unimpressed.
+static func mechanic_mood(pt: int) -> String:
+	if pt == PLUG_ENHANCEMENT or (pt >= PLUG_WIN_OK and pt < PLUG_WIN_BIG + 3):
+		return "happy"
+	if pt >= PLUG_WIN and pt < PLUG_WIN_OK:
+		return "neutral"
+	return "unimpressed"
 
 
 static func plug_text() -> String:

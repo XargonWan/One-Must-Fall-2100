@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cojjp5nulwqrl"
-path="res://.godot/imported/dr_lynn_yarr.png-7b7c24df10c7aa7cab92aa2a418fd42c.ctex"
+uid="uid://o3dpw71jbpj7"
+path="res://.godot/imported/imani_cell.png-2602580ce600fd555a8982a894a6c3bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/pilots/portraits/dr_lynn_yarr.png"
-dest_files=["res://.godot/imported/dr_lynn_yarr.png-7b7c24df10c7aa7cab92aa2a418fd42c.ctex"]
+source_file="res://assets/pilots/portraits/imani_cell.png"
+dest_files=["res://.godot/imported/imani_cell.png-2602580ce600fd555a8982a894a6c3bd.ctex"]
 
 [params]
 

@@ -81,7 +81,8 @@ static func _extra_for(pid: int) -> Dictionary:
 static func roster() -> Array[int]:
 	var r: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 	for e: Dictionary in extra_pilots():
-		r.append(int(e.id))
+		if not bool(e.get("tournament_only", false)): # P1-P6: Tournament photo select only
+			r.append(int(e.id))
 	return r
 
 

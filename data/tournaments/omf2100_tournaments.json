@@ -1,0 +1,114 @@
+{
+  "_comment": "OMF:2100 Tournament Mode circuit, in the owner's order (art_source/Tournaments/Ordine dei campionati.txt). Read by TournamentRun.list_tournaments(). 'trn' = original TRN that supplies arena BK, photo PIC, palette, logo box, description layout and end texts (git-ignored original data). opponents = 'trn' keeps that TRN's enemy list, otherwise a list of {from, name, as?, scale} built from original TRN pilots with power/agility/endurance, HAR upgrades, money and winnings multiplied by scale (Nara Open / Desert Storm lists are PROVISIONAL, beginner/intermediate). 'competitors' = ranked opponents (secret ones not counted). fee in k$ (registration fee), winnings_multiplier like the TRN header, difficulty 1..6 with its label. rename: original opponents replaced by OMF:2100 pilots in every list (Dr. Lynn Yarr is the mechanic now, her pilot slot goes to Imani). logo = res path of the owner banner (tools/conversion/build_tournament_art.py), empty = original TRN logo fallback (WAR Invitational has no new logo yet).",
+  "rename": {
+    "Dr. Lynn Yarr": "Imani"
+  },
+  "tournaments": [
+    {
+      "id": "nara_open",
+      "name": "Nara Open",
+      "trn": "NORTH_AM.TRN",
+      "logo": "res://assets/tournament/logos/nara_open.png",
+      "logo_source": "art_source/Tournaments/Nara Open.png",
+      "description": "BEGIN YOUR CAREER IN THE ANCIENT CAPITAL OF JAPAN. THE NARA OPEN WELCOMES ASPIRING HAR PILOTS FROM AROUND THE WORLD. PROVE YOUR SKILLS AND TAKE YOUR FIRST STEP TOWARDS THE WORLD CHAMPIONSHIP.",
+      "fee": 0,
+      "winnings": "LOW",
+      "winnings_multiplier": 0.5,
+      "competitors": 6,
+      "difficulty": 1,
+      "difficulty_label": "BEGINNER",
+      "opponents": [
+        {"from": "NORTH_AM.TRN", "name": "Jack", "scale": 0.6},
+        {"from": "NORTH_AM.TRN", "name": "Shirro", "scale": 0.6},
+        {"from": "NORTH_AM.TRN", "name": "Milano", "scale": 0.5},
+        {"from": "NORTH_AM.TRN", "name": "Jean Paul", "scale": 0.5},
+        {"from": "NORTH_AM.TRN", "name": "Steffan", "scale": 0.5},
+        {"from": "NORTH_AM.TRN", "name": "Cossette", "scale": 0.5}
+      ]
+    },
+    {
+      "id": "desert_storm",
+      "name": "Desert Storm Championship",
+      "trn": "NORTH_AM.TRN",
+      "logo": "res://assets/tournament/logos/desert_storm.png",
+      "logo_source": "art_source/Tournaments/Desert Storm Championship.png",
+      "description": "SET AGAINST THE SPECTACULAR SKYLINE OF THE UNITED ARAB EMIRATES, THE DESERT STORM CHAMPIONSHIP ATTRACTS RISING HAR PILOTS FROM ACROSS THE GLOBE. FACE TOUGHER OPPONENTS, PUSH YOUR MACHINE TO ITS LIMITS AND MAKE A NAME FOR YOURSELF IN THE INTERNATIONAL COMPETITIVE CIRCUIT.",
+      "fee": 800,
+      "winnings": "MODEST",
+      "winnings_multiplier": 0.7,
+      "competitors": 8,
+      "difficulty": 2,
+      "difficulty_label": "NOVICE",
+      "opponents": [
+        {"from": "NORTH_AM.TRN", "name": "Dr. Lynn Yarr", "as": "Imani", "scale": 1.0},
+        {"from": "NORTH_AM.TRN", "name": "Ibrahim", "scale": 0.85},
+        {"from": "NORTH_AM.TRN", "name": "Crystal", "scale": 0.7},
+        {"from": "NORTH_AM.TRN", "name": "Jack", "scale": 0.8},
+        {"from": "NORTH_AM.TRN", "name": "Shirro", "scale": 0.8},
+        {"from": "NORTH_AM.TRN", "name": "Milano", "scale": 0.8},
+        {"from": "NORTH_AM.TRN", "name": "Jean Paul", "scale": 0.8},
+        {"from": "NORTH_AM.TRN", "name": "Steffan", "scale": 0.9}
+      ]
+    },
+    {
+      "id": "las_vegas_royale",
+      "name": "Las Vegas Royale",
+      "trn": "NORTH_AM.TRN",
+      "logo": "res://assets/tournament/logos/las_vegas_royale.png",
+      "logo_source": "art_source/Tournaments/Neon Vegas Royale.png",
+      "description": "FORMERLY KNOWN AS THE NORTH AMERICAN OPEN, THE LAS VEGAS ROYALE HAS EVOLVED INTO ONE OF THE MOST SPECTACULAR EVENTS ON THE INTERNATIONAL HAR CIRCUIT. UNDER THE NEON LIGHTS OF LAS VEGAS, FORTUNE FAVORS THE BOLD, BUT ONLY THE STRONGEST WALK AWAY VICTORIOUS.",
+      "fee": 1500,
+      "winnings": "MODERATE",
+      "winnings_multiplier": 0.85,
+      "competitors": 10,
+      "difficulty": 3,
+      "difficulty_label": "INTERMEDIATE",
+      "opponents": "trn"
+    },
+    {
+      "id": "katushai_challenge",
+      "name": "Katushai Challenge",
+      "trn": "KATUSHAI.TRN",
+      "logo": "res://assets/tournament/logos/katushai_challenge.png",
+      "logo_source": "art_source/Tournaments/Katushai Challenge.png",
+      "description": "",
+      "fee": 3000,
+      "winnings": "GOOD",
+      "winnings_multiplier": 1.0,
+      "competitors": 11,
+      "difficulty": 4,
+      "difficulty_label": "SKILLED",
+      "opponents": "trn"
+    },
+    {
+      "id": "war_invitational",
+      "name": "WAR Invitational",
+      "trn": "WAR.TRN",
+      "logo": "",
+      "logo_source": "",
+      "description": "",
+      "fee": 5000,
+      "winnings": "EXCELLENT",
+      "winnings_multiplier": 1.12,
+      "competitors": 11,
+      "difficulty": 5,
+      "difficulty_label": "ADVANCED",
+      "opponents": "trn"
+    },
+    {
+      "id": "world_championship",
+      "name": "World Championship",
+      "trn": "WORLD.TRN",
+      "logo": "res://assets/tournament/logos/world_championship.png",
+      "logo_source": "art_source/Tournaments/World Championship.png",
+      "description": "",
+      "fee": 10000,
+      "winnings": "OUTSTANDING",
+      "winnings_multiplier": 1.35,
+      "competitors": 28,
+      "difficulty": 6,
+      "difficulty_label": "WORLD-CLASS",
+      "opponents": "trn"
+    }
+  ]
+}

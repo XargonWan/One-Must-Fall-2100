@@ -1,0 +1,10 @@
+Nuovo ordine dei tornei in tournament mode:
+
+Nara Open
+Desert Storm Championship
+Las Vegas Royale
+Katushai Challenge
+WAR Invictional
+World Championship
+
+Ridefinisci costi di accesso, il numero di partecipanti e la difficoltà.

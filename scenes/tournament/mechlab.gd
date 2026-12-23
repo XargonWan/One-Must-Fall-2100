@@ -15,6 +15,8 @@ const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const VS_SCENE: String = "res://scenes/modes/vs_screen.tscn"
 const MUSIC: String = "res://assets/audio/unlicensed/menu_theme.ogg"
 const TEXT_TRN_BLUE: int = 0xAB
+## OMF:2100 tournament info line (fee, winnings, competitors, difficulty) under the select panel.
+const INFO_RECT: Rect2 = Rect2(34, 131, 252, 14)
 const MECHLAB_DARK_GREEN: int = 165
 const MECHLAB_BRIGHT_GREEN: int = 167
 const MECHLAB_YELLOW: int = 207
@@ -95,6 +97,8 @@ func _ready() -> void:
 				view = new_pilot
 				_open_difficulty()
 			"--mechlab-menu=trnselect": _open_trnselect()
+			_ when a.begins_with("--trn-index=") and dash == DASH_TRNSELECT:
+				trn_idx = clampi(a.trim_prefix("--trn-index=").to_int(), 0, trns.size() - 1)
 			"--mechlab-menu=new": _open_new_player()
 			"--mechlab-menu=photo":
 				new_pilot = TournamentRun.new_pilot("XARGON", 0, 1)
@@ -881,6 +885,17 @@ func _gauge(at: Vector2, count: int, lit: int, big: bool) -> void:
 		draw_rect(Rect2(at.x + i * w + w - 1, at.y, 1, 3), _c(0xA1 if on else 0xA0))
 
 
+## OMF:2100 logo rect: the banner scaled to fit the original TRN logo box (above the
+## description), centred, aspect kept.
+static func _logo_fit(t: Dictionary) -> Rect2:
+	var lg: Dictionary = t.logo
+	var box: Rect2 = Rect2(lg.x, lg.y, lg.w, mini(int(lg.h), int(t.desc_meta.vmove) - int(lg.y) - 1))
+	var ts: Vector2 = (t.logo_tex as Texture2D).get_size()
+	var k: float = minf(box.size.x / ts.x, box.size.y / ts.y)
+	var sz: Vector2 = ts * k
+	return Rect2(box.get_center() - sz * 0.5, sz)
+
+
 ## trnselect.c: tournament logo (palette 128..167 from the TRN) and stripped description.
 func _draw_trnselect() -> void:
 	var t: Dictionary = trns[trn_idx]
@@ -890,7 +905,9 @@ func _draw_trnselect() -> void:
 	var lg: Dictionary = t.logo
 	if not tex_cache.has("logo") and not (lg.pixels as PackedByteArray).is_empty():
 		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
-	if tex_cache.get("logo") != null:
+	if t.get("logo_tex") != null:
+		draw_texture_rect(t.logo_tex, _logo_fit(t), false)
+	elif tex_cache.get("logo") != null:
 		draw_texture(tex_cache["logo"], Vector2(lg.x, lg.y))
 	var m: Dictionary = t.desc_meta
 	var w: int = int(m.width)
@@ -901,6 +918,7 @@ func _draw_trnselect() -> void:
 		x = (320 - w) / 2
 	var col: Color = tp[int(m.color)] if int(m.color) >= 0 else _c(0xA5)
 	PalTex.draw_text(self, font, Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), col)
+	PalTex.draw_text(self, font, INFO_RECT, String(t.get("info", "")), _c(MECHLAB_YELLOW))
 
 
 ## lab_dash_sim: the selected rank's pilot.
@@ -1174,7 +1192,12 @@ func _hd_trnselect(L: HoloLayout) -> void:
 		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
 	var area: Rect2 = Rect2(0, 0, 320, 129)
 	L.panel(area.grow(-1), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.8), 6.0)
-	if tex_cache.get("logo") != null:
+	if t.get("logo_tex") != null:
+		# OMF:2100 owner banner (HD, ~2.7:1) fitted into the original logo box, aspect kept
+		var fr: Rect2 = _logo_fit(t)
+		draw_texture_rect(t.logo_tex, L.r(fr), false)
+		draw_rect(L.r(fr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
+	elif tex_cache.get("logo") != null:
 		var lr: Rect2 = Rect2(lg.x, lg.y, lg.w, lg.h)
 		draw_texture_rect(tex_cache["logo"], L.r(lr), false, Color(0.75, 1.0, 0.85, 0.92))
 		draw_rect(L.r(lr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
@@ -1186,6 +1209,8 @@ func _hd_trnselect(L: HoloLayout) -> void:
 	elif w != 320:
 		x = (320 - w) / 2
 	L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
+	# OMF:2100 circuit data: fee / winnings / competitors / difficulty in the bar under the panel
+	L.text_box(INFO_RECT, String(t.get("info", "")), HoloUi.AMBER)
 
 
 ## lab_dash_sim at the original coordinates.

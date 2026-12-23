@@ -1,3 +1,5 @@
+## OMF:2100: Plug McEllis is replaced by Dr. Lynn Yarr (owner art assets/tournament/lynn, three
+## expressions picked by TournamentRun.mechanic_mood); Plug's original lines are kept for now.
 ## Plug McEllis' financial report after a tournament fight (VS.BK with player 2 = NULL).
 ## Logical port of the plug branch of OpenOMF src/game/scenes/vs.c (create_report_card,
 ## vs_render_fight_stats, calculate_available_trades) (MIT, (C) OpenOMF Project): Plug portrait
@@ -11,6 +13,9 @@ const A = preload("res://src/simulation/arena_const.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MECHLAB_SCENE: String = "res://scenes/tournament/mechlab.tscn"
 const COLOR_YELLOW: int = 0xCF
+## Dr. Lynn Yarr's portrait box: bottom-left corner where Plug's portrait (anim 2) stood.
+const LYNN_RECT: Rect2 = Rect2(2, 116, 82, 82)
+const LYNN_DIR: String = "res://assets/tournament/lynn/lynn_%s.png"
 
 var bk: BkFile
 var pal: PackedColorArray
@@ -29,6 +34,9 @@ func _ready() -> void:
 		if not t.is_empty():
 			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
 			TournamentRun.fight = {"winner": 0, "winnings": 120, "bonuses": 15, "repair_cost": 40, "profit": 95, "plug_text": TournamentRun.PLUG_WIN_BIG}
+			for a: String in OS.get_cmdline_user_args():
+				if a.begins_with("--plug-text="):
+					TournamentRun.fight.plug_text = a.trim_prefix("--plug-text=").to_int()
 	TournamentRun.refresh_trades()
 	TournamentRun.save()
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -85,7 +93,12 @@ func _draw() -> void:
 	var pt: int = int(fs.get("plug_text", 2))
 	var happy: bool = pt == TournamentRun.PLUG_ENHANCEMENT or (pt >= TournamentRun.PLUG_WIN_BIG and pt < TournamentRun.PLUG_WIN_BIG + 3)
 	_draw_obj(5, int(TournamentRun.pilot().get("har_id", 0)), 160, 0)
-	_draw_obj(2, 1 if happy else 0, -10, 150)
+	var lynn: Texture2D = _lynn_tex(pt)
+	if lynn != null:
+		draw_texture_rect(lynn, LYNN_RECT, false)
+		UiKit.text_line(self, font, Vector2(90, 149), TournamentRun.MECHANIC_NAME, pal[COLOR_YELLOW], false)
+	else:
+		_draw_obj(2, 1 if happy else 0, -10, 150)
 	var y: Color = pal[COLOR_YELLOW]
 	var sh: Color = pal[202]
 	PalTex.draw_text(self, font, Rect2(90, 156, 200, 55), TournamentRun.plug_text(), y, sh, Vector2(1, 1), 1, 0)
@@ -207,7 +220,12 @@ func _draw_hd() -> void:
 	# Plug: portrait in a holo frame + text panel
 	var pr: Rect2 = _sprite_rect(2, 1 if happy else 0, -10, 150)
 	L.panel(Rect2(86, 152, 230, 46), HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
-	if pr.size != Vector2.ZERO:
+	var lynn: Texture2D = _lynn_tex(pt)
+	if lynn != null:
+		L.panel(LYNN_RECT, HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
+		draw_texture_rect(lynn, L.r(LYNN_RECT.grow(-1)), false)
+		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
+	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
 		draw_texture_rect(ptex, L.r(pr), false, Color(0.9, 1.0, 0.9, 1.0))
 		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
@@ -238,3 +256,15 @@ func _hd_lines(L: HoloLayout, at: Vector2, rows: Array, col: Color, right_align:
 			L.text_line(Vector2(at.x, y), rows[i], col, HORIZONTAL_ALIGNMENT_RIGHT, 150)
 		else:
 			L.text_line(Vector2(at.x, y), rows[i], col)
+
+
+func _lynn_tex(pt: int) -> Texture2D:
+	var path: String = LYNN_DIR % TournamentRun.mechanic_mood(pt)
+	if not tex_cache.has(path):
+		var ct: CanvasTexture = null
+		if ResourceLoader.exists(path):
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = load(path)
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tex_cache[path] = ct
+	return tex_cache[path]

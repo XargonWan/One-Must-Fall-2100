@@ -3,9 +3,9 @@ extends TestBase
 const KINDS: PackedStringArray = ["big", "thumb", "vs", "hd", "cell"]
 
 
-func test_roster_has_23_pilots_with_data_and_portraits() -> void:
+func test_roster_has_18_pilots_with_data_and_portraits() -> void:
 	var r: Array[int] = MatchSetup.roster()
-	assert_eq(r.size(), 23, "roster size (10 originals + P1-P6 + Nick/Annabelle/Marcus/Maya + 3 synths)")
+	assert_eq(r.size(), 18, "roster size (10 originals + Nick/Annabelle/Marcus/Maya + 3 synths + Imani)")
 	var names: Dictionary = {}
 	for pid: int in r:
 		assert_eq(MatchSetup.is_valid_pilot(pid), true, "valid pilot %d" % pid)
@@ -25,9 +25,12 @@ func test_roster_has_23_pilots_with_data_and_portraits() -> void:
 		for kind: String in KINDS:
 			var path: String = "res://assets/pilots/portraits/%s_%s.png" % [MatchSetup.portrait_slug(pid), kind]
 			assert_eq(ResourceLoader.exists(path), true, "portrait " + path)
-	assert_eq(names.size(), 23, "unique names")
-	for n: String in ["P1", "P2", "P3", "P4", "P5", "P6", "NICK", "ANNABELLE", "MARCUS", "MAYA", "REKKU", "ZERO", "REI"]:
+	assert_eq(names.size(), 18, "unique names")
+	for n: String in ["NICK", "ANNABELLE", "MARCUS", "MAYA", "REKKU", "ZERO", "REI", "IMANI"]:
 		assert_eq(names.has(n), true, "roster has " + n)
+	for n: String in ["P1", "P2", "P3", "P4", "P5", "P6"]:
+		assert_eq(names.has(n), false, n + " is Tournament-only")
+	assert_eq(MatchSetup.pilot_bio(15).begins_with("The first SyntH to pilot a HAR"), true, "Rekku bio")
 
 
 func test_ai_uses_fallback_personality_for_new_pilots() -> void:
