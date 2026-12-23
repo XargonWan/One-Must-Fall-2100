@@ -1,0 +1,25 @@
+{
+  "_comment": "OMF:2100 PAINT JOB (docs/design/PAINT_JOB.md). Colour ids: 0-15 ALTPALS, 16 = pilot photo palette (the pilot's own colours), 17+ = signature colours below. Base colours are free unless listed in locked_base. A signature colour unlocks when the player defeats one of its owners in Tournament mode, then must be bought once (price in $K, provisional). starter_photos: tournament photo ids that own the colour from the start (the player's own character). Ramps: 16 shades interpolated dark -> mid -> light.",
+  "locked_base": [],
+  "signature": [
+    {"id": 17, "name": "SAKURA PINK", "owners": ["Jack"], "price": 150, "dark": "#2a0612", "mid": "#e0608c", "light": "#ffe4ee"},
+    {"id": 18, "name": "DESERT GOLD", "owners": ["Imani"], "price": 250, "dark": "#241404", "mid": "#d49a2a", "light": "#fff2c0"},
+    {"id": 19, "name": "NEON MAGENTA", "owners": ["Raven"], "price": 400, "dark": "#200020", "mid": "#ff2ad4", "light": "#ffd0f6"},
+    {"id": 20, "name": "KATUSHAI CRIMSON", "owners": ["Jaqouline"], "price": 600, "dark": "#1c0000", "mid": "#b01020", "light": "#ff9a9a"},
+    {"id": 21, "name": "WAR GUNMETAL", "owners": ["Nicoli"], "price": 800, "dark": "#0a0c10", "mid": "#58606c", "light": "#d8e0ea"},
+    {"id": 22, "name": "CHAMPION PLATINUM", "owners": ["Ian Tavares"], "price": 1500, "dark": "#141418", "mid": "#a8acb8", "light": "#ffffff"},
+    {"id": 23, "name": "ICE BLUE", "owners": ["ICEMAN"], "price": 500, "dark": "#001428", "mid": "#58c8ff", "light": "#eaffff"},
+    {"id": 24, "name": "JAZZ LIME", "owners": ["Jazzy"], "price": 500, "dark": "#0c1a00", "mid": "#9cf020", "light": "#f0ffd0"},
+    {"id": 25, "name": "ROYAL PURPLE", "owners": ["Christian"], "price": 500, "dark": "#10001e", "mid": "#7a30c8", "light": "#e6d0ff"},
+    {"id": 26, "name": "CLAW RUST", "owners": ["Steel Claw"], "price": 500, "dark": "#1a0800", "mid": "#a84a18", "light": "#ffcc9a"},
+    {"id": 27, "name": "PEARL WHITE", "owners": ["Angel"], "price": 700, "dark": "#28262a", "mid": "#d8d4dc", "light": "#ffffff"},
+    {"id": 28, "name": "MIDNIGHT TEAL", "owners": ["Selenna"], "price": 700, "dark": "#00100e", "mid": "#108a80", "light": "#b8fff4"},
+    {"id": 29, "name": "OBSIDIAN VIOLET", "owners": ["Devan Shell"], "price": 900, "dark": "#020004", "mid": "#30204a", "light": "#a890d8"},
+    {"id": 30, "name": "EMERALD", "owners": ["Eva Earlong"], "price": 900, "dark": "#001408", "mid": "#10a050", "light": "#c0ffd8"},
+    {"id": 31, "name": "ROSE GOLD", "owners": ["Bethany"], "price": 900, "dark": "#200c08", "mid": "#d0806a", "light": "#fff0e4"},
+    {"id": 32, "name": "TOXIC ORANGE", "owners": ["Killian"], "price": 700, "dark": "#200800", "mid": "#ff7a00", "light": "#fff0c0"},
+    {"id": 33, "name": "REKKU VIOLET", "owners": ["Rekku"], "price": 1000, "dark": "#100018", "mid": "#9a40ff", "light": "#f0e0ff"},
+    {"id": 34, "name": "ZERO CARBON", "owners": ["Zero"], "price": 1000, "dark": "#000000", "mid": "#202428", "light": "#8a96a0"},
+    {"id": 35, "name": "REI CYAN", "owners": ["Rei"], "price": 1000, "dark": "#001018", "mid": "#00c8e0", "light": "#e0ffff"}
+  ]
+}

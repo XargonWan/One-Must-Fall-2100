@@ -82,7 +82,7 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	var path: String = HarView3D.model_path(name)
 	if not ResourceLoader.exists(path):
 		return
-	var cols: Array = colors.map(func(c: Variant) -> int: return posmod(int(c), 16))
+	var cols: Array = colors.map(func(c: Variant) -> int: return int(c) if int(c) > 16 else posmod(int(c), 16))
 	if cols.size() != 3:
 		cols = [0, 0, 0]
 	var sc: SpriteCache = SpriteCache.new()

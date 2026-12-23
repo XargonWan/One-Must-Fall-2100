@@ -318,7 +318,7 @@ func _build_har() -> void:
 	if colors.size() != 3:
 		var info: Array = MatchSetup.PILOT_INFO[0]
 		colors = [info[3], info[4], info[5]]
-	colors = colors.map(func(c: Variant) -> int: return posmod(int(c), 16)) # as tournament_run (16 = default)
+	colors = colors.map(func(c: Variant) -> int: return int(c) if int(c) > 16 else posmod(int(c), 16)) # as tournament_run (16 = default)
 	var sc: SpriteCache = SpriteCache.new()
 	sc.setup(PackedColorArray(), SpriteCache.load_altpal(), [colors, colors])
 	har = (load(path) as PackedScene).instantiate()
