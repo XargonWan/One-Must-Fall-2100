@@ -109,7 +109,86 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	# models face +X; centre the body (sprite x origin is the ground point)
 	# format-2 (3D) libraries were fitted with the model turned by yaw_deg: show the same three-quarter view
 	_model.basis = HarView3D.view_basis(HarView3D.library_yaw(HarView3D.load_library(name)), not mirror)
+	if spin:
+		_setup_turntable()
 	_process(0.0)
+
+
+## MECHLAB turntable (anim 15 + har): the HAR stands in its rest T-pose on a round holo pedestal
+## that rotates with it; orthographic camera looking down ~18 deg like the original turntable,
+## framed so model + pedestal fill the square viewport with the pedestal's front at the bottom
+## edge (draw the texture square, bottom-aligned on the turntable box).
+const TT_PITCH: float = 18.0
+var _platform: Node3D
+
+
+func _setup_turntable() -> void:
+	_frames.clear() # rest pose = T-pose
+	size = Vector2i(720, 720)
+	var box: AABB = AABB()
+	var first: bool = true
+	for mi: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi as MeshInstance3D
+		var bb: AABB = _model.transform * m.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	if first:
+		return
+	var c: Vector3 = box.get_center()
+	_model.position = Vector3(-c.x, -box.position.y, -c.z) # feet on y=0, centred on the axis
+	var h: float = box.size.y
+	var reach: float = Vector2(box.size.x, box.size.z).length() * 0.5 # swept radius while spinning
+	var r: float = clampf(maxf(box.size.x, box.size.z) * 0.5, h * 0.22, h * 0.34) + h * 0.04
+	var t: float = h * 0.035
+	if _platform != null:
+		_platform.queue_free()
+	_platform = _make_platform(r, t)
+	_pivot.add_child(_platform)
+	var pr: float = deg_to_rad(TT_PITCH)
+	var vmax: float = h * cos(pr) + reach * sin(pr)
+	var vmin: float = -r * sin(pr) - t * cos(pr)
+	var ext: float = maxf(vmax - vmin, 2.0 * maxf(reach, r)) * 1.04
+	var vc: float = vmin + ext * 0.5 - ext * 0.01
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.size = ext
+	var bs: Basis = Basis(Vector3.RIGHT, -pr)
+	_cam.transform = Transform3D(bs, Vector3(0, vc * cos(pr), -vc * sin(pr)) + bs.z * 40.0)
+	_cam.far = 200.0
+
+
+static func _make_platform(r: float, t: float) -> Node3D:
+	var root: Node3D = Node3D.new()
+	var top: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = r
+	cyl.bottom_radius = r * 1.06
+	cyl.height = t
+	cyl.radial_segments = 16 # low-poly facets
+	cyl.rings = 1
+	top.mesh = cyl
+	top.position.y = -t * 0.5
+	var dark: StandardMaterial3D = StandardMaterial3D.new()
+	dark.albedo_color = Color(0.03, 0.09, 0.07)
+	dark.roughness = 0.6
+	top.material_override = dark
+	root.add_child(top)
+	var glow: StandardMaterial3D = StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(0.3, 1.0, 0.6)
+	for k: int in 2: # glowing rim + inner ring (rotation reads on the inner ring's facets)
+		var ring: MeshInstance3D = MeshInstance3D.new()
+		var tor: TorusMesh = TorusMesh.new()
+		var rr: float = r * (1.0 if k == 0 else 0.62)
+		var th: float = t * (0.35 if k == 0 else 0.18)
+		tor.outer_radius = rr + th
+		tor.inner_radius = rr - th
+		tor.rings = 16 if k == 0 else 8
+		tor.ring_segments = 4
+		ring.mesh = tor
+		ring.material_override = glow
+		ring.position.y = 0.002 if k == 1 else -t * 0.1
+		root.add_child(ring)
+	return root
 
 
 ## Repair-bay pose (VS.BK anim 5, the plug report HAR picture): the HAR faces the camera, rest
@@ -181,6 +260,6 @@ func _process(delta: float) -> void:
 			i = 2 * n - 2 - i
 		HarView3D.apply_pose(_sk, _rest, _frames[i])
 	if spin:
-		_pivot.rotation.y = _t * 0.6
+		_pivot.rotation.y = -_t * 0.6
 	else:
 		_pivot.rotation.y = deg_to_rad((1.0 if mirror else -1.0) * (16.0 + 10.0 * sin(_t * 0.7)))

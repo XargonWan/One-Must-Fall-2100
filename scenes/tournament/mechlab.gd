@@ -1169,13 +1169,11 @@ func _draw_hd() -> void:
 			_stage.set_har(int(view.har_id), _view_colors(view), false, pal.slice(0, 48))
 	if show_har:
 		var tr: Rect2 = L.r(_turntable_rect(int(view.har_id)))
-		var c: Vector2 = Vector2(tr.get_center().x, tr.end.y - 4 * L.sc)
-		for k: int in 3:
-			draw_arc(c, (16 + k * 6) * L.sc, 0, TAU, 48, HoloUi.dim(HoloUi.GREEN, 0.3 - k * 0.08), 1.0)
 		if _stage != null:
-			var h: float = tr.size.y * 1.12
-			var w: float = h * 640.0 / 720.0
-			draw_texture_rect(_stage.get_texture(), Rect2(tr.get_center().x - w * 0.5, tr.end.y - h, w, h), false)
+			# T-pose HAR on its pedestal (square texture, pedestal front at the bottom): kept
+			# inside the original robot box so it never covers the stat bars below
+			var h: float = tr.size.y
+			draw_texture_rect(_stage.get_texture(), Rect2(tr.get_center().x - h * 0.5, tr.end.y - h, h, h), false)
 	# menu sheet + buttons
 	if not menu.is_empty():
 		if menu.get("sheet") != null:
