@@ -1,5 +1,5 @@
 {
-  "_comment": "Dr. Lynn Yarr's post-fight lines (OMF:2100), same slots as Plug's ENGLISH.DAT 587-605. Tone (owner): young but expert chief technician, warm, supportive and empathetic, light gentle humour, never sarcastic or harsh; professional, on the pilot's side. %s = sold upgrade name.",
+  "_comment": "Dr. Lynn Yarr's post-fight lines (OMF:2100), same slots as Plug's ENGLISH.DAT 587-605. Tone (owner): young but expert chief technician, warm, supportive and empathetic, light gentle humour, never sarcastic or harsh; professional, on the pilot's side. %s = sold upgrade name. {name} = player's pilot name.",
   "lines": [
     "Good news: we salvaged some enhancement hardware from what you left of your opponent. My technicians are integrating it into your HAR right now.",
     "You withdrew. I suppose safety comes before money, and I'd rather patch armour than patch you. We'll be ready when you are.",
@@ -7,14 +7,14 @@
     "Tough one. Don't worry, my crew loves a challenge. We'll have you back in shape before the next match.",
     "Your HAR took a beating, but the frame held. Rest up, study the replay, and we'll go again together.",
     "They kept getting through your guard. Let's practise blocking in the simulator; I'll set up a drill for you.",
-    "Don't be too hard on yourself. I'll rebuild the servos tonight. You get some sleep, pilot.",
+    "Don't be too hard on yourself. I'll rebuild the servos tonight. You get some sleep, {name}.",
     "A win is a win! A long night for the actuators, but worth it.",
     "Close one! The telemetry had me holding my breath. Well done for hanging on.",
     "You won, and that's what counts. Let's work on your defence so the next one is a little easier on both of us.",
     "Nice work. You stayed a step ahead of them for most of the fight.",
     "Good job! Keep a little more distance next time and my repair queue will thank you.",
     "You did well. The data says there's even more in you, so keep your guard up and you'll get there.",
-    "Clean fight! You've been studying the archive footage, haven't you? There's real talent in you, pilot.",
+    "Clean fight! You've been studying the archive footage, haven't you? There's real talent in you, {name}.",
     "Impressive! Enjoy it, but stay sharp: the next bracket won't be this forgiving.",
     "Barely a scratch! My team gets to go home early tonight. Thank you!",
     "I need to be honest with you: I told my techs you'd cover the repairs after the next match. We need that win. I believe in you.",
