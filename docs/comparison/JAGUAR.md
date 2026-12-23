@@ -115,3 +115,27 @@ picture plane. Checked in game for both colour schemes (`--versus-view=1`): no s
 or blotches. Known gaps: kick frames show the chest emblem while the sprite turns its back slightly; idle arms
 a bit low; no rib detail on the abdomen. Sheets: `tools/comparison/clean_sheet.py` (turntable) and
 `tools/comparison/pose_sheet.py` (fight frames).
+
+## Truthful MECHLAB overlay + blueprint fit (owner review: "not ready")
+
+The earlier turntable sheets rescaled the render to the sprite height with a bbox-fitted perspective camera,
+which made the model look ~30% too thin. Now: `tools/comparison/parts_overlay.py` projects the parts with the
+calibrated MECHLAB camera (ortho, 15 deg down, axis col 155.21) straight into the 320x200 frame, and
+`tools/blender/mechlab_render.py` renders the built .blend with the same camera at the same pixel scale
+(rig stores hull_s/hull_off); both agree within 0.01 IoU. Per-part translation/scale fitted on all 20 views by
+`tools/comparison/parts_fit.py` -> `hars/jaguar_tune.json` (shapes stay hand-authored): parts were too DEEP,
+not too thin (chest/helmet/thigh depth x0.76-0.84), legs spread +1.2 px, spikes moved back.
+
+| turntable IoU (Blender, exact camera) | before | after |
+|---|---|---|
+| mean of 20 views | 0.791 | 0.852 |
+| front 0 / side 90 / back 180 / 270 | 0.858 / 0.868 / 0.788 / 0.818 | 0.855 / 0.892 / 0.838 / 0.870 |
+| worst (288/306 deg) | 0.732 | 0.818 |
+
+Target 0.88 per view NOT reached: remaining error = 1-px edges on thin limbs and an arm length/height pattern
+(near arm longer, far arm shorter in obliques) that suggests mild perspective in the 1994 render.
+
+Pose library: the 3D fitter now traces landmarks too (red joint balls chamfer-matched to the sprite's P pixels,
+emblem/eye S overlap, body-turn grid, 3-axis arm/leg grids); per-move overlay sheets via
+`render_pose3d_batch.py` + `tools/comparison/anim_sheet.py`. Body-frame IoU per move ~0.61-0.77; arms in idle
+and kick extensions still do not coincide: the per-frame manual tracing pass the owner asked for is NOT done.
