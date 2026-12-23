@@ -38,6 +38,9 @@ static var start_fight: bool = false
 ## Tournament: full sd_pilot dictionaries for both fighters (replaces the pilot table) and extra
 ## MatchSim match_settings (tournament formulas, one round). Empty outside tournament fights.
 static var override_pilots: Array = []
+## har_screencap.c: the last fight's newsroom captures [SCREENCAP_BLOW, SCREENCAP_POSE]
+## (ImageTexture or null), taken by versus_proto at the KO hit and in the winner's victory pose.
+static var screencaps: Array = [null, null]
 static var settings: Dictionary = {}
 
 

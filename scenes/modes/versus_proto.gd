@@ -155,6 +155,8 @@ func _start_fight() -> void:
 			a.attach(sim)
 	phase = PHASE_FIGHT
 	end_timer = -1.0
+	MatchSetup.screencaps = [null, null]
+	_caps_taken = [false, false]
 	if view_mode != VIEW_SPRITES:
 		_ensure_3d()
 
@@ -178,16 +180,74 @@ func _process(delta: float) -> void:
 		for s: Array in sparks:
 			s[2] -= n
 		sparks = sparks.filter(func(s: Array) -> bool: return s[2] > 0)
+		if not _caps_taken[SCREENCAP_BLOW]:
+			for i: int in 2:
+				if sim.hars[i].health <= 0: # har.c: screencap of the KO blow (both HARs)
+					_caps_taken[SCREENCAP_BLOW] = true
+					_screencap(SCREENCAP_BLOW, i, 1 - i)
+					break
 		if sim.finished:
 			if end_timer < 0.0:
 				end_timer = 3.0
 			end_timer -= delta
+			if end_timer <= 1.6 and not _caps_taken[SCREENCAP_POSE] and sim.winner >= 0 and sim.winner < 2:
+				_caps_taken[SCREENCAP_POSE] = true # arena_screengrab_winner: victory pose
+				_screencap(SCREENCAP_POSE, sim.winner, -1)
 			if end_timer <= 0.0:
 				_leave_arena()
 		if view_mode != VIEW_SPRITES:
 			_update_3d()
 	view_banner -= delta
 	queue_redraw()
+
+
+# ---- newsroom screen captures (har_screencap.c) -------------------------------------------
+const SCREENCAP_BLOW: int = 0
+const SCREENCAP_POSE: int = 1
+const SCREENCAP_SIZE: Vector2 = Vector2(140, 100)
+var _caps_taken: Array = [false, false]
+var _cap_hide: bool = false
+
+
+## Renders one frame without HUD/announcements and keeps the logical rect around HAR `a`
+## (panned out to include HAR `b` when given) as a grey-blue newsroom photo.
+func _screencap(id: int, a: int, b: int) -> void:
+	var ha: Har = sim.hars[a]
+	var r: Rect2 = Rect2(ha.px() - SCREENCAP_SIZE.x * 0.5, ha.py() - SCREENCAP_SIZE.y * 0.75, SCREENCAP_SIZE.x, SCREENCAP_SIZE.y)
+	if b >= 0:
+		var hb: Har = sim.hars[b]
+		var x0: float = minf(ha.px(), hb.px()) - SCREENCAP_SIZE.x * 0.5
+		var w: float = absf(ha.px() - hb.px()) + SCREENCAP_SIZE.x
+		var h: float = SCREENCAP_SIZE.y * w / SCREENCAP_SIZE.x
+		r = Rect2(x0, r.position.y - (h - SCREENCAP_SIZE.y) * 0.5, w, h)
+	r.size = r.size.min(BASE)
+	r.position = r.position.clamp(Vector2.ZERO, BASE - r.size)
+	_cap_hide = true
+	if announce_hd != null:
+		announce_hd.visible = false
+	queue_redraw()
+	await RenderingServer.frame_post_draw
+	_cap_hide = false
+	if announce_hd != null:
+		announce_hd.visible = true
+	if not is_inside_tree():
+		return
+	var img: Image = get_viewport().get_texture().get_image()
+	var sc: float = _scale()
+	var sr: Rect2i = Rect2i(Rect2(global_position + _origin() + r.position * sc, r.size * sc))
+	sr = sr.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if sr.size.x <= 0 or sr.size.y <= 0:
+		return
+	var cap: Image = img.get_region(sr)
+	cap.convert(Image.FORMAT_RGB8)
+	var tw: int = mini(cap.get_width(), int(SCREENCAP_SIZE.x * 4))
+	cap.resize(tw, int(tw * SCREENCAP_SIZE.y / SCREENCAP_SIZE.x), Image.INTERPOLATE_BILINEAR)
+	# surface_to_grayscale onto the newsroom's blue-grey ramp
+	for y: int in cap.get_height():
+		for x: int in cap.get_width():
+			var l: float = cap.get_pixel(x, y).get_luminance()
+			cap.set_pixel(x, y, Color(0.08, 0.1, 0.16).lerp(Color(0.86, 0.92, 1.0), l))
+	MatchSetup.screencaps[id] = ImageTexture.create_from_image(cap)
 
 
 ## arena.c: back to the melee HAR page after a 1P/2P match, menu after the demo.
@@ -471,12 +531,14 @@ func _draw_fight() -> void:
 	for o: SimObject in sim.objects:
 		if not (o is Har) and not (o is Announcement):
 			_draw_object(o, false)
-	for o: SimObject in sim.objects:
-		if o is Announcement:
-			_draw_object(o, false) # RENDER_LAYER_TOP
 	for s: Array in sparks:
 		var rr: float = 2.0 + (8 - s[2]) * 0.8
 		draw_circle(Vector2(s[0], s[1]), rr, Color(s[3], s[2] / 8.0))
+	if _cap_hide:
+		return # screencap frame: no HUD / announcements (gs->hide_ui)
+	for o: SimObject in sim.objects:
+		if o is Announcement:
+			_draw_object(o, false) # RENDER_LAYER_TOP
 	_draw_hud()
 	if debug:
 		_draw_debug()
