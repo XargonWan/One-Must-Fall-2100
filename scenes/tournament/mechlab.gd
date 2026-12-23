@@ -1752,7 +1752,7 @@ func _open_paint(sel_id: int = -1) -> void:
 	for i: int in PaintJob.PRESET_SLOTS:
 		var slot: int = i
 		var pr: Rect2 = Rect2(PAINT_LEFT.position.x + 3 + (i % 2) * 50, 64 + (i / 2) * 15, 48, 14)
-		var pb: Dictionary = _hangar_button(pr, "", func() -> void: _paint_load(slot), func() -> bool: return p.paint_presets[slot] != null,
+		var pb: Dictionary = _hangar_button(pr, "", func() -> void: _paint_slot_actions(slot), Callable(),
 			func() -> void:
 				paint_slot = slot
 				paint_focus_id = -1
@@ -1782,6 +1782,23 @@ func _open_paint(sel_id: int = -1) -> void:
 	var m: Dictionary = {"sheet": null, "buttons": b, "selected": sel, "esc": func() -> void: _paint_cancel()}
 	menu = m
 	_set_menu(m)
+
+
+## Owner: ENTER on a preset slot selects it and moves the highlight to the actions below
+## (SAVE PRESET, or LOAD PRESET when the slot is filled).
+func _paint_slot_actions(slot: int) -> void:
+	paint_slot = slot
+	var want: String = "LOAD PRESET" if TournamentRun.pilot().paint_presets[slot] != null else "SAVE PRESET"
+	for i: int in menu.buttons.size():
+		if String(menu.buttons[i].get("label", menu.buttons[i].get("text", ""))) == want:
+			menu.selected = i
+			_focus()
+			return
+	for i: int in menu.buttons.size(): # fallback: first console button after the slots
+		if String(menu.buttons[i].get("hint", "")).begins_with("STORE THE CURRENT PAINT"):
+			menu.selected = i
+			_focus()
+			return
 
 
 func _paint_jump_grid() -> void:
