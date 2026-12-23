@@ -8,6 +8,7 @@ func test_every_tournament_standings_lists_all_competitors() -> void:
 		return
 	var saved: Dictionary = TournamentRun.chr
 	var was_active: bool = TournamentRun.active
+	TournamentRun.settings_path = "user://test_tournament.cfg"
 	for t: Dictionary in built:
 		var n: int = int(t.circuit.competitors)
 		var ranked: int = (t.enemies as Array).filter(func(e: Dictionary) -> bool: return int(e.secret) == 0).size()
@@ -21,3 +22,5 @@ func test_every_tournament_standings_lists_all_competitors() -> void:
 		TournamentRun.delete_save("TEST STANDINGS")
 	TournamentRun.chr = saved
 	TournamentRun.active = was_active
+	DirAccess.remove_absolute(TournamentRun.settings_path)
+	TournamentRun.settings_path = TournamentRun.SETTINGS_PATH

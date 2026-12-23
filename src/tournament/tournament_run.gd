@@ -11,6 +11,8 @@ extends RefCounted
 
 const SAVE_DIR: String = "user://saves/"
 const SETTINGS_PATH: String = "user://tournament.cfg"
+## Tests point this elsewhere so they never overwrite the player's last-pilot setting.
+static var settings_path: String = SETTINGS_PATH
 const TRN_FILES: PackedStringArray = ["NORTH_AM.TRN", "KATUSHAI.TRN", "WAR.TRN", "WORLD.TRN"]
 const PLUG_TEXT_START: int = 587
 enum { PLUG_ENHANCEMENT = 0, PLUG_FORFEIT = 1, PLUG_LOSE = 2, PLUG_WIN = 7, PLUG_WIN_OK = 10, PLUG_WIN_BIG = 13,
@@ -481,9 +483,12 @@ static func save() -> void:
 	var f: FileAccess = FileAccess.open(SAVE_DIR + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(chr))
+	var pn: String = String(pilot().name)
+	if pn == "DEV PILOT" or pn.begins_with("TEST "):
+		return # dev/test saves never become the player's "last pilot"
 	var cfg: ConfigFile = ConfigFile.new()
-	cfg.set_value("tournament", "last_name", String(pilot().name))
-	cfg.save(SETTINGS_PATH)
+	cfg.set_value("tournament", "last_name", pn)
+	cfg.save(settings_path)
 
 
 static func list_saves() -> Array:
@@ -527,12 +532,23 @@ static func load_last() -> bool:
 	if active and not chr.is_empty():
 		return true
 	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
-		return false
-	var last: String = String(cfg.get_value("tournament", "last_name", ""))
-	if last.is_empty():
-		return false
-	var c: Dictionary = _read(SAVE_DIR + sanitized(last) + ".json")
+	var last: String = String(cfg.get_value("tournament", "last_name", "")) if cfg.load(settings_path) == OK else ""
+	var c: Dictionary = _read(SAVE_DIR + sanitized(last) + ".json") if not last.is_empty() else {}
+	if c.is_empty():
+		# owner: always preload the last used pilot -> fall back to the most recently saved one
+		var best: String = ""
+		var best_t: int = -1
+		var d: DirAccess = DirAccess.open(SAVE_DIR)
+		if d != null:
+			for fn: String in d.get_files():
+				if fn.ends_with(".json") and not fn.begins_with("DEV_PILOT") and not fn.begins_with("TEST_"):
+					var t: int = FileAccess.get_modified_time(SAVE_DIR + fn)
+					if t > best_t:
+						best_t = t
+						best = fn
+		if best.is_empty():
+			return false
+		c = _read(SAVE_DIR + best)
 	if c.is_empty():
 		return false
 	load_chr(c)

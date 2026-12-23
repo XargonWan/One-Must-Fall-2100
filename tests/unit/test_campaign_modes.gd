@@ -59,6 +59,7 @@ func test_tournament_from_trn() -> void:
 	assert_eq(int(trn.registration_fee), 1500, "fee")
 	var pic: Array = TrnFormats.load_pic(OriginalData.find(String(trn.pic_file).to_upper()))
 	assert_eq(pic.size(), 14, "one photo per enemy")
+	TournamentRun.settings_path = "user://test_tournament.cfg"
 	var p: Dictionary = TournamentRun.new_pilot("TESTPILOT", 0, 0)
 	TournamentRun.start_tournament(p, trn)
 	var tp: Dictionary = TournamentRun.pilot()
@@ -91,6 +92,8 @@ func test_tournament_from_trn() -> void:
 	assert_eq(int(TournamentRun.pilot().money), money, "money")
 	assert_eq(TournamentRun.pilot().money is int, true, "ints stay ints")
 	TournamentRun.delete_save(name)
+	DirAccess.remove_absolute(TournamentRun.settings_path)
+	TournamentRun.settings_path = TournamentRun.SETTINGS_PATH
 	TournamentRun.leave()
 
 
