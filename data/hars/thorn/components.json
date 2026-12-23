@@ -34,7 +34,8 @@
   "shin_r": "thigh_r",
   "foot_r": "shin_r",
   "x_thorn_spike": "chest",
-  "x_thorn_blade_r": "forearm_r"
+  "x_thorn_blade_r": "forearm_r",
+  "x_thorn_spike_l": "chest"
  },
  "components": {
   "head": {
@@ -115,9 +116,9 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "tertiary": 143,
-    "primary": 237,
-    "secondary": 90,
+    "tertiary": 169,
+    "primary": 235,
+    "secondary": 28,
     "fixed": 26
    },
    "material": "thorn_arm_r_paint",
@@ -141,10 +142,10 @@
     "talon_r"
    ],
    "faces_per_channel": {
-    "secondary": 58,
+    "tertiary": 152,
     "fixed": 52,
-    "tertiary": 134,
-    "primary": 248
+    "primary": 253,
+    "secondary": 35
    },
    "material": "thorn_leg_r_paint",
    "stats": {}
@@ -166,9 +167,10 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 155,
-    "tertiary": 215,
-    "fixed": 26
+    "primary": 133,
+    "tertiary": 121,
+    "fixed": 26,
+    "secondary": 116
    },
    "material": "thorn_arm_l_paint",
    "stats": {}
@@ -191,9 +193,9 @@
     "talon_l"
    ],
    "faces_per_channel": {
-    "tertiary": 161,
+    "tertiary": 124,
     "fixed": 52,
-    "primary": 169,
+    "primary": 130,
     "secondary": 110
    },
    "material": "thorn_leg_l_paint",
@@ -206,21 +208,21 @@
     11,
     0
    ],
-   "iou_2d": 0.812
+   "iou_2d": 0.815
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.634
+   "iou_2d": 0.603
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.537
+   "iou_2d": 0.523
   }
  }
 }

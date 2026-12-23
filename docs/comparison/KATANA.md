@@ -41,3 +41,32 @@ baked into the rest pose, so side views show the legs split front/back), the sid
 the chest (fight-sprite widths kept for the in-game side view), and 126-144 deg views stay ~0.3.
 This is a recognisable pass, not a finished sculpt. In-game: ~/.hermes/cache/scratch/sculpt_katana.png
 (and sculpt_katana_b.png).
+
+## Refine pass (feat/refine-a)
+
+Turntable numbers below use the calibrated MECHLAB camera of `tt.sh` (looks down 18 deg, perspective at
+3.5x height; see JAGUAR.md). Main-branch Katana under the same camera: 0.402.
+
+Changes (`hars/katana.json` + `hars/katana_sculpt.py`, which now calls `sculpt_kit.install_3d_lofts`
+so lofts follow 3D joint axes):
+- arms at true MECHLAB length (span 136 px) through joint depth: near arm reaches toward the camera,
+  far forearm crosses IN FRONT of the chest like the idle sprite (it was behind), far shoulder pulled in
+  so the T-pose arms attach to the chest (the 2D shoulder offsets used to become a lateral gap);
+- 2D idle refit: far elbow/wrist up onto the sprite's crossing forearm line, thinner near forearm, near
+  blade on the sprite's blade line, far blade upright in front of the chest, centred on the wrist so the
+  T-pose blades stand symmetric about the hands like the MECHLAB frames; blades 8-9 px wide (were 1.6)
+  in the lateral direction so the turntable front view shows the kite blades;
+- hips pulled together in X (13 -> 6 px) and in depth (+-5), thighs 15 px / shins 11 px wide, wider hip
+  armour, bigger crescent crown horns, crown-shaped helmet (narrow chin, wide brow);
+- `turntable_aim` raises the shoulder line to ear level like the MECHLAB pose.
+Pose library refit: 346 poses, mean IoU 0.724 (was 0.720); pose_coverage 52/52, 0.737 / 0.706.
+
+IoU (before -> after): turntable 0.402 -> 0.540 (old level ortho camera 0.414 -> see tt.sh TT_ELEV=0);
+idle 2D fit 0.841 -> 0.860; Blender render vs sprite idle 0.812 -> 0.813, punch 0.713 -> 0.666,
+kick 0.615 -> 0.597 (the arms no longer gain 2D length, so punches reach less far).
+
+Still differs (not identical): the near blade only reaches half way down in the fight sprite while the
+MECHLAB blade is centred on the hand, so neither view is exact; the body is built so its side view is
+the 3/4 fight sprite, which makes the side turntable views too deep (126-144 deg ~0.4); forearms are
+thicker than the MECHLAB ones; the segmented abdomen and the blade curvature are not modelled; punch
+IoU dropped. In-game: ~/.hermes/cache/scratch/refine_katana.png (refine_katana_200.png).

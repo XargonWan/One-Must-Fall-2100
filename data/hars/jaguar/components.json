@@ -90,10 +90,12 @@
    ],
    "parts": [
     "abdomen",
-    "hip_skirt"
+    "hip_skirt",
+    "belt"
    ],
    "faces_per_channel": {
-    "tertiary": 20
+    "tertiary": 28,
+    "primary": 10
    },
    "material": "jaguar_pelvis_paint",
    "stats": {}
@@ -117,8 +119,8 @@
     "claw_r2"
    ],
    "faces_per_channel": {
-    "tertiary": 84,
-    "primary": 10
+    "tertiary": 74,
+    "primary": 20
    },
    "material": "jaguar_arm_r_paint",
    "stats": {}
@@ -139,8 +141,8 @@
     "fist_l"
    ],
    "faces_per_channel": {
-    "tertiary": 46,
-    "primary": 10
+    "tertiary": 36,
+    "primary": 20
    },
    "material": "jaguar_arm_l_paint",
    "stats": {}
@@ -198,21 +200,21 @@
     11,
     0
    ],
-   "iou_2d": 0.82
+   "iou_2d": 0.879
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.775
+   "iou_2d": 0.77
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.648
+   "iou_2d": 0.639
   }
  }
 }

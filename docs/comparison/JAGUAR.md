@@ -46,3 +46,37 @@ Review (vision, contact sheets in build/jaguar/, local only): reads as Jaguar fr
 Still off: arm span ~75% of the original (arms stay shorter so idle frames are not overshot), the
 3/4 views (36-72 deg) stay at 0.35-0.45 because the original uses a perspective camera, the chest has
 no panel detail, and the head is a little short. In-game: ~/.hermes/cache/scratch/sculpt_jaguar.png.
+
+## Refine pass (feat/refine-a)
+
+Turntable camera calibrated: the MECHLAB frames are not a level orthographic view. Frame widths follow
+cos(angle) (uniform 18-degree steps), but the far arm rises and the near arm drops and grows in the 3/4
+views, so the original camera looks down ~18 deg through a perspective lens at ~3.5x model height
+(grid search on Jaguar). `tt.sh` now defaults to `TT_ELEV=18 TT_PERSP=3.5`; `TT_ELEV=0 TT_PERSP=0`
+reproduces the old camera (turntable_render.py takes them as optional 3rd/4th args).
+
+Changes (`hars/jaguar.json` + `hars/jaguar_sculpt.py`):
+- lofts follow the full 3D joint axis (they were planar in X/Z), so a joint can move in depth without
+  changing the fight-sprite projection;
+- arms: true MECHLAB length (~48 px shoulder to claw tip, span 121 px like the front view) via elbow /
+  wrist / hand depth (guard arm reaches toward the camera, far arm away), while the 2D joints were refit
+  to the idle sprite (near fist up at the chin line, far arm a short diagonal, wider far shoulder pad);
+- fins moved to the sprite's fin line, longer/narrower chin of the helmet, visor brow forward;
+- legs closer together (hips at +-2.6, hip x pulled together so the side view shows one leg column),
+  thicker shins/thighs to fill the idle sprite, a longer hip band (crotch lower in the front view),
+  turntable feet flat (`turntable_aim`);
+- red waist belt (P channel) like the sprite.
+Pose library refit: 305 poses, mean IoU 0.721 (was 0.728); pose_coverage 52/53 moves, 0.756 / 0.686.
+
+IoU (before -> after):
+- turntable mean, calibrated camera: 0.695 (old level ortho camera: 0.521 -> 0.528, so most of the
+  apparent turntable gain is the camera calibration, not the mesh);
+- idle 2D fit (har_model raster): 0.820 -> 0.879; Blender render vs sprite: idle 0.796 -> 0.855,
+  punch 0.763 -> 0.763, kick 0.643 -> 0.623.
+
+Still differs: the model is built so that its side view equals the 3/4 fight sprite, so the body and
+legs are ~40% too thick in the 90/270-degree turntable views (f06/f07/f14 at 0.51-0.57); fixing that needs
+the in-game camera to look at a truly 3D model from the sprite's 3/4 yaw (runtime change, not done).
+Punches cannot extend the arm to its true length in the fight frames (runtime poses are 2D rotations),
+the hand "+" claw cross and the segmented abdomen ribs of the MECHLAB model are not modelled.
+Not identical yet. In-game: ~/.hermes/cache/scratch/refine_jaguar.png.
