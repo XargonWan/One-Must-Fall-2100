@@ -112,8 +112,67 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	_process(0.0)
 
 
+## Repair-bay pose (VS.BK anim 5, the plug report HAR picture): the HAR faces the camera, rest
+## (T-)pose with both upper arms lowered `arm_deg` below horizontal, no idle loop or sway, and an
+## orthographic camera framing the model's height exactly (draw the texture over the sprite's
+## body rect: viewport height = model height).
+var repair: bool = false
+
+
+func set_repair_pose(arm_deg: float) -> void:
+	repair = true
+	_frames.clear()
+	if _model == null or _sk == null:
+		return
+	_model.basis = HarView3D.view_basis(90.0, true)
+	_pivot.rotation = Vector3.ZERO
+	var down: Vector3 = Vector3.DOWN
+	if _sk.is_inside_tree():
+		down = (_sk.global_transform.basis.inverse() * Vector3.DOWN).normalized()
+	var pose: Dictionary = {}
+	for side: String in ["l", "r"]:
+		var ua: int = _sk.find_bone("upperarm_" + side)
+		var fa: int = _sk.find_bone("forearm_" + side)
+		if ua < 0 or fa < 0:
+			continue
+		var piv: Vector3 = _rest[ua].origin
+		var dir: Vector3 = (_rest[fa].origin - piv).normalized()
+		var h: Vector3 = dir - down * dir.dot(down)
+		if h.length() < 0.01:
+			continue
+		var a: float = deg_to_rad(arm_deg)
+		var target: Vector3 = h.normalized() * cos(a) + down * sin(a)
+		var q: Quaternion = Quaternion(dir, target.normalized())
+		for b: int in _sk.get_bone_count():
+			var p: int = b
+			while p >= 0 and p != ua:
+				p = _sk.get_bone_parent(p)
+			if p != ua:
+				continue
+			var o: Vector3 = _rest[b].origin
+			var d: Vector3 = q * (o - piv) + piv - o
+			pose[_sk.get_bone_name(b)] = [q.x, q.y, q.z, q.w, d.x, d.y, d.z]
+	HarView3D.apply_pose(_sk, _rest, {"b": pose})
+	# orthographic framing on the model's bounds
+	var box: AABB = AABB()
+	var first: bool = true
+	for mi: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi as MeshInstance3D
+		var bb: AABB = m.global_transform * m.get_aabb() if m.is_inside_tree() else _model.transform * m.get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	if first:
+		return
+	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam.size = box.size.y
+	var c: Vector3 = box.get_center()
+	_cam.transform = Transform3D(Basis.IDENTITY, Vector3(c.x, c.y, c.z + 20.0))
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if repair:
+		return
 	if _sk != null and not _frames.is_empty():
 		# idle ping-pong like the AF idle loop
 		var n: int = _frames.size()
