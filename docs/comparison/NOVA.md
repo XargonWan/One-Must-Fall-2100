@@ -19,3 +19,20 @@ IoU (Blender ortho render vs sprite): idle 0.900, kick 0.565, punch 0.669
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 25 (`tools/extraction/extract_turntable.py 10 nova`), `tools/blender/tt.sh nova`.
+
+Changes (`hars/nova.json` + `hars/nova_sculpt.py`): two long 3D blade fins rising up and out of the
+shoulders (+-12 -> +-45 px, partly swept back for the fight view) replacing the planar fins; lateral
+widths from a front-view width table (20 px antenna head, 40 px arm-bar chest, small 21-27 px chest,
+flared 40 px hip guard, close legs at +-6.5); arms at +-14, far arm to near-arm length (18/20/9).
+Pose library refitted: 315 poses, mean IoU 0.740.
+
+IoU: turntable mean 0.432 -> 0.494. Fight frames: idle 0.900 -> 0.845, punch 0.669 -> 0.692,
+kick 0.565 -> 0.546.
+
+Review (vision): fins, wide shoulders and flared hips read as Nova on the turntable and in game. Still off:
+the shoulder cannons and the antenna pair are small, the arm bar of the original is thicker, side views lean
+with the idle stance. In-game: ~/.hermes/cache/scratch/sculpt_nova.png.

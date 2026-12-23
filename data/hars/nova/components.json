@@ -52,8 +52,8 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "primary": 106,
-    "tertiary": 390
+    "primary": 90,
+    "tertiary": 406
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -75,9 +75,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 343,
-    "primary": 339,
-    "secondary": 6
+    "tertiary": 362,
+    "secondary": 6,
+    "primary": 20
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -94,8 +94,8 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "tertiary": 158,
-    "primary": 114
+    "tertiary": 187,
+    "primary": 85
    },
    "material": "nova_pelvis_paint",
    "stats": {}
@@ -167,9 +167,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "secondary": 184,
-    "tertiary": 385,
-    "primary": 23,
+    "secondary": 181,
+    "tertiary": 404,
+    "primary": 7,
     "fixed": 26
    },
    "material": "nova_arm_l_paint",
@@ -207,7 +207,7 @@
     11,
     0
    ],
-   "iou_2d": 0.932
+   "iou_2d": 0.91
   },
   "punch": {
    "frame": [
@@ -221,7 +221,7 @@
     42,
     2
    ],
-   "iou_2d": 0.562
+   "iou_2d": 0.546
   }
  }
 }
