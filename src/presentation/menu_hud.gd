@@ -144,8 +144,33 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 	if LOGO != null:
 		var lh: float = 120.0 * s # owner's OMF:2100 logo, top-left
 		var lwid: float = lh * LOGO.get_width() / LOGO.get_height()
-		ci.draw_texture_rect(LOGO, Rect2(Vector2(16 * s, 12 * s), Vector2(lwid, lh)), false)
+		var lr: Rect2 = Rect2(Vector2(16 * s, 12 * s), Vector2(lwid, lh))
+		ci.draw_texture_rect(LOGO, lr, false)
+		_logo_lightning(ci, lr, t, s)
 	else:
 		_text(ci, Vector2(48 * s, 64 * s), "ONE MUST FALL", int(30 * s), GREEN)
 		_text(ci, Vector2(48 * s, 96 * s), "2100", int(30 * s), Color(1.0, 1.0, 1.0, 0.9))
 		ci.draw_line(Vector2(48 * s, 108 * s), Vector2(300 * s, 108 * s), GREEN, lw)
+
+
+# Occasional subtle lightning on the menu logo (echo of the intro strike): every ~6-11 s a short
+# flicker with a small bolt across the logo and a brief overbright flash. Presentation-only RNG.
+var _bolt_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _next_bolt: float = 4.0
+var _bolt_t0: float = -10.0
+var _bolt: Dictionary = {}
+
+
+func _logo_lightning(ci: CanvasItem, lr: Rect2, t: float, s: float) -> void:
+	if t >= _next_bolt:
+		_bolt_t0 = t
+		_next_bolt = t + _bolt_rng.randf_range(6.0, 11.0)
+		var y0: float = lr.position.y + lr.size.y * _bolt_rng.randf_range(0.2, 0.8)
+		var y1: float = lr.position.y + lr.size.y * _bolt_rng.randf_range(0.2, 0.8)
+		_bolt = LightningFx.make_bolt(_bolt_rng, Vector2(lr.position.x + lr.size.x * 0.05, y0),
+				Vector2(lr.end.x - lr.size.x * 0.05, y1), 0.12, 6, 0.4)
+	var f: float = LightningFx.flicker(t - _bolt_t0, 0.35)
+	if f <= 0.0 or _bolt.is_empty():
+		return
+	ci.draw_texture_rect(LOGO, lr, false, Color(3, 3, 3, 0.35 * f))
+	LightningFx.draw_bolt(ci, _bolt, 0.8 * f, 1.3 * s)

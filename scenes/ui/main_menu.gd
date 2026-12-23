@@ -64,6 +64,8 @@ func _ready() -> void:
 	_play_music()
 	use_3d = not ("--menu-2d" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
 	_set_3d(use_3d)
+	if IntroOverlay.should_show():
+		add_child(IntroOverlay.new()) # own credits + lightning logo, first boot only
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
 			_open_config(a.get_slice("=", 1) if "=" in a else "video")

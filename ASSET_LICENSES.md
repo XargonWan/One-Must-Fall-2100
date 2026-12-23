@@ -41,3 +41,7 @@ All assets are provisional and not final. If you believe your work is used impro
 ## Original OMF:2097 data read at runtime (UNLICENSED, local builds only)
 `assets/original/unlicensed/` (git-ignored): FIGHTR0-10.AF, ARENA0-4.BK, ALTPALS.DAT copied from the user's own OMF:2097 install by `tools/extraction/extract_local.py`. Parsed at runtime for HAR moves, sprites, arena background and player colours. Never committed; local concept builds may include them (export `include_filter`), CI builds do not. Not final.
 | OMF:2100 logo (art_source/Logo 2100.png) and derived splash/icon (assets/ui/logo) | owner (Jay Cheshire) | owner art, free redistribution with the game |
+
+## Intro / lightning (own work)
+- `assets/audio/sfx/thunder_strike.wav`, `zap_small.wav`: procedural (tools/audio/make_thunder_sfx.py), CC0 by the OMF:2100 team.
+- Intro credit screens and lightning bolts (scenes/ui/intro_overlay.gd, src/presentation/lightning_fx.gd): procedural, own code.
