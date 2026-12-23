@@ -15,4 +15,5 @@ import sculpt_clean  # noqa: E402
 
 def post_build(rig, info, spec):
     spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
-    sculpt_hull.hull_build_tpose(rig, info, spec, writer=sculpt_clean.writer(HAR))  # noqa: F821
+    # the torso-derived scale gave 64.3 px (idle renders ~0.84x the fight sprite height): set it explicitly
+    sculpt_hull.hull_build_tpose(rig, info, spec, height_px=76.5, writer=sculpt_clean.writer(HAR))  # noqa: F821
