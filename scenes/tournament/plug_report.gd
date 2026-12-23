@@ -54,6 +54,8 @@ func _ready() -> void:
 			for a: String in OS.get_cmdline_user_args():
 				if a.begins_with("--plug-text="):
 					TournamentRun.fight.plug_text = a.trim_prefix("--plug-text=").to_int()
+				if a.begins_with("--plug-paint="): # dev: fake signature colour unlocks (ids, comma list)
+					TournamentRun.fight.paint_unlocked = Array(a.trim_prefix("--plug-paint=").split(",")).map(func(v: String) -> int: return v.to_int())
 	TournamentRun.refresh_trades()
 	TournamentRun.save()
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -207,6 +209,9 @@ func _draw() -> void:
 	var y: Color = pal[COLOR_YELLOW]
 	var sh: Color = pal[202]
 	PalTex.draw_text(self, font, Rect2(90, 156, 200, 55), TournamentRun.plug_text(), y, sh, Vector2(1, 1), 1, 0)
+	var pb: String = _paint_banner()
+	if not pb.is_empty():
+		PalTex.draw_text(self, font, Rect2(4, 4, 152, 20), pb, y, sh, Vector2(1, 1), 1, 0)
 	if int(fs.get("winner", -1)) >= 0:
 		var g: Color = pal[0xA7] if pal.size() > 0xA7 else Color.GREEN
 		UiKit.text_line(self, font, Vector2(163, 6), "FINANCIAL REPORT", y, false)
@@ -409,6 +414,11 @@ func _draw_hd() -> void:
 		draw_texture_rect(ptex, L.rk(pr), false, Color(0.9, 1.0, 0.9, 1.0))
 		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
 	L.text_box(Rect2(90, 156, 200, 55), TournamentRun.plug_text(), HoloUi.AMBER, 1, 0)
+	var pb: String = _paint_banner()
+	if not pb.is_empty():
+		var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
+		L.panel(Rect2(3, 3, 154, 22), HoloUi.AMBER * Color(1, 1, 1, pulse), Color(0.06, 0.04, 0.0, 0.88), 4.0)
+		L.text_box(Rect2(5, 5, 150, 18), pb, HoloUi.AMBER, 1, 1)
 	if int(fs.get("winner", -1)) >= 0:
 		var y: Color = HoloUi.AMBER
 		var g: Color = HoloUi.GREEN
@@ -447,3 +457,14 @@ func _lynn_tex(pt: int) -> Texture2D:
 			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tex_cache[path] = ct
 	return tex_cache[path]
+
+
+## OMF:2100 signature colours unlocked by this fight (TournamentRun.record_result -> fight.paint_unlocked).
+func _paint_banner() -> String:
+	var ids: Array = TournamentRun.fight.get("paint_unlocked", []) as Array
+	if ids.is_empty():
+		return ""
+	var names: PackedStringArray = []
+	for id: Variant in ids:
+		names.append(PaintJob.color_name(int(id)).to_upper())
+	return "NEW PAINT UNLOCKED: %s\nAVAILABLE IN PAINT JOB" % ", ".join(names)
