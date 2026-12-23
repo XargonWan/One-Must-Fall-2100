@@ -117,7 +117,32 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	_model.basis = HarView3D.view_basis(HarView3D.library_yaw(HarView3D.load_library(name)), not mirror)
 	if spin:
 		_setup_turntable()
+	_add_blob()
 	_process(0.0)
+
+
+## Soft contact shadow under the feet (HarView3D.make_blob, follows Settings graphics/shadows).
+var _blob: MeshInstance3D
+
+func _add_blob() -> void:
+	if _blob != null:
+		_blob.queue_free()
+		_blob = null
+	var box: AABB = AABB()
+	var first: bool = true
+	for mi: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = _model.transform * (mi as MeshInstance3D).get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	if first:
+		return
+	var d: float = clampf(box.size.y * 0.42, 0.5, maxf(box.size.x, box.size.z) * 1.05)
+	_blob = HarView3D.make_blob(d, d)
+	if _blob == null:
+		return
+	_blob.rotation_degrees.x = -90.0 # flat on the floor
+	_blob.position = Vector3(0.0, 0.01, 0.0) if spin else Vector3(box.get_center().x, 0.01, box.get_center().z)
+	_pivot.add_child(_blob)
 
 
 ## MECHLAB turntable (anim 15 + har): the HAR stands in its rest T-pose on a thin round holo
@@ -221,6 +246,8 @@ var repair: bool = false
 
 func set_repair_pose(arm_deg: float) -> void:
 	repair = true
+	if _blob != null: # hangs in the repair cage: no floor contact
+		_blob.visible = false
 	_frames.clear()
 	if _model == null or _sk == null:
 		return

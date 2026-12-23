@@ -8,6 +8,8 @@ class_name HarView3D
 extends RefCounted
 
 const PX: float = 0.05
+const BLOB_W: float = 64.0 # contact shadow size in sprite px
+const BLOB_H: float = 12.0
 const SHADER: Shader = preload("res://src/presentation/har_recolor.gdshader")
 const METAL: PackedColorArray = [
 	Color8(10, 10, 12), Color8(18, 18, 22), Color8(26, 26, 31), Color8(34, 34, 40),
@@ -21,6 +23,7 @@ var skeletons: Array[Skeleton3D] = []
 var materials: Array[ShaderMaterial] = []
 var poses: Array[Dictionary] = []
 var yaws: Array[float] = []
+var blobs: Array = [] # per fighter MeshInstance3D or null (shadows OFF)
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
 var _last_key: Array[String] = ["", ""]
 ## Presentation-only pose blending: when the sim moves to the next sprite of the SAME animation, the
@@ -33,6 +36,50 @@ var _from_g: Array = [[], []]
 var _to_g: Array = [[], []]
 var _cur_g: Array = [[], []]
 var _blend_t0: Array[int] = [0, 0]
+
+
+## Soft contact shadow (OMF:2100): the fighters use the unshaded palette-ramp shader and the arena floor
+## is the 2D BK picture, so a real shadow map has nothing to land on. A radial blob under the feet does
+## the job in gl_compatibility. Strength follows Settings graphics/shadows: OFF = none, LOW/HIGH = blob
+## (HarStage3D also keeps its real directional-light shadow on the pedestal at LOW/HIGH).
+const BLOB_CODE: String = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+uniform float strength = 0.4;
+uniform float softness = 0.55;
+void fragment() {
+	float d = length(UV * 2.0 - 1.0);
+	ALBEDO = vec3(0.0, 0.02, 0.01);
+	ALPHA = strength * (1.0 - smoothstep(1.0 - softness, 1.0, d));
+}
+"""
+static var _blob_shader: Shader
+
+
+static func shadow_quality() -> int:
+	var st: Node = SettingsRef.node()
+	return int(st.get_value("graphics/shadows")) if st != null else 1
+
+
+## Blob quad of size (w, h) in its local XY plane; null when shadows are OFF.
+static func make_blob(w: float, h: float) -> MeshInstance3D:
+	var q: int = shadow_quality()
+	if q <= 0:
+		return null
+	if _blob_shader == null:
+		_blob_shader = Shader.new()
+		_blob_shader.code = BLOB_CODE
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = _blob_shader
+	mat.set_shader_parameter("strength", 0.38 if q == 1 else 0.5)
+	mat.set_shader_parameter("softness", 0.45 if q == 1 else 0.7)
+	mat.render_priority = -1
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(w, h)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = qm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
 
 
 static func model_path(har_name: String) -> String:
@@ -125,6 +172,12 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 		var lib: Dictionary = load_library(har_names[i])
 		poses.append(lib.get("poses", {}))
 		yaws.append(library_yaw(lib))
+		# contact shadow on the floor line, behind both fighters (ortho side camera: an upright ellipse)
+		var blob: MeshInstance3D = make_blob(BLOB_W * PX, BLOB_H * PX)
+		if blob != null:
+			blob.visible = false
+			viewport.add_child(blob)
+		blobs.append(blob)
 
 
 func free_view() -> void:
@@ -146,11 +199,21 @@ func has_pose(i: int, anim_id: int, sprite_id: int) -> bool:
 ## the pose of (anim_id, sprite_id). Returns false (model hidden) when no pose exists.
 func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_id: int, visible: bool, flash: float) -> bool:
 	var m: Node3D = models[i]
+	var blob: MeshInstance3D = blobs[i] if i < blobs.size() else null
 	if not visible or not has_pose(i, anim_id, sprite_id):
 		m.visible = false
+		if blob != null:
+			blob.visible = false
 		return false
 	m.visible = true
 	m.position = Vector3((x - 160.0) * PX, (200.0 - y) * PX, 0.0 if i == 0 else -2.0)
+	if blob != null:
+		# stays on the floor while jumping, shrinking and fading with the height
+		var air: float = clampf((ArenaConst.FLOOR - y) / 120.0, 0.0, 1.0)
+		blob.visible = true
+		blob.position = Vector3(m.position.x, (200.0 - ArenaConst.FLOOR) * PX, -6.0)
+		blob.scale = Vector3.ONE * lerpf(1.0, 0.55, air)
+		blob.transparency = air * 0.6
 	# models face +X; mirror (not rotate) for the left-facing side so near/far limbs stay as the sprites draw them
 	# and turn it by the library's yaw toward the camera (three-quarter view of the original sprites);
 	# the pivot is the ground point, so feet stay on the ground line
