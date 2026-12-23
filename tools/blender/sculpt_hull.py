@@ -631,7 +631,7 @@ def _write_meshes(rig, info, out, vox, smooth=10, decimate=1.0, min_faces=600, m
 
 
 def hull_build_tpose(rig, info, spec, classify=None, smooth=10, decimate=1.0, min_faces=600, mesh_vox=1.0, adapt=0.0,
-                     paint_iters=4, height_px=None, loft=True):
+                     paint_iters=4, height_px=None, loft=True, writer=None):
     """True-3D build for the three-quarter view: the hull keeps its MECHLAB proportions (no squashing onto the
     fight skeleton), the skeleton is re-placed inside the hull and the MECHLAB T-pose becomes the REST pose.
     Pose libraries must then be fitted in 3D (fit_pose_library_3d.py, format 2).
@@ -739,6 +739,9 @@ def hull_build_tpose(rig, info, spec, classify=None, smooth=10, decimate=1.0, mi
           "px; arm span", round((Pm[:, 1].max() - Pm[:, 1].min()) / PX, 1), "px")
     spec["_tpose_rest"] = True
     rig["tpose_rest"] = 1  # turntable_render.py: rest already is the MECHLAB T-pose, no re-aiming
+    if writer is not None:  # e.g. sculpt_trace.trace_writer: blueprint-traced parts instead of voxel lofts
+        writer(rig, info, {"Ph": Ph, "chv": chv, "asg": asg, "s": s, "off": off, "J": J, "res": res})
+        return
     _write_meshes(rig, info, out, res * s, smooth, decimate, min_faces, mesh_vox, adapt, paint_iters, loft=loft)
 
 

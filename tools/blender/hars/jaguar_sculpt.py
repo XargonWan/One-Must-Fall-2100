@@ -1,20 +1,27 @@
-"""Jaguar (FIGHTR0) true-3D build for the three-quarter view (feat/three-quarter).
+"""Jaguar (FIGHTR0) true-3D build, traced over the MECHLAB.BK turntable like blueprints (feat/three-quarter).
 
-Blueprint tracing from the MECHLAB.BK turntable (anim 15): the 20 calibrated views (18 deg steps, camera
-~15 deg down) are carved into a visual hull (hars/jaguar_hull.npz; regenerate with
-`uv run -q --no-project --with numpy python tools/blender/sculpt_hull.py carve jaguar auto 15 1`), so every
-part's outline in every view comes from the sprite pixels, and the paint channels are voted from the
-pixels' colour regions. The hull keeps its MECHLAB proportions; the skeleton is re-placed inside it and the
-MECHLAB T-pose is the rest pose (sculpt_hull.hull_build_tpose). Fight poses come from the 3D pose library
-(fit_pose_library_3d.py) solved with the model yawed like the sprites (data/hars/jaguar/view.json).
+The 20 calibrated MECHLAB views (18 deg steps, camera ~15 deg down) are the blueprints. The hull
+(hars/jaguar_hull.npz; `uv run -q --no-project --with numpy python tools/blender/sculpt_hull.py carve jaguar auto 15 1`)
+only places the skeleton (sculpt_hull.hull_build_tpose: MECHLAB proportions, T-pose = rest) and partitions the
+body into per-bone regions; every part's geometry is then traced from the sprite outlines in all views and its
+paint from the sprite colour regions (sculpt_trace.py). Fight poses come from the 3D pose library
+(fit_pose_library_3d.py, yaw from data/hars/jaguar/view.json).
 """
 import sys as _sys
 from pathlib import Path as _Path
 
 _sys.path.insert(0, str(_Path(__file__).resolve().parent if "__file__" in globals() else "tools/blender"))
 import sculpt_hull  # noqa: E402
+import sculpt_trace  # noqa: E402
+
+EXTRA = [  # (name, bone, lo, hi[, traced_part opts]) hull-frame boxes (MECHLAB px; x front, y left, z up)
+    # shoulder spikes: 1-px blades rising up-out of the shoulders, traced from the front view only (the back
+    # view's perspective shifts them and the intersection would erase them), thin in depth, low simplification
+    ("spike_l", "chest", (-1.2, 12.0, 41.0), (1.2, 25.0, 51.0), {"eps": 0.35, "views": (0,)}),
+    ("spike_r", "chest", (-1.2, -23.0, 41.0), (1.2, -10.0, 51.0), {"eps": 0.35, "views": (0,)}),
+]
 
 
 def post_build(rig, info, spec):
     spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
-    sculpt_hull.hull_build_tpose(rig, info, spec, smooth=12, decimate=0.04, min_faces=300, mesh_vox=1.0)
+    sculpt_hull.hull_build_tpose(rig, info, spec, writer=sculpt_trace.writer(HAR, extra_parts=EXTRA))  # noqa: F821
