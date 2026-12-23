@@ -75,6 +75,9 @@ func _ready() -> void:
 			MatchSetup.arena = clampi(a.get_slice("=", 1).to_int(), 0, 4)
 		elif a == "--versus-debug":
 			debug = true
+		elif a == "--versus-arcade": # dev: CPU vs CPU fight that ends in the arcade newsroom
+			ArcadeRun.start(1)
+			mode = 2
 		elif a == "--versus-3d":
 			view_mode = VIEW_3D
 		elif a.begins_with("--versus-view="):
