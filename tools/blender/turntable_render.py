@@ -16,6 +16,10 @@ from mathutils import Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = Path(ARGS[0]).resolve()
 SIGN = float(ARGS[1]) if len(ARGS) > 1 else 1.0
+# optional MECHLAB camera emulation (defaults keep the original ortho, level camera):
+#   ELEV = camera elevation in degrees, DIST = perspective camera distance in model heights (0 = ortho)
+ELEV = float(ARGS[2]) if len(ARGS) > 2 else 0.0
+DIST = float(ARGS[3]) if len(ARGS) > 3 else 0.0
 OUT.mkdir(parents=True, exist_ok=True)
 
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -85,12 +89,19 @@ rig.matrix_parent_inverse = pivot.matrix_world.inverted()
 
 scn = bpy.context.scene
 cam = bpy.data.objects.new("tt_cam", bpy.data.cameras.new("tt_cam"))
-cam.data.type = "ORTHO"
 size = max(hi.z - lo.z, (hi - lo).length * 0.8) * 1.05
-cam.data.ortho_scale = size
 scn.collection.objects.link(cam)
-cam.location = (ctr.x + 30, ctr.y, ctr.z)
-cam.rotation_euler = (math.pi / 2, 0, math.pi / 2)  # looks along -X at the model's front
+e = math.radians(ELEV)
+if DIST > 0:
+    cam.data.type = "PERSP"
+    dist = DIST * (hi.z - lo.z)
+    cam.data.angle = 2 * math.atan(size * 0.6 / dist)
+else:
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = size
+    dist = 30
+cam.location = (ctr.x + dist * math.cos(e), ctr.y, ctr.z + dist * math.sin(e))
+cam.rotation_euler = (math.pi / 2 - e, 0, math.pi / 2)  # looks along -X at the model's front
 scn.camera = cam
 for rot, e in (((50, 0, 60), 5.0), ((60, 0, 220), 2.0)):
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
