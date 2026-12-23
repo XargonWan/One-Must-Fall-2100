@@ -124,11 +124,30 @@ func _setup_crew() -> void:
 		print("[plug] scientist pos=%d at %s, welder pos=%d" % [sp, sc, wp])
 
 
+## Owner: arc-welder "tzz tzz" (procedural own asset, tools/audio/make_weld_sfx.py); SOUNDS.DAT fallback.
+var _weld_player: AudioStreamPlayer
+var _weld_n: int = 0
+
+
+func _play_weld(pan: int) -> void:
+	var path: String = "res://assets/audio/sfx/weld_%d.wav" % (_weld_n % 4)
+	_weld_n += 1
+	if not ResourceLoader.exists(path):
+		Sfx.play(SPARK_SOUND, {"volume": SPARK_VOLUME, "pan": pan})
+		return
+	if _weld_player == null:
+		_weld_player = AudioStreamPlayer.new()
+		add_child(_weld_player)
+	_weld_player.stream = load(path)
+	_weld_player.volume_db = -8.0
+	_weld_player.play()
+
+
 func _on_crew_spawn(parent: BkAmbient.Obj, _f: AnimScript.Frame, child: BkAmbient.Obj) -> void:
 	if child == null or child.anim_id != 6:
 		return
 	var pan: int = clampi(int((child.pos.x - 160) * 100 / 160), -100, 100)
-	Sfx.play(SPARK_SOUND, {"volume": SPARK_VOLUME, "pan": pan})
+	_play_weld(pan)
 	if _log_sounds:
 		print("[plug] tick=%d sound=%d vol=%d pan=%d (spark from anim %d)" % [crew.gs_tick, SPARK_SOUND, SPARK_VOLUME, pan, parent.anim_id])
 
