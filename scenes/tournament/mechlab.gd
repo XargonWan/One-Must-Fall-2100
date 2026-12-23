@@ -548,12 +548,16 @@ func _open_photo_select() -> void:
 	dash = DASH_SELECT_PIC
 	hint = ""
 	photo_sel = 0
-	var n: int = maxi(1, TournamentRun.players_pic().size())
+	var owner_n: int = PilotPortraits.player_photo_count(HoloUi.hd)
+	var n: int = owner_n if owner_n > 0 else maxi(1, TournamentRun.players_pic().size())
 	var set_photo: Callable = func(d: int) -> void:
 		photo_sel = (photo_sel + d + n) % n
 		new_pilot.photo_id = photo_sel
 		var ph: Array = TournamentRun.players_pic()
-		new_pilot.female = photo_sel < ph.size() and int(ph[photo_sel].sex) != 0
+		if owner_n > 0:
+			new_pilot.female = PilotPortraits.PLAYER_PHOTO_FEMALE[photo_sel]
+		else:
+			new_pilot.female = photo_sel < ph.size() and int(ph[photo_sel].sex) != 0
 		_update_palette()
 		queue_redraw()
 	stack.clear()

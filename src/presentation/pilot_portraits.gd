@@ -6,6 +6,16 @@ class_name PilotPortraits
 extends RefCounted
 
 static var enabled: bool = true
+## Owner-made Tournament player photos: photo_id 0..5 -> p1..p6 (P5/P6 synths).
+const PLAYER_PHOTO_FEMALE: Array[bool] = [false, true, false, true, false, true]
+
+
+## Number of player photos the new-pilot photo select offers: the 6 owner photos in HD,
+## the original PLAYERS.PIC count in the 2D (--menu-2d) path or without owner portraits.
+static func player_photo_count(hd: bool) -> int:
+	if hd and enabled and by_slug("p%d" % PLAYER_PHOTO_FEMALE.size(), "vs") != null:
+		return PLAYER_PHOTO_FEMALE.size()
+	return -1
 static var _cache: Dictionary = {}
 
 
@@ -19,7 +29,7 @@ static func get_tex(pilot_id: int, kind: String) -> Texture2D:
 	return by_slug(slug_for(pilot_id), kind)
 
 
-## Tournament: enemies by TRN name ("Steel Claw" -> steel_claw), custom pilots by photo id (P1..P4).
+## Tournament: enemies by TRN name ("Steel Claw" -> steel_claw), custom pilots by photo id (0..5 -> P1..P6).
 static func for_tournament(p: Dictionary, is_player: bool) -> Texture2D:
 	if not enabled:
 		return null

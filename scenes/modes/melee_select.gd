@@ -46,9 +46,9 @@ var cheat_selected: Array = [[], []]
 var katana_down_count: Array[int] = [0, 0]
 var _acc: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-## HD pilot page: 17-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
+## HD pilot page: 23-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
 ## The 2D original screen keeps its 5x2 cursor (new pilots are not reachable there).
-const ROSTER_COLS: int = 6
+const ROSTER_COLS: int = 8
 var roster: Array[int] = MatchSetup.roster()
 var sel: Array[int] = [0, 4]
 
@@ -915,7 +915,10 @@ func _draw_hd_roster(r: Rect2, s: float, t: float) -> void:
 			draw_colored_polygon(MenuHud.cut_rect(cell, cell.size.x * 0.14), Color(0, 0.04, 0.02, 0.4))
 		var strip: Rect2 = Rect2(cell.position.x + 2 * s, cell.end.y - 20 * s, cell.size.x - 4 * s, 18 * s)
 		draw_rect(strip, Color(0, 0.05, 0.03, 0.78))
-		HoloUi.text(self, Vector2(cell.position.x, cell.end.y - 6 * s), MatchSetup.pilot_name(pid), int(12 * s), HoloUi.GREEN if lit else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, cell.size.x)
+		var pname: String = MatchSetup.pilot_name(pid)
+		# Long names (Christian, Annabelle) shrink to fit the narrower 8-column cells.
+		var fs: int = int(clampf(cell.size.x / (pname.length() * 0.62 * s), 8, 12) * s)
+		HoloUi.text(self, Vector2(cell.position.x, cell.end.y - 6 * s), pname, fs, HoloUi.GREEN if lit else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, cell.size.x)
 		if a:
 			HoloUi.highlight(self, cell, s, t if not cursor[0][2] else 0.0, HoloUi.P1, false)
 			HoloUi.text(self, cell.position + Vector2(6 * s, 16 * s), "P1", int(12 * s), HoloUi.P1)

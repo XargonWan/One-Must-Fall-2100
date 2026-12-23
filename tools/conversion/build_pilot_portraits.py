@@ -32,7 +32,13 @@ TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7), "vs": (64, 56, 2.2),
            "hd": (80, 60, 2.6), "cell": (32, 48, 1.75)}  # w, h, crop width / head width
 
 
+CANON_SLUGS = {"Old-P1": "nick", "Old-P2": "annabelle", "Old-P3": "marcus", "Old-P4": "maya"}
+
+
 def slug(name: str) -> str:
+    # Old-P1..Old-P4.png: the first Tournament player portraits, now canon story characters.
+    if name in CANON_SLUGS:
+        return CANON_SLUGS[name]
     return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
 
 
