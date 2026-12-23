@@ -484,7 +484,7 @@ static func save() -> void:
 	if f != null:
 		f.store_string(JSON.stringify(chr))
 	var pn: String = String(pilot().name)
-	if pn == "DEV PILOT" or pn.begins_with("TEST "):
+	if pn == "DEV PILOT" or pn.begins_with("TEST"):
 		return # dev/test saves never become the player's "last pilot"
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("tournament", "last_name", pn)
@@ -541,7 +541,7 @@ static func load_last() -> bool:
 		var d: DirAccess = DirAccess.open(SAVE_DIR)
 		if d != null:
 			for fn: String in d.get_files():
-				if fn.ends_with(".json") and not fn.begins_with("DEV_PILOT") and not fn.begins_with("TEST_"):
+				if fn.ends_with(".json") and not fn.begins_with("DEV_PILOT") and not fn.begins_with("TEST"):
 					var t: int = FileAccess.get_modified_time(SAVE_DIR + fn)
 					if t > best_t:
 						best_t = t

@@ -910,9 +910,13 @@ func _gauge(at: Vector2, count: int, lit: int, big: bool) -> void:
 
 ## OMF:2100 logo rect: the banner scaled to fit the original TRN logo box (above the
 ## description), centred, aspect kept.
+## OMF:2100 owner banners: one uniform layout for every circuit tournament (logo box with a
+## margin inside the panel, description below it), so wide banners never overflow.
+const BANNER_BOX: Rect2 = Rect2(70, 7, 180, 54)
+const BANNER_DESC: Rect2 = Rect2(22, 64, 276, 62)
+
 static func _logo_fit(t: Dictionary) -> Rect2:
-	var lg: Dictionary = t.logo
-	var box: Rect2 = Rect2(lg.x, lg.y, lg.w, mini(int(lg.h), int(t.desc_meta.vmove) - int(lg.y) - 1))
+	var box: Rect2 = BANNER_BOX # same box with margin for every owner banner (never past the panel)
 	var ts: Vector2 = (t.logo_tex as Texture2D).get_size()
 	var k: float = minf(box.size.x / ts.x, box.size.y / ts.y)
 	var sz: Vector2 = ts * k
@@ -1294,7 +1298,10 @@ func _hd_trnselect(L: HoloLayout) -> void:
 		x = int(m.center) - w / 2
 	elif w != 320:
 		x = (320 - w) / 2
-	L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
+	if t.get("logo_tex") != null:
+		L.text_box(BANNER_DESC, String(t.description), HoloUi.GREEN)
+	else:
+		L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
 	# OMF:2100 circuit data: fee / winnings / competitors / difficulty in the bar under the panel
 	L.text_box(INFO_RECT, String(t.get("info", "")), HoloUi.AMBER)
 
