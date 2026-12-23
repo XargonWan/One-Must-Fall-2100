@@ -49,3 +49,28 @@ when their true-3D model + 3D pose library land.
 Per bone 3 local rotation axes (view axis + two depth axes, lightly regularised), root screen offset,
 IoU vs sprite of the splatted mesh silhouette in the yawed view. Jaguar idle at yaw 0 (sanity check vs the
 2D fitter, which scored its 2D outline, not the mesh): 0.812 mean (old 2D library 0.848).
+
+## 4. Jaguar true-3D v1 (first rebuild, owner priority)
+
+Build: `TT_ELEV=15 tools/blender/tt.sh jaguar` with `hars/jaguar_sculpt.py` -> `sculpt_hull.hull_build_tpose`:
+visual hull carved from the 20 MECHLAB views (`sculpt_hull.py carve jaguar auto 15 1`), MECHLAB proportions
+kept, skeleton re-placed inside the hull (arms: torso edge -> hull tip, legs: rescaled to the hull crotch), the
+T-pose is the rest pose. Each bone's voxels are blueprint-lofted (`_loft_points`): per slice along the bone,
+4 extents (front/back, left/right; 4-96 percentiles) smoothed along the bone, superellipse rings, domed caps.
+Paint = channels voted from the turntable pixels, majority-cleaned per face. Then
+`export_pose_proxy.py` + `fit_pose_library_3d.py jaguar --yaw 45` (format-2 library, 305 poses).
+
+| Jaguar | before (main) | v1 voxel hull mesh | v1 lofted (committed) |
+|---|---|---|---|
+| turntable mean IoU (elev 15/18, persp 3.5) | 0.695 | 0.828 | 0.787 |
+| pose library, body frames (h >= 40 px, 189) mean IoU | 0.708 (2D outline, side view) | - | 0.712 (mesh splat, yaw 45) |
+| idle m11 frames IoU | 0.82-0.90 | - | 0.74-0.79 |
+| GLB | - | 1.09 MB (too big) | 0.42 MB |
+
+The voxel mesh scores higher but is lumpy (carving facets); the loft is clean but smooth/"inflated":
+shapes and proportions now follow the turntable, details do NOT yet (no cat ears/visor on the head, shoulder
+spikes lost to the percentile slices, chest panel lines and claws missing). Next: per-part traced details
+(ears, visor, shoulder pads, claws) from the sprite's colour/shade regions, pose refit.
+`--yaw-search` on idle prefers small yaw (0.774 @15, 0.760 @45, 0.738 @75): silhouettes barely constrain
+yaw because limbs compensate, so the visual yaw stays. Progress image: ~/.hermes/cache/scratch/q34_jaguar_1.png.
+In-game overlay (`--versus-view=2`) lines up (feet, position, size).

@@ -438,6 +438,91 @@ def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle
             td = np.array(pm.to_3x3()) @ rd
             td /= np.linalg.norm(td)
             print("HULL fit_idle", b, "deg", best[1], "iou", round(best[0], 3), "turntable_aim", [round(float(x), 3) for x in td])
+    _write_meshes(rig, info, out, res * s, smooth, decimate, min_faces, mesh_vox, adapt, paint_iters)
+
+
+def _loft_points(name, Q, head, tail, segs=24, step=0.07, expo=2.6, lo=4, hi=96):
+    """Blueprint loft of one bone's hull points: slices along the bone axis, per slice the extents along the
+    lateral and the front/back axis (4 radii, percentiles lo..hi so thin spikes do not bloat it), smoothed
+    along the bone, lofted with superellipse rings (|x|^e + |y|^e = 1) and capped: a clean armour surface whose
+    front and side outlines follow the carved MECHLAB contours."""
+    import bpy
+    head, tail = np.asarray(head, float), np.asarray(tail, float)
+    u = tail - head
+    if np.linalg.norm(u) < 1e-6 or len(Q) < 8:
+        u = np.array([0, 0, 1.0])
+    # principal axis of the points when the bone is short relative to the part (heads, hands, feet)
+    c0 = Q.mean(0)
+    w, V = np.linalg.eigh(np.cov((Q - c0).T))
+    pa = V[:, -1]
+    if np.linalg.norm(tail - head) < 0.6 * np.ptp((Q - c0) @ pa):
+        u = pa if pa @ u >= 0 else -pa
+    u = u / np.linalg.norm(u)
+    ref = np.array([0, 1.0, 0]) if abs(u[1]) < 0.9 else np.array([1.0, 0, 0])
+    a = ref - u * (ref @ u); a /= np.linalg.norm(a)
+    b = np.cross(u, a)
+    t = (Q - c0) @ u
+    t0, t1 = np.percentile(t, 0.5), np.percentile(t, 99.5)
+    n = max(3, int((t1 - t0) / step) + 1)
+    edges = np.linspace(t0, t1, n + 1)
+    prof = []
+    for i in range(n):
+        sel = (t >= edges[i]) & (t <= edges[i + 1])
+        if sel.sum() < 4:
+            prof.append(None)
+            continue
+        pa_, pb_ = (Q[sel] - c0) @ a, (Q[sel] - c0) @ b
+        prof.append([(edges[i] + edges[i + 1]) / 2, np.percentile(pa_, lo), np.percentile(pa_, hi),
+                     np.percentile(pb_, lo), np.percentile(pb_, hi)])
+    prof = np.array([p for p in prof if p is not None])
+    if len(prof) < 2:
+        return None
+    k = 3
+    sm = prof.copy()
+    for j in range(1, 5):  # median then mean smoothing along the bone (removes carving steps)
+        med = np.array([np.median(prof[max(0, i - k):i + k + 1, j]) for i in range(len(prof))])
+        sm[:, j] = np.convolve(np.pad(med, 2, mode="edge"), np.ones(5) / 5, mode="valid")
+    verts, faces = [], []
+    ang = np.linspace(0, 2 * np.pi, segs, endpoint=False)
+    ca, sa = np.cos(ang), np.sin(ang)
+    ex = 2.0 / expo
+    for tt, a0, a1, b0, b1 in sm:
+        cA, rA = (a0 + a1) / 2, max((a1 - a0) / 2, 0.01)
+        cB, rB = (b0 + b1) / 2, max((b1 - b0) / 2, 0.01)
+        for x, y in zip(ca, sa):
+            px = np.sign(x) * abs(x) ** ex * rA + cA
+            py = np.sign(y) * abs(y) ** ex * rB + cB
+            verts.append(c0 + u * tt + a * px + b * py)
+    m = len(sm)
+    for i in range(m - 1):
+        for j in range(segs):
+            j2 = (j + 1) % segs
+            faces.append((i * segs + j, i * segs + j2, (i + 1) * segs + j2, (i + 1) * segs + j))
+    # domed caps
+    for end, sgn in ((0, -1), (m - 1, 1)):
+        tt, a0, a1, b0, b1 = sm[end]
+        ctr = c0 + u * (tt + sgn * min(a1 - a0, b1 - b0) * 0.18) + a * (a0 + a1) / 2 + b * (b0 + b1) / 2
+        ci = len(verts)
+        verts.append(ctr)
+        for j in range(segs):
+            j2 = (j + 1) % segs
+            ring = end * segs
+            faces.append((ring + j2, ring + j, ci) if sgn < 0 else (ring + j, ring + j2, ci))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.validate()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _write_meshes(rig, info, out, vox, smooth=10, decimate=1.0, min_faces=600, mesh_vox=1.0, adapt=0.0, paint_iters=4,
+                  loft=False):
+    """Replace the components' geometry by one volume mesh per bone from out = {bone: (points m, channels)}."""
+    import bmesh
+    import bpy
+    from mathutils import Vector, kdtree
+    b2c = {b: comp for comp, ci in info.items() for b in ci["bones"]}
     # wipe generic geometry
     for comp, ci in info.items():
         obj = bpy.data.objects[ci["mesh"]]
@@ -451,17 +536,22 @@ def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle
         pb.location = (0, 0, 0)
     bpy.context.view_layer.update()
     CH_RGBA = {1: (1, 0, 0, 1), 2: (0, 1, 0, 1), 3: (0, 0, 1, 1), 4: (0, 0, 0, 1), 0: (0, 0, 0, 1)}
-    vox = res * s
     for b, (Q, cq) in sorted(out.items()):
         if len(Q) < 4:
             continue
         comp = b2c[b]
-        ob = _mesh_points(f"hull_{b}", Q, vox, mesh_vox, adapt)
-        if smooth:
+        if loft:
+            bb = rig.data.bones[b]
+            ob = _loft_points(f"hull_{b}", Q, bb.head_local, bb.tail_local)
+            if ob is None:
+                continue
+        else:
+            ob = _mesh_points(f"hull_{b}", Q, vox, mesh_vox, adapt)
+        if smooth and not loft:
             m = ob.modifiers.new("sm", "SMOOTH")
             m.iterations, m.factor = smooth, 0.5
             bpy.ops.object.modifier_apply(modifier="sm")
-        if decimate < 1:
+        if decimate < 1 and not loft:
             m = ob.modifiers.new("dec", "DECIMATE")
             m.ratio = min(1.0, max(decimate, min_faces / max(len(ob.data.polygons), 1)))  # small bones keep shape
             bpy.ops.object.modifier_apply(modifier="dec")
@@ -540,9 +630,121 @@ def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle
         ci["faces_per_channel"] = cnt
 
 
+def hull_build_tpose(rig, info, spec, classify=None, smooth=10, decimate=1.0, min_faces=600, mesh_vox=1.0, adapt=0.0,
+                     paint_iters=4, height_px=None, loft=True):
+    """True-3D build for the three-quarter view: the hull keeps its MECHLAB proportions (no squashing onto the
+    fight skeleton), the skeleton is re-placed inside the hull and the MECHLAB T-pose becomes the REST pose.
+    Pose libraries must then be fitted in 3D (fit_pose_library_3d.py, format 2).
+    height_px: standing height in fight px (default: the skeleton's torso sets the scale)."""
+    import bpy
+    from mathutils import Vector
+    har = spec["har"]
+    PX = 0.05
+    Ph, chv, res = hull_points(har)
+    posed = tpose(rig, har, yaw=0.0)
+    hd = {k: np.array(v[1]) for k, v in posed.items()}
+    tl = {k: np.array(v[2]) for k, v in posed.items()}
+    zs = np.unique(Ph[:, 2])
+    width = np.array([np.ptp(Ph[Ph[:, 2] == z, 1]) if (Ph[:, 2] == z).sum() > 3 else 0 for z in zs])
+    arm_z = float(np.median(zs[width >= width.max() * 0.92]))
+    foot_h, top = float(Ph[:, 2].min()), float(Ph[:, 2].max())
+    cz = set(np.round(Ph[np.abs(Ph[:, 1]) < 1.0, 2] / res).astype(int))
+    gaps = [z for z in np.arange(foot_h, foot_h + 0.6 * (top - foot_h), res) if int(round(z / res)) not in cz]
+    crotch = float(max(gaps) + res) if gaps else foot_h + 0.45 * (top - foot_h)
+    sh_z = np.mean([hd[f"upperarm_{x}"][2] for x in "lr"])
+    pv_z = np.mean([hd[f"thigh_{x}"][2] for x in "lr"])
+    s = (height_px * PX / (top - foot_h)) if height_px else (sh_z - pv_z) / (arm_z - crotch)
+    band = (Ph[:, 2] > crotch) & (Ph[:, 2] < arm_z - 4) 
+    cxy = Ph[band][:, :2].mean(0)
+    off = np.array([(hd["chest"][0] + hd["spine"][0]) / 2 - cxy[0] * s, -cxy[1] * s, -foot_h * s])
+    Pm = Ph * s + off
+    # ---- re-place joints in the hull (T-pose): spine/neck/head scaled by torso, arms by hull reach, legs by crotch
+    J = {}
+    z0 = 0.0
+    hip_z_new = crotch * s + off[2]
+    torso_half = np.percentile(np.abs(Pm[band, 1]), 92)
+    def slice_centre(mask_ax, val, sel, axes):
+        near = sel & (np.abs(mask_ax - val) < 1.2 * res * s)
+        return Pm[near][:, axes].mean(0) if near.sum() > 3 else None
+    for b in hd:
+        J[b] = [hd[b].copy(), tl[b].copy()]
+    # legs: vertical rescale onto the hull crotch, then centre on hull slices
+    kz = (hip_z_new - z0) / max(pv_z - z0, 1e-6)
+    for x, sg in (("l", 1), ("r", -1)):
+        legsel = (Pm[:, 2] < hip_z_new) & (Pm[:, 1] * sg >= 0)
+        for b in (f"thigh_{x}", f"shin_{x}", f"foot_{x}"):
+            for k in (0, 1):
+                p = J[b][k]
+                p[2] = z0 + (p[2] - z0) * kz
+                c = slice_centre(Pm[:, 2], p[2], legsel, [0, 1])
+                if c is not None and b != f"foot_{x}":
+                    p[:2] = c
+        J[f"shin_{x}"][0] = J[f"thigh_{x}"][1].copy()
+        J[f"foot_{x}"][0] = J[f"shin_{x}"][1].copy()
+    # arms: shoulder at the torso edge, hand_end at the hull arm tip, segment ratios kept
+    for x, sg in (("l", 1), ("r", -1)):
+        armsel = (Pm[:, 1] * sg > torso_half) & (np.abs(Pm[:, 2] - (arm_z * s + off[2])) < 10 * PX)
+        if not armsel.any():
+            continue
+        tip = (Pm[armsel, 1] * sg).max() * sg
+        chain = [f"upperarm_{x}", f"forearm_{x}", f"hand_{x}"]
+        L = [np.linalg.norm(tl[b] - hd[b]) for b in chain]
+        y0 = sg * torso_half
+        ys = [y0]
+        for l in L:
+            ys.append(ys[-1] + sg * (abs(tip - y0)) * l / sum(L))
+        pts = []
+        for y in ys:
+            c = slice_centre(Pm[:, 1], y, armsel | (np.abs(Pm[:, 1]) > torso_half), [0, 2])
+            if c is None:
+                c = np.array([J[chain[0]][0][0], arm_z * s + off[2]])
+            pts.append(np.array([c[0], y, c[1]]))
+        for i, b in enumerate(chain):
+            J[b] = [pts[i], pts[i + 1]]
+        J[f"shoulder_{x}"][1] = pts[0].copy()
+    # x_ bones and anything else follow their parent's head displacement
+    for pb in rig.pose.bones:
+        n = pb.name
+        if n.startswith("x_") and pb.parent is not None:
+            pn = pb.parent.name
+            d = J[pn][0] - hd[pn]
+            J[n] = [hd[n] + d, tl[n] + d]
+    # ---- bone assignment in the new skeleton
+    bones = [b for b in J if b != "root" and any(b in ci["bones"] for ci in info.values())]
+    D = np.stack([_seg_dist(Pm, J[b][0], J[b][1]) for b in bones], 1)
+    asg = np.array(bones, dtype=object)[D.argmin(1)]
+    if classify is not None:
+        Jh = {k: (v[0] - off) / s for k, v in J.items()}
+        Jh.update({k + ".tail": (v[1] - off) / s for k, v in J.items()})
+        Jh["_arm_z"], Jh["_crotch"], Jh["_foot"] = arm_z, crotch, foot_h
+        over = classify(Ph, Jh)
+        asg = np.where(over != "", over, asg)
+    out = {b: (Pm[asg == b], chv[asg == b]) for b in set(asg)}
+    # ---- new rest pose = T-pose skeleton
+    for pb in rig.pose.bones:
+        pb.rotation_mode = "QUATERNION"
+        pb.rotation_quaternion = (1, 0, 0, 0)
+        pb.location = (0, 0, 0)
+    bpy.context.view_layer.objects.active = rig
+    rig.data.pose_position = "POSE"
+    bpy.ops.object.mode_set(mode="EDIT")
+    for eb in rig.data.edit_bones:
+        if eb.name in J:
+            eb.use_connect = False
+            eb.head = Vector(J[eb.name][0])
+            eb.tail = Vector(J[eb.name][1]) if np.linalg.norm(J[eb.name][1] - J[eb.name][0]) > 1e-4 else Vector(J[eb.name][0]) + Vector((0, 0, 0.05))
+            eb.roll = 0.0
+    bpy.ops.object.mode_set(mode="OBJECT")
+    print("HULL3D scale", round(s / PX, 3), "fight px per hull px; height", round((top - foot_h) * s / PX, 1),
+          "px; arm span", round((Pm[:, 1].max() - Pm[:, 1].min()) / PX, 1), "px")
+    spec["_tpose_rest"] = True
+    rig["tpose_rest"] = 1  # turntable_render.py: rest already is the MECHLAB T-pose, no re-aiming
+    _write_meshes(rig, info, out, res * s, smooth, decimate, min_faces, mesh_vox, adapt, paint_iters, loft=loft)
+
+
 if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "carve":
     har = sys.argv[2]
-    ax = float(sys.argv[3]) if len(sys.argv) > 3 else None
+    ax = float(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] not in ("", "auto") else None
     el = float(sys.argv[4]) if len(sys.argv) > 4 else 15.0
     tol = int(sys.argv[5]) if len(sys.argv) > 5 else 1  # views a voxel may fall outside of
     d = carve(har, ax, el, tol=tol)

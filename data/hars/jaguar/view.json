@@ -3,5 +3,12 @@
  "fight_turntable_deg": 45,
  "yaw_deg": 45,
  "elev_deg": 0,
- "note": "fight idle sprite matches MECHLAB turntable angle fight_turntable_deg (0 = frontal, 90 = side); yaw_deg = in-game rotation of the model from side profile toward the camera. Visual estimate +-15 deg, refined by fit_pose_library_3d.py --yaw-search."
+ "note": "fight idle sprite matches MECHLAB turntable angle fight_turntable_deg (0 = frontal, 90 = side); yaw_deg = in-game rotation of the model from side profile toward the camera. Visual estimate +-15 deg, refined by fit_pose_library_3d.py --yaw-search.",
+ "yaw_search_idle_iou": {
+  "15.0": 0.774,
+  "30.0": 0.767,
+  "45.0": 0.76,
+  "60.0": 0.726,
+  "75.0": 0.738
+ }
 }

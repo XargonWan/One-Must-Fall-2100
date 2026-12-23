@@ -37,7 +37,7 @@ ROOT = hm.ROOT
 FIT = ["pelvis", "spine", "chest", "neck", "head", "upperarm_r", "forearm_r", "hand_r", "upperarm_l", "forearm_l",
        "hand_l", "thigh_r", "shin_r", "foot_r", "thigh_l", "shin_l", "foot_l"]
 CHAINS = (("thigh_r", "shin_r"), ("thigh_l", "shin_l"), ("upperarm_r", "forearm_r"), ("upperarm_l", "forearm_l"))
-DEPTH_PENALTY = 0.004  # IoU per rad of out-of-plane rotation (silhouettes barely constrain depth)
+DEPTH_PENALTY = 0.002  # IoU per rad of out-of-plane rotation (silhouettes barely constrain depth)
 G = None  # per-process state
 
 
@@ -65,8 +65,8 @@ class Model:
     def set_yaw(self, yaw_deg):
         self.yaw = yaw_deg
         self.V = rot((0, 0, 1), -math.radians(yaw_deg))
-        # local rotation axes in model space: view axis (screen normal), screen horizontal, screen vertical
-        self.axes = [self.V.T @ np.array([0, 1.0, 0]), self.V.T @ np.array([1.0, 0, 0]), np.array([0, 0, 1.0])]
+        # local rotation axes in model space: view axis (screen normal = in-plane angle), model front X, model up Z
+        self.axes = [self.V.T @ np.array([0, 1.0, 0]), np.array([1.0, 0, 0]), np.array([0, 0, 1.0])]
 
     def world(self, ang, off):
         """ang: bone -> (a_view, a_x, a_z) local rotations; returns bone -> (R, head_posed) in model px."""
@@ -132,11 +132,12 @@ def fit_frame(M, ch, starts):
         return inter / max(uni, 1) - pen
 
     def align(ang, off):
-        m = M.mask(ang, off, ch["x"] - pad, ch["y"] - pad, W + 2 * pad, H + 2 * pad)
-        my, mx = np.nonzero(m)
-        if not len(mx) or not tn:
+        # projected points (not the windowed mask), so far-off starts (jumps, rolls) still align
+        if not tn:
             return list(off)
-        return [off[0] + (tx.mean() + pad - mx.mean()), off[1] - (ty.mean() + pad - my.mean())]
+        P = M.project(ang, off)
+        return [off[0] + (ch["x"] + tx.mean() + 0.5 - P[:, 0].mean()),
+                off[1] + (-(ch["y"] + ty.mean() + 0.5) - P[:, 2].mean())]
 
     cands = []
     for a, off in starts:
@@ -208,6 +209,15 @@ def starts_for(M, warm, old2d):
         a = {b: list(v) for b, v in base.items()}
         a["pelvis"][0] = math.radians(30 * k)
         st.append((a, "align"))
+    # T-pose rest (true-3D builds): arms hanging down / guard starts
+    if "upperarm_l" in base:
+        for fwd in (0, 45, 90):
+            a = {b: list(v) for b, v in base.items()}
+            a["upperarm_l"][1], a["upperarm_r"][1] = -math.pi / 2, math.pi / 2
+            if fwd:
+                a["forearm_l"][2] = a["forearm_r"][2] = 0.0
+                a["forearm_l"][0] = a["forearm_r"][0] = math.radians(fwd)
+            st.append((a, "align"))
     for depth in (30, 60, 90):
         a = {b: list(v) for b, v in base.items()}
         for b, f in (("thigh_r", -1.0), ("shin_r", 1.6), ("thigh_l", -0.6), ("shin_l", 1.4)):

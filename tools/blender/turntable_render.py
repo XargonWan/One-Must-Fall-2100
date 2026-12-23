@@ -46,6 +46,10 @@ if _spec.exists():
             AIM[k] = tuple(v)
 
 
+if rig.get("tpose_rest"):  # true-3D builds (sculpt_hull.hull_build_tpose): the rest pose is the T-pose
+    AIM = {}
+
+
 def depth(pb):
     n = 0
     while pb.parent:
