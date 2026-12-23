@@ -19,3 +19,19 @@ IoU (Blender ortho render vs sprite): idle 0.892, kick 0.574, punch 0.822
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 24 (`tools/extraction/extract_turntable.py 9 chronos`), `tools/blender/tt.sh chronos`.
+
+Changes (`hars/chronos.json` only): lateral widths from a front-view width table (16 px box head, V chest
+30 -> 15 px, 20-23 px pelvis block, close 8 px legs at +-4.5), thin 7 px arm tubes at +-12, arms ~1.4x the
+foreshortened idle length (16/14/7; the turntable arm bar spans +-58 px). Pose library refitted:
+313 poses, mean IoU 0.739.
+
+IoU: turntable mean 0.483 -> 0.531. Fight frames: idle 0.892 -> 0.816, punch 0.822 -> 0.796,
+kick 0.574 -> 0.637.
+
+Review (vision): V chest, box pelvis and narrow legs match; arm span still ~75% of the long segmented
+arm bar of the original, and the side view leans with the idle stance. No HAR-specific 3D parts yet.
+In-game: ~/.hermes/cache/scratch/sculpt_chronos.png.
