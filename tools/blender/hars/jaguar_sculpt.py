@@ -10,6 +10,7 @@ SHARP_DEG = 28    # every fold of the armour shades crisp, like the original fla
 
 YAW = 0.0  # per-part "yaw" can still turn a box toward the camera; default axis-aligned (w = side, d = front)
 _YAW = [YAW]
+_LAT = [None]  # lateral axis of the current loft (u x n2); None = world Y
 
 
 def ring(center, n2, w, d, ch):
@@ -17,7 +18,7 @@ def ring(center, n2, w, d, ch):
 
     `w` is the screen width measured on the 3/4-view fight sprite, `d` the true lateral width measured
     on the MECHLAB turntable front view; the forward extent is solved so the projected width stays `w`."""
-    y = Vector((0, 1, 0))
+    y = _LAT[0] if _LAT[0] is not None else Vector((0, 1, 0))
     th = math.radians(_YAW[0])
     cs, sn = math.cos(th), math.sin(th)
     hl = min(d / 2, (w / 2) * 0.8 / max(sn, 1e-3))
@@ -30,14 +31,25 @@ def ring(center, n2, w, d, ch):
 
 
 def build_loft(bm, part):
+    # 3D axis: joints may differ in depth (arms foreshortened toward/away from the camera in the 3/4 fight
+    # sprites keep their 2D projection but get the true MECHLAB length).
     (ax, az), (dx, dz), (nx, nz), ln = hm.section_frame(SPEC, part)
-    yd = hm.part_depth(SPEC, part)
+    a3 = Vector(SPEC["J"][part["a"]])
+    b3 = Vector(SPEC["J"][part.get("b", part["a"])])
+    dy_off = part.get("dy", 0.0)
+    ax3 = b3 - a3
+    ln3 = ax3.length if ax3.length > 1e-6 else ln
+    u = ax3.normalized() if ax3.length > 1e-6 else Vector((dx, 0, dz))
     n2 = Vector((nx, 0, nz))
+    n2 = (n2 - u * n2.dot(u)).normalized()
+    lat = u.cross(n2)
+    _LAT[0] = lat if lat.dot(Vector((0, 1, 0))) >= 0 else -lat
     ch = part.get("chamfer", 0.35)
     _YAW[0] = part.get("yaw", YAW)
     rings = []
     for t, w, d, o, oy in smooth_sections(part["sections"]):
-        c = Vector(((ax + dx * t * ln + nx * o) * PX, (yd + oy) * PX, (az + dz * t * ln + nz * o) * PX))
+        p = a3 + u * (t * ln3) + n2 * o + Vector((0, dy_off + oy, 0))
+        c = p * PX
         rings.append([bm.verts.new(p) for p in ring(c, n2, w * PX, d * PX, ch)])
     faces = []
     for r0, r1 in zip(rings, rings[1:]):
