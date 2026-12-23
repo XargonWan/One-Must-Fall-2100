@@ -2,6 +2,9 @@
 
 Unofficial fan-made sequel to One Must Fall 2097 (Diversions Entertainment, 1994): a 2D fighting game rendered in 3D, built in Godot 4 as a logical port of [OpenOMF](https://github.com/omf2097/openomf). Not affiliated with the original authors.
 
+> [!IMPORTANT]
+> **AI-generated media are placeholders.** All media assets generated or assisted by AI in this repository (3D HAR models, announcement graphics, UI art, procedural scenes and any other AI-produced images, models or audio) are temporary placeholders and are **not final**. They will be replaced by human-made work. **Volunteer contributions from the community are warmly requested**: artists, 3D modelers, animators, musicians and sound designers are welcome to open an issue or a pull request. Contributions must be original work under a licence compatible with free redistribution (see `ASSET_LICENSES.md`).
+
 Status: v0.1.0 playable Jaguar vs Jaguar demo (needs your own OMF:2097 data). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
 
 ## Play the Versus demo
