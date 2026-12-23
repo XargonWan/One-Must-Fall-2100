@@ -1,6 +1,6 @@
 """Turntable validation: render a built HAR in the MECHLAB T-pose from 20 angles (18 deg steps).
 
-    blender -b build/<har>/<har>.blend -P tools/blender/turntable_render.py -- <out_dir> [sign]
+    blender -b build/<har>/<har>.blend -P tools/blender/turntable_render.py -- <out_dir> [sign] [elevation_deg]
 
 Bones are aimed to a T-pose (arms along depth, legs down, spine up; head/feet/x_* bones follow their
 parent), then the model spins about Z with an orthographic camera in front (frame 0 = facing camera,
@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector
 ARGS = sys.argv[sys.argv.index("--") + 1:]
 OUT = Path(ARGS[0]).resolve()
 SIGN = float(ARGS[1]) if len(ARGS) > 1 else 1.0
+ELEV = math.radians(float(ARGS[2])) if len(ARGS) > 2 else 0.0  # MECHLAB camera looks down ~15 deg
 OUT.mkdir(parents=True, exist_ok=True)
 
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -89,8 +90,8 @@ cam.data.type = "ORTHO"
 size = max(hi.z - lo.z, (hi - lo).length * 0.8) * 1.05
 cam.data.ortho_scale = size
 scn.collection.objects.link(cam)
-cam.location = (ctr.x + 30, ctr.y, ctr.z)
-cam.rotation_euler = (math.pi / 2, 0, math.pi / 2)  # looks along -X at the model's front
+cam.location = (ctr.x + 30 * math.cos(ELEV), ctr.y, ctr.z + 30 * math.sin(ELEV))
+cam.rotation_euler = (math.pi / 2 - ELEV, 0, math.pi / 2)  # looks along -X at the model's front
 scn.camera = cam
 for rot, e in (((50, 0, 60), 5.0), ((60, 0, 220), 2.0)):
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
