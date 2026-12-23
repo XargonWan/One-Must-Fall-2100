@@ -114,12 +114,17 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	_process(0.0)
 
 
-## MECHLAB turntable (anim 15 + har): the HAR stands in its rest T-pose on a round holo pedestal
-## that rotates with it; orthographic camera looking down ~18 deg like the original turntable,
-## framed so model + pedestal fill the square viewport with the pedestal's front at the bottom
-## edge (draw the texture square, bottom-aligned on the turntable box).
-const TT_PITCH: float = 18.0
+## MECHLAB turntable (anim 15 + har): the HAR stands in its rest T-pose on a thin round holo
+## pedestal that rotates with it. Orthographic camera looking down 15 deg, the calibrated MECHLAB
+## turntable camera (tools/blender/mechlab_render.py). The model is framed so its projected
+## silhouette (sweep over a full turn) maps onto the original sprites' union box: call
+## turntable_draw_rect(box) for the logical rect to draw the square texture into.
+const TT_PITCH: float = 15.0
 var _platform: Node3D
+var _tt_top: float = 0.0 # projected model top (world units, camera up axis)
+var _tt_bottom: float = 0.0 # projected model bottom
+var _tt_ext: float = 1.0 # ortho size (square viewport)
+var _tt_vc: float = 0.0 # projected centre of the viewport
 
 
 func _setup_turntable() -> void:
@@ -138,22 +143,32 @@ func _setup_turntable() -> void:
 	_model.position = Vector3(-c.x, -box.position.y, -c.z) # feet on y=0, centred on the axis
 	var h: float = box.size.y
 	var reach: float = Vector2(box.size.x, box.size.z).length() * 0.5 # swept radius while spinning
-	var r: float = clampf(maxf(box.size.x, box.size.z) * 0.5, h * 0.22, h * 0.34) + h * 0.04
-	var t: float = h * 0.035
+	var r: float = h * 0.24
+	var t: float = h * 0.012 # thin, flat disc
 	if _platform != null:
 		_platform.queue_free()
 	_platform = _make_platform(r, t)
 	_pivot.add_child(_platform)
 	var pr: float = deg_to_rad(TT_PITCH)
-	var vmax: float = h * cos(pr) + reach * sin(pr)
-	var vmin: float = -r * sin(pr) - t * cos(pr)
-	var ext: float = maxf(vmax - vmin, 2.0 * maxf(reach, r)) * 1.04
-	var vc: float = vmin + ext * 0.5 - ext * 0.01
+	_tt_top = h * cos(pr) + reach * sin(pr) * 0.5
+	_tt_bottom = -h * 0.08 * sin(pr) # feet footprint front edge
+	var lo: float = -r * sin(pr) - t
+	_tt_ext = maxf(_tt_top - lo, 2.0 * maxf(reach, r)) * 1.02
+	_tt_vc = lo + _tt_ext * 0.5
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = ext
+	_cam.size = _tt_ext
 	var bs: Basis = Basis(Vector3.RIGHT, -pr)
-	_cam.transform = Transform3D(bs, Vector3(0, vc * cos(pr), -vc * sin(pr)) + bs.z * 40.0)
+	_cam.transform = Transform3D(bs, Vector3(0, _tt_vc * cos(pr), -_tt_vc * sin(pr)) + bs.z * 40.0)
 	_cam.far = 200.0
+
+
+## Logical rect for the turntable texture so the model's projected height equals `box` (the union
+## of the original anim 15+har sprites), feet on box bottom, centred on box.
+func turntable_draw_rect(box: Rect2) -> Rect2:
+	var k: float = box.size.y / maxf(0.001, _tt_top - _tt_bottom) # logical px per world unit
+	var side: float = _tt_ext * k
+	var top: float = box.position.y - (_tt_vc + _tt_ext * 0.5 - _tt_top) * k
+	return Rect2(box.get_center().x - side * 0.5, top, side, side)
 
 
 static func _make_platform(r: float, t: float) -> Node3D:

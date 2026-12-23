@@ -1170,10 +1170,8 @@ func _draw_hd() -> void:
 	if show_har:
 		var tr: Rect2 = L.r(_turntable_rect(int(view.har_id)))
 		if _stage != null:
-			# T-pose HAR on its pedestal (square texture, pedestal front at the bottom): kept
-			# inside the original robot box so it never covers the stat bars below
-			var h: float = tr.size.y
-			draw_texture_rect(_stage.get_texture(), Rect2(tr.get_center().x - h * 0.5, tr.end.y - h, h, h), false)
+			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
+			draw_texture_rect(_stage.get_texture(), L.r(_stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))), false)
 	# menu sheet + buttons
 	if not menu.is_empty():
 		if menu.get("sheet") != null:
