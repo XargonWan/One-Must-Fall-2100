@@ -1801,6 +1801,7 @@ func _paint_pick(id: int) -> void:
 			TournamentRun.save()
 			_paint_preview(-1)
 			hint = "%s PAINT SET TO %s." % [PAINT_CH_NAMES[paint_ch], PaintJob.color_name(id)]
+			_paint_back_to_channel()
 		PaintJob.FOR_SALE:
 			if not PaintJob.can_buy(p, id):
 				popup = "NOT ENOUGH MONEY FOR %s ($ %sK)." % [PaintJob.color_name(id), _fmt(PaintJob.price(id))]
@@ -1815,6 +1816,14 @@ func _paint_pick(id: int) -> void:
 func _paint_reopen(id: int) -> void:
 	dash = DASH_PAINT
 	_open_paint(id)
+	_paint_back_to_channel()
+
+
+## Owner: confirming a colour returns the highlight to its channel row on the left.
+func _paint_back_to_channel() -> void:
+	paint_focus_id = -1
+	menu.selected = paint_ch
+	_focus()
 
 
 func _paint_save() -> void:
