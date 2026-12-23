@@ -41,6 +41,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
+	UiKit.play_music(self, "res://assets/audio/unlicensed/menu_theme.ogg") # owner: main theme after the fight
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	bk = BkFile.load_path(OriginalData.find("NEWSROOM.BK"))
 	if bk != null and not bk.palettes.is_empty():
