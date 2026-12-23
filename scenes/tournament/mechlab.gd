@@ -97,6 +97,7 @@ func _ready() -> void:
 			"--mechlab-menu=sell": _open_customize(true)
 			"--mechlab-menu=trade": _open_trade()
 			"--mechlab-menu=tuning": _open_tuning()
+			"--mechlab-menu=tuning-sell": _open_customize(true, true)
 			"--mechlab-menu=paint":
 				_open_tuning()
 				_open_paint()
@@ -409,13 +410,15 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 				hint = OmfLanguage.get_text(553 if selling else 554).replace("%s", limb)
 		var en: Callable = func() -> bool:
 			return HarEconomy.current_level_price(p, upg) >= 1 if selling else HarEconomy.can_buy(p, upg)
-		b.append(_button(3, 3 + names.find(n), title, func() -> void:
+		var ub: Dictionary = _button(3, 3 + names.find(n), title, func() -> void:
 			if selling:
 				HarEconomy.sell(p, upg)
 			else:
 				HarEconomy.buy(p, upg)
 			_after_change()
-			focus.call(), en, focus))
+			focus.call(), en, focus)
+		ub.sell_tint = tuning # owner: upgrade buttons turn orange in MODE: SELL
+		b.append(ub)
 	if tuning:
 		var mode_label: Callable = func() -> String: return "MODE: SELL" if selling else "MODE: BUY"
 		var tb: Dictionary = _button(3, 9, mode_label.call(), Callable(), Callable(), func() -> void:
@@ -423,6 +426,7 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 			details_text = ""
 			hint = "SELLING LEVELS REFUNDS 70% OF THEIR PRICE." if selling else "SWITCH TO SELL MODE TO DOWNGRADE AND GET MONEY BACK.")
 		tb.text_only = true
+		tb.sell_tint = true
 		tb.action = func() -> void:
 			selling = not selling
 			tb.label = mode_label.call()
@@ -1290,7 +1294,9 @@ func _hd_button(L: HoloLayout, b: Dictionary, selected: bool) -> void:
 	elif label.is_empty() or int(b.anim) in [2, 9] or (int(b.anim) == 8 and int(b.idx) in [0, 1, 2, 3, 7]):
 		true_col = (int(b.anim) == 3 and int(b.idx) < 3) or int(b.anim) == 13
 		icon = _sprite_tex(b.anim, b.idx) if true_col else _holo_icon(b.anim, b.idx)
+	L.tint = HoloLayout.ORANGE if selling and b.get("sell_tint", false) else HoloUi.GREEN
 	L.button(r, label, selected, en, b.get("margin", [0, 0, 0, 0]), b.get("top", false), b.vertical, icon, ir, true_col)
+	L.tint = HoloUi.GREEN
 
 
 ## lab_dash_main at the original coordinates.

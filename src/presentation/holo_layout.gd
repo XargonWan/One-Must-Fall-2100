@@ -13,6 +13,9 @@ var off: Vector2 = Vector2.ZERO
 var adv: float = 6.0
 var cell_h: float = 6.0
 var t: float = 0.0
+## Accent for the next button() calls (GREEN by default; mechlab TUNING sell mode uses orange).
+var tint: Color = HoloUi.GREEN
+const ORANGE: Color = Color(1.0, 0.55, 0.12)
 
 
 func _init(canvas: CanvasItem, size: Vector2, font: OmfBitmapFont) -> void:
@@ -69,11 +72,11 @@ func button(lr: Rect2, label: String, selected: bool, enabled: bool, margin: Arr
 	var rr: Rect2 = r(lr).grow(-0.5 * sc)
 	var cut: float = minf(3.0, minf(lr.size.x, lr.size.y) * 0.25) * sc
 	var pts: PackedVector2Array = MenuHud.cut_rect(rr, cut)
-	var base: Color = HoloUi.GREEN if enabled else HoloUi.dim(HoloUi.GREEN_DIM, 0.55)
+	var base: Color = tint if enabled else HoloUi.dim(tint, 0.3)
 	var pulse: float = 0.8 + 0.2 * sin(t * 6.0)
-	ci.draw_colored_polygon(pts, HoloUi.dim(HoloUi.GREEN, 0.85 * pulse) if selected and enabled else Color(0.0, 0.07, 0.05, 0.78))
+	ci.draw_colored_polygon(pts, HoloUi.dim(tint, 0.85 * pulse) if selected and enabled else Color(0.0, 0.07, 0.05, 0.78))
 	if icon != null:
-		var mod: Color = Color(1, 1, 1, 1) if true_colors else (Color(0.0, 0.12, 0.06, 0.85) if selected and enabled else Color(0.35, 1.0, 0.6, 0.75 if enabled else 0.3))
+		var mod: Color = Color(1, 1, 1, 1) if true_colors else (Color(0.0, 0.12, 0.06, 0.85) if selected and enabled else Color(tint.r, tint.g, tint.b, 0.75 if enabled else 0.3))
 		ci.draw_texture_rect(icon, r(icon_rect), false, mod)
 	if selected:
 		MenuHud.glow_line(ci, MenuHud.cut_rect(rr.grow(1.0 * sc), cut + 1.0 * sc), HoloUi.dim(base, pulse), maxf(1.0, 0.45 * sc))
