@@ -176,3 +176,51 @@ add("wrist", "hand", joint((0, -Y_WRI + 0.8, Z_SHO - 0.4), 2.3, "y", P, hl=1.4),
 # hand: the "+" claw cross: vertical blade (cols 4-6 rows 12-20) and an outward prong (cols 0-3 rows 15-16)
 add("claw_v", "hand", box((-1.3, -Y_WRI - 1.6, FR(20.5)), (1.3, -Y_WRI + 0.2, FR(11.8)), T, chamfer=0.5), both=True)
 add("claw_h", "hand", box((-1.1, -Y_HAND, FR(16.6)), (1.1, -Y_WRI, FR(14.6)), T, chamfer=0.4), both=True)
+
+# ---------------------------------------------------------------- blueprint fit (per part group)
+# jaguar_tune.json: {group: [dx, dy, dz, sx, sy, sz]} measured against all 20 MECHLAB views by
+# tools/comparison/parts_fit.py (translation in px, scale about the group centroid; mirrored for *_l parts).
+# The hand-authored shapes stay as written; the fit only moves/scales whole parts onto the sprite outline.
+import json as _json  # noqa: E402
+import os as _os  # noqa: E402
+
+import numpy as _np  # noqa: E402
+
+
+def group_of(name):
+    for suf in ("_l", "_r"):
+        if name.endswith(suf):
+            return name[:-2]
+    return name
+
+
+def apply_tune(parts, tune):
+    groups = {}
+    for n, _b, (V, _F, _C) in parts:
+        groups.setdefault(group_of(n), []).append((n, V))
+    out = []
+    for n, b, (V, F, C) in parts:
+        t = tune.get(group_of(n))
+        if t:
+            g = -1.0 if n.endswith("_l") else 1.0  # authored on the right; *_l mirrored
+            Va = _np.asarray(V, float)
+            Vr = Va * [1, g, 1]  # in authored (right-side) frame
+            allv = _np.concatenate([_np.asarray(v, float) * [1, -1.0 if m.endswith("_l") else 1.0, 1]
+                                    for m, v in groups[group_of(n)]])
+            c = (allv.min(0) + allv.max(0)) / 2
+            Vr = (Vr - c) * t[3:6] + c + t[0:3]
+            V = (Vr * [1, g, 1]).tolist()
+        out.append((n, b, (V, F, C)))
+    return out
+
+
+_TUNE = Path(__file__).with_name("jaguar_tune.json")
+if _TUNE.exists() and not _os.environ.get("PARTS_NO_TUNE"):
+    PARTS = apply_tune(PARTS, _json.loads(_TUNE.read_text()))
+    # keep the bones on the fitted joint balls (legs spread by the knee/ankle fit)
+    _t = _json.loads(_TUNE.read_text())
+    _dy = (_t.get("knee", [0, 0])[1] + _t.get("ankle", [0, 0])[1]) / 2
+    for _s, _g in (("r", -1), ("l", 1)):
+        for _bn in ("thigh", "shin", "foot"):
+            _h, _tl = BONES[f"{_bn}_{_s}"]
+            BONES[f"{_bn}_{_s}"] = ((_h[0], _h[1] + _g * _dy, _h[2]), (_tl[0], _tl[1] + _g * _dy, _tl[2]))

@@ -127,6 +127,8 @@ def writer(har):
         import sculpt_trace
         s, off = ctx["s"], ctx["off"]
         D = load_parts(har)
+        rig["hull_s"] = float(s)  # mechlab_render.py: exact MECHLAB camera in model space
+        rig["hull_off"] = [float(v) for v in off]
         for comp, ci in info.items():
             bpy.data.objects[ci["mesh"]].data.clear_geometry()
         for pb in rig.pose.bones:

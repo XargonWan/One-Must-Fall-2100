@@ -40,6 +40,11 @@ CHAINS = (("thigh_r", "shin_r"), ("thigh_l", "shin_l"), ("upperarm_r", "forearm_
 DEPTH_PENALTY = 0.002  # IoU per rad of out-of-plane rotation (silhouettes barely constrain depth)
 # legs kick in the screen plane in a 2D fighter: out-of-plane leg rotation is penalised harder, otherwise
 # a kick leg reaching toward the camera scores as well as the sideways leg the sprite shows
+# tracing terms: besides the silhouette, the sprite's painted landmarks must coincide with the model's: the red
+# joint balls (P: shoulders, elbows, wrists, waist, hips, knees, ankles) pin every limb segment, and the cat
+# emblem/eyes (S) tell which way the chest and head face. Score = sil IoU + W_P * IoU(P) + W_S * IoU(S)
+# on the front-most (z-buffered) model points, masks dilated 1 px.
+W_CH = {1: 0.35, 2: 0.2}
 DEPTH_PENALTY_BONE = {"thigh_r": 0.012, "thigh_l": 0.012, "shin_r": 0.008, "shin_l": 0.008}
 G = None  # per-process state
 
@@ -57,11 +62,14 @@ class Model:
         self.bones = proxy["bones"]
         self.parent = proxy["parent"]
         self.head = {b: np.array(proxy["head"][b]) / hm.PX for b in self.bones}  # px
-        self.pts = {}
+        self.pts, self.pch = {}, {}
+        pch = proxy.get("pch", {})
         for b, p in proxy["points"].items():
             a = np.array(p) / hm.PX
-            k = np.unique(np.round(a / 0.45).astype(np.int32), axis=0, return_index=True)[1]
-            self.pts[b] = a[np.sort(k)] - self.head[b]
+            k = np.sort(np.unique(np.round(a / 0.45).astype(np.int32), axis=0, return_index=True)[1])
+            self.pts[b] = a[k] - self.head[b]
+            self.pch[b] = np.array(pch[b])[k] if b in pch else np.full(len(k), 3)
+        self.ch_all = np.concatenate([self.pch[b] for b in self.bones if b in self.pts])
         self.set_yaw(yaw_deg)
         self.fit = [b for b in FIT if b in self.head]
 
@@ -95,6 +103,18 @@ class Model:
         P = np.concatenate([(self.pts[b] @ R.T) + h for b, (R, h) in w.items() if b in self.pts])
         return P @ self.V.T  # screen: x, depth, z
 
+    def chmasks(self, ang, off, x0, z0, W, H, chans=(1, 2)):
+        """Front-most channel per pixel (z-buffer on the points): {ch: bool mask}."""
+        P = self.project(ang, off)
+        px = np.floor(P[:, 0] - x0).astype(np.int32)
+        py = np.floor(-P[:, 2] - z0).astype(np.int32)
+        ok = (px >= 0) & (px < W) & (py >= 0) & (py < H)
+        px, py, d, c = px[ok], py[ok], P[ok, 1], self.ch_all[ok]
+        o = np.argsort(-d)  # far first; nearer points (smaller depth toward the -Y camera) overwrite
+        img = np.zeros((H, W), np.int8)
+        img[py[o], px[o]] = c[o]
+        return {k: img == k for k in chans}
+
     def mask(self, ang, off, x0, z0, W, H):
         P = self.project(ang, off)
         px = np.floor(P[:, 0] - x0).astype(np.int32)
@@ -114,6 +134,14 @@ class Model:
         return e2[1:-1, 1:-1]
 
 
+def dil(m):
+    d = m.copy()
+    d[1:, :] |= m[:-1, :]; d[:-1, :] |= m[1:, :]
+    e = d.copy()
+    e[:, 1:] |= d[:, :-1]; e[:, :-1] |= d[:, 1:]
+    return e
+
+
 def target_of(ch):
     return np.array([[c != "." for c in r] for r in ch["rows"]], bool)
 
@@ -126,13 +154,39 @@ def fit_frame(M, ch, starts):
     Tp[pad:pad + H, pad:pad + W] = T
     ty, tx = np.nonzero(T)
     tn = T.sum()
+    code = {"P": 1, "S": 2}
+    TC = {}
+    for c, k in code.items():
+        t = np.zeros_like(Tp)
+        t[pad:pad + H, pad:pad + W] = np.array([[v == c for v in r] for r in ch["rows"]], bool)
+        TC[k] = dil(t) if t.any() else None
+    TP = np.argwhere(np.pad(np.array([[v == "P" for v in r] for r in ch["rows"]], bool), pad))
 
     def score(ang, off):
         m = M.mask(ang, off, ch["x"] - pad, ch["y"] - pad, W + 2 * pad, H + 2 * pad)
         inter = (m & Tp).sum()
         uni = (m | Tp).sum()
         pen = sum((abs(a[1]) + abs(a[2])) * DEPTH_PENALTY_BONE.get(b, DEPTH_PENALTY) for b, a in ang.items())
-        return inter / max(uni, 1) - pen
+        sc = inter / max(uni, 1) - pen
+        if True:
+            cm = M.chmasks(ang, off, ch["x"] - pad, ch["y"] - pad, W + 2 * pad, H + 2 * pad)
+            for k, t in TC.items():
+                if t is None:
+                    if k == 2:  # no emblem in the sprite (back turned): the model must not show its emblem
+                        sc -= W_CH[2] * min(1.0, cm[2].sum() / 25)
+                    continue
+                if k == 1:  # joints: symmetric chamfer distance, gives a pull even before the balls overlap
+                    a = np.argwhere(cm[1])
+                    if len(a) and len(TP):
+                        if len(a) > 300:
+                            a = a[:: len(a) // 300 + 1]
+                        d = np.sqrt(((a[:, None, :] - TP[None, :, :]) ** 2).sum(-1))
+                        c = (np.minimum(d.min(1), 8).mean() + np.minimum(d.min(0), 8).mean()) / 16
+                        sc += W_CH[1] * (1 - c)
+                    continue
+                mk = dil(cm[k])
+                sc += W_CH[k] * (mk & t).sum() / max((mk | t).sum(), 1)
+        return sc
 
     def align(ang, off):
         # projected points (not the windowed mask), so far-off starts (jumps, rolls) still align
@@ -163,6 +217,37 @@ def fit_frame(M, ch, starts):
                         best = sc
                     else:
                         ang[b1][0], ang[b2][0] = o1, o2
+        # arm tracing: arms move in 3D (T-pose rest along depth), so search the upper arm over a 3-axis grid,
+        # then the forearm, scored with the landmark terms (joint balls must land on the sprite's red joints)
+        for b in ("pelvis", "chest"):  # body turn about the vertical (front vs back to the camera)
+            if b in ang:
+                base = list(ang[b])
+                for g in range(-6, 7):
+                    old = ang[b]
+                    ang[b] = [base[0], base[1], base[2] + math.radians(30 * g)]
+                    sc = score(ang, off)
+                    if sc > best + 1e-6:
+                        best = sc
+                    else:
+                        ang[b] = old
+        for s in ("r", "l"):
+            for b, grid in ((f"upperarm_{s}", [(i, j, k) for i in range(-3, 4) for j in range(-3, 4)
+                                                for k in range(-2, 3)]),
+                            (f"forearm_{s}", [(i, 0, k) for i in range(-4, 5) for k in range(-3, 4)]),
+                            (f"thigh_{s}", [(i, j, 0) for i in range(-5, 6) for j in range(-2, 3)]),
+                            (f"shin_{s}", [(i, 0, 0) for i in range(-5, 6)])):
+                if b not in ang:
+                    continue
+                base = list(ang[b])
+                for g in grid:
+                    old = ang[b]
+                    ang[b] = [base[0] + math.radians(30 * g[0]), base[1] + math.radians(30 * g[1]),
+                              base[2] + math.radians(30 * g[2])]
+                    sc = score(ang, off)
+                    if sc > best + 1e-6:
+                        best = sc
+                    else:
+                        ang[b] = old
         for step in (20, 10, 5, 2.5):
             for _ in range(2):
                 for i in range(2):

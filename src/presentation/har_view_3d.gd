@@ -23,6 +23,16 @@ var poses: Array[Dictionary] = []
 var yaws: Array[float] = []
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
 var _last_key: Array[String] = ["", ""]
+## Presentation-only pose blending: when the sim moves to the next sprite of the SAME animation, the
+## bones slerp from the displayed pose to the new one over BLEND_S seconds (short next to an OMF sprite
+## frame, so attacks still read at their true timing); animation changes snap. Gameplay never reads it.
+const BLEND_S: float = 0.05
+var blend_enabled: bool = true
+var _anim: Array[int] = [-1, -1]
+var _from_g: Array = [[], []]
+var _to_g: Array = [[], []]
+var _cur_g: Array = [[], []]
+var _blend_t0: Array[int] = [0, 0]
 
 
 static func model_path(har_name: String) -> String:
@@ -145,12 +155,38 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 	var key: String = "%d:%d" % [anim_id, sprite_id]
 	if key != _last_key[i]:
 		_last_key[i] = key
-		_apply(i, poses[i][str(anim_id)][str(sprite_id)])
+		var to: Array = pose_globals(skeletons[i], _rest[i], poses[i][str(anim_id)][str(sprite_id)])
+		var blend: bool = blend_enabled and anim_id == _anim[i] and (_cur_g[i] as Array).size() == to.size()
+		_from_g[i] = (_cur_g[i] as Array).duplicate() if blend else to
+		_to_g[i] = to
+		_anim[i] = anim_id
+		_blend_t0[i] = Time.get_ticks_usec()
+	_step_blend(i)
 	return true
 
 
-func _apply(i: int, pose: Dictionary) -> void:
-	apply_pose(skeletons[i], _rest[i], pose)
+func _step_blend(i: int) -> void:
+	var to: Array = _to_g[i]
+	if to.is_empty() or skeletons[i] == null:
+		return
+	var a: float = 1.0
+	if _from_g[i] != to:
+		a = clampf(float(Time.get_ticks_usec() - _blend_t0[i]) / (BLEND_S * 1e6), 0.0, 1.0)
+	var g: Array = to if a >= 1.0 else blend_globals(_from_g[i], to, a)
+	if a >= 1.0:
+		_from_g[i] = to
+		if _cur_g[i] == to:
+			return
+	_cur_g[i] = g
+	set_globals(skeletons[i], g)
+
+
+## Per-bone global transforms interpolated (rotation slerp, translation lerp).
+static func blend_globals(a: Array, b: Array, t: float) -> Array:
+	var out: Array[Transform3D] = []
+	for k: int in b.size():
+		out.append((a[k] as Transform3D).interpolate_with(b[k] as Transform3D, t))
+	return out
 
 
 ## Recolour material for player slot `player` of `palette` (also used by the 3D main menu).
@@ -173,8 +209,15 @@ static func rest_of(sk: Skeleton3D) -> Array:
 static func apply_pose(sk: Skeleton3D, rest: Array, pose: Dictionary) -> void:
 	if sk == null:
 		return
-	var b: Dictionary = pose.get("b", {})
+	set_globals(sk, pose_globals(sk, rest, pose))
+
+
+## Global (skeleton-space) transform per bone for one pose-library entry.
+static func pose_globals(sk: Skeleton3D, rest: Array, pose: Dictionary) -> Array:
 	var g: Array[Transform3D] = []
+	if sk == null:
+		return g
+	var b: Dictionary = pose.get("b", {})
 	for bi: int in sk.get_bone_count():
 		var r: Transform3D = rest[bi]
 		var t: Variant = b.get(sk.get_bone_name(bi))
@@ -188,7 +231,11 @@ static func apply_pose(sk: Skeleton3D, rest: Array, pose: Dictionary) -> void:
 			var d: Vector3 = Vector3(float(t[1]), float(t[2]), 0)
 			r = Transform3D(rot * r.basis, rot * (r.origin - piv) + piv + d)
 		g.append(r)
+	return g
+
+
+static func set_globals(sk: Skeleton3D, g: Array) -> void:
 	for bi: int in sk.get_bone_count():
 		var p: int = sk.get_bone_parent(bi)
-		var local: Transform3D = g[bi] if p < 0 else g[p].affine_inverse() * g[bi]
+		var local: Transform3D = g[bi] if p < 0 else (g[p] as Transform3D).affine_inverse() * (g[bi] as Transform3D)
 		sk.set_bone_pose(bi, local)

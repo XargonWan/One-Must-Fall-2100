@@ -23,6 +23,7 @@ rig.data.pose_position = "REST"
 bpy.context.view_layer.update()
 deps = bpy.context.evaluated_depsgraph_get()
 pts = {}
+pch = {}  # paint channel per point (face attribute "ch": 1 P joints, 2 S emblem/eyes, 3 T armour)
 for o in bpy.data.objects:
     if o.type != "MESH":
         continue
@@ -31,6 +32,8 @@ for o in bpy.data.objects:
     me = ev.to_mesh()
     me.calc_loop_triangles()
     mw = o.matrix_world
+    cha = me.attributes.get("ch")
+    cha = [d.value for d in cha.data] if cha is not None and cha.domain == "FACE" else None
 
     def bone_of(v, o=o):
         best = max(((groups.get(g.group), g.weight) for g in me.vertices[v].groups if g.group in groups),
@@ -46,12 +49,15 @@ for o in bpy.data.objects:
         a, c, d = (mw @ me.vertices[i].co for i in t.vertices)
         n = 1 + int(t.area * mw.median_scale ** 2 / SPACING ** 2)
         lst = pts.setdefault(b, [])
+        cl = pch.setdefault(b, [])
+        chv = cha[t.polygon_index] if cha else 3
         for _ in range(n):
             u, w = random.random(), random.random()
             if u + w > 1:
                 u, w = 1 - u, 1 - w
             p = a + (c - a) * u + (d - a) * w
             lst.append([round(p.x, 4), round(p.y, 4), round(p.z, 4)])
+            cl.append(chv)
     ev.to_mesh_clear()
 
 
@@ -68,5 +74,5 @@ OUT.write_text(json.dumps({
     "bones": [b.name for b in bones],
     "parent": {b.name: (b.parent.name if b.parent else None) for b in bones},
     "head": {b.name: [round(v, 5) for v in (rig.matrix_world @ b.head_local)] for b in bones},
-    "points": pts}))
+    "points": pts, "pch": pch}))
 print("PROXY_OK", OUT, sum(len(v) for v in pts.values()))
