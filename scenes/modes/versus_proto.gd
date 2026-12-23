@@ -487,7 +487,13 @@ func _draw_fight() -> void:
 func _draw_hud() -> void:
 	for i: int in 2:
 		var h: Har = sim.hars[i]
-		var x0: float = 8.0 if i == 0 else 192.0
+		var x0: float = 30.0 if i == 0 else 170.0
+		var por: Texture2D = _hud_portrait(i)
+		var prect: Rect2 = Rect2(2.0 if i == 0 else 294.0, 4.0, 24.0, 24.0)
+		draw_rect(prect.grow(1.0), Color(0, 0, 0, 0.8))
+		if por != null:
+			PilotPortraits.draw(self, por, prect, i == 1)
+		draw_rect(prect.grow(1.0), Color("#ffc779"), false, 1.0)
 		var hp: float = clampf(float(h.health) / float(h.health_max), 0.0, 1.0)
 		var en: float = 0.0
 		if h.endurance >= 0:
@@ -511,6 +517,24 @@ func _draw_hud() -> void:
 	_text(font, Vector2(160, 8), "%02d" % mini(secs, 99), Color.WHITE, true)
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, Color("#ffc779"), true)
+
+
+var _hud_por: Array = [null, null]
+var _hud_por_done: Array = [false, false]
+
+
+## Fighter portrait next to the health bar (owner request): pilot thumb, tournament photo as fallback.
+func _hud_portrait(i: int) -> Texture2D:
+	if not _hud_por_done[i]:
+		_hud_por_done[i] = true
+		var p: Dictionary = pilots[i] if pilots[i] is Dictionary else {}
+		var t: Texture2D = null
+		if p.has("photo_id") or p.has("trn_name"):
+			t = PilotPortraits.for_tournament(p, p.has("photo_id"))
+		if t == null:
+			t = PilotPortraits.get_tex(int(p.get("pilot_id", -1)), "vs")
+		_hud_por[i] = t
+	return _hud_por[i]
 
 
 func _draw_debug() -> void:
