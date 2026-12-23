@@ -39,7 +39,7 @@ var small_font: OmfBitmapFont
 var debug: bool = false
 enum { VIEW_SPRITES, VIEW_3D, VIEW_OVERLAY }
 const VIEW_NAMES: PackedStringArray = ["SPRITES", "3D", "OVERLAY"]
-var view_mode: int = VIEW_SPRITES
+var view_mode: int = VIEW_3D # owner: 3D fighters by default (sprite fallback per frame); F2 cycles
 var view_banner: float = 0.0
 var view3d: HarView3D
 var drawn_3d: Array[bool] = [false, false]
@@ -610,10 +610,12 @@ func _hud_portrait(i: int) -> Texture2D:
 		_hud_por_done[i] = true
 		var p: Dictionary = pilots[i] if pilots[i] is Dictionary else {}
 		var t: Texture2D = null
-		if p.has("photo_id") or p.has("trn_name"):
-			t = PilotPortraits.for_tournament(p, p.has("photo_id"))
-		if t == null:
-			t = PilotPortraits.get_tex(int(p.get("pilot_id", -1)), "vs")
+		if p.has("photo_id"):
+			t = PilotPortraits.for_tournament(p, true)
+		if t == null and MatchSetup.override_pilots.size() == 2:
+			t = PilotPortraits.for_tournament(p, false) # tournament enemies: by name, not AI pilot_id
+		if t == null and p.has("pilot_id"):
+			t = PilotPortraits.by_slug(MatchSetup.portrait_slug(int(p.pilot_id)), "vs")
 		_hud_por[i] = t
 	return _hud_por[i]
 
