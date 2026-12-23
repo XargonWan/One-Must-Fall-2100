@@ -87,6 +87,9 @@ func _ready() -> void:
 		var t: Array = TournamentRun.list_tournaments()
 		if not t.is_empty():
 			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[clampi(dev_trn, 0, t.size() - 1)])
+			for a: String in args:
+				if a.begins_with("--dev-har="): # dev: DEV PILOT's HAR (screenshots of wide HARs)
+					TournamentRun.pilot().har_id = a.trim_prefix("--dev-har=").to_int()
 	_update_palette()
 	_open_main()
 	_set_hd(HoloUi.is_hd())
@@ -372,7 +375,8 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 	var b: Array = []
 	var color_hint: Array = [[547, 548], [551, 552], [549, 550]]
 	var color_keys: Array = ["color_1", "color_3", "color_2"]
-	if tuning:
+	var paint_job: bool = tuning and HoloUi.is_hd() # 2D fallback keeps the three colour wheels
+	if paint_job:
 		# OMF:2100 PAINT JOB: one holo button over the three colour-wheel segments opens the paint menu
 		var pr: Rect2 = _sprite_rect(3, 0).merge(_sprite_rect(3, 1)).merge(_sprite_rect(3, 2))
 		if pr.size == Vector2.ZERO:
@@ -382,7 +386,7 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 			header_text = ""
 			details_text = "")
 		b.append(pj)
-	for i: int in (0 if tuning else 3):
+	for i: int in (0 if paint_job else 3):
 		var ck: String = color_keys[i]
 		var ch: Array = color_hint[i]
 		b.append(_button(3, i, "", func() -> void:
@@ -447,12 +451,12 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 		hint = OmfLanguage.get_text(562), true))
 	for x: Dictionary in b:
 		x.select_disabled = true
-	var sh: int = 2 if tuning else 0 # tuning: 1 PAINT JOB button instead of 3 colour buttons
+	var sh: int = 2 if paint_job else 0 # tuning: 1 PAINT JOB button instead of 3 colour buttons
 	_layout(b, {3 - sh: [false, [1, 0, 0, 0]], 4 - sh: [false, [1, 0, 0, 0]], 5 - sh: [false, [1, 0, 0, 0]], 6 - sh: [false, [1, 0, 0, 0]],
 		7 - sh: [false, [1, 0, 0, 0]], 10 - sh: [false, [1, 0, 0, 0]]})
 	_set_menu({"sheet": [1, 0], "buttons": b, "har_picture": true,
 		"labels": [[Rect2(210, 150, 90, 80), "h", 0xA5], [Rect2(210, 158, 90, 80), "d", 0xA7]],
-		"on_finish": func() -> void: header_text = ""}, true)
+		"on_finish": func() -> void: header_text = "", "tuning": tuning}, true)
 
 
 ## lab_menu_trade_create(): anim 13 HAR buttons for the allowed trades, preview pilot without upgrades.
@@ -730,6 +734,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if stack.is_empty() and dash == DASH_STATS or dash == DASH_HANGAR or dash == DASH_PAINT:
 			stack.clear()
 			_open_main() # main menu entries differ: 2097 BUY/SELL in 2D, TUNING/HANGAR in HD
+		elif menu.get("tuning", false) and not stack.is_empty():
+			menu = stack.pop_back() # rebuild TUNING: PAINT JOB (HD) <-> colour wheels (2D)
+			_open_customize(selling, true)
 		return
 	if HoloUi.hd and popup.is_empty() and dash != DASH_NEW_PLAYER and _hd_mouse(event):
 		return
@@ -1236,7 +1243,10 @@ func _draw_hd() -> void:
 		var tr: Rect2 = L.r(_turntable_rect(int(view.har_id)))
 		if _stage != null:
 			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
-			draw_texture_rect(_stage.get_texture(), L.rk(_stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))), false)
+			var tdr: Rect2 = _stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))
+			if dash == DASH_PAINT:
+				tdr = _fit_square(tdr, PAINT_GAP)
+			draw_texture_rect(_stage.get_texture(), L.rk(tdr), false)
 	if dash == DASH_HANGAR:
 		_hd_hangar(L)
 	if dash == DASH_PAINT:
@@ -1669,6 +1679,19 @@ func _hd_hangar(L: HoloLayout) -> void:
 
 const PAINT_LEFT: Rect2 = Rect2(4, 2, 104, 125)
 const PAINT_RIGHT: Rect2 = Rect2(212, 2, 104, 125)
+## Free area between the paint side panels (below the MONEY line): the turntable is fitted here.
+const PAINT_GAP: Rect2 = Rect2(109, 11, 102, 117)
+
+
+## Shrinks the square turntable rect (it holds the full spin extent) into area, keeping its centre x
+## and floor line when it already fits vertically.
+static func _fit_square(r: Rect2, area: Rect2) -> Rect2:
+	var k: float = minf(1.0, minf(area.size.x / r.size.x, area.size.y / r.size.y))
+	var side: float = r.size.x * k
+	var cx: float = clampf(r.get_center().x, area.position.x + side * 0.5, area.end.x - side * 0.5)
+	var bottom: float = minf(r.end.y, area.end.y)
+	var top: float = clampf(bottom - side, area.position.y, area.end.y - side)
+	return Rect2(cx - side * 0.5, top, side, side)
 const PAINT_COLS: int = 5
 const PAINT_CELL: Vector2 = Vector2(19, 11)
 const PAINT_CH_NAMES: Array = ["PRIMARY", "SECONDARY", "TERTIARY"]
