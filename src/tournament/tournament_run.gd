@@ -67,6 +67,13 @@ static func new_pilot(pname: String, photo_id: int, difficulty: int) -> Dictiona
 	p.color_1 = 16
 	p.color_2 = 16
 	p.color_3 = 16
+	# OMF:2100 owner photos P1..P6: the HAR starts in the photo pilot's portrait colours
+	# (omf2100_pilots.json, tools/conversion/portrait_colours.py) instead of photo palette 16.
+	var photo_cols: Array = MatchSetup.photo_colors(photo_id)
+	if photo_cols.size() == 3:
+		p.color_1 = int(photo_cols[0])
+		p.color_2 = int(photo_cols[1])
+		p.color_3 = int(photo_cols[2])
 	p.photo_id = photo_id
 	p.difficulty = difficulty
 	var ph: Array = players_pic()

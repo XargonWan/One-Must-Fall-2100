@@ -75,6 +75,10 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a == "--melee-har-page":
 			MatchSetup.configured = true
+		elif a.begins_with("--melee-pilots="): # dev: pilot ids for --melee-har-page, e.g. 20,24
+			var ids: PackedStringArray = a.get_slice("=", 1).split(",")
+			for k: int in mini(2, ids.size()):
+				MatchSetup.pilot_ids[k] = int(ids[k])
 	if MatchSetup.configured:
 		page = HAR_SELECT
 		pilot_id_a = MatchSetup.pilot_ids[0]
