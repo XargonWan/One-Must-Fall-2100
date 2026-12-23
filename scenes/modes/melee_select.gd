@@ -53,6 +53,8 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
 	rng.randomize()
+	if "--melee-2p" in OS.get_cmdline_user_args():
+		MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
 	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	altpal = SpriteCache.load_altpal()
@@ -87,6 +89,7 @@ func _ready() -> void:
 	if two_players:
 		_update_har(1)
 	_play_music()
+	_set_hd(HoloUi.is_hd())
 
 
 func _play_music() -> void:
@@ -225,6 +228,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if bk == null:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
 			get_tree().change_scene_to_file(MENU_SCENE)
+		return
+	if HoloUi.toggle_event(event):
+		_set_hd(HoloUi.hd)
+		return
+	if HoloUi.hd and fade_time == 0 and _hd_mouse(event):
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		use_new_portraits = not use_new_portraits
@@ -450,6 +458,9 @@ func _text(rect: Rect2, s: String, green: bool, halign: int = 1, margin: int = 0
 
 
 func _draw() -> void:
+	if HoloUi.hd:
+		_draw_hd()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	var sc: float = _scale()
 	draw_set_transform((size - BASE * sc) * 0.5, 0.0, Vector2(sc, sc))
@@ -622,3 +633,251 @@ func _draw_har(player: int, x: int, face_left: bool) -> void:
 	var off: int = 48 if player == 1 else 0
 	var lim: int = 96 if player == 1 else 255
 	_draw_static(anim, f.sprite, x, 95, face_left, off, lim)
+
+
+# ---- HD green holo layout (HoloUi; F4 / --menu-2d = original MELEE.BK screen) -------------
+
+var _stages: Array = []
+var _cells: Array[Rect2] = []
+var _hd_t: float = 0.0
+
+
+func _set_hd(on: bool) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if on else CanvasItem.TEXTURE_FILTER_NEAREST
+	if on and _stages.is_empty():
+		for i: int in 2:
+			var st: HarStage3D = HarStage3D.new()
+			add_child(st)
+			_stages.append(st)
+	elif not on:
+		for st: HarStage3D in _stages:
+			st.queue_free()
+		_stages.clear()
+	queue_redraw()
+
+
+func _pilot_colors(pid: int) -> Array:
+	var info: Array = MatchSetup.PILOT_INFO[pid]
+	return [info[3], info[4], info[5]]
+
+
+## Mouse/touch: hover moves P1's highlight, click selects (same as punch).
+func _hd_mouse(event: InputEvent) -> bool:
+	var pos: Vector2
+	if event is InputEventMouseMotion:
+		pos = (event as InputEventMouseMotion).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		pos = (event as InputEventMouseButton).position
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		pos = (event as InputEventScreenTouch).position
+	else:
+		return false
+	for i: int in _cells.size():
+		if _cells[i].has_point(pos):
+			var c: Array = cursor[0]
+			if not c[2] and _cursor_index(0) != i:
+				c[0] = i / 5
+				c[1] = i % 5
+				Sfx.play_simple(19, c[1] * 100 / 5 - 50)
+				if page == PILOT_SELECT:
+					pilot_id_a = i
+					_load_pilot_stats(0)
+				else:
+					_update_har(0)
+				cheat_selected[0][i] = 1
+			if not (event is InputEventMouseMotion):
+				handle_action(0, A.ACT_PUNCH)
+			return true
+	return false
+
+
+func _har_portrait_tex(idx: int) -> Texture2D:
+	# MELEE.BK anim 1 cell, player colour range of P1 (bright, linear-scaled in HD)
+	var key: String = "hdharp/%d" % idx
+	if tex_cache.has(key):
+		return tex_cache[key]
+	var sheet: AfFile.AfSprite = _sprite(1, 0)
+	var t: ImageTexture = null
+	if sheet != null:
+		var hp: PackedColorArray = pal.duplicate()
+		var cols: Array = _pilot_colors(pilot_id_a)
+		var by_dst: Array = [cols[2], cols[1], cols[0]]
+		if altpal.size() == 256:
+			for dst: int in 3:
+				for k: int in 16:
+					hp[dst * 16 + k] = altpal[int(by_dst[dst]) * 16 + k]
+		var px: PackedByteArray = PackedByteArray()
+		px.resize(51 * 36)
+		var row: int = idx / 5
+		var col: int = idx % 5
+		for y: int in 36:
+			for x: int in 51:
+				var sx: int = 62 * col + x
+				var sy: int = 42 * row + y
+				px[y * 51 + x] = sheet.pixels[sy * sheet.w + sx] if sx < sheet.w and sy < sheet.h else 0xD0
+		t = PalTex.make(px, 51, 36, hp, 0xD0, 0, 48)
+	tex_cache[key] = t
+	return t
+
+
+func _process_hd() -> void:
+	if _stages.is_empty():
+		return
+	var show: bool = page == HAR_SELECT
+	for p: int in 2:
+		var st: HarStage3D = _stages[p]
+		var active: bool = show and (p == 0 or two_players)
+		st.render_target_update_mode = SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
+		if active:
+			var pid: int = pilot_id_a if p == 0 else pilot_id_b
+			st.set_har(_cursor_index(p), _pilot_colors(pid), p == 1)
+
+
+func _draw_hd() -> void:
+	_hd_t = Time.get_ticks_msec() / 1000.0
+	_process_hd()
+	var s: float = HoloUi.scale(size)
+	var t: float = _hd_t
+	HoloUi.backdrop(self, size, t)
+	if bk == null:
+		HoloUi.text(self, Vector2(60 * s, 300 * s), "MELEE.BK MISSING: RUN TOOLS/EXTRACTION/EXTRACT_LOCAL.PY", int(18 * s), HoloUi.AMBER)
+		HoloUi.hint_bar(self, size, s, [["ESC", "BACK"]])
+		return
+	var pilot_page: bool = page == PILOT_SELECT
+	HoloUi.header(self, size, s, "SELECT PILOT" if pilot_page else "SELECT ROBOT",
+			("TWO PLAYER GAME" if two_players else "ONE PLAYER GAME") + "  //  MELEE")
+	var col_w: float = 360 * s
+	var top: float = 96 * s
+	var grid_h: float = 2 * 80 * s + 10 * s
+	var grid_y: float = size.y - 64 * s - grid_h - 16 * s
+	var side_h: float = grid_y - top - 20 * s
+	for p: int in 2:
+		var left: bool = p == 0
+		var x0: float = 40 * s if left else size.x - 40 * s - col_w
+		var rect: Rect2 = Rect2(x0, top, col_w, side_h)
+		var pcol: Color = HoloUi.P1 if left else HoloUi.P2
+		if p == 1 and not two_players:
+			_draw_hd_cpu(rect, s, t, pilot_page)
+			continue
+		var pid: int = pilot_id_a if left else pilot_id_b
+		var done: bool = cursor[p][2]
+		_draw_hd_player(p, pid, rect, s, t, pcol, pilot_page, done)
+	# centre column: title + grid
+	var mid: Rect2 = Rect2(40 * s + col_w + 24 * s, top, size.x - 2 * (40 * s + col_w + 24 * s), side_h)
+	if not pilot_page:
+		var t1: String = MatchSetup.HAR_NAMES[_cursor_index(0)]
+		HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 60 * s), t1, int(30 * s), HoloUi.P1, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+		if two_players:
+			HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 110 * s), "VS", int(40 * s), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+			HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 160 * s), MatchSetup.HAR_NAMES[_cursor_index(1)], int(30 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+		else:
+			var d: String = OmfLanguage.get_text(492 + _cursor_index(0))
+			HoloUi.panel(self, Rect2(mid.position.x, mid.position.y + 90 * s, mid.size.x, mid.size.y - 90 * s), s, "ROBOT DATA")
+			HoloUi.paragraph(self, Rect2(mid.position.x + 18 * s, mid.position.y + 110 * s, mid.size.x - 36 * s, mid.size.y - 120 * s), d, int(14 * s), HoloUi.GREEN)
+	else:
+		var msg: String = OmfLanguage.get_text(187, "CHOOSE YOUR PILOT").strip_edges()
+		HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 60 * s), msg, int(22 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+		var by: float = mid.position.y + 90 * s
+		if two_players:
+			HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 24 * s), "WINS  %d : %d" % [MatchSetup.wins[0], MatchSetup.wins[1]], int(16 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+		var n: int = 2 if two_players else 1
+		var bh: float = (mid.end.y - by - (n - 1) * 24 * s) / n
+		for p: int in n:
+			var pid: int = pilot_id_a if p == 0 else pilot_id_b
+			var br: Rect2 = Rect2(mid.position.x, by + p * (bh + 24 * s), mid.size.x, bh)
+			var pc: Color = HoloUi.P1 if p == 0 else HoloUi.P2
+			HoloUi.panel(self, br, s, "PILOT FILE // P%d" % (p + 1), pc)
+			HoloUi.paragraph(self, Rect2(br.position.x + 18 * s, br.position.y + 18 * s, br.size.x - 36 * s, br.size.y - 26 * s),
+					OmfLanguage.get_text(135 + pid), int(14 * s), HoloUi.GREEN)
+	_draw_hd_grid(Rect2(40 * s, grid_y, size.x - 80 * s, grid_h), s, t, pilot_page)
+	HoloUi.hint_bar(self, size, s, [["ARROWS", "MOVE"], ["PUNCH", "SELECT"], ["P+K", "UNDO"], ["ESC", "BACK"], ["F4", "2D"]])
+	if fade_time > 0:
+		var level: int
+		if fade_time < FADE_TIME / 2:
+			level = 4 - (FADE_TIME / 2 - fade_time) * 8 / FADE_TIME
+		else:
+			level = (FADE_TIME - fade_time) * 8 / FADE_TIME
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, level / 4.0))
+
+
+func _draw_hd_player(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, pilot_page: bool, done: bool) -> void:
+	var left: bool = p == 0
+	var name: String = OmfLanguage.get_text(20 + pid, MatchSetup.PILOT_NAMES[pid]).strip_edges()
+	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
+	if pilot_page:
+		var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, rect.size.x - 32 * s, (rect.size.x - 32 * s) * 0.5)
+		var tex: Texture2D = PilotPortraits.get_tex(pid, "big") if use_new_portraits else null
+		HoloUi.portrait(self, tex, pr, s, not left, pcol, t)
+		var y: float = pr.end.y + 30 * s
+		HoloUi.text(self, Vector2(pr.position.x, y), name, int(22 * s), pcol)
+		y += 14 * s
+		var labels: PackedStringArray = ["POWER", "AGILITY", "ENDURANCE"]
+		for st: int in 3:
+			HoloUi.text(self, Vector2(pr.position.x, y + 16 * s), OmfLanguage.get_text(216 + st, labels[st]).strip_edges(), int(12 * s), HoloUi.GREEN_DIM)
+			HoloUi.bar(self, Rect2(pr.position.x + 120 * s, y + 4 * s, pr.size.x - 120 * s, 14 * s), stats[p][st], MAX_STAT, pcol)
+			y += 22 * s
+		pass
+	else:
+		var hr: Rect2 = Rect2(rect.position.x + 8 * s, rect.position.y + 30 * s, rect.size.x - 16 * s, rect.size.y - 90 * s)
+		draw_rect(Rect2(hr.position.x, hr.end.y - 4 * s, hr.size.x, 2 * s), HoloUi.dim(pcol, 0.4))
+		if p < _stages.size():
+			var tex: Texture2D = (_stages[p] as HarStage3D).get_texture()
+			var asp: float = 640.0 / 720.0
+			var w: float = hr.size.y * asp
+			draw_texture_rect(tex, Rect2(hr.position.x + (hr.size.x - w) * 0.5, hr.position.y, w, hr.size.y), false)
+		var tex2: Texture2D = PilotPortraits.get_tex(pid, "thumb") if use_new_portraits else null
+		var mini: Rect2 = Rect2(rect.position.x + 16 * s, rect.end.y - 56 * s, 64 * s, 44 * s)
+		HoloUi.portrait(self, tex2, mini, s, not left, pcol, t)
+		HoloUi.text(self, Vector2(mini.end.x + 12 * s, mini.position.y + 18 * s), name, int(16 * s), pcol)
+		HoloUi.text(self, Vector2(mini.end.x + 12 * s, mini.position.y + 38 * s), MatchSetup.HAR_NAMES[_cursor_index(p)], int(14 * s), HoloUi.GREEN_DIM)
+	if done:
+		HoloUi.text(self, Vector2(rect.position.x, rect.position.y + 20 * s), "READY ", int(14 * s), pcol, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 16 * s)
+
+
+func _draw_hd_cpu(rect: Rect2, s: float, t: float, pilot_page: bool) -> void:
+	HoloUi.panel(self, rect, s, "OPPONENT", HoloUi.P2)
+	var c: Vector2 = rect.get_center()
+	HoloUi.text(self, Vector2(rect.position.x, c.y - 30 * s), "?", int(110 * s), HoloUi.dim(HoloUi.P2, 0.35 + 0.1 * sin(t * 2.0)), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+	var label: String = "CPU // UNKNOWN" if not ArcadeRun.active else "NEXT CHALLENGER"
+	HoloUi.text(self, Vector2(rect.position.x, c.y + 40 * s), label, int(16 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+	HoloUi.text(self, Vector2(rect.position.x, c.y + 64 * s), "PILOT" if pilot_page else "ROBOT", int(12 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+
+
+func _draw_hd_grid(r: Rect2, s: float, t: float, pilot_page: bool) -> void:
+	_cells.clear()
+	var gap: float = 12 * s
+	var cw: float = (r.size.x - 4 * gap) / 5.0
+	var ch: float = (r.size.y - gap) / 2.0
+	for i: int in 10:
+		var cell: Rect2 = Rect2(r.position.x + (i % 5) * (cw + gap), r.position.y + (i / 5) * (ch + gap), cw, ch)
+		_cells.append(cell)
+		var a: bool = _cursor_index(0) == i
+		var b: bool = two_players and _cursor_index(1) == i
+		draw_colored_polygon(MenuHud.cut_rect(cell, 10 * s), HoloUi.PANEL)
+		var inner: Rect2 = cell.grow(-4 * s)
+		if pilot_page:
+			var tex: Texture2D = PilotPortraits.get_tex(i, "thumb") if use_new_portraits else null
+			if tex != null:
+				var ts: Vector2 = tex.get_size()
+				var fit: float = minf(inner.size.x / ts.x, inner.size.y / ts.y)
+				var dsz: Vector2 = ts * fit
+				draw_texture_rect(tex, Rect2(inner.position + (inner.size - dsz) * 0.5, dsz), false,
+						Color.WHITE if (a or b) else Color(0.5, 0.6, 0.55))
+			var nm: String = OmfLanguage.get_text(20 + i, MatchSetup.PILOT_NAMES[i]).strip_edges()
+			draw_rect(Rect2(inner.position.x, inner.end.y - 20 * s, inner.size.x, 20 * s), Color(0, 0.05, 0.03, 0.75))
+			HoloUi.text(self, Vector2(inner.position.x, inner.end.y - 6 * s), nm, int(13 * s), HoloUi.GREEN if (a or b) else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
+		else:
+			var pt: Texture2D = _har_portrait_tex(i)
+			if pt != null:
+				var fit2: float = minf(inner.size.x / 51.0, (inner.size.y - 20 * s) / 36.0)
+				var dsz2: Vector2 = Vector2(51, 36) * fit2
+				draw_texture_rect(pt, Rect2(inner.position + Vector2((inner.size.x - dsz2.x) * 0.5, 0), dsz2), false,
+						Color.WHITE if (a or b) else Color(0.45, 0.55, 0.5))
+			HoloUi.text(self, Vector2(inner.position.x, inner.end.y - 6 * s), MatchSetup.HAR_NAMES[i], int(13 * s), HoloUi.GREEN if (a or b) else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
+		MenuHud.glow_line(self, MenuHud.cut_rect(cell, 10 * s), HoloUi.dim(HoloUi.GREEN, 0.25), 1.0)
+		if a:
+			HoloUi.highlight(self, cell, s, t if not cursor[0][2] else 0.0, HoloUi.P1, false)
+			HoloUi.text(self, cell.position + Vector2(10 * s, 18 * s), "P1", int(13 * s), HoloUi.P1)
+		if b:
+			HoloUi.highlight(self, cell.grow(-5 * s) if a else cell, s, t if not cursor[1][2] else 0.0, HoloUi.P2, false)
+			HoloUi.text(self, Vector2(cell.position.x, cell.position.y + 18 * s), "P2", int(13 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT, cell.size.x - 10 * s)

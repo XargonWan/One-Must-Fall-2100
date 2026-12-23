@@ -28,6 +28,8 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
+	if "--melee-2p" in OS.get_cmdline_user_args():
+		MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
 	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -60,9 +62,15 @@ func _ready() -> void:
 		_cpu_arena = (_cpu_arena + 1) % 5
 		if MatchSetup.pilot_ids[1] == MatchSetup.PILOT_KREISSACK:
 			MatchSetup.arena = 0
+	_set_hd(HoloUi.is_hd())
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if HoloUi.toggle_event(event):
+		_set_hd(HoloUi.hd)
+		return
+	if HoloUi.hd and _hd_mouse(event):
+		return
 	if event.is_action_pressed("ui_cancel"):
 		# vs.c: tournament match cancelled -> mechlab; running arcade campaign -> menu (quit dialog not ported)
 		if TournamentRun.active:
@@ -115,6 +123,9 @@ func _draw_obj(anim: int, idx: int, ox: int, oy: int, face_left: bool = false, o
 
 
 func _draw() -> void:
+	if HoloUi.hd:
+		_draw_hd()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	var sc: float = minf(size.x / BASE.x, size.y / BASE.y)
 	draw_set_transform((size - BASE * sc) * 0.5, 0.0, Vector2(sc, sc))
@@ -205,3 +216,153 @@ func _load_tournament_photos() -> void:
 			ppal[i] = ph.pal[i]
 		photo_sprite[p] = ph.sprite
 		photo_tex[p] = PalTex.make(ph.sprite.pixels, ph.sprite.w, ph.sprite.h, ppal, 0, 0, 255, p == 1)
+
+
+# ---- HD green holo layout (HoloUi; F4 / --menu-2d = original VS.BK screen) ----------------
+
+var _stages: Array = []
+var _btn: Dictionary = {} # name -> Rect2 of the last HD draw
+
+
+func _set_hd(on: bool) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if on else CanvasItem.TEXTURE_FILTER_NEAREST
+	if on and _stages.is_empty():
+		for p: int in 2:
+			var st: HarStage3D = HarStage3D.new()
+			add_child(st)
+			_stages.append(st)
+			var pc: Array = MatchSetup.pilot(p).get("colors", [])
+			if pc.size() != 3:
+				var info: Array = MatchSetup.PILOT_INFO[MatchSetup.pilot_ids[p]]
+				pc = [info[3], info[4], info[5]]
+			st.set_har(MatchSetup.har_ids[p], pc, p == 1)
+	elif not on:
+		for st: HarStage3D in _stages:
+			st.queue_free()
+		_stages.clear()
+	set_process(on)
+	queue_redraw()
+
+
+func _process(_d: float) -> void:
+	queue_redraw()
+
+
+func _hd_mouse(event: InputEvent) -> bool:
+	var pos: Vector2
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		pos = (event as InputEventMouseButton).position
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		pos = (event as InputEventScreenTouch).position
+	else:
+		return false
+	for k: String in _btn:
+		if (_btn[k] as Rect2).has_point(pos):
+			match k:
+				"prev":
+					Sfx.play_simple(19)
+					MatchSetup.arena = (MatchSetup.arena + 4) % 5
+				"next":
+					Sfx.play_simple(19)
+					MatchSetup.arena = (MatchSetup.arena + 1) % 5
+				"fight":
+					Sfx.play_simple(20)
+					_fight()
+			queue_redraw()
+			return true
+	return false
+
+
+func _hd_name(p: int) -> String:
+	var pd: Dictionary = MatchSetup.pilot(p)
+	if TournamentRun.active:
+		return String(pd.name).strip_edges()
+	return OmfLanguage.get_text(20 + int(pd.pilot_id), String(pd.name)).strip_edges()
+
+
+func _draw_hd() -> void:
+	var s: float = HoloUi.scale(size)
+	var t: float = Time.get_ticks_msec() / 1000.0
+	HoloUi.backdrop(self, size, t)
+	_btn.clear()
+	var mode: String = "TOURNAMENT" if TournamentRun.active else ("TWO PLAYER GAME" if two_players else "ONE PLAYER GAME")
+	HoloUi.header(self, size, s, "VERSUS", mode)
+	var top: float = 96 * s
+	var col_w: float = 400 * s
+	var bottom: float = size.y - 72 * s
+	for p: int in 2:
+		var left: bool = p == 0
+		var pcol: Color = HoloUi.P1 if left else HoloUi.P2
+		var x0: float = 40 * s if left else size.x - 40 * s - col_w
+		var rect: Rect2 = Rect2(x0, top, col_w, bottom - top - 140 * s)
+		HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1) if (two_players or left) else "OPPONENT", pcol)
+		# 3D HAR fills the panel; portrait card in the lower outer corner
+		if p < _stages.size():
+			var hr: Rect2 = Rect2(rect.position.x, rect.position.y + 4 * s, rect.size.x, rect.size.y - 30 * s)
+			var w: float = hr.size.y * 640.0 / 720.0
+			var hx: float = hr.position.x + hr.size.x * (0.62 if left else 0.38) - w * 0.5
+			draw_texture_rect((_stages[p] as HarStage3D).get_texture(), Rect2(hx, hr.position.y, w, hr.size.y), false)
+		var tex: Texture2D
+		if TournamentRun.active:
+			tex = PilotPortraits.for_tournament(TournamentRun.fight_pilot(p), left)
+		else:
+			tex = PilotPortraits.get_tex(int(MatchSetup.pilot(p).pilot_id), "vs")
+		var pw: float = 170 * s
+		var pr: Rect2 = Rect2(rect.position.x + 16 * s if left else rect.end.x - 16 * s - pw, rect.position.y + 24 * s, pw, pw * 56.0 / 64.0)
+		HoloUi.portrait(self, tex, pr, s, not left, pcol, t)
+		var al: int = HORIZONTAL_ALIGNMENT_LEFT if left else HORIZONTAL_ALIGNMENT_RIGHT
+		var tx: float = rect.position.x + 18 * s
+		HoloUi.text(self, Vector2(tx, rect.end.y - 46 * s), _hd_name(p), int(24 * s), pcol, al, rect.size.x - 36 * s)
+		var hn: String = MatchSetup.HAR_NAMES[clampi(MatchSetup.har_ids[p], 0, MatchSetup.HAR_NAMES.size() - 1)]
+		HoloUi.text(self, Vector2(tx, rect.end.y - 20 * s), hn, int(16 * s), HoloUi.GREEN_DIM, al, rect.size.x - 36 * s)
+	var mid_x: float = 40 * s + col_w
+	var mid_w: float = size.x - 2 * mid_x
+	var pulse: float = 0.8 + 0.2 * sin(t * 4.0)
+	HoloUi.text(self, Vector2(mid_x, top + 170 * s), "VS", int(72 * s), HoloUi.dim(HoloUi.AMBER, pulse), HORIZONTAL_ALIGNMENT_CENTER, mid_w)
+	HoloUi.text(self, Vector2(mid_x, top + 210 * s), "%s  //  %s" % [_hd_name(0), _hd_name(1)], int(14 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, mid_w)
+	# bottom panel: arena choice (2P) / taunts (1P) / quote (tournament)
+	var br: Rect2 = Rect2(40 * s, bottom - 120 * s, size.x - 80 * s, 110 * s)
+	var p1: Dictionary = MatchSetup.pilot(0)
+	var p2: Dictionary = MatchSetup.pilot(1)
+	if TournamentRun.active:
+		HoloUi.panel(self, br, s, "TRANSMISSION", HoloUi.P2)
+		var q: Array = p2.get("quotes", [])
+		if not q.is_empty():
+			HoloUi.paragraph(self, Rect2(br.position.x + 24 * s, br.position.y + 20 * s, br.size.x - 48 * s, br.size.y - 28 * s), "\"%s\"" % String(q[0]).strip_edges(), int(16 * s), HoloUi.AMBER)
+	elif two_players:
+		HoloUi.panel(self, br, s, "ARENA")
+		var a: int = MatchSetup.arena
+		var pv: Rect2 = Rect2(br.position.x + 70 * s, br.position.y + 14 * s, 128 * s, 82 * s)
+		var sp: AfFile.AfSprite = _sprite(3, a) if bk != null else null
+		if sp != null:
+			var key: String = "hdarena/%d" % a
+			if not tex_cache.has(key):
+				tex_cache[key] = PalTex.make(sp.pixels, sp.w, sp.h, pal, 0)
+			draw_texture_rect(tex_cache[key], pv, false)
+		MenuHud.glow_line(self, MenuHud.cut_rect(pv, 6 * s), HoloUi.GREEN, 1.0)
+		var prev: Rect2 = Rect2(br.position.x + 16 * s, br.position.y + 34 * s, 40 * s, 42 * s)
+		var next: Rect2 = Rect2(br.end.x - 56 * s, br.position.y + 34 * s, 40 * s, 42 * s)
+		for r: Rect2 in [prev, next]:
+			HoloUi.highlight(self, r, s, t)
+		HoloUi.text(self, Vector2(prev.position.x, prev.position.y + 30 * s), "<", int(26 * s), HoloUi.TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER, prev.size.x)
+		HoloUi.text(self, Vector2(next.position.x, next.position.y + 30 * s), ">", int(26 * s), HoloUi.TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER, next.size.x)
+		_btn["prev"] = prev
+		_btn["next"] = next
+		var tx2: float = pv.end.x + 20 * s
+		HoloUi.text(self, Vector2(tx2, br.position.y + 34 * s), OmfLanguage.get_text(56 + a, "ARENA %d" % a).strip_edges(), int(20 * s), HoloUi.GREEN)
+		HoloUi.text(self, Vector2(0, br.position.y + 34 * s), "%d / 5" % (a + 1), int(14 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, next.position.x - 16 * s)
+		HoloUi.paragraph(self, Rect2(tx2, br.position.y + 42 * s, next.position.x - tx2 - 20 * s, br.size.y - 48 * s), OmfLanguage.get_text(66 + a), int(13 * s), HoloUi.GREEN)
+	else:
+		HoloUi.panel(self, br, s, "PRE-FIGHT")
+		HoloUi.paragraph(self, Rect2(br.position.x + 24 * s, br.position.y + 18 * s, br.size.x * 0.5 - 36 * s, br.size.y - 24 * s),
+				OmfLanguage.get_text(749 + 11 * int(p1.pilot_id) + int(p2.pilot_id)), int(14 * s), HoloUi.P1)
+		HoloUi.paragraph(self, Rect2(br.position.x + br.size.x * 0.5 + 12 * s, br.position.y + 18 * s, br.size.x * 0.5 - 36 * s, br.size.y - 24 * s),
+				OmfLanguage.get_text(870 + 11 * int(p2.pilot_id) + int(p1.pilot_id)), int(14 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT)
+	var fb: Rect2 = Rect2(size.x * 0.5 - 110 * s, top + 250 * s, 220 * s, 44 * s)
+	HoloUi.highlight(self, fb, s, t)
+	HoloUi.text(self, Vector2(fb.position.x, fb.position.y + 30 * s), "FIGHT", int(22 * s), HoloUi.TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER, fb.size.x)
+	_btn["fight"] = fb
+	var hints: Array = [["PUNCH", "FIGHT"], ["ESC", "BACK"], ["F4", "2D"]]
+	if two_players and not TournamentRun.active:
+		hints.push_front(["\u2190\u2192", "ARENA"])
+	HoloUi.hint_bar(self, size, s, hints)
