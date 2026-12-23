@@ -16,7 +16,7 @@ Status: `planned` / `partial` / `done`. Upstream paths relative to `reference/op
 | src/game/objects/har.c | HAR state machine, input buffer, move matching, damage/stun/block, throws, wall hits, stun recovery | src/har/har.gd | done; cosmetic spawns (scrap/oil/dust/trail) and palette fades emitted as events only |
 | src/game/objects/projectile.c | HAR projectiles | src/combat/projectile.gd | done |
 | src/game/objects/{scrap,hazard}.c | scrap debris, arena hazards | — | planned (hazards off in this demo) |
-| src/game/scenes/arena.c | round flow (90-tick start, ending, best of N), push_players, wall slam, defeat hook | src/modes/match_sim.gd | partial (BK announcements READY/ROUND/number/FIGHT/YOU WIN/YOU LOSE + tick timer done in match_sim.gd + src/combat/announcement.gd; no score/hazards/screencaps) |
+| src/game/scenes/arena.c | round flow (90-tick start, ending, best of N), push_players, wall slam, defeat hook | src/modes/match_sim.gd | partial (BK announcements READY/ROUND/number/FIGHT/YOU WIN/YOU LOSE + tick timer done in match_sim.gd + src/combat/announcement.gd, HD own-art frames drawn by src/presentation/announcement_hd.gd; no score/hazards/screencaps) |
 | src/controller/keyboard.c, controller.c | held keys → action per tick, punch/kick debounce | src/input/input_controller.gd | done |
 | src/controller/ai_controller.c | CPU | src/ai/basic_ai.gd | planned (basic placeholder AI, not a port) |
 | src/formats/sounds.c, resources/sounds_loader.c | SOUNDS.DAT (u8 PCM, freq = 1000000/(256-key)) | src/audio/sound_bank.gd | done (unit-tested) |

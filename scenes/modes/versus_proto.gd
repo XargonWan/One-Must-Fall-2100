@@ -49,11 +49,15 @@ var verbose_sound: bool = "--log-sounds" in OS.get_cmdline_user_args()
 var sparks: Array = [] # [x, y, ttl, color]
 var end_timer: float = -1.0
 var _t: float = 0.0
+var announce_hd: AnnouncementHd # HD announcement layer; null with --announce-original
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	if not "--announce-original" in OS.get_cmdline_user_args():
+		announce_hd = AnnouncementHd.new()
+		add_child(announce_hd)
 	InputSetup.ensure()
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
@@ -145,6 +149,10 @@ func _start_fight() -> void:
 	if bk != null:
 		sim.attach_bk(bk.anims, bk.sound_table)
 	sim.player_is_ai = [mode == 2, mode != 1]
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--versus-hp="): # dev: start health of both HARs, for quick KO/announcer checks
+			for h: Har in sim.hars:
+				h.health = clampi(a.get_slice("=", 1).to_int(), 1, h.health_max)
 	for p: int in 2:
 		if not sim.player_is_ai[p]:
 			MenuHarPreference.record_used(har_ids[p])
@@ -348,6 +356,9 @@ func _draw() -> void:
 		shake = Vector2(sin(sim.screen_shake_horizontal) * 5.0 * sim.screen_shake_horizontal / 15.0,
 				sin(sim.screen_shake_vertical) * 5.0 * sim.screen_shake_vertical / 15.0)
 	draw_set_transform(_origin() + shake * _scale(), 0.0, Vector2(_scale(), _scale()))
+	if announce_hd != null:
+		announce_hd.begin(Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale()))
+		announce_hd.queue_redraw()
 	if bg_tex != null:
 		draw_texture(bg_tex, Vector2.ZERO)
 	else:
@@ -443,6 +454,9 @@ func _draw_object(o: SimObject, shadow: bool, alpha_mul: float = 1.0) -> void:
 	if tflip != 0:
 		tex = cache.texture(p, src, o.anim_id, o.cur_sprite_id, s, tflip)
 	alpha *= alpha_mul
+	if o is Announcement and announce_hd != null and not shadow and announce_hd.add(o.anim_id, o.cur_sprite_id, dst,
+			(tflip & A.FLIP_HORIZONTAL) != 0, (tflip & A.FLIP_VERTICAL) != 0, Color(1, 1, 1, alpha)):
+		return # same BK frame/rect/blend, drawn in HD by the child layer
 	var mod: Color = Color(0, 0, 0, 0.45 * alpha) if shadow else Color(1, 1, 1, alpha)
 	draw_texture_rect(tex, dst, false, mod)
 	if debug and not shadow:
