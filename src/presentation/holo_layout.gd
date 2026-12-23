@@ -152,12 +152,13 @@ func button(lr: Rect2, label: String, selected: bool, enabled: bool, margin: Arr
 			text_line(Vector2(tr.position.x, y), ch, col, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
 			y += 7
 	else:
-		text_box(tr, label, col, 1, 0 if top else 1)
+		text_box(tr, label, col, 1, 0 if top else 1, -1, false)
 
 
 ## UiKit.text_line equivalent: top-left logical pos.
-func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, lw: float = -1.0, size_px: int = 0) -> void:
-	s = s.to_upper()
+func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, lw: float = -1.0, size_px: int = 0, keep_case: bool = false) -> void:
+	if not keep_case:
+		s = s.to_upper() # labels/titles/buttons stay uppercase; prose (text_box) keeps the original case
 	var f: Font = HoloUi.font()
 	var fpx: int = size_px if size_px > 0 else px()
 	var sw: float = hw(lp.x, lw) if lw > 0 else -1.0
@@ -174,7 +175,9 @@ func text_center(y: float, x0: float, w: float, s: String, col: Color) -> void:
 
 
 ## PalTex.draw_text equivalent: same wrapping (original char count), halign 0/1/2, valign 0 top / 1 centre.
-func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1) -> void:
+## `reveal` >= 0 draws only the first `reveal` characters of `s`, laid out like the whole text
+## (typewriter reveal without words jumping between lines).
+func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1, reveal: int = -1, keep_case: bool = true) -> void:
 	if s.is_empty():
 		return
 	var max_chars: int = maxi(1, int(lr.size.x / adv))
@@ -197,8 +200,17 @@ func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1
 	if valign == 1:
 		y += floorf((lr.size.y - total) / 2.0)
 	var al: int = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_RIGHT][clampi(halign, 0, 2)]
+	var left: int = reveal
 	for line: String in lines:
-		text_line(Vector2(lr.position.x, y), line, col, al, lr.size.x)
+		var part: String = line
+		if reveal >= 0:
+			part = line.substr(0, maxi(left, 0))
+			left -= line.length() + 1
+			if part.is_empty():
+				break
+			if al != HORIZONTAL_ALIGNMENT_LEFT and part.length() < line.length():
+				part = part + " ".repeat(line.length() - part.length()) # keep the full line's alignment
+		text_line(Vector2(lr.position.x, y), part, col, al, lr.size.x, 0, keep_case)
 		y += lh
 
 
