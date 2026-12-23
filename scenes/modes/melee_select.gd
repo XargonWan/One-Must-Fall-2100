@@ -851,13 +851,28 @@ func _draw_hd_pilot_page(s: float, t: float) -> void:
 	_draw_hd_roster(Rect2(mid.position.x, mid.position.y + 56 * s, mid.size.x, mid.size.y - 56 * s), s, t)
 
 
+var _max_pw_cache: Dictionary = {}
+
+
+func _max_portrait_w(ph: float, s: float) -> float:
+	var key: String = "%.2f" % ph
+	if not _max_pw_cache.has(key):
+		var w: float = 0.0
+		for pid: int in roster:
+			var t: Texture2D = PilotPortraits.get_tex(pid, "hd")
+			if t != null:
+				w = maxf(w, HoloUi.portrait_width_for(t, ph, 4.0 * s))
+		_max_pw_cache[key] = w if w > 0.0 else ph * 4.0 / 3.0
+	return _max_pw_cache[key]
+
+
 func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, done: bool) -> void:
 	var left: bool = p == 0
 	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
 	var pw: float = rect.size.x - 32 * s
 	var tex: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
 	var ph: float = pw * 0.62
-	var fw: float = minf(pw, HoloUi.portrait_width_for(tex, ph, 4.0 * s)) if tex != null else pw
+	var fw: float = minf(pw, _max_portrait_w(ph, s)) # owner: fixed size = widest portrait in the roster
 	var fx: float = rect.position.x + 16 * s if left else rect.end.x - 16 * s - fw
 	var pr: Rect2 = Rect2(fx, rect.position.y + 24 * s, fw, ph)
 	HoloUi.portrait(self, tex, pr, s, not left, pcol, t, tex != null)
