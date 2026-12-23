@@ -1,6 +1,6 @@
 """Compare turntable renders with MECHLAB.BK turntable frames (silhouette IoU per frame + contact sheet).
 
-    uv run -q --no-project --with pillow python tools/comparison/turntable_compare.py <har> <render_dir> <out.png>
+    uv run -q --no-project --with pillow python tools/comparison/turntable_compare.py <har> <render_dir> <out.png> [--best-shift N]
 
 Both silhouettes are cropped to their alpha bbox and scaled to the sprite's bbox height (bottom-centre
 aligned; the MECHLAB scale differs from the fight scale). The sheet contains original frames: keep local.
@@ -23,6 +23,8 @@ def crop(im):
 
 
 S = 3
+SHIFT = int(sys.argv[sys.argv.index("--best-shift") + 1]) if "--best-shift" in sys.argv else 0
+shifted = []
 rows = []
 ious = []
 for f in frames:
@@ -51,6 +53,18 @@ for f in frames:
             uni += a or b
             O[x, y] = (255, 220, 0) if a and b else (220, 40, 40) if a else (40, 200, 60) if b else (0, 0, 0)
     iou = inter / max(uni, 1)
+    if SHIFT:  # optional: best horizontal shift (bbox centring is thrown off by thin protrusions)
+        best = iou
+        for dx in range(-SHIFT, SHIFT + 1):
+            i2 = u2 = 0
+            for y in range(sp_a.height):
+                for x in range(W):
+                    a, xb = A[x, y] > 0, x - dx
+                    b = 0 <= xb < W and B[xb, y] > 0
+                    i2 += a and b
+                    u2 += a or b
+            best = max(best, i2 / max(u2, 1))
+        shifted.append(best)
     ious.append((k, iou))
     tile = Image.new("RGB", (W * 3 + 8, sp_a.height + 10), (25, 25, 30))
     tile.paste(sp_c, ((W - sp_a.width) // 2, 10), sp_c)
@@ -66,3 +80,5 @@ for i, t in enumerate(rows):
 sheet.save(out)
 print(" ".join(f"f{k:02d}:{v:.2f}" for k, v in ious))
 print(f"turntable mean IoU {sum(v for _, v in ious) / len(ious):.3f}")
+if shifted:
+    print(f"turntable mean IoU (best shift +-{SHIFT} px) {sum(shifted) / len(shifted):.3f}")
