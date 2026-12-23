@@ -27,7 +27,7 @@ var items: Array[Array] = [
 	["TWO PLAYER GAME", true, "two_players"],
 	["TOURNAMENT PLAY", true, "tournament"],
 	["NETWORK PLAY", false, ""],
-	["CONFIGURATION", false, ""],
+	["CONFIGURATION", true, "config"],
 	["GAMEPLAY", false, ""],
 	["HELP", false, ""],
 	["DEMO", true, "vs_demo"],
@@ -64,6 +64,19 @@ func _ready() -> void:
 	_play_music()
 	use_3d = not ("--menu-2d" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
 	_set_3d(use_3d)
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
+			_open_config(a.get_slice("=", 1) if "=" in a else "video")
+
+
+var _config: ConfigMenu
+
+
+func _open_config(page: String = "video") -> void:
+	_config = ConfigMenu.new()
+	add_child(_config)
+	_config.open_section(page)
+	_config.closed.connect(func() -> void: _config = null)
 
 
 func _set_3d(on: bool) -> void:
@@ -108,6 +121,8 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _config != null:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
 		_set_3d(not use_3d)
 		return
@@ -175,6 +190,9 @@ func _close_submenu() -> void:
 func _activate() -> void:
 	Sfx.play_simple(20) # button.c: button activate sound
 	var action: String = items[selected][2]
+	if action == "config":
+		_open_config()
+		return
 	if action == "versus":
 		_open_submenu(VERSUS_ITEMS)
 		return
@@ -246,6 +264,8 @@ func _item_at(p: Vector2) -> int:
 
 
 func _draw() -> void:
+	if _config != null and use_3d:
+		return # the CONFIGURATION panel replaces the menu HUD over the 3D city
 	if use_3d:
 		hud.draw(self, size, "MAIN MENU", items, selected, _t, main_items.is_empty())
 		return

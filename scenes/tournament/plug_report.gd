@@ -137,6 +137,7 @@ func _play_weld(pan: int) -> void:
 		return
 	if _weld_player == null:
 		_weld_player = AudioStreamPlayer.new()
+		_weld_player.bus = &"SFX"
 		add_child(_weld_player)
 	_weld_player.stream = load(path)
 	_weld_player.volume_db = -8.0
@@ -405,7 +406,7 @@ func _draw_hd() -> void:
 		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
 	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
-		draw_texture_rect(ptex, L.r(pr), false, Color(0.9, 1.0, 0.9, 1.0))
+		draw_texture_rect(ptex, L.rk(pr), false, Color(0.9, 1.0, 0.9, 1.0))
 		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
 	L.text_box(Rect2(90, 156, 200, 55), TournamentRun.plug_text(), HoloUi.AMBER, 1, 0)
 	if int(fs.get("winner", -1)) >= 0:

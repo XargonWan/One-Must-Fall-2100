@@ -61,6 +61,7 @@ func _ready() -> void:
 	InputSetup.ensure()
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
+	view_mode = VIEW_3D if Settings.get_value("graphics/fighters_3d") else VIEW_SPRITES
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var autostart: bool = MatchSetup.start_fight or "--versus-autostart" in args
 	mode = MatchSetup.mode
@@ -398,7 +399,7 @@ func _text(f: OmfBitmapFont, pos: Vector2, s: String, c: Color, centered: bool =
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	var shake: Vector2 = Vector2.ZERO
-	if sim != null and (sim.screen_shake_horizontal > 0 or sim.screen_shake_vertical > 0):
+	if sim != null and Settings.get_value("graphics/screen_shake") and (sim.screen_shake_horizontal > 0 or sim.screen_shake_vertical > 0):
 		shake = Vector2(sin(sim.screen_shake_horizontal) * 5.0 * sim.screen_shake_horizontal / 15.0,
 				sin(sim.screen_shake_vertical) * 5.0 * sim.screen_shake_vertical / 15.0)
 	draw_set_transform(_origin() + shake * _scale(), 0.0, Vector2(_scale(), _scale()))
@@ -531,9 +532,15 @@ func _draw_fight() -> void:
 	for o: SimObject in sim.objects:
 		if not (o is Har) and not (o is Announcement):
 			_draw_object(o, false)
-	for s: Array in sparks:
+	var fx: int = int(Settings.get_value("graphics/particles")) # 0 off, 1 low, 2 high
+	for s: Array in sparks if fx > 0 else []:
 		var rr: float = 2.0 + (8 - s[2]) * 0.8
 		draw_circle(Vector2(s[0], s[1]), rr, Color(s[3], s[2] / 8.0))
+		if fx == 2: # high: outer glow ring + four streaks
+			draw_arc(Vector2(s[0], s[1]), rr * 1.8, 0.0, TAU, 16, Color(s[3], s[2] / 16.0), 1.0)
+			for k: int in 4:
+				var d: Vector2 = Vector2.from_angle(k * PI * 0.5 + PI * 0.25) * rr
+				draw_line(Vector2(s[0], s[1]) + d, Vector2(s[0], s[1]) + d * 2.2, Color(s[3], s[2] / 8.0), 1.0)
 	if _cap_hide:
 		return # screencap frame: no HUD / announcements (gs->hide_ui)
 	for o: SimObject in sim.objects:
@@ -553,9 +560,18 @@ func _draw_hud() -> void:
 	var GD: Color = MenuHud.GREEN_DIM
 	var pulse: float = 0.75 + 0.25 * sin(_t * 3.0)
 	const BW: float = 100.0
+	# responsive HD HUD: bar groups anchored to the top corners a few px from the screen
+	# edges, portraits + timer centred at the top (2D fallback keeps the 320x200 box).
+	var hs: float = _scale()
+	var edge: float = HoloLayout.edge_margin(size) if HoloUi.hd else 0.0
+	var top: float = edge - 2.0 * hs if HoloUi.hd else _origin().y
+	var anchors: Array = [Vector2(edge - 2.0 * hs, top) if HoloUi.hd else _origin(),
+		Vector2(size.x - edge - 318.0 * hs, top) if HoloUi.hd else _origin(),
+		Vector2(_origin().x, top)]
 	for i: int in 2:
 		var h: Har = sim.hars[i]
 		var right: bool = i == 1
+		draw_set_transform(anchors[i], 0.0, Vector2(hs, hs))
 		var x0: float = 5.0 if i == 0 else 320.0 - 5.0 - BW
 		var hp: float = clampf(float(h.health) / float(h.health_max), 0.0, 1.0)
 		var en: float = 0.0
@@ -593,6 +609,7 @@ func _draw_hud() -> void:
 			draw_polyline(pts, G if won else GD, 1.0)
 		# portraits side by side at top centre; inner bottom corner notched for the timer,
 		# mugshot clipped to the frame polygon (textured polygon, no overflow).
+		draw_set_transform(anchors[2], 0.0, Vector2(hs, hs))
 		var prect: Rect2 = Rect2(112.0 if i == 0 else 164.0, 2.0, 44.0, 40.0)
 		var fr: PackedVector2Array = _portrait_frame(prect, right)
 		draw_colored_polygon(fr, MenuHud.PANEL)
@@ -620,6 +637,7 @@ func _draw_hud() -> void:
 	draw_colored_polygon(tp, MenuHud.PANEL)
 	MenuHud.glow_line(self, tp, GD, 1.0)
 	_text(small_font, Vector2(160, 32), "%02d" % mini(secs, 99), G, true)
+	draw_set_transform(_origin(), 0.0, Vector2(hs, hs))
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)
 

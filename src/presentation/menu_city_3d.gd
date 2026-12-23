@@ -53,7 +53,40 @@ func _ready() -> void:
 	_build_string_lights()
 	_build_har()
 	add_child(cam)
+	var st: Node = SettingsRef.node()
+	if st != null:
+		st.changed.connect(_apply_settings)
+	_apply_settings()
 	_process(0.0)
+
+
+var _env: Environment
+var _moon: DirectionalLight3D
+## Background detail: nodes shown from MEDIUM (index 1) / HIGH (index 2) up.
+var _detail: Array[Array] = [[], [], []]
+var _detail_level: int = 2
+
+
+func _apply_settings() -> void:
+	var st: Node = SettingsRef.node()
+	if st == null:
+		return
+	if _env != null:
+		st.configure_environment(_env, true)
+	if _moon != null:
+		st.configure_light(_moon)
+	var lvl: int = int(st.get_value("graphics/city_detail"))
+	for k: int in _detail.size():
+		for n: Node3D in _detail[k]:
+			n.visible = lvl >= k
+
+
+func _tag(level: int, from: int) -> void:
+	# tags children added since `from` with a detail level
+	for i: int in range(from, get_child_count()):
+		var n: Node = get_child(i)
+		if n is Node3D:
+			_detail[level].append(n)
 
 
 func _process(delta: float) -> void:
@@ -116,12 +149,14 @@ func _build_environment() -> void:
 	env.glow_hdr_threshold = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we: WorldEnvironment = WorldEnvironment.new()
+	_env = env
 	we.environment = env
 	add_child(we)
 	var moon: DirectionalLight3D = DirectionalLight3D.new()
 	moon.light_color = Color(0.45, 0.55, 1.0)
 	moon.light_energy = 0.35
 	moon.rotation_degrees = Vector3(-35, 30, 0)
+	_moon = moon
 	add_child(moon)
 	# magenta/cyan neon washes on the HAR rooftop
 	_omni(Vector3(-8, 3, 3), Color(1.0, 0.2, 0.7), 2.5, 12)
@@ -219,12 +254,15 @@ func _build_city() -> void:
 	_building(4.5, -3.0, 7.0, 6.0, -2.5, mixed, Color(1.0, 0.25, 0.7))
 	_building(10.5, 1.0, 6.0, 6.0, -1.5, dim)
 	_building(-15.0, 2.0, 7.0, 6.0, -3.0, mixed)
-	# mid ring
+	# mid ring (odd towers only from MEDIUM up)
 	for i: int in 18:
+		var c0: int = get_child_count()
 		var x: float = -40.0 + i * 4.8 + _rng.randf_range(-1.0, 1.0)
 		var z: float = _rng.randf_range(-22.0, -14.0)
 		_building(x, z, _rng.randf_range(3.0, 5.0), _rng.randf_range(3.0, 5.0), _rng.randf_range(2.0, 12.0),
 				[warm, mixed, dim][_rng.randi() % 3])
+		if i % 2 == 1:
+			_tag(1, c0)
 	# far blue skyline
 	for i: int in 34:
 		var x: float = -90.0 + i * 5.6 + _rng.randf_range(-1.5, 1.5)
@@ -260,20 +298,25 @@ func _person(p: Vector3, scale: float) -> void:
 
 
 func _build_crowd() -> void:
-	# foreground audience along the bottom edge (silhouettes against the lit facades)
+	# foreground audience along the bottom edge (silhouettes against the lit facades), MEDIUM+
+	var _c0: int = get_child_count()
 	for i: int in 26:
 		_person(Vector3(-9.0 + i * 0.75 + _rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.7, -0.4),
 				_rng.randf_range(6.0, 7.5)), _rng.randf_range(1.0, 1.15))
-	# watchers on the neighbouring rooftops
+	_tag(1, _c0)
+	# watchers on the neighbouring rooftops (HIGH detail)
+	var _c1: int = get_child_count()
 	for i: int in 10:
 		_person(Vector3(2.0 + i * 0.6 + _rng.randf_range(-0.1, 0.1), -2.5, -1.0 + _rng.randf_range(-0.6, 0.6)), 0.95)
 	for i: int in 8:
 		_person(Vector3(-17.5 + i * 0.7, -3.0, 4.0 + _rng.randf_range(-0.5, 0.5)), 0.95)
+	_tag(2, _c1)
 	# floor under the foreground crowd
 	_box(Vector3(40, 0.4, 6), Vector3(0, -0.9, 7.0), _flat(Color(0.02, 0.02, 0.03)))
 
 
 func _build_string_lights() -> void:
+	var c0: int = get_child_count()
 	var cols: Array[Color] = [Color(1.0, 0.75, 0.3), Color(1.0, 0.3, 0.5), Color(0.3, 0.9, 1.0), Color(0.5, 1.0, 0.4)]
 	var bulb: SphereMesh = SphereMesh.new()
 	bulb.radius = 0.06
@@ -300,6 +343,7 @@ func _build_string_lights() -> void:
 			mi.position = p
 			add_child(mi)
 	_omni(Vector3(-5, 2.0, 2.8), Color(1.0, 0.7, 0.4), 1.2, 6)
+	_tag(1, c0) # string lights: MEDIUM+
 
 
 # ---- HAR ------------------------------------------------------------------------

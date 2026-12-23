@@ -26,7 +26,9 @@ func _init() -> void:
 	size = Vector2i(640, 720)
 	transparent_bg = true
 	own_world_3d = true
-	msaa_3d = Viewport.MSAA_4X
+	var st: Node = SettingsRef.node()
+	if st != null:
+		st.configure_viewport(self)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_pivot = Node3D.new()
 	add_child(_pivot)
@@ -42,12 +44,16 @@ func _init() -> void:
 	env.ambient_light_energy = 0.35
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we: WorldEnvironment = WorldEnvironment.new()
+	if st != null:
+		st.configure_environment(env)
 	we.environment = env
 	add_child(we)
 	var key: DirectionalLight3D = DirectionalLight3D.new()
 	key.light_energy = 1.1
 	key.light_color = Color(1.0, 0.97, 0.92)
 	key.rotation_degrees = Vector3(-30, 25, 0)
+	if st != null:
+		st.configure_light(key)
 	add_child(key)
 	var rim: DirectionalLight3D = DirectionalLight3D.new()
 	rim.light_energy = 0.8

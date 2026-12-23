@@ -85,7 +85,11 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 	viewport.size = Vector2i(320 * 4, 200 * 4)
 	viewport.transparent_bg = true
 	viewport.own_world_3d = true
-	viewport.msaa_3d = Viewport.MSAA_4X
+	var st: Node = SettingsRef.node()
+	if st != null:
+		st.configure_viewport(viewport)
+	else:
+		viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	parent.add_child(viewport)
 	# side view matching sprite scale: ortho, 200 px = 10 m tall, centred on the 320x200 screen

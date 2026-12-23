@@ -27,6 +27,7 @@ gdscript/warnings/inferred_declaration=0
 
 [autoload]
 
+Settings="*res://src/core/settings.gd"
 DevScreenshot="*res://src/presentation/dev_screenshot.gd"
 Sfx="*res://src/audio/sfx.gd"
 Music="*res://src/audio/music.gd"

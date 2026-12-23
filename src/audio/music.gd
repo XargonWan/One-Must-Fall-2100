@@ -9,6 +9,7 @@ var _path: String = ""
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_player = AudioStreamPlayer.new()
+	_player.bus = &"Music" # Settings creates the bus (music volume)
 	add_child(_player)
 
 

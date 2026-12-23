@@ -20,6 +20,7 @@ func _ready() -> void:
 	bank = SoundBank.load_path(OriginalData.find("SOUNDS.DAT"))
 	for i: int in CHANNELS:
 		var p: AudioStreamPlayer = AudioStreamPlayer.new()
+		p.bus = &"SFX" # Settings: effects volume
 		add_child(p)
 		players.append(p)
 		ch_sound.append(-1)
@@ -54,6 +55,9 @@ func play(id: int, opts: Dictionary = {}) -> void:
 	var volume: int = clampi(int(opts.get("volume", 127)), 0, 127)
 	var pan: int = clampi(int(opts.get("pan", 0)), -100, 100)
 	var pan_end: int = clampi(int(opts.get("pan_end", pan)), -100, 100) if opts.get("sweep", false) else pan
+	if Settings.get_value("audio/stereo_reversed"): # original OMF option (menu_audio.c)
+		pan = -pan
+		pan_end = -pan_end
 	var stream: AudioStreamWAV = AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.stereo = true
