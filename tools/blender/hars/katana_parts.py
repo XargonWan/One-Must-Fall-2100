@@ -159,6 +159,8 @@ add("forearm", "forearm", loft("y", [
 ], S), both=True)
 # hand S: cols 0-9 rows 18-21 (fist round the sword grip)
 add("hand", "hand", box((-2.8, -Y_HAND, FR(21.8)), (2.8, -Y_WRI + 0.5, FR(17.0)), S, chamfer=0.8), both=True)
+# sword guard/pommel point S: outward horizontal prong at the fist, rows 17-22 to col 0 (y -68)
+add("prong", "hand", prism("x", -1.5, 1.5, [(-61.0, FR(22.0)), (-61.0, FR(16.5)), (-68.0, FR(19.0))], S), both=True)
 # sword blade S: vertical through the fist, row 0 col 7 to row 42 col 14 (y -61 -> -54), thin in depth
 add("blade", "hand", prism("x", -1.2, 1.2, [(-61.5, FR(-0.5)), (-59.0, FR(-0.5)), (-52.8, FR(42.5)),
                                             (-55.5, FR(42.5))], S), both=True)
@@ -204,8 +206,10 @@ if _TUNE.exists() and not _os.environ.get("PARTS_NO_TUNE"):
     PARTS = apply_tune(PARTS, _json.loads(_TUNE.read_text()))
     # keep the bones on the fitted joint balls (legs spread by the knee/ankle fit)
     _t = _json.loads(_TUNE.read_text())
-    _dy = (_t.get("knee", [0, 0])[1] + _t.get("knee", [0, 0])[1]) / 2
+    # the legs converge toward the feet: knee follows the shin fit, ankle/foot the foot fit
+    _ds, _df = _t.get("shin", [0, 0])[1], _t.get("foot", [0, 0])[1]
     for _s, _g in (("r", -1), ("l", 1)):
-        for _bn in ("thigh", "shin", "foot"):
+        _sh = {"thigh": (0.0, -_g * _ds), "shin": (-_g * _ds, -_g * _df), "foot": (-_g * _df, -_g * _df)}
+        for _bn, (_a, _b) in _sh.items():
             _h, _tl = BONES[f"{_bn}_{_s}"]
-            BONES[f"{_bn}_{_s}"] = ((_h[0], _h[1] + _g * _dy, _h[2]), (_tl[0], _tl[1] + _g * _dy, _tl[2]))
+            BONES[f"{_bn}_{_s}"] = ((_h[0], _h[1] + _a, _h[2]), (_tl[0], _tl[1] + _b, _tl[2]))
