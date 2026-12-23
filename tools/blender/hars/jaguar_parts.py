@@ -74,41 +74,60 @@ def add(name, bone, part, both=False):
         PARTS.append((name, bone, part))
 
 
-# ---------------------------------------------------------------- head: inverted trapezoid helmet
-# front: row 0 cols 49-68 (hw 10), row 5 cols 53-66 (hw 7), row 8 cols 56-64 (hw 4.5)
-# side: rows 2-8 cols 6-16 (x 5.2..-5.8), row 0 cols 8-15
-add("helmet", "head", loft("z", [
-    (Z_CHIN - 0.6, rect(-3.5, 3.0, -4.0, 4.0, 1.0)),
-    (FR(5.0), rect(-5.6, 5.0, -7.0, 7.0, 1.5)),
-    (FR(1.5), rect(-5.6, 4.6, -9.5, 9.5, 1.5)),
-    (Z_HEAD_TOP, rect(-4.6, 3.4, -10.0, 10.0, 1.2)),
-], T))
-# eyes: slanted S slits (front rows 3-6, cols 55-56 / 63-64), on the sloped face plane
+# ---------------------------------------------------------------- head: inverted trapezoid helmet, arched crest
+# front: row 0 cols 49-68 (hw 10), row 5 cols 53-66 (hw 7), row 8 cols 56-64 (hw 4.5); flat brow, rounded corners
+# side: rows 2-8 cols 6-16 (x 4.7..-5.3), row 1 cols 8-16, row 0 cols 8-15: the top is a rounded crest
+# front-to-back (arched profile), not a flat lid. Built as a loft across the width (y): every slice is the
+# side profile below, squeezed between the trapezoid's lower edge zb(y) and the crest zt(y).
+_Z0, _Z1 = Z_CHIN - 0.6, Z_HEAD_TOP + 0.4
+_PROF = [  # side profile (z, x) at y = 0, convex, front = +x
+    (_Z0, 3.6), (FR(7.0), 5.0), (FR(4.0), 5.0), (FR(1.8), 4.7), (FR(0.6), 3.7), (_Z1 - 0.2, 2.0),
+    (_Z1, -0.4), (_Z1 - 0.3, -2.8), (FR(0.4), -4.5), (FR(1.8), -5.4), (FR(5.0), -5.6), (_Z0, -3.6)]
+
+
+def _head_slice(y):
+    a = abs(y)
+    zb = float(_interp(a, [0.0, 4.0, 7.0, 9.5, 10.0], [_Z0, _Z0, FR(5.2), FR(1.8), FR(0.7)]))
+    zt = float(_interp(a, [0.0, 8.0, 10.0], [_Z1, _Z1 - 0.1, _Z1 - 0.8]))
+    return [(zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x) for z, x in _PROF]
+
+
+def _interp(v, xs, ys):
+    for i in range(len(xs) - 1):
+        if v <= xs[i + 1]:
+            return ys[i] + (ys[i + 1] - ys[i]) * (v - xs[i]) / (xs[i + 1] - xs[i])
+    return ys[-1]
+
+
+add("helmet", "head", loft("y", [(y, _head_slice(y)) for y in (-10.0, -9.5, -7.0, -4.0, 4.0, 7.0, 9.5, 10.0)], T))
+# eyes: 1-px slanted S slits flush with the vertical face plane (x 5.0): inner ends low (rows 5-6, cols 57/62),
+# outer ends high (row 3, cols 55.5/64), an angry V like the sprite; 0.08 proud of the face
 for _g in (-1, 1):
-    _eye = [(_g * 2.0, FR(6.3)), (_g * 2.0, FR(5.0)), (_g * 4.6, FR(2.8)), (_g * 4.6, FR(4.1))]
-    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", 3.0, 6.0, [(a, b) for a, b in _eye], S))
+    _eye = [(_g * 2.1, FR(6.9)), (_g * 3.0, FR(6.9)), (_g * 4.7, FR(3.4)), (_g * 3.8, FR(3.4))]
+    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", 4.4, 5.08, _eye, S))
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
-add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (4.6, 2.8, Z_CHIN + 0.8), P, chamfer=0.8))
+add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (3.6, 2.8, Z_CHIN), P, chamfer=0.8))
 
 # ---------------------------------------------------------------- chest: V-shaped armour block
 # front: row 13 cols 45-74 (hw 15), row 19 cols 48-72 (hw 12.5), row 27 cols 51-68 (hw 9)
 # side: rows 11-26 cols 3-18 (x 8.2..-7.8, front face vertical), row 27 cols 5-16
 add("chest", "chest", loft("z", [
     (FR(28.0), rect(-5.5, 5.5, -8.5, 8.5, 1.2)),
-    (FR(26.5), rect(-7.3, 8.0, -9.5, 9.5, 1.5)),
+    (FR(27.0), rect(-7.3, 8.0, -9.5, 9.5, 1.5)),
     (FR(19.0), rect(-7.8, 8.2, -12.5, 12.5, 1.5)),
     (FR(13.0), rect(-7.8, 8.2, -15.0, 15.0, 1.5)),
     (Z_NECK + 0.3, rect(-6.0, 6.5, -13.0, 13.0, 1.5)),
 ], T))
 # cat emblem (S): shield with two ears, front rows 15-27 cols 53-66, a thin plate on the chest face
 _emb = [(FC(53) + 0.5, FR(15)), (FC(56), FR(18)), (FC(63.5), FR(18)), (FC(66.5) - 0.5, FR(15)),
-        (FC(66.5), FR(20)), (FC(64), FR(24)), (FC(60.0), FR(27.3)), (FC(56), FR(24)), (FC(53.5), FR(20))]
-add("emblem", "chest", prism("x", 7.6, 8.7, [(a, b) for a, b in _emb], S))
+        (FC(66.5), FR(20)), (FC(64), FR(24)), (FC(60.0), FR(26.9)), (FC(56), FR(24)), (FC(53.5), FR(20))]
+# a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
+add("emblem", "chest", prism("x", 7.9, 8.3, [(a, b) for a, b in _emb], S))
 # emblem eyes (body colour slits inside the cat face, front rows 20-22)
 for _g in (-1, 1):
     _c = 0.3 + _g * 2.2
     add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest",
-        prism("x", 8.5, 9.0, [(_c - 1.2, FR(22.3)), (_c + 1.2, FR(22.3)), (_c + _g * 1.6, FR(20.3)),
+        prism("x", 8.0, 8.38, [(_c - 1.2, FR(22.3)), (_c + 1.2, FR(22.3)), (_c + _g * 1.6, FR(20.3)),
                               (_c - _g * 0.4, FR(21.0))], T))
 # shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81)
 add("spike", "chest", prism("x", -1.0, 1.0, [(-13.8, FR(12.0)), (-17.5, FR(12.0)), (-22.0, FR(5.6)),
@@ -128,9 +147,10 @@ add("abdomen", "spine", loft("z", [
 ], T))
 for _g in (-1, 1):  # hip joint balls (front rows 41-42, cols 54-57 / 63-65)
     add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", joint((0.8, _g * 4.2, Z_HIPJ), 2.7, "y", P, hl=2.2))
-# pelvis: block rows 42-46 (hw 8) narrowing to the crotch wedge at row 51
+# pelvis: one solid block rows 42-51 (hw 8.5 -> 6.5) down to where the thighs split at row 52; no separate
+# crotch wedge (it read as extra pieces between the thigh tops). Side rows 42-53 cols 7-15.
 add("pelvis", "pelvis", loft("z", [
-    (FR(51.0), rect(-3.0, 2.6, -2.0, 2.0, 0.6)),
+    (FR(51.6), rect(-4.6, 4.2, -6.6, 6.6, 1.0)),
     (FR(46.5), rect(-5.2, 4.6, -7.6, 7.6, 1.0)),
     (FR(42.3), rect(-5.0, 4.4, -8.0, 8.0, 1.0)),
 ], T))
@@ -151,11 +171,12 @@ add("shin", "shin", loft("z", [
     (FR(59.8), rect(-3.8, 3.4, _yc - 2.5, _yc + 2.5, 0.9)),
 ], T), both=True)
 add("ankle", "foot", joint((-0.6, _yc, Z_ANKLE), 2.7, "y", P, hl=2.8), both=True)
-# foot: side rows 75-80, heel col 14 (x -3.8) to toe col 0 (x 11.2); top row 75 from col 5; front width 5-6 px
+# foot: a flat wedge-less block like the side view: rows 75/76-80 (5-6 px tall over its whole length), heel
+# col 14 (x -3.8) to toe col 0 (x 11.2), top sloping only from row 75 at the ankle to row 76 at the toe; the red
+# ankle ball sits at the heel end. Front: rows 75-81, 5-6 px wide.
 add("foot", "foot", loft("x", [
-    (-4.0, [(_yc - 2.6, Z_SOLE), (_yc + 2.6, Z_SOLE), (_yc + 2.6, FR(76.3)), (_yc - 2.6, FR(76.3))]),
-    (5.5, [(_yc - 2.8, Z_SOLE), (_yc + 2.8, Z_SOLE), (_yc + 2.6, Z_SOLE + 5.0), (_yc - 2.6, Z_SOLE + 5.0)]),
-    (11.4, [(_yc - 2.4, Z_SOLE), (_yc + 2.4, Z_SOLE), (_yc + 2.2, Z_SOLE + 2.6), (_yc - 2.2, Z_SOLE + 2.6)]),
+    (-3.8, rect(_yc - 2.7, _yc + 2.7, Z_SOLE, FR(75.6), 0.6)),
+    (11.2, rect(_yc - 2.6, _yc + 2.6, Z_SOLE, FR(76.6), 0.6)),
 ], T), both=True)
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
@@ -194,21 +215,30 @@ def group_of(name):
     return name
 
 
+# decals ride on their carrier: they take the carrier's depth fit (x scale/shift about the carrier centroid), so
+# the emblem stays flush on the chest plate and the eyes on the visor; their y/z outline stays as measured
+CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet"}
+
+
 def apply_tune(parts, tune):
     groups = {}
     for n, _b, (V, _F, _C) in parts:
         groups.setdefault(group_of(n), []).append((n, V))
     out = []
     for n, b, (V, F, C) in parts:
-        t = tune.get(group_of(n))
+        gk = CARRIER.get(group_of(n), group_of(n))
+        t = tune.get(gk)
         if t:
             g = -1.0 if n.endswith("_l") else 1.0  # authored on the right; *_l mirrored
             Va = _np.asarray(V, float)
             Vr = Va * [1, g, 1]  # in authored (right-side) frame
             allv = _np.concatenate([_np.asarray(v, float) * [1, -1.0 if m.endswith("_l") else 1.0, 1]
-                                    for m, v in groups[group_of(n)]])
+                                    for m, v in groups[gk]])
             c = (allv.min(0) + allv.max(0)) / 2
-            Vr = (Vr - c) * t[3:6] + c + t[0:3]
+            if gk != group_of(n):  # decal: only the carrier's depth (x) fit, keep the measured y/z outline
+                Vr[:, 0] = (Vr[:, 0] - c[0]) * t[3] + c[0] + t[0]
+            else:
+                Vr = (Vr - c) * t[3:6] + c + t[0:3]
             V = (Vr * [1, g, 1]).tolist()
         out.append((n, b, (V, F, C)))
     return out
