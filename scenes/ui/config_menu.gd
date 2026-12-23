@@ -175,7 +175,7 @@ func _draw() -> void:
 	var s: float = maxf(size.y / 720.0, 0.5)
 	var lw: float = maxf(1.0, 1.4 * s)
 	var keys: Array[String] = row_keys()
-	var w: float = minf(size.x - 96.0 * s, 760.0 * s)
+	var w: float = minf(size.x - 96.0 * s, 520.0 * s) # owner: compact panel, not stretched
 	var x0: float = size.x - w - 48.0 * s
 	var y0: float = 70.0 * s
 	var title_h: float = 46.0 * s
