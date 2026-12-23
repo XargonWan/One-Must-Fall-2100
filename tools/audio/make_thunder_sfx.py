@@ -65,3 +65,7 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Post-process applied to thunder_strike.wav (owner: louder):
+# ffmpeg -af "acompressor=threshold=-24dB:ratio=6:attack=2:release=200:makeup=10dB,alimiter=limit=0.95" then
+# "acompressor=threshold=-30dB:ratio=10:attack=1:release=300:makeup=16dB,alimiter=limit=0.97:level=false"

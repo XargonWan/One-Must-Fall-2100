@@ -61,11 +61,14 @@ func _ready() -> void:
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	_load_colors()
-	_play_music()
 	use_3d = not ("--menu-2d" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
 	_set_3d(use_3d)
 	if IntroOverlay.should_show():
-		add_child(IntroOverlay.new()) # own credits + lightning logo, first boot only
+		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
+		intro.finished.connect(_play_music) # owner: music starts with the main menu, as in the original
+		add_child(intro)
+	else:
+		_play_music()
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
 			_open_config(a.get_slice("=", 1) if "=" in a else "video")

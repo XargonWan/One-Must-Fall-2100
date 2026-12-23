@@ -55,6 +55,7 @@ func _ready() -> void:
 	_logo = load(LOGO_PATH) if ResourceLoader.exists(LOGO_PATH) else null
 	_player = AudioStreamPlayer.new()
 	_player.bus = &"SFX"
+	_player.volume_db = 6.0 # owner: lightning louder
 	add_child(_player)
 	_view = Control.new()
 	_view.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -80,6 +81,9 @@ func _advance(dt: float) -> void:
 	if _stage >= STAGES.size():
 		_finish()
 		return
+	if _stage < 2 and _t >= 0.0 and not _fired.has("s%d" % _stage):
+		_fired["s%d" % _stage] = true # owner: thunder before each text, like the original intro
+		_play(THUNDER)
 	if _stage == 2:
 		_logo_events()
 
