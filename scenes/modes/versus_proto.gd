@@ -529,23 +529,50 @@ func _draw_hud() -> void:
 			if won:
 				draw_colored_polygon(pts, G)
 			draw_polyline(pts, G if won else GD, 1.0)
-		# portraits side by side at top centre
-		var prect: Rect2 = Rect2(160.0 - 47.0 if i == 0 else 163.0, 2.0, 44.0, 38.0)
-		var fr: PackedVector2Array = MenuHud.cut_rect(prect.grow(1.0), 5.0)
+		# portraits side by side at top centre; inner bottom corner notched for the timer,
+		# mugshot clipped to the frame polygon (textured polygon, no overflow).
+		var prect: Rect2 = Rect2(112.0 if i == 0 else 164.0, 2.0, 44.0, 40.0)
+		var fr: PackedVector2Array = _portrait_frame(prect, right)
 		draw_colored_polygon(fr, MenuHud.PANEL)
 		var por: Texture2D = _hud_portrait(i)
 		if por != null:
-			PilotPortraits.draw(self, por, prect, right, Color(0.8, 1.0, 0.88, 0.95))
+			var uvs: PackedVector2Array = PackedVector2Array()
+			for v: Vector2 in fr:
+				var uv: Vector2 = (v - prect.position) / prect.size
+				uvs.append(Vector2(1.0 - uv.x, uv.y) if right else uv)
+			draw_colored_polygon(fr, Color(0.8, 1.0, 0.88, 0.95), uvs, por)
 		for y: int in range(int(prect.position.y), int(prect.end.y), 2):
-			draw_line(Vector2(prect.position.x, y), Vector2(prect.end.x, y), Color(0, 0.12, 0.05, 0.22))
+			var xa: float = prect.position.x
+			var xb: float = prect.end.x
+			if y >= 30:
+				if right:
+					xa = 172.0
+				else:
+					xb = 148.0
+			draw_line(Vector2(xa, y), Vector2(xb, y), Color(0, 0.12, 0.05, 0.22))
 		MenuHud.glow_line(self, fr, G * Color(1, 1, 1, pulse), 1.0)
 	var secs: int = sim.round_ticks() * sim.ms_per_tick() / 1000 if sim.arena_state != MatchSim.ARENA_STARTING else 0
-	var trect: Rect2 = Rect2(150, 42, 20, 12)
+	var trect: Rect2 = Rect2(149, 30, 22, 12)
 	draw_colored_polygon(MenuHud.cut_rect(trect, 3.0), MenuHud.PANEL)
 	MenuHud.glow_line(self, MenuHud.cut_rect(trect, 3.0), GD, 1.0)
-	_text(small_font, Vector2(160, 45), "%02d" % mini(secs, 99), G, true)
+	_text(small_font, Vector2(160, 33), "%02d" % mini(secs, 99), G, true)
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)
+
+
+## Portrait frame: cut outer top corner, notch at the inner bottom corner for the timer.
+func _portrait_frame(r: Rect2, right: bool) -> PackedVector2Array:
+	var a: Vector2 = r.position
+	var b: Vector2 = r.end
+	var c: float = 5.0
+	var ny: float = 29.0
+	if not right:
+		var nx: float = 148.0
+		return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x, a.y), Vector2(b.x, ny), Vector2(nx, ny),
+			Vector2(nx, b.y), Vector2(a.x, b.y), Vector2(a.x, a.y + c), Vector2(a.x + c, a.y)])
+	var nx2: float = 172.0
+	return PackedVector2Array([Vector2(a.x, a.y), Vector2(b.x - c, a.y), Vector2(b.x, a.y + c), Vector2(b.x, b.y),
+		Vector2(nx2, b.y), Vector2(nx2, ny), Vector2(a.x, ny), Vector2(a.x, a.y)])
 
 
 var _hud_por: Array = [null, null]
