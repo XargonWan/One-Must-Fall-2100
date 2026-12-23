@@ -37,7 +37,11 @@ for b in rig.pose.bones:
 _spec = Path(__file__).resolve().parent / "hars" / f"{rig.name.removesuffix('_rig')}.json"
 if _spec.exists():
     import json
-    AIM.update({k: tuple(v) for k, v in json.loads(_spec.read_text()).get("turntable_aim", {}).items()})
+    for k, v in json.loads(_spec.read_text()).get("turntable_aim", {}).items():
+        if v is None:  # null: keep the rest orientation relative to the parent (e.g. Flail's level body)
+            AIM.pop(k, None)
+        else:
+            AIM[k] = tuple(v)
 
 
 def depth(pb):
