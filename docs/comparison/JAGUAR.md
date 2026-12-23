@@ -80,3 +80,14 @@ the in-game camera to look at a truly 3D model from the sprite's 3/4 yaw (runtim
 Punches cannot extend the arm to its true length in the fight frames (runtime poses are 2D rotations),
 the hand "+" claw cross and the segmented abdomen ribs of the MECHLAB model are not modelled.
 Not identical yet. In-game: ~/.hermes/cache/scratch/refine_jaguar.png.
+
+## Traced faceted build (feat/three-quarter, sculpt_trace)
+
+Owner style: parts traced over the MECHLAB turntable frames like blueprints (outline + internal
+edges), extruded along each calibrated view ray and intersected (cardinal views hard, obliques soft
+chamfers), paint from the traced colour regions, flat low-poly facets with hard edges (no smoothing).
+Build: `TT_ELEV=15 tools/blender/tt.sh jaguar` -> turntable IoU ~0.80, ~7.1k faces, GLB 0.65 MB.
+3D pose library refit at yaw 45: 305 poses, mean IoU 0.487 (all frames incl. effects; likeness judged
+visually). Known gaps: kick leg reaches toward the camera instead of sideways; idle arms slightly
+low; spine/pelvis blockier than the sprite. Menus (3D main menu, melee HarStage3D) now show
+format-2 libraries at their fitted yaw.

@@ -107,7 +107,8 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 		for f: String in ids:
 			_frames.append(anim[f])
 	# models face +X; centre the body (sprite x origin is the ground point)
-	_model.scale = Vector3(-1, 1, 1) if mirror else Vector3.ONE
+	# format-2 (3D) libraries were fitted with the model turned by yaw_deg: show the same three-quarter view
+	_model.basis = HarView3D.view_basis(HarView3D.library_yaw(HarView3D.load_library(name)), not mirror)
 	_process(0.0)
 
 
