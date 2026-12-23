@@ -165,10 +165,11 @@ func _hd_pilot_action(player: int, action: int) -> void:
 	var row_len: int = mini(ROSTER_COLS, n - row * ROSTER_COLS)
 	var rows: int = (n + ROSTER_COLS - 1) / ROSTER_COLS
 	match action:
-		A.ACT_LEFT:
-			col = (col + row_len - 1) % row_len
-		A.ACT_RIGHT:
-			col = (col + 1) % row_len
+		A.ACT_LEFT, A.ACT_RIGHT:
+			# owner: left/right run through the roster in reading order, wrapping first <-> last
+			var nidx: int = (old + (1 if action == A.ACT_RIGHT else -1) + n) % n
+			row = nidx / ROSTER_COLS
+			col = nidx % ROSTER_COLS
 		A.ACT_UP:
 			row = maxi(0, row - 1)
 		A.ACT_DOWN:
