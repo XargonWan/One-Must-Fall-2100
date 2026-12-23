@@ -70,8 +70,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 54,
-    "secondary": 26
+    "tertiary": 311,
+    "secondary": 121
    },
    "material": "electra_torso_paint",
    "stats": {}
@@ -88,8 +88,8 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "secondary": 231,
-    "tertiary": 41
+    "secondary": 227,
+    "tertiary": 45
    },
    "material": "electra_pelvis_paint",
    "stats": {}
@@ -133,8 +133,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "secondary": 18,
-    "primary": 73
+    "secondary": 22,
+    "primary": 77
    },
    "material": "electra_leg_r_paint",
    "stats": {}
@@ -178,8 +178,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "secondary": 18,
-    "primary": 73
+    "primary": 77,
+    "secondary": 22
    },
    "material": "electra_leg_l_paint",
    "stats": {}

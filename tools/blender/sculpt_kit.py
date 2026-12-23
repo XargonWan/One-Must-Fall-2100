@@ -129,6 +129,63 @@ class Kit:
                          segs=segs)
 
 
+    # ------------------------------------------------------------ stacked-ring bodies (refine pass)
+    def stack(self, bm, rows, segs: int = 32, expo: float = 2.6, step: float = 1.0) -> list:
+        """Closed body from horizontal rings, top -> bottom. rows: (sprite y, x centre, w = X width (fight idle),
+        d = lateral width (MECHLAB front)); interpolated to ~`step` px rings; both ends fan-capped."""
+        dense = []
+        for (y0, *a), (y1, *b) in zip(rows, rows[1:]):
+            n = max(1, int(math.ceil(abs(y1 - y0) / step)))
+            dense += [(y0 + (y1 - y0) * k / n, *[p + (q - p) * k / n for p, q in zip(a, b)]) for k in range(n)]
+        dense.append(tuple(rows[-1]))
+        rings = []
+        for y, cx, wd, dp in dense:
+            r = []
+            for i in range(segs):
+                ang = 2 * math.pi * (i + 0.5) / segs
+                ca, sa = math.cos(ang), math.sin(ang)
+                u = math.copysign(abs(ca) ** (2 / expo), ca)
+                v = math.copysign(abs(sa) ** (2 / expo), sa)
+                r.append(bm.verts.new(self.sp(cx + u * wd / 2, y, v * dp / 2) * PX))
+            rings.append(r)
+        faces = []
+        for r0, r1 in zip(rings, rings[1:]):
+            faces += [bm.faces.new((r0[i], r1[i], r1[(i + 1) % segs], r0[(i + 1) % segs])) for i in range(segs)]
+        for r, (y, cx, _, _) in ((rings[0], dense[0]), (rings[-1], dense[-1])):
+            c = bm.verts.new(self.sp(cx, y) * PX)
+            faces += [bm.faces.new((r[i], r[(i + 1) % segs], c)) for i in range(segs)]
+        return faces
+
+    def front_sampler(self, har: str, axis_x: float, fallback, frame: int = 0):
+        """Channel callable from the MECHLAB turntable channel map (reference/local/turntable/<har>/fNN.json, local
+        data read at build time like the idle sampler): face -> channel at (sprite y, lateral depth). Front/back
+        and the far flank use it; the camera-side flank (-Y, what the game shows) uses `fallback` (fight sprite)."""
+        import json
+        path = hm.ROOT / f"reference/local/turntable/{har}/f{frame:02d}.json"
+        if not path.exists():
+            return fallback
+        rows = json.loads(path.read_text())["rows"]
+        top = next(i for i, r in enumerate(rows) if r.strip("."))
+        bot = max(i for i, r in enumerate(rows) if r.strip("."))
+        cols = sorted(x for r in rows[len(rows) // 2:] for x, c in enumerate(r) if c != ".")
+        cx = cols[len(cols) // 2]
+        ch = self.spec["idle_map"]
+        scale = (bot - top) / float(ch["h"] - 1)
+
+        def f(face):
+            c = face.calc_center_median() / PX
+            x, y, d = c.x - ch["x"], -c.z - ch["y"], c.y
+            if d < 0 and -d > abs(x - axis_x) * 1.5:
+                return fallback(face) if callable(fallback) else fallback
+            ry = int(round(top + y * scale))
+            for k in (1.0, 0.85, 0.7, 0.5):
+                ix = int(round(cx + d * k))
+                if 0 <= ry < len(rows) and 0 <= ix < len(rows[ry]) and rows[ry][ix] in "PST":
+                    return rows[ry][ix]
+            return fallback(face) if callable(fallback) else fallback
+        return f
+
+
 def by_height(z_split: list, chans: list):
     """Channel by face centre height (px, Z up): chans[i] for z below z_split[i] ... (top-to-bottom order)."""
     def f(face):

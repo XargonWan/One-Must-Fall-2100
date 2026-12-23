@@ -54,7 +54,7 @@
    "faces_per_channel": {
     "primary": 16,
     "fixed": 26,
-    "tertiary": 132,
+    "tertiary": 144,
     "secondary": 76
    },
    "material": "flail_arm_r_paint",
@@ -101,7 +101,7 @@
    "faces_per_channel": {
     "primary": 102,
     "fixed": 26,
-    "tertiary": 71,
+    "tertiary": 83,
     "secondary": 51
    },
    "material": "flail_arm_l_paint",
@@ -208,8 +208,8 @@
     "hub"
    ],
    "faces_per_channel": {
-    "primary": 26,
-    "tertiary": 26
+    "tertiary": 126,
+    "primary": 300
    },
    "material": "flail_leg_l_paint",
    "stats": {}

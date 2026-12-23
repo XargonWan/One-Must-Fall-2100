@@ -37,3 +37,26 @@ kick 0.527 -> 0.501.
 Review (vision): front/back now show the wide saucer, twin posts and axle. Still off: the body stays 51 px
 long in X (fight-sprite length; turntable side depth is ~30), so side views are poor; the spiked flail
 balls are small and the hanging fist boxes are generic. In-game: ~/.hermes/cache/scratch/sculpt_flail.png.
+
+## Refine pass B (feat/refine-b): twin spiked wheels, upper-arm rods, MECHLAB pose aims
+
+New `hars/flail_sculpt.py`: the generic single 50 px drum is replaced by TWO spiked wheels as in the MECHLAB
+front view (blue drums 19 px wide at +-9.5..28.5 px lateral, diameter ~17, three rings of ten red spikes) on the
+existing axle, bound to foot_l (the fight view still sees one spiky disc face-on); upper-arm rods join the arms
+to the saucer rim. json `turntable_aim`: the left post stands upright and both flail chains hang down in the
+MECHLAB pose. A thinner saucer (w x0.65) was tried and reverted: fight idle 0.81 -> 0.75 for no turntable gain.
+Pose library unchanged (no X/Z joint or part change).
+
+| Metric (render vs reference) | Before (main) | After |
+|---|---|---|
+| Turntable mean IoU, ortho level camera | 0.41 | n/a (camera changed) |
+| Turntable mean IoU, MECHLAB camera (`TT_CAM="15 6"`) | 0.413 | 0.443 |
+| Fight idle (silhouette_compare) | 0.789 | 0.810 |
+| Fight punch / kick | 0.527 / 0.501 | 0.536 / 0.513 |
+
+Review (vision): the twin spiked wheels now read in front/back views. Still far from the original: the right post
+is fixed to the chest (no bone) so it keeps its diagonal fight angle instead of standing upright; the saucer
+is too thick and 51 px long in X (fight sprite; MECHLAB side ~25), so side and oblique views score 0.33-0.47;
+arms float at mid-height rather than forming the original's flat bars at the saucer rim; the hanging fist
+boxes and spiked flail balls are generic. Flail needs a dedicated pass (own strut_r bone or rebuilt hull).
+In-game: ~/.hermes/cache/scratch/refine_flail.png.

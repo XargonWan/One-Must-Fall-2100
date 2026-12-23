@@ -659,6 +659,21 @@
  "turntable_aim": {
   "chest": null,
   "neck": null,
-  "head": null
+  "head": null,
+  "x_flail_strut_l": [
+   0,
+   0,
+   1
+  ],
+  "x_flail_chain_l": [
+   0,
+   0,
+   -1
+  ],
+  "x_flail_chain_r": [
+   0,
+   0,
+   -1
+  ]
  }
 }
