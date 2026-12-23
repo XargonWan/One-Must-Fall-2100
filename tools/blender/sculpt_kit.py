@@ -138,3 +138,50 @@ def by_height(z_split: list, chans: list):
                 return c
         return chans[-1]
     return f
+
+
+def install_3d_lofts(g: dict) -> None:
+    """Make build_har's generic lofts follow the full 3D joint axis when a part's joints differ in depth.
+
+    Call as `install_3d_lofts(globals())` from a <har>_sculpt.py hook. Parts whose two joints share a
+    depth keep the generic planar loft; others get the same sections along a->b in 3D, so a joint can be
+    pushed toward/away from the camera (true limb length) without changing the fight-sprite projection."""
+    gen_loft, gen_ring = g["build_loft"], g["ring"]
+    lat_now = [None]
+
+    def ring(center, n2, w, d, ch):
+        pts = gen_ring(center, n2, w, d, ch)
+        if lat_now[0] is None:
+            return pts
+        y, lat = Vector((0, 1, 0)), lat_now[0]
+        return [center + n2 * (p - center).dot(n2) + lat * (p - center).dot(y) for p in pts]
+
+    def build_loft(bm, part):
+        spec, PXg = g["SPEC"], g["PX"]
+        a3 = Vector(spec["J"][part["a"]])
+        b3 = Vector(spec["J"][part.get("b", part["a"])])
+        if abs(a3.y - b3.y) < 1e-6 or (b3 - a3).length < 1e-6:
+            return gen_loft(bm, part)
+        (ax, az), (dx, dz), (nx, nz), ln = hm.section_frame(spec, part)
+        u = (b3 - a3).normalized()
+        ln3 = (b3 - a3).length
+        n2 = Vector((nx, 0, nz))
+        n2 = (n2 - u * n2.dot(u)).normalized()
+        lat = u.cross(n2)
+        lat_now[0] = lat if lat.y >= 0 else -lat
+        ch = part.get("chamfer", 0.35)
+        rings = []
+        for t, w, d, o, oy in g["smooth_sections"](part["sections"]):
+            c = (a3 + u * (t * ln3) + n2 * o + Vector((0, part.get("dy", 0.0) + oy, 0))) * PXg
+            rings.append([bm.verts.new(p) for p in ring(c, n2, w * PXg, d * PXg, ch)])
+        lat_now[0] = None
+        segs = len(rings[0])
+        faces = []
+        for r0, r1 in zip(rings, rings[1:]):
+            for i in range(segs):
+                faces.append(bm.faces.new((r0[i], r0[(i + 1) % segs], r1[(i + 1) % segs], r1[i])))
+        faces.append(bm.faces.new(tuple(reversed(rings[0]))))
+        faces.append(bm.faces.new(tuple(rings[-1])))
+        return faces
+
+    g["ring"], g["build_loft"] = ring, build_loft
