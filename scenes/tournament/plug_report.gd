@@ -295,14 +295,9 @@ func _har_ramp(p: Dictionary) -> PackedColorArray:
 	var ph: Dictionary = TournamentRun.photo_for(p, true)
 	var cols: Array = [int(p.get("color_3", 0)), int(p.get("color_2", 0)), int(p.get("color_1", 0))]
 	for dst: int in 3:
+		var rr: PackedColorArray = PaintJob.ramp(int(cols[dst]), dst, alt, ph.pal if not ph.is_empty() else PackedColorArray())
 		for k: int in 16:
-			var c: int = cols[dst]
-			if c < 16 and alt.size() == 256:
-				out[dst * 16 + k] = alt[c * 16 + k]
-			elif not ph.is_empty():
-				out[dst * 16 + k] = ph.pal[dst * 16 + k]
-			elif alt.size() == 256:
-				out[dst * 16 + k] = alt[k]
+			out[dst * 16 + k] = rr[k]
 	return out
 
 
@@ -381,7 +376,13 @@ func _draw_hd() -> void:
 	var lynn: Texture2D = _lynn_tex(pt)
 	if lynn != null:
 		L.panel(LYNN_RECT, HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
-		draw_texture_rect(lynn, L.r(LYNN_RECT.grow(-1)), false)
+		# owner: no thick empty border -> crop to the art's opaque content and fill the frame
+		var dst: Rect2 = L.r(LYNN_RECT.grow(-1))
+		var c: Rect2 = HoloUi.content_rect(lynn)
+		var sc: float = maxf(dst.size.x / c.size.x, dst.size.y / c.size.y)
+		var vis: Vector2 = dst.size / sc
+		var src: Rect2 = Rect2(c.position.x + (c.size.x - vis.x) * 0.5, c.position.y, vis.x, vis.y)
+		draw_texture_rect_region(lynn, dst, src)
 		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
 	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
