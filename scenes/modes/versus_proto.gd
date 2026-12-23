@@ -382,12 +382,15 @@ func _update_3d() -> void:
 				gy, face_right, h.anim_id, h.cur_sprite_id, true, fl, flip_v, h.y_percent / 100.0, top_y)
 		if not drawn_3d[i]:
 			_note_3d_fallback(i, h)
+		elif flip_v or h.y_percent != 100:
+			flipped_3d_total += 1 # frames that used to fall back to sprites (thrown/held/squashed)
 
 
 ## Dev counter of frames drawn as 2D sprites because the 3D view could not pose them (missing pose).
 ## `--log-3d-fallbacks` prints every new (har, anim, sprite) once and a total when the scene exits.
 var fallback_3d: Dictionary = {}
 var fallback_3d_total: int = 0
+var flipped_3d_total: int = 0
 
 
 func _note_3d_fallback(i: int, h: Har) -> void:
@@ -402,7 +405,7 @@ func _note_3d_fallback(i: int, h: Har) -> void:
 
 func _exit_tree() -> void:
 	if OS.get_cmdline_user_args().has("--log-3d-fallbacks"):
-		print("3D_FALLBACK_TOTAL ", fallback_3d_total, " ", fallback_3d)
+		print("3D_FALLBACK_TOTAL ", fallback_3d_total, " flipped/squashed drawn in 3D ", flipped_3d_total, " ", fallback_3d)
 
 
 # ---- drawing ------------------------------------------------------------------

@@ -101,8 +101,21 @@ def limit_bone(M, b, R):
     return R
 
 
-W_FLIP = 0.03  # IoU per rad of body/limb rotation away from the previous frame (basin choice, see _job)
-FLIP_BONES = ("pelvis", "spine", "chest", "thigh_r", "thigh_l", "upperarm_r", "upperarm_l")
+W_FLIP = 0.06  # IoU per rad of body/limb rotation away from the previous frame (basin choice, see _job)
+FLIP_BONES = ("pelvis", "chest")  # whole-body basin only; limbs move fast in real moves
+
+
+def centre_on(tr, ch, L, off):
+    """Root offset moved so the model's projected centroid sits on the sprite's (for warm starts taken from
+    another frame, whose root offset belongs to that frame's sprite)."""
+    T = fp.target_of(ch)
+    ys, xs = np.nonzero(T)
+    if not len(xs):
+        return off
+    P = tr.points(tr.world(L, off))
+    dx = (ch["x"] + xs.mean() + 0.5) - P[:, 0].mean()
+    dz = -(ch["y"] + ys.mean() + 0.5) - P[:, 2].mean()
+    return off + tr.M.V.T @ np.array([dx, 0.0, dz])
 
 
 def flip_dist(L, prev):
@@ -465,6 +478,7 @@ def _job(job):
     out, reps = [], {}
     res = {}
     prev, prev_off = None, None
+    keep = []  # per output frame: (channels, overrides, L, off, iou)
     for f in frames:
         e = G["lib"]["poses"].get(str(move), {}).get(str(f))
         if e is None:
@@ -482,7 +496,7 @@ def _job(job):
             # +-180 deg, so the solve from the fitter guess may land in the mirror basin and the pose blending
             # then swings the whole HAR through upright. Also solve from the previous traced frame and keep it
             # unless the fitter-guess solution fits clearly better.
-            L2, off2, iou2, rep2 = solve(tr, ch, prev, prev_off, ov, prev)
+            L2, off2, iou2, rep2 = solve(tr, ch, prev, centre_on(tr, ch, prev, prev_off), ov, prev)
             d1, d2 = flip_dist(L, prev), flip_dist(L2, prev)
             if iou2 - W_FLIP * d2 >= iou - W_FLIP * d1:
                 L, off, iou, rep = L2, off2, iou2, rep2
@@ -490,6 +504,22 @@ def _job(job):
         res[str(f)] = (L, off, dict(tr.ext))
         out.append((f, tr.pack(L, off, iou), e.get("iou", 0)))
         reps[f] = rep
+        keep.append((ch, ov, L, off, iou))
+    # backward pass: a frame (typically the first) still in the other basin than its successor is re-solved
+    # from the successor's traced pose
+    for i in range(len(keep) - 2, -1, -1):
+        ch, ov, L, off, iou = keep[i]
+        nL, noff = keep[i + 1][2], keep[i + 1][3]
+        if "start" in ov or "copy" in ov or flip_dist(L, nL) < 1.5:
+            continue
+        tr.ext = {}
+        L2, off2, iou2, rep2 = solve(tr, ch, nL, centre_on(tr, ch, nL, noff), ov, nL)
+        if iou2 - W_FLIP * flip_dist(L2, nL) >= iou - W_FLIP * flip_dist(L, nL):
+            f = out[i][0]
+            keep[i] = (ch, ov, L2, off2, iou2)
+            res[str(f)] = (L2, off2, dict(tr.ext))
+            out[i] = (f, tr.pack(L2, off2, iou2), out[i][2])
+            reps[f] = rep2
     for i, (f, p, o) in enumerate(out):
         src = mo.get(str(f), {}).get("copy")
         if src is not None and src in res:
