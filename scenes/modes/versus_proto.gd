@@ -560,18 +560,9 @@ func _draw_hud() -> void:
 	var GD: Color = MenuHud.GREEN_DIM
 	var pulse: float = 0.75 + 0.25 * sin(_t * 3.0)
 	const BW: float = 100.0
-	# responsive HD HUD: bar groups anchored to the top corners a few px from the screen
-	# edges, portraits + timer centred at the top (2D fallback keeps the 320x200 box).
-	var hs: float = _scale()
-	var edge: float = HoloLayout.edge_margin(size) if HoloUi.hd else 0.0
-	var top: float = edge - 2.0 * hs if HoloUi.hd else _origin().y
-	var anchors: Array = [Vector2(edge - 2.0 * hs, top) if HoloUi.hd else _origin(),
-		Vector2(size.x - edge - 318.0 * hs, top) if HoloUi.hd else _origin(),
-		Vector2(_origin().x, top)]
 	for i: int in 2:
 		var h: Har = sim.hars[i]
 		var right: bool = i == 1
-		draw_set_transform(anchors[i], 0.0, Vector2(hs, hs))
 		var x0: float = 5.0 if i == 0 else 320.0 - 5.0 - BW
 		var hp: float = clampf(float(h.health) / float(h.health_max), 0.0, 1.0)
 		var en: float = 0.0
@@ -609,7 +600,6 @@ func _draw_hud() -> void:
 			draw_polyline(pts, G if won else GD, 1.0)
 		# portraits side by side at top centre; inner bottom corner notched for the timer,
 		# mugshot clipped to the frame polygon (textured polygon, no overflow).
-		draw_set_transform(anchors[2], 0.0, Vector2(hs, hs))
 		var prect: Rect2 = Rect2(112.0 if i == 0 else 164.0, 2.0, 44.0, 40.0)
 		var fr: PackedVector2Array = _portrait_frame(prect, right)
 		draw_colored_polygon(fr, MenuHud.PANEL)
@@ -637,7 +627,6 @@ func _draw_hud() -> void:
 	draw_colored_polygon(tp, MenuHud.PANEL)
 	MenuHud.glow_line(self, tp, GD, 1.0)
 	_text(small_font, Vector2(160, 32), "%02d" % mini(secs, 99), G, true)
-	draw_set_transform(_origin(), 0.0, Vector2(hs, hs))
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)
 
