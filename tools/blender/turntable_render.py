@@ -20,14 +20,18 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 rig.animation_data_clear() if rig.animation_data else None
-AIM = {"pelvis": (0, 0, 1), "spine": (0, 0, 1), "chest": (0, 0, 1), "neck": (0, 0, 1)}
+AIM = {"pelvis": (0, 0, 1), "spine": (0, 0, 1), "chest": (0, 0, 1), "neck": (0, 0, 1), "head": (0, 0, 1)}
 for s, dy in (("l", 1), ("r", -1)):
     for b in ("upperarm", "forearm", "hand"):
         AIM[f"{b}_{s}"] = (0, dy, 0)
-    AIM[f"shoulder_{s}"] = (0, dy, 0.25)
+    AIM[f"shoulder_{s}"] = (0, dy, -0.35)  # shoulders sit below the neck joint
     AIM[f"thigh_{s}"] = (0, 0.08 * dy, -1)
     AIM[f"shin_{s}"] = (0, 0, -1)
     AIM[f"foot_{s}"] = (1, 0, -0.25)
+# weapon blades carried at the wrists stand upright in the MECHLAB T-pose (Katana)
+for b in rig.pose.bones:
+    if b.name.startswith("x_") and "blade" in b.name:
+        AIM[b.name] = (0, 0, 1)
 
 
 def depth(pb):
