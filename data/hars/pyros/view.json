@@ -1,0 +1,7 @@
+{
+ "har": "pyros",
+ "fight_turntable_deg": 30,
+ "yaw_deg": 60,
+ "elev_deg": 0,
+ "note": "fight idle sprite matches MECHLAB turntable angle fight_turntable_deg (0 = frontal, 90 = side); yaw_deg = in-game rotation of the model from side profile toward the camera. Visual estimate +-15 deg, refined by fit_pose_library_3d.py --yaw-search."
+}

@@ -20,6 +20,7 @@ var models: Array[Node3D] = []
 var skeletons: Array[Skeleton3D] = []
 var materials: Array[ShaderMaterial] = []
 var poses: Array[Dictionary] = []
+var yaws: Array[float] = []
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
 var _last_key: Array[String] = ["", ""]
 
@@ -29,11 +30,32 @@ static func model_path(har_name: String) -> String:
 
 
 static func load_poses(har_name: String) -> Dictionary:
+	return load_library(har_name).get("poses", {})
+
+
+## Whole pose library file. Format 1 (fit_pose_library.py): screen-plane [cum, dx, dz] per bone, model in
+## side profile. Format 2 (fit_pose_library_3d.py): [qx, qy, qz, qw, dx, dy, dz] per bone, fitted with
+## the model turned by "yaw_deg" toward the camera (the original sprites' three-quarter view).
+static func load_library(har_name: String) -> Dictionary:
 	var p: String = "res://data/hars/%s/poses.json" % har_name
 	if not FileAccess.file_exists(p):
 		return {}
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
-	return d.get("poses", {}) if d is Dictionary else {}
+	return d if d is Dictionary else {}
+
+
+## Model yaw toward the camera (degrees) the pose library was fitted for; 0 for format-1 libraries.
+static func library_yaw(lib: Dictionary) -> float:
+	return float(lib.get("yaw_deg", 0.0)) if int(lib.get("format", 1)) >= 2 else 0.0
+
+
+## Basis turning a +X-facing model `yaw_deg` toward the camera (+Z); mirrored for left-facing fighters
+## so the same (near) side faces the camera, like the sprites.
+static func view_basis(yaw_deg: float, face_right: bool) -> Basis:
+	var y: float = deg_to_rad(yaw_deg)
+	if face_right:
+		return Basis(Vector3.UP, -y)
+	return Basis(Vector3.UP, y) * Basis.from_scale(Vector3(-1, 1, 1))
 
 
 ## palette: SpriteCache.base_palette (player ranges already applied); returns 16x4 ramp image.
@@ -86,7 +108,9 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 			for b: int in sk.get_bone_count():
 				rest.append(sk.get_bone_global_rest(b))
 		_rest.append(rest)
-		poses.append(load_poses(har_names[i]))
+		var lib: Dictionary = load_library(har_names[i])
+		poses.append(lib.get("poses", {}))
+		yaws.append(library_yaw(lib))
 
 
 func free_view() -> void:
@@ -114,7 +138,9 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 	m.visible = true
 	m.position = Vector3((x - 160.0) * PX, (200.0 - y) * PX, 0.0 if i == 0 else -2.0)
 	# models face +X; mirror (not rotate) for the left-facing side so near/far limbs stay as the sprites draw them
-	m.scale = Vector3(1, 1, 1) if face_right else Vector3(-1, 1, 1)
+	# and turn it by the library's yaw toward the camera (three-quarter view of the original sprites);
+	# the pivot is the ground point, so feet stay on the ground line
+	m.basis = view_basis(yaws[i], face_right)
 	materials[i].set_shader_parameter("flash", flash)
 	var key: String = "%d:%d" % [anim_id, sprite_id]
 	if key != _last_key[i]:
@@ -152,7 +178,11 @@ static func apply_pose(sk: Skeleton3D, rest: Array, pose: Dictionary) -> void:
 	for bi: int in sk.get_bone_count():
 		var r: Transform3D = rest[bi]
 		var t: Variant = b.get(sk.get_bone_name(bi))
-		if t is Array:
+		if t is Array and (t as Array).size() >= 7:
+			var q: Quaternion = Quaternion(float(t[0]), float(t[1]), float(t[2]), float(t[3])).normalized()
+			var rb: Basis = Basis(q)
+			r = Transform3D(rb * r.basis, r.origin + Vector3(float(t[4]), float(t[5]), float(t[6])))
+		elif t is Array:
 			var piv: Vector3 = r.origin
 			var rot: Basis = Basis(Vector3(0, 0, 1), float(t[0]))
 			var d: Vector3 = Vector3(float(t[1]), float(t[2]), 0)
