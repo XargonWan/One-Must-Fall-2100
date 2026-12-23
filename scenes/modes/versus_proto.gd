@@ -485,38 +485,60 @@ func _draw_fight() -> void:
 
 
 func _draw_hud() -> void:
+	# Green holo cyberpunk HUD (matches MenuHud): cut-corner translucent panels, glowing outlines.
+	var G: Color = MenuHud.GREEN
+	var GD: Color = MenuHud.GREEN_DIM
+	var pulse: float = 0.75 + 0.25 * sin(_t * 3.0)
 	for i: int in 2:
 		var h: Har = sim.hars[i]
-		var x0: float = 30.0 if i == 0 else 170.0
-		var por: Texture2D = _hud_portrait(i)
-		var prect: Rect2 = Rect2(2.0 if i == 0 else 294.0, 4.0, 24.0, 24.0)
-		draw_rect(prect.grow(1.0), Color(0, 0, 0, 0.8))
-		if por != null:
-			PilotPortraits.draw(self, por, prect, i == 1)
-		draw_rect(prect.grow(1.0), Color("#ffc779"), false, 1.0)
+		var right: bool = i == 1
+		var x0: float = 32.0 if i == 0 else 176.0
 		var hp: float = clampf(float(h.health) / float(h.health_max), 0.0, 1.0)
 		var en: float = 0.0
 		if h.endurance >= 0:
 			en = clampf(float(h.endurance_max - h.endurance) / float(h.endurance_max), 0.0, 1.0)
-		draw_rect(Rect2(x0 - 1, 7, 122, 7), Color(0, 0, 0, 0.8))
-		var hw: float = 120.0 * hp
-		var hx: float = x0 if i == 1 else x0 + 120.0 - hw
-		draw_rect(Rect2(hx, 8, hw, 5), Color(0.85, 0.15, 0.1))
-		draw_rect(Rect2(x0 - 1, 15, 122, 4), Color(0, 0, 0, 0.8))
-		var ew: float = 120.0 * en
-		var ex: float = x0 if i == 1 else x0 + 120.0 - ew
+		# portrait frame
+		var prect: Rect2 = Rect2(3.0 if i == 0 else 293.0, 4.0, 24.0, 24.0)
+		draw_colored_polygon(MenuHud.cut_rect(prect.grow(1.0), 4.0), MenuHud.PANEL)
+		var por: Texture2D = _hud_portrait(i)
+		if por != null:
+			PilotPortraits.draw(self, por, prect, right, Color(0.75, 1.0, 0.85, 0.95))
+		for y: int in range(int(prect.position.y), int(prect.end.y), 2):
+			draw_line(Vector2(prect.position.x, y), Vector2(prect.end.x, y), Color(0, 0.1, 0.04, 0.25))
+		MenuHud.glow_line(self, MenuHud.cut_rect(prect.grow(1.0), 4.0), G * Color(1, 1, 1, pulse), 1.0)
+		# bars panel
+		var panel: Rect2 = Rect2(x0 - 3, 4, 118, 18)
+		draw_colored_polygon(MenuHud.cut_rect(panel, 4.0), MenuHud.PANEL)
+		MenuHud.glow_line(self, MenuHud.cut_rect(panel, 4.0), GD, 1.0)
+		draw_rect(Rect2(x0, 7, 112, 6), Color(0, 0.15, 0.06, 0.9))
+		var hw: float = 112.0 * hp
+		var hx: float = x0 if right else x0 + 112.0 - hw
+		var hcol: Color = G if hp > 0.3 else Color(1.0, 0.3, 0.25)
+		draw_rect(Rect2(hx, 7, hw, 6), hcol * Color(1, 1, 1, 0.9))
+		draw_rect(Rect2(hx, 7, hw, 2), Color(0.8, 1, 0.9, 0.6))
+		for k: int in range(1, 14):
+			draw_line(Vector2(x0 + k * 8, 7), Vector2(x0 + k * 8, 13), Color(0, 0.08, 0.03, 0.8))
+		draw_rect(Rect2(x0, 15, 112, 3), Color(0, 0.15, 0.06, 0.9))
+		var ew: float = 112.0 * en
+		var ex: float = x0 if right else x0 + 112.0 - ew
 		var flash: bool = en < 0.5 and int(_t * 8) % 2 == 0
-		draw_rect(Rect2(ex, 16, ew, 2), Color(0.95, 0.85, 0.2) if not flash else Color(1, 1, 1))
-		var label: String = "%s %s" % [pilots[i].name, HAR_NAMES[h.har_id]]
-		_text(small_font, Vector2(x0 if i == 0 else x0 + 120 - label.length() * 6, 21), label, Color("#ffc779"))
+		draw_rect(Rect2(ex, 15, ew, 3), Color(0.55, 1.0, 0.95) if not flash else Color(1, 1, 1))
+		var label: String = "%s // %s" % [pilots[i].name, HAR_NAMES[h.har_id]]
+		_text(small_font, Vector2(x0 if i == 0 else x0 + 112 - label.length() * 6, 24), label, G)
 		for k: int in ceili(sim.rounds / 2.0):
-			var px: float = (x0 + 4 + k * 8) if i == 0 else (x0 + 112 - k * 8)
+			var px: float = (x0 + 2 + k * 9) if i == 0 else (x0 + 104 - k * 9)
 			var won: bool = sim.rounds_won[i] > k
-			draw_rect(Rect2(px, 29, 5, 5), Color(1, 0.8, 0.2) if won else Color(0.25, 0.25, 0.25))
+			var pts: PackedVector2Array = PackedVector2Array([Vector2(px + 3, 31), Vector2(px + 6, 34), Vector2(px + 3, 37), Vector2(px, 34), Vector2(px + 3, 31)])
+			if won:
+				draw_colored_polygon(pts, G)
+			draw_polyline(pts, G if won else GD, 1.0)
 	var secs: int = sim.round_ticks() * sim.ms_per_tick() / 1000 if sim.arena_state != MatchSim.ARENA_STARTING else 0
-	_text(font, Vector2(160, 8), "%02d" % mini(secs, 99), Color.WHITE, true)
+	var trect: Rect2 = Rect2(150, 3, 20, 16)
+	draw_colored_polygon(MenuHud.cut_rect(trect, 3.0), MenuHud.PANEL)
+	MenuHud.glow_line(self, MenuHud.cut_rect(trect, 3.0), G * Color(1, 1, 1, pulse), 1.0)
+	_text(font, Vector2(160, 7), "%02d" % mini(secs, 99), G, true)
 	if banner_ticks > 0 and banner != "":
-		_text(font, Vector2(160, 80), banner, Color("#ffc779"), true)
+		_text(font, Vector2(160, 80), banner, G, true)
 
 
 var _hud_por: Array = [null, null]
