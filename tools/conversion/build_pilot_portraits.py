@@ -20,7 +20,8 @@ from PIL import Image, ImageChops, ImageFilter
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art_source/portraits"
 DST = ROOT / "assets/pilots/portraits"
-OVERRIDES = SRC / "framing.json"  # per-portrait manual framing (face centre + width)
+OVERRIDES = SRC / "framing.json"  # per-portrait head-box fallback {"slug": {"norm": {cx, top, h}}}
+NORM_DIR = ROOT / "build/portraits_norm"  # --sheet: normalized standard images for review
 SCALE = 4
 # Melee crops (big/thumb/hd/cell) only for the selectable roster: 10 original pilots + the
 # OMF:2100 pilots of data/pilots/omf2100_pilots.json. Everyone else (tournament opponents,
@@ -106,6 +107,85 @@ def bust_crop(img: Image.Image, w: int, h: int, kind: str, override: dict | None
         (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
 
 
+# ---- portrait standard (docs/design/PORTRAIT_STANDARD.md) ---------------------------------
+# Every source is first normalized onto a square STD canvas: head (top of hair to chin)
+# HEAD_H of the height, centred horizontally, eye line at EYE_Y, so all crop kinds are the
+# same fixed relative boxes for every pilot (no per-kind framing).
+STD = 1254
+HEAD_H = 0.48
+EYE_Y = 0.40
+EYE_IN_HEAD = 0.55  # eye line, as a fraction of the head height from the top of the hair
+HEAD_TOP = EYE_Y - EYE_IN_HEAD * HEAD_H
+HEAD_BOTTOM = HEAD_TOP + HEAD_H
+# kind -> (fraction of the crop height taken by the head, top margin above the hair as a
+# fraction of the crop height). The crop is centred on the head.
+KIND_BOX = {"big": (0.74, 0.07), "thumb": (0.80, 0.06), "vs": (0.70, 0.07),
+            "hd": (0.70, 0.07), "cell": (0.66, 0.06)}
+
+
+def head_box(img: Image.Image) -> tuple[float, float, float]:
+    """(centre x, top y, height) of the head from the opaque silhouette: topmost hair row,
+    widest extent in the upper part, chin = where the silhouette narrows to the neck
+    (head-only sources: the bottom of the image or 1.25 x the head width)."""
+    a = img.getchannel("A").point(lambda v: 255 if v > 64 else 0)
+    w, h = img.size
+    px = a.load()
+    spans = []
+    for y in range(h):
+        xs = [x for x in range(0, w, 2) if px[x, y]]
+        spans.append((xs[0], xs[-1]) if len(xs) > w * 0.01 else None)
+    y0 = next(y for y in range(h) if spans[y])
+    # head width: widest row in the top quarter-ish of the subject
+    upper = [spans[y][1] - spans[y][0] for y in range(y0, min(h, y0 + int(h * 0.35))) if spans[y]]
+    hw = sorted(upper)[int(len(upper) * 0.8)]
+    # neck: narrowest row between 0.8 and 1.6 head widths below the hair
+    lo, hi = y0 + int(0.8 * hw), min(h - 1, y0 + int(1.6 * hw))
+    chin = None
+    if hi > lo:
+        rows = [(spans[y][1] - spans[y][0], y) for y in range(lo, hi) if spans[y]]
+        if rows:
+            mw, my = min(rows)
+            if mw < 0.8 * hw:
+                chin = my - 0.03 * hw
+    if chin is None:
+        chin = min(h, y0 + 1.25 * hw)
+    hh = chin - y0
+    # horizontal centre: centroid of the face rows (middle of the head), not the hair extent
+    tot = n = 0
+    for y in range(int(y0 + 0.35 * hh), int(y0 + 0.85 * hh)):
+        for x in range(0, w, 2):
+            if px[x, y]:
+                tot += x
+                n += 1
+    cx = tot / n if n else w / 2
+    return cx, float(y0), hh
+
+
+def normalize(img: Image.Image, fix: dict | None = None) -> Image.Image:
+    """Source -> STD x STD standard portrait. fix (framing.json "norm", fractions of the
+    source size) overrides the detected head box: {"cx", "top", "h"}, any subset."""
+    cx, top, hh = head_box(img)
+    if fix:
+        cx = fix.get("cx", cx / img.width) * img.width
+        top = fix.get("top", top / img.height) * img.height
+        hh = fix.get("h", hh / img.height) * img.height
+    k = HEAD_H * STD / hh
+    out = Image.new("RGBA", (STD, STD), (0, 0, 0, 0))
+    scaled = img.resize((round(img.width * k), round(img.height * k)), Image.Resampling.LANCZOS)
+    out.paste(scaled, (round(STD / 2 - cx * k), round(HEAD_TOP * STD - top * k)), scaled)
+    return out
+
+
+def std_crop(norm: Image.Image, w: int, h: int, kind: str) -> Image.Image:
+    f, m = KIND_BOX[kind]
+    ch = HEAD_H * STD / f
+    cw = ch * w / h
+    top = HEAD_TOP * STD - m * ch
+    left = STD / 2 - cw / 2
+    return norm.crop((round(left), round(top), round(left + cw), round(top + ch))).resize(
+        (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
+
+
 def remove_solid_background(img: Image.Image, tol: int = 10) -> Image.Image:
     """Opaque sources with a near-black backdrop: make the border-connected backdrop
     transparent (flood fill from all edges), keep everything else, feather the edge 1px."""
@@ -145,21 +225,24 @@ def remove_solid_background(img: Image.Image, tol: int = 10) -> Image.Image:
 def main() -> None:
     DST.mkdir(parents=True, exist_ok=True)
     import sys
-    only = set(sys.argv[1:])  # optional: kinds to rebuild (e.g. hd cell); default = all
+    only = set(a for a in sys.argv[1:] if not a.startswith("--"))  # optional: kinds to rebuild (e.g. hd cell); default = all
     for old in DST.glob("*.png"):
         if not only or old.stem.rsplit("_", 1)[-1] in only:
             old.unlink()
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     roster = ORIGINAL_SLUGS | {p["slug"] for p in json.loads((ROOT / "data/pilots/omf2100_pilots.json").read_text())["pilots"]}
-    for f in sorted(SRC.glob("*.png")):
+    for f in sorted(p for p in SRC.glob("*.png") if not p.name.startswith("_")):  # _guide.png = drawing overlay
         img = remove_solid_background(Image.open(f).convert("RGBA"))
+        norm = normalize(img, overrides.get(slug(f.stem), {}).get("norm"))
+        if "--sheet" in sys.argv:
+            NORM_DIR.mkdir(parents=True, exist_ok=True)
+            norm.save(NORM_DIR / f"{slug(f.stem)}.png")
         for kind, (w, h, span) in TARGETS.items():
             if only and kind not in only:
                 continue
             if kind in MELEE_KINDS and slug(f.stem) not in roster:
                 continue
-            ov = overrides.get(slug(f.stem), {}).get(kind)
-            crop = bust_crop(img, w, h, kind, ov) if kind in ("hd", "cell") else head_crop(img, w, h, span, ov)
+            crop = std_crop(norm, w, h, kind)
             crop.save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
         print(f.name, "->", slug(f.stem))
 
