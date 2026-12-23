@@ -104,7 +104,7 @@ static func paragraph(ci: CanvasItem, r: Rect2, s: String, px: int, col: Color, 
 ## Segmented stat bar (value 0..max).
 static func bar(ci: CanvasItem, r: Rect2, value: float, max_v: float, col: Color = GREEN, segs: int = 20) -> void:
 	ci.draw_rect(r, Color(0, 0.06, 0.03, 0.9))
-	var gap: float = maxf(1.0, r.size.x / segs * 0.18)
+	var gap: float = clampf(r.size.x / segs * 0.18, 1.0, maxf(1.0, r.size.y * 0.2))
 	var sw: float = (r.size.x - gap * (segs + 1)) / segs
 	var lit: int = int(round(clampf(value / maxf(max_v, 0.001), 0.0, 1.0) * segs))
 	for i: int in segs:

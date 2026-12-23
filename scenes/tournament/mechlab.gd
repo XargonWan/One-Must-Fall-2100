@@ -80,6 +80,7 @@ func _ready() -> void:
 			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
 	_update_palette()
 	_open_main()
+	_set_hd(HoloUi.is_hd())
 	for a: String in args:
 		match a:
 			"--mechlab-menu=buy": _open_customize(false)
@@ -625,6 +626,11 @@ static func _sprintf(fmt: String, args: Array) -> String:
 # ---- input -------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
+	if HoloUi.toggle_event(event):
+		_set_hd(HoloUi.hd)
+		return
+	if HoloUi.hd and popup.is_empty() and dash != DASH_NEW_PLAYER and _hd_mouse(event):
+		return
 	if not popup.is_empty():
 		if event.is_pressed() and not event.is_echo():
 			popup = ""
@@ -658,7 +664,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Sfx.play_simple(19)
 			(menu.lr[0 if act == A.ACT_LEFT else 1] as Callable).call()
 			return
-		var n: int = _find_next(act)
+		var n: int = _hd_next(act) if HoloUi.hd else _find_next(act)
 		if n >= 0 and n != menu.selected:
 			menu.selected = n
 			Sfx.play_simple(19)
@@ -699,7 +705,7 @@ func _process(delta: float) -> void:
 		if _ticks % 5 == 0:
 			mech_frame += 1
 			changed = true
-	if changed:
+	if changed or HoloUi.hd:
 		queue_redraw()
 
 
@@ -731,6 +737,9 @@ func _c(i: int) -> Color:
 
 
 func _draw() -> void:
+	if HoloUi.hd:
+		_draw_hd()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	var sc: float = minf(size.x / BASE.x, size.y / BASE.y)
 	draw_set_transform((size - BASE * sc) * 0.5, 0.0, Vector2(sc, sc))
@@ -907,3 +916,319 @@ func _draw_sim() -> void:
 	UiKit.text_line(self, font, Vector2(168, 70), "WINS: %d" % int(e.wins), dg, false)
 	UiKit.text_line(self, font, Vector2(162, 76), "LOSES: %d" % int(e.losses), dg, false)
 	_draw_gauges(e)
+
+
+# ---- HD green holo layout (HoloUi; F4 / --menu-2d = original MECHLAB.BK screen) ----------
+# Highlight-based selection: the focused button is the glowing row; arrows/gamepad move it
+# through the list, mouse hover / touch set it, click activates. 3D HAR turntable.
+
+var _stage: HarStage3D
+var _rows: Array = [] # [Rect2, button index]
+
+
+func _set_hd(on: bool) -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if on else CanvasItem.TEXTURE_FILTER_NEAREST
+	if on and _stage == null:
+		_stage = HarStage3D.new()
+		_stage.spin = true
+		add_child(_stage)
+	elif not on and _stage != null:
+		_stage.queue_free()
+		_stage = null
+	queue_redraw()
+
+
+## Up/down (and left/right outside select menus) walk the selectable buttons in list order.
+func _hd_next(act: int) -> int:
+	var n: int = menu.buttons.size()
+	var d: int = -1 if act in [A.ACT_UP, A.ACT_LEFT] else 1
+	var i: int = menu.selected
+	for _k: int in n:
+		i = (i + d + n) % n
+		if _selectable(menu.buttons[i]):
+			return i
+	return -1
+
+
+func _hd_mouse(event: InputEvent) -> bool:
+	var pos: Vector2
+	var click: bool = false
+	if event is InputEventMouseMotion:
+		pos = (event as InputEventMouseMotion).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		pos = (event as InputEventMouseButton).position
+		click = true
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		pos = (event as InputEventScreenTouch).position
+		click = true
+	else:
+		return false
+	for r: Array in _rows:
+		if (r[0] as Rect2).has_point(pos):
+			var i: int = r[1]
+			var b: Dictionary = menu.buttons[i]
+			if not _selectable(b):
+				return true
+			if i != menu.selected:
+				menu.selected = i
+				Sfx.play_simple(19)
+				_focus()
+			if click and _enabled(b):
+				Sfx.play_simple(20)
+				(b.action as Callable).call()
+				queue_redraw()
+			return true
+	return false
+
+
+func _hd_label(b: Dictionary) -> String:
+	var l: String = String(b.label)
+	if not l.is_empty():
+		return l
+	match int(b.anim):
+		3:
+			return ["COLOR: PRIMARY", "COLOR: TERTIARY", "COLOR: SECONDARY"][int(b.idx)] if int(b.idx) < 3 else ""
+		7:
+			return ["SELECT", "< PREVIOUS", "NEXT >"][int(b.idx)]
+		13:
+			return OmfLanguage.get_text(31 + int(b.idx), MatchSetup.HAR_NAMES[int(b.idx)]).strip_edges()
+	return "?"
+
+
+func _hd_title() -> String:
+	match dash:
+		DASH_NEW_PLAYER: return "NEW PILOT"
+		DASH_SELECT_PIC: return "PILOT PHOTO"
+		DASH_DIFFICULTY: return "DIFFICULTY"
+		DASH_TRNSELECT: return "TOURNAMENT SELECT"
+		DASH_LOAD: return "LOAD PILOT"
+		DASH_DELETE: return "DELETE PILOT"
+		DASH_SIM: return "SIMULATOR"
+	if menu.get("har_picture", false):
+		return "MECHLAB // SELL" if selling else "MECHLAB // BUY"
+	return "MECHLAB"
+
+
+func _view_colors(p: Dictionary) -> Array:
+	return [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))]
+
+
+func _draw_hd() -> void:
+	var s: float = HoloUi.scale(size)
+	var t: float = Time.get_ticks_msec() / 1000.0
+	HoloUi.backdrop(self, size, t)
+	var sub: String = "TOURNAMENT MODE"
+	if TournamentRun.active:
+		sub = String(TournamentRun.pilot().get("trn_desc", sub)).strip_edges()
+	HoloUi.header(self, size, s, _hd_title(), sub)
+	var top: float = 96 * s
+	var bottom: float = size.y - 72 * s
+	var left_w: float = 360 * s
+	var right_w: float = 340 * s
+	var left: Rect2 = Rect2(40 * s, top, left_w, bottom - top)
+	var right: Rect2 = Rect2(size.x - 40 * s - right_w, top, right_w, bottom - top)
+	var mid: Rect2 = Rect2(left.end.x + 20 * s, top, right.position.x - left.end.x - 40 * s, bottom - top)
+	# centre: 3D turntable
+	var show_har: bool = not view.is_empty() and not (dash in [DASH_NEW_PLAYER, DASH_TRNSELECT, DASH_SIM, DASH_SELECT_PIC])
+	if _stage != null:
+		_stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS if show_har else SubViewport.UPDATE_DISABLED
+		if show_har:
+			_stage.set_har(int(view.har_id), _view_colors(view))
+	if show_har:
+		var hr: Rect2 = Rect2(mid.position.x, mid.position.y, mid.size.x, mid.size.y - 130 * s)
+		# holo pad
+		var c: Vector2 = Vector2(hr.get_center().x, hr.end.y - 18 * s)
+		for k: int in 4:
+			draw_arc(c, (60 + k * 22) * s, 0, TAU, 48, HoloUi.dim(HoloUi.GREEN, 0.25 - k * 0.05), 1.0)
+		if _stage != null:
+			var w: float = hr.size.y * 640.0 / 720.0
+			draw_texture_rect(_stage.get_texture(), Rect2(hr.get_center().x - w * 0.5, hr.position.y, w, hr.size.y), false)
+		var hn: String = OmfLanguage.get_text(31 + int(view.har_id), MatchSetup.HAR_NAMES[int(view.har_id)]).strip_edges()
+		HoloUi.text(self, Vector2(mid.position.x, hr.position.y + 26 * s), hn, int(26 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+		var mv: Rect2 = Rect2(mid.position.x, hr.end.y + 10 * s, mid.size.x, 110 * s)
+		HoloUi.panel(self, mv, s, "MOVES")
+		HoloUi.paragraph(self, Rect2(mv.position.x + 16 * s, mv.position.y + 14 * s, mv.size.x - 32 * s, mv.size.y - 18 * s),
+				OmfLanguage.get_text(492 + int(view.har_id)).replace("\n\n", "\n"), int(12 * s), HoloUi.GREEN)
+	match dash:
+		DASH_SELECT_PIC:
+			var n: int = maxi(1, TournamentRun.players_pic().size())
+			var pw: float = minf(mid.size.x - 40 * s, (mid.size.y - 80 * s) * 64.0 / 56.0)
+			var pr: Rect2 = Rect2(mid.get_center().x - pw * 0.5, mid.position.y + 30 * s, pw, pw * 56.0 / 64.0)
+			HoloUi.portrait(self, PilotPortraits.for_tournament(view, true), pr, s, false, HoloUi.GREEN, t)
+			HoloUi.text(self, Vector2(mid.position.x, pr.end.y + 36 * s), "< PHOTO %d / %d >" % [photo_sel + 1, n], int(20 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+		DASH_NEW_PLAYER:
+			_hd_new_player(mid, s, t)
+		DASH_TRNSELECT:
+			_hd_trnselect(Rect2(left.position.x, top, mid.end.x - left.position.x, bottom - top), s)
+		DASH_SIM:
+			_hd_sim(Rect2(left.position.x, top, mid.end.x - left.position.x, bottom - top), s, t)
+	if dash in [DASH_STATS, DASH_LOAD, DASH_DELETE, DASH_SELECT_PIC, DASH_DIFFICULTY] and not view.is_empty():
+		_hd_dashboard(view, left, s, t)
+	elif dash == DASH_NEW_PLAYER:
+		HoloUi.panel(self, left, s, "PILOT")
+		HoloUi.paragraph(self, Rect2(left.position.x + 18 * s, left.position.y + 24 * s, left.size.x - 36 * s, 200 * s),
+				"Register a new pilot for the World Aeronautics and Robotics tournaments.", int(14 * s), HoloUi.GREEN_DIM)
+	_hd_menu(right, s, t)
+	var hints: Array = [["\u2191\u2193", "MOVE"], ["ENTER", "SELECT"], ["ESC", "BACK"], ["F4", "2D"]]
+	if menu.has("lr"):
+		hints.push_front(["\u2190\u2192", "BROWSE"])
+	if dash == DASH_NEW_PLAYER:
+		hints = [["A-Z", "TYPE"], ["ENTER", "CONFIRM"], ["ESC", "BACK"]]
+	HoloUi.hint_bar(self, size, s, hints)
+	if not popup.is_empty():
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.5))
+		var pr: Rect2 = Rect2(size.x * 0.5 - 300 * s, size.y * 0.5 - 80 * s, 600 * s, 160 * s)
+		HoloUi.panel(self, pr, s, "NOTICE", HoloUi.AMBER)
+		HoloUi.paragraph(self, Rect2(pr.position.x + 24 * s, pr.position.y + 30 * s, pr.size.x - 48 * s, pr.size.y - 40 * s), popup, int(18 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _hd_menu(r: Rect2, s: float, t: float) -> void:
+	_rows.clear()
+	if menu.is_empty() or menu.buttons.is_empty():
+		return
+	var title: String = "ACTIONS"
+	var extra: String = ""
+	for l: Array in menu.get("labels", []):
+		if not (String(l[1]) in ["h", "d"]):
+			extra = String(l[1])
+	var n: int = menu.buttons.size()
+	var row_h: float = 34 * s
+	var list_h: float = n * row_h + 30 * s
+	var pr: Rect2 = Rect2(r.position.x, r.position.y, r.size.x, list_h)
+	HoloUi.panel(self, pr, s, title)
+	var y: float = pr.position.y + 18 * s
+	var ipx: int = int(15 * s)
+	for i: int in n:
+		var b: Dictionary = menu.buttons[i]
+		var rr: Rect2 = Rect2(pr.position.x + 10 * s, y + i * row_h, pr.size.x - 20 * s, row_h - 4 * s)
+		_rows.append([rr, i])
+		var en: bool = _enabled(b)
+		var sel: bool = i == menu.selected
+		var col: Color = HoloUi.GREEN if en else HoloUi.dim(HoloUi.GREEN_DIM, 0.8)
+		if sel:
+			HoloUi.highlight(self, rr, s, t, HoloUi.GREEN if en else HoloUi.GREEN_DIM)
+			col = HoloUi.TEXT_DARK
+		var by: float = rr.position.y + rr.size.y * 0.5 + ipx * 0.36
+		HoloUi.text(self, Vector2(rr.position.x + 14 * s, by), _hd_label(b), ipx, col)
+		var val: String = ""
+		if int(b.anim) == 3 and int(b.idx) < 3 and not view.is_empty():
+			val = str(int(view.get(["color_1", "color_3", "color_2"][int(b.idx)], 0)))
+		elif not en:
+			val = "N/A"
+		if not val.is_empty():
+			HoloUi.text(self, Vector2(rr.position.x, by), val, int(12 * s), col, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 12 * s)
+	var y2: float = pr.end.y + 24 * s
+	var info: String = ""
+	if not extra.is_empty():
+		info = extra
+	if not header_text.is_empty():
+		var hl: PackedStringArray = header_text.split("\n", false)
+		var dl: PackedStringArray = details_text.split("\n", false)
+		for k: int in hl.size():
+			info += ("\n" if not info.is_empty() else "") + hl[k] + ("  " + dl[k] if k < dl.size() else "")
+	if not hint.is_empty() and dash != DASH_NEW_PLAYER:
+		info += ("\n\n" if not info.is_empty() else "") + hint
+	if not info.is_empty() and y2 < r.end.y - 60 * s:
+		var ir: Rect2 = Rect2(r.position.x, y2, r.size.x, r.end.y - y2)
+		HoloUi.panel(self, ir, s, "INFO", HoloUi.AMBER)
+		HoloUi.paragraph(self, Rect2(ir.position.x + 16 * s, ir.position.y + 18 * s, ir.size.x - 32 * s, ir.size.y - 24 * s), info, int(13 * s), HoloUi.AMBER)
+
+
+func _hd_dashboard(p: Dictionary, r: Rect2, s: float, t: float) -> void:
+	HoloUi.panel(self, r, s, "PILOT")
+	var is_player: bool = not p.has("trn_index")
+	var tex: Texture2D = PilotPortraits.for_tournament(p, is_player)
+	var pr: Rect2 = Rect2(r.position.x + 16 * s, r.position.y + 24 * s, 150 * s, 150 * s * 56.0 / 64.0)
+	if tex == null:
+		var ph: Dictionary = TournamentRun.photo_for(p, true) if is_player else {}
+		if not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
+			var key: String = "photo/%d" % int(p.photo_id)
+			if not tex_cache.has(key):
+				tex_cache[key] = PalTex.make(ph.sprite.pixels, ph.sprite.w, ph.sprite.h, pal, 0)
+			tex = tex_cache[key]
+	HoloUi.portrait(self, tex, pr, s, false, HoloUi.GREEN, t)
+	var x: float = pr.end.x + 14 * s
+	var y: float = pr.position.y + 18 * s
+	HoloUi.text(self, Vector2(x, y), String(p.name), int(18 * s), HoloUi.GREEN)
+	var lines: Array = ["RANK  " + ("--" if int(p.rank) == 0 else str(int(p.rank))), "WINS  %d" % int(p.wins),
+		"LOSSES  %d" % int(p.losses), "$ %sK" % _fmt(int(p.money))]
+	for i: int in lines.size():
+		HoloUi.text(self, Vector2(x, y + (24 + i * 22) * s), lines[i], int(14 * s), HoloUi.AMBER if i == 3 else HoloUi.GREEN_DIM)
+	var gy: float = pr.end.y + 20 * s
+	var h: int = int(p.har_id)
+	var gx: float = r.position.x + 16 * s
+	var gw: float = r.size.x - 32 * s
+	var gauges: Array = [["POWER", "power", 24], ["AGILITY", "agility", 24], ["ENDURANCE", "endurance_level", 24],
+		["ARM POWER", "arm_power", int((HarEconomy.MAX_ARM_POWER as Array)[h])], ["LEG POWER", "leg_power", int((HarEconomy.MAX_LEG_POWER as Array)[h])],
+		["ARM SPEED", "arm_speed", int((HarEconomy.MAX_ARM_SPEED as Array)[h])], ["LEG SPEED", "leg_speed", int((HarEconomy.MAX_LEG_SPEED as Array)[h])],
+		["ARMOR", "armor", int((HarEconomy.MAX_ARMOR as Array)[h])], ["STUN RES", "stun_resistance", int((HarEconomy.MAX_STUN_RES as Array)[h])]]
+	for i: int in gauges.size():
+		var g: Array = gauges[i]
+		if i == 3:
+			gy += 10 * s
+			draw_line(Vector2(gx, gy - 4 * s), Vector2(gx + gw, gy - 4 * s), HoloUi.dim(HoloUi.GREEN, 0.25), 1.0)
+		HoloUi.text(self, Vector2(gx, gy + 13 * s), g[0], int(12 * s), HoloUi.GREEN_DIM)
+		var mx: int = int(g[2]) + 1
+		HoloUi.bar(self, Rect2(gx + 120 * s, gy + 2 * s, gw - 120 * s, 13 * s), int(p.get(g[1], 0)) + 1, mx, HoloUi.GREEN, mini(mx, 25))
+		gy += 22 * s
+	if gy < r.end.y - 30 * s:
+		HoloUi.paragraph(self, Rect2(gx, gy + 8 * s, gw, r.end.y - gy - 14 * s), String(p.get("trn_desc", "")).strip_edges(), int(12 * s), HoloUi.GREEN_DIM)
+
+
+func _hd_new_player(r: Rect2, s: float, t: float) -> void:
+	var pr: Rect2 = Rect2(r.position.x, r.position.y + 120 * s, r.size.x, 150 * s)
+	HoloUi.panel(self, pr, s, OmfLanguage.get_text(192, "ENTER YOUR NAME").strip_edges())
+	var fr: Rect2 = Rect2(pr.position.x + 30 * s, pr.position.y + 50 * s, pr.size.x - 60 * s, 54 * s)
+	HoloUi.highlight(self, fr, s, t, HoloUi.GREEN, false)
+	var cur: String = "_" if (_ticks / 30) % 2 == 0 else " "
+	HoloUi.text(self, Vector2(fr.position.x + 16 * s, fr.position.y + 38 * s), name_input + cur, int(28 * s), HoloUi.GREEN)
+
+
+func _hd_trnselect(r: Rect2, s: float) -> void:
+	var tr: Dictionary = trns[trn_idx]
+	HoloUi.panel(self, r, s, "TOURNAMENT %d / %d" % [trn_idx + 1, trns.size()])
+	var tp: PackedColorArray = pal.duplicate()
+	for i: int in 40:
+		tp[128 + i] = tr.pal[i]
+	var lg: Dictionary = tr.logo
+	if not tex_cache.has("logo") and not (lg.pixels as PackedByteArray).is_empty():
+		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
+	var y: float = r.position.y + 30 * s
+	if tex_cache.get("logo") != null:
+		var lt: Texture2D = tex_cache["logo"]
+		var sc: float = minf(3.0 * s, (r.size.x - 40 * s) / lt.get_width())
+		var sz: Vector2 = lt.get_size() * sc
+		draw_texture_rect(lt, Rect2(Vector2(r.get_center().x - sz.x * 0.5, y), sz), false)
+		y += sz.y + 20 * s
+	HoloUi.paragraph(self, Rect2(r.position.x + 30 * s, y, r.size.x - 60 * s, r.end.y - y - 16 * s), String(tr.description), int(14 * s), HoloUi.GREEN)
+
+
+func _hd_sim(r: Rect2, s: float, t: float) -> void:
+	var idx: int = _enemy_at_rank(sim_rank)
+	HoloUi.panel(self, r, s, "RANK %d" % sim_rank, HoloUi.P2)
+	if idx < 0:
+		return
+	var e: Dictionary = TournamentRun.enemies()[idx]
+	var tex: Texture2D = PilotPortraits.for_tournament(e, false)
+	var pr: Rect2 = Rect2(r.position.x + 20 * s, r.position.y + 30 * s, 220 * s, 220 * s * 56.0 / 64.0)
+	HoloUi.portrait(self, tex, pr, s, false, HoloUi.P2, t)
+	var x: float = pr.end.x + 24 * s
+	HoloUi.text(self, Vector2(x, pr.position.y + 30 * s), String(e.name), int(24 * s), HoloUi.P2)
+	HoloUi.text(self, Vector2(x, pr.position.y + 64 * s), "MODEL  " + OmfLanguage.get_text(31 + int(e.har_id), MatchSetup.HAR_NAMES[int(e.har_id)]).strip_edges(), int(15 * s), HoloUi.GREEN)
+	HoloUi.text(self, Vector2(x, pr.position.y + 92 * s), "WINS  %d    LOSSES  %d" % [int(e.wins), int(e.losses)], int(15 * s), HoloUi.GREEN_DIM)
+	_hd_dashboard_gauges_only(e, Rect2(r.position.x + 20 * s, pr.end.y + 20 * s, r.size.x - 40 * s, r.end.y - pr.end.y - 30 * s), s)
+
+
+func _hd_dashboard_gauges_only(p: Dictionary, r: Rect2, s: float) -> void:
+	var h: int = int(p.har_id)
+	var gauges: Array = [["POWER", "power", 24], ["AGILITY", "agility", 24], ["ENDURANCE", "endurance_level", 24],
+		["ARM POWER", "arm_power", int((HarEconomy.MAX_ARM_POWER as Array)[h])], ["LEG POWER", "leg_power", int((HarEconomy.MAX_LEG_POWER as Array)[h])],
+		["ARMOR", "armor", int((HarEconomy.MAX_ARMOR as Array)[h])]]
+	var cw: float = (r.size.x - 30 * s) * 0.5
+	for i: int in gauges.size():
+		var g: Array = gauges[i]
+		var x: float = r.position.x + (i / 3) * (cw + 30 * s)
+		var y: float = r.position.y + (i % 3) * 26 * s
+		HoloUi.text(self, Vector2(x, y + 13 * s), g[0], int(12 * s), HoloUi.GREEN_DIM)
+		var mx: int = int(g[2]) + 1
+		HoloUi.bar(self, Rect2(x + 110 * s, y + 2 * s, cw - 110 * s, 13 * s), int(p.get(g[1], 0)) + 1, mx, HoloUi.P2, mini(mx, 25))
