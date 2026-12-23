@@ -1,0 +1,158 @@
+## Green holo redraw of an original 320x200 OMF:2097 screen at HD: every element keeps its
+## logical position/size (rects come from the BK sprites / upstream coordinates) and is drawn
+## as a vector holo element (HoloUi/MenuHud style) in screen pixels. Text keeps the original
+## line breaks (wrapped by the original font's character count) but uses the HD font.
+class_name HoloLayout
+extends RefCounted
+
+const BASE: Vector2 = Vector2(320, 200)
+
+var ci: CanvasItem
+var sc: float = 1.0
+var off: Vector2 = Vector2.ZERO
+var adv: float = 6.0
+var cell_h: float = 6.0
+var t: float = 0.0
+
+
+func _init(canvas: CanvasItem, size: Vector2, font: OmfBitmapFont) -> void:
+	ci = canvas
+	sc = minf(size.x / BASE.x, size.y / BASE.y)
+	off = ((size - BASE * sc) * 0.5).floor()
+	if font != null:
+		adv = font.advance
+		cell_h = font.cell_h
+	t = Time.get_ticks_msec() / 1000.0
+
+
+func r(lr: Rect2) -> Rect2:
+	return Rect2(off + lr.position * sc, lr.size * sc)
+
+
+func p(lp: Vector2) -> Vector2:
+	return off + lp * sc
+
+
+## HD font size whose monospace advance (~0.6 em) fits the original glyph advance.
+func px() -> int:
+	return int(minf(adv / 0.6, cell_h * 1.12) * sc)
+
+
+## Screen backdrop + the original room image (BK background) as a dim green hologram.
+func backdrop(size: Vector2, room: Array) -> void:
+	HoloUi.backdrop(ci, size, t)
+	for tex: Variant in room:
+		if tex is Array and (tex as Array)[0] != null:
+			ci.draw_texture_rect(tex[0], r(tex[1]), false, Color(0.25, 0.75, 0.5, 0.42))
+	var sl: Color = HoloUi.dim(HoloUi.GREEN, 0.03)
+	var y: float = off.y
+	while y < off.y + BASE.y * sc:
+		ci.draw_line(Vector2(off.x, y), Vector2(off.x + BASE.x * sc, y), sl, 1.0)
+		y += 3.0
+
+
+## Holo panel of the same rect as an original bitmap panel.
+func panel(lr: Rect2, col: Color = HoloUi.GREEN, fill: Color = HoloUi.PANEL, cut: float = 3.0, glow: bool = true) -> void:
+	var rr: Rect2 = r(lr)
+	var pts: PackedVector2Array = MenuHud.cut_rect(rr, cut * sc)
+	ci.draw_colored_polygon(pts, fill)
+	if glow:
+		MenuHud.glow_line(ci, pts, col, maxf(1.0, 0.35 * sc))
+	else:
+		ci.draw_polyline(pts, col, maxf(1.0, 0.3 * sc), true)
+
+
+## Holo button: dark translucent cut-corner rect, glowing outline; focused = bright pulsing fill.
+## icon: optional original sprite texture drawn as a green hologram inside (or true colours).
+func button(lr: Rect2, label: String, selected: bool, enabled: bool, margin: Array = [0, 0, 0, 0],
+		top: bool = false, vertical: bool = false, icon: Texture2D = null, icon_rect: Rect2 = Rect2(), true_colors: bool = false) -> void:
+	var rr: Rect2 = r(lr).grow(-0.5 * sc)
+	var cut: float = minf(3.0, minf(lr.size.x, lr.size.y) * 0.25) * sc
+	var pts: PackedVector2Array = MenuHud.cut_rect(rr, cut)
+	var base: Color = HoloUi.GREEN if enabled else HoloUi.dim(HoloUi.GREEN_DIM, 0.55)
+	var pulse: float = 0.8 + 0.2 * sin(t * 6.0)
+	ci.draw_colored_polygon(pts, HoloUi.dim(HoloUi.GREEN, 0.85 * pulse) if selected and enabled else Color(0.0, 0.07, 0.05, 0.78))
+	if icon != null:
+		var mod: Color = Color(1, 1, 1, 1) if true_colors else (Color(0.0, 0.12, 0.06, 0.85) if selected and enabled else Color(0.35, 1.0, 0.6, 0.75 if enabled else 0.3))
+		ci.draw_texture_rect(icon, r(icon_rect), false, mod)
+	if selected:
+		MenuHud.glow_line(ci, MenuHud.cut_rect(rr.grow(1.0 * sc), cut + 1.0 * sc), HoloUi.dim(base, pulse), maxf(1.0, 0.45 * sc))
+	else:
+		ci.draw_polyline(pts, HoloUi.dim(base, 0.75), maxf(1.0, 0.3 * sc), true)
+	if label.is_empty():
+		return
+	var col: Color = HoloUi.TEXT_DARK if selected and enabled else base
+	var tr: Rect2 = Rect2(lr.position.x + margin[0], lr.position.y + margin[2], lr.size.x - margin[0] - margin[1], lr.size.y - margin[2] - margin[3])
+	if vertical:
+		var y: float = tr.position.y + floorf((tr.size.y - label.length() * 7) / 2.0)
+		for ch: String in label:
+			text_line(Vector2(tr.position.x, y), ch, col, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
+			y += 7
+	else:
+		text_box(tr, label, col, 1, 0 if top else 1)
+
+
+## UiKit.text_line equivalent: top-left logical pos.
+func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, lw: float = -1.0, size_px: int = 0) -> void:
+	s = s.to_upper()
+	var f: Font = HoloUi.font()
+	var fpx: int = size_px if size_px > 0 else px()
+	var w: float = lw * sc if lw > 0 else -1.0
+	if w > 0:
+		while fpx > 6 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fpx).x > w:
+			fpx -= 1
+	var pos: Vector2 = p(lp) + Vector2(0, cell_h * sc * 0.5 + fpx * 0.36)
+	ci.draw_string(f, pos, s, align, w, fpx, col)
+
+
+## UiKit.text_center equivalent.
+func text_center(y: float, x0: float, w: float, s: String, col: Color) -> void:
+	text_line(Vector2(x0, y), s, col, HORIZONTAL_ALIGNMENT_CENTER, w)
+
+
+## PalTex.draw_text equivalent: same wrapping (original char count), halign 0/1/2, valign 0 top / 1 centre.
+func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1) -> void:
+	if s.is_empty():
+		return
+	var max_chars: int = maxi(1, int(lr.size.x / adv))
+	var lines: PackedStringArray = []
+	for para: String in s.replace("\r", "").split("\n"):
+		var line: String = ""
+		for word: String in para.split(" ", false):
+			if line.is_empty():
+				line = word
+			elif line.length() + 1 + word.length() <= max_chars:
+				line += " " + word
+			else:
+				lines.append(line)
+				line = word
+		if not line.is_empty():
+			lines.append(line)
+	var lh: float = cell_h + 1
+	var total: float = lines.size() * lh - 1
+	var y: float = lr.position.y
+	if valign == 1:
+		y += floorf((lr.size.y - total) / 2.0)
+	var al: int = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_RIGHT][clampi(halign, 0, 2)]
+	for line: String in lines:
+		text_line(Vector2(lr.position.x, y), line, col, al, lr.size.x)
+		y += lh
+
+
+## gauge.c at the same logical spot: count blocks of w x 3 (3 small / 8 big), lit first.
+func gauge(at: Vector2, count: int, lit: int, big: bool, col: Color = HoloUi.GREEN) -> void:
+	var w: float = 8.0 if big else 3.0
+	var bg: Rect2 = r(Rect2(at, Vector2(count * w, 3)))
+	ci.draw_rect(bg.grow(0.4 * sc), Color(0, 0.06, 0.03, 0.85))
+	for i: int in count:
+		var on: bool = i < lit
+		var br: Rect2 = r(Rect2(at.x + i * w + 0.25, at.y + 0.25, w - 0.9, 2.5))
+		ci.draw_rect(br, col if on else HoloUi.dim(col, 0.13))
+	if lit > 0:
+		var lr: Rect2 = r(Rect2(at, Vector2(mini(lit, count) * w, 3)))
+		ci.draw_rect(lr.grow(0.8 * sc), HoloUi.dim(col, 0.12))
+
+
+## Portrait in a holo frame at the original photo rect.
+func portrait(tex: Texture2D, lr: Rect2, col: Color = HoloUi.GREEN, mirror: bool = false) -> void:
+	HoloUi.portrait(ci, tex, r(lr), sc / 3.6, mirror, col, t)

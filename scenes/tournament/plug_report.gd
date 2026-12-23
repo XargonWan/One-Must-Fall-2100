@@ -23,6 +23,12 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
 	font = UiKit.font_small()
+	# dev: --plug-dev fakes a won tournament fight for screenshots
+	if "--plug-dev" in OS.get_cmdline_user_args() and not TournamentRun.active:
+		var t: Array = TournamentRun.list_tournaments()
+		if not t.is_empty():
+			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
+			TournamentRun.fight = {"winner": 0, "winnings": 120, "bonuses": 15, "repair_cost": 40, "profit": 95, "plug_text": TournamentRun.PLUG_WIN_BIG}
 	TournamentRun.refresh_trades()
 	TournamentRun.save()
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -129,7 +135,7 @@ func _set_hd(on: bool) -> void:
 		_stage = HarStage3D.new()
 		add_child(_stage)
 		var p: Dictionary = TournamentRun.pilot()
-		_stage.set_har(int(p.get("har_id", 0)), [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))])
+		_stage.set_har(int(p.get("har_id", 0)), [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))], false, _har_ramp(p))
 	elif not on and _stage != null:
 		_stage.queue_free()
 		_stage = null
@@ -137,70 +143,98 @@ func _set_hd(on: bool) -> void:
 	queue_redraw()
 
 
+## palette_load_player_colors(&pilot->palette): ALTPALS for colours < 16, else the photo palette.
+func _har_ramp(p: Dictionary) -> PackedColorArray:
+	var out: PackedColorArray = PackedColorArray()
+	out.resize(48)
+	var alt: PackedColorArray = SpriteCache.load_altpal()
+	var ph: Dictionary = TournamentRun.photo_for(p, true)
+	var cols: Array = [int(p.get("color_3", 0)), int(p.get("color_2", 0)), int(p.get("color_1", 0))]
+	for dst: int in 3:
+		for k: int in 16:
+			var c: int = cols[dst]
+			if c < 16 and alt.size() == 256:
+				out[dst * 16 + k] = alt[c * 16 + k]
+			elif not ph.is_empty():
+				out[dst * 16 + k] = ph.pal[dst * 16 + k]
+			elif alt.size() == 256:
+				out[dst * 16 + k] = alt[k]
+	return out
+
+
 func _process(_d: float) -> void:
 	queue_redraw()
 
 
+## Original VS.BK plug report layout (vs.c): HAR picture anim 5 at (160,0) -> 3D HAR in the
+## same box, Plug portrait anim 2 at (-10,150), his text (90,156,200,55), FINANCIAL REPORT /
+## FIGHT STATISTICS rows at the original coordinates; panels redrawn as green holo.
+func _sprite_rect(anim: int, idx: int, ox: int, oy: int) -> Rect2:
+	if bk == null or bk.anims.get(anim) == null or idx >= (bk.anims[anim] as AfFile.AfMove).sprites.size():
+		return Rect2()
+	var s: AfFile.AfSprite = bk.anims[anim].sprites[idx]
+	return Rect2(PalTex.sprite_pos(s, ox, oy), Vector2(s.w, s.h))
+
+
+func _obj_tex(anim: int, idx: int) -> Texture2D:
+	if bk == null or bk.anims.get(anim) == null or idx >= (bk.anims[anim] as AfFile.AfMove).sprites.size():
+		return null
+	var s: AfFile.AfSprite = bk.anims[anim].sprites[idx]
+	var key: String = "%d/%d" % [anim, idx]
+	if not tex_cache.has(key):
+		tex_cache[key] = PalTex.make(s.pixels, s.w, s.h, pal, 0)
+	return tex_cache[key]
+
+
 func _draw_hd() -> void:
-	var s: float = HoloUi.scale(size)
-	var t: float = Time.get_ticks_msec() / 1000.0
-	HoloUi.backdrop(self, size, t)
-	HoloUi.header(self, size, s, "PLUG REPORT", "TOURNAMENT MODE")
-	var top: float = 96 * s
-	var bottom: float = size.y - 72 * s
+	var L: HoloLayout = HoloLayout.new(self, size, font)
+	var room: Array = []
+	if bk != null:
+		if not tex_cache.has("bg"):
+			tex_cache["bg"] = bk.background_texture(pal)
+		room.append([tex_cache["bg"], Rect2(0, 0, 320, 200)])
+	L.backdrop(size, room)
 	var fs: Dictionary = TournamentRun.fight
-	var hr: Rect2 = Rect2(40 * s, top, 420 * s, bottom - top - 150 * s)
-	HoloUi.panel(self, hr, s, "YOUR ROBOT")
-	if _stage != null:
-		var w: float = hr.size.y * 640.0 / 720.0
-		draw_texture_rect(_stage.get_texture(), Rect2(hr.get_center().x - w * 0.5, hr.position.y, w, hr.size.y), false)
-	var hid: int = int(TournamentRun.pilot().get("har_id", 0))
-	HoloUi.text(self, Vector2(hr.position.x + 18 * s, hr.end.y - 18 * s), OmfLanguage.get_text(31 + hid, MatchSetup.HAR_NAMES[hid]).strip_edges(), int(18 * s), HoloUi.GREEN)
-	# Plug's message (original Plug portrait from VS.BK anim 2 if present)
-	var mr: Rect2 = Rect2(40 * s, bottom - 135 * s, size.x - 80 * s, 125 * s)
-	HoloUi.panel(self, mr, s, "PLUG McELLIS", HoloUi.AMBER)
 	var pt: int = int(fs.get("plug_text", 2))
 	var happy: bool = pt == TournamentRun.PLUG_ENHANCEMENT or (pt >= TournamentRun.PLUG_WIN_BIG and pt < TournamentRun.PLUG_WIN_BIG + 3)
-	var face: Rect2 = Rect2(mr.position.x + 16 * s, mr.position.y + 16 * s, 120 * s, 100 * s)
-	var ptex: Texture2D = PilotPortraits.by_slug("plug", "vs")
-	if ptex == null and bk != null:
-		var m: AfFile.AfMove = bk.anims.get(2)
-		var idx: int = 1 if happy else 0
-		if m != null and idx < m.sprites.size():
-			var key: String = "plug/%d" % idx
-			if not tex_cache.has(key):
-				var sp: AfFile.AfSprite = m.sprites[idx]
-				tex_cache[key] = PalTex.make(sp.pixels, sp.w, sp.h, pal, 0)
-			ptex = tex_cache[key]
-	HoloUi.portrait(self, ptex, face, s, false, HoloUi.AMBER, t)
-	HoloUi.paragraph(self, Rect2(face.end.x + 20 * s, mr.position.y + 18 * s, mr.end.x - face.end.x - 40 * s, mr.size.y - 24 * s),
-			TournamentRun.plug_text(), int(15 * s), HoloUi.AMBER)
-	var rx: float = hr.end.x + 24 * s
-	var rw: float = size.x - 40 * s - rx
+		# where anim 5 + har stands in the cage (measured on the original screen)
+	var hr: Rect2 = Rect2(30, 0, 95, 140)
+	if _stage != null:
+		var sr: Rect2 = L.r(hr)
+		var h: float = sr.size.y * 1.1
+		var w: float = h * 640.0 / 720.0
+		draw_texture_rect(_stage.get_texture(), Rect2(sr.get_center().x - w * 0.5, sr.end.y - h, w, h), false)
+	# Plug: portrait in a holo frame + text panel
+	var pr: Rect2 = _sprite_rect(2, 1 if happy else 0, -10, 150)
+	L.panel(Rect2(86, 152, 230, 46), HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
+	if pr.size != Vector2.ZERO:
+		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
+		draw_texture_rect(ptex, L.r(pr), false, Color(0.9, 1.0, 0.9, 1.0))
+		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
+	L.text_box(Rect2(90, 156, 200, 55), TournamentRun.plug_text(), HoloUi.AMBER, 1, 0)
 	if int(fs.get("winner", -1)) >= 0:
-		var fr: Rect2 = Rect2(rx, top, rw, 150 * s)
-		HoloUi.panel(self, fr, s, "FINANCIAL REPORT")
-		var rows: Array = [["WINNINGS", int(fs.winnings)], ["BONUSES", int(fs.bonuses)], ["REPAIR COST", int(fs.repair_cost)], ["PROFIT", int(fs.profit)]]
-		for i: int in rows.size():
-			var y: float = fr.position.y + (40 + i * 26) * s
-			var c: Color = HoloUi.AMBER if i == 3 else HoloUi.GREEN
-			if i == 3:
-				draw_line(Vector2(fr.position.x + 20 * s, y - 18 * s), Vector2(fr.end.x - 20 * s, y - 18 * s), HoloUi.dim(HoloUi.GREEN, 0.3), 1.0)
-			HoloUi.text(self, Vector2(fr.position.x + 24 * s, y), rows[i][0], int(15 * s), HoloUi.GREEN_DIM)
-			HoloUi.text(self, Vector2(fr.position.x, y), "$ %sK" % _fmt(rows[i][1]), int(15 * s), c, HORIZONTAL_ALIGNMENT_RIGHT, fr.size.x - 24 * s)
-		var sr: Rect2 = Rect2(rx, fr.end.y + 24 * s, rw, hr.end.y - fr.end.y - 24 * s)
-		HoloUi.panel(self, sr, s, "FIGHT STATISTICS")
-		var labels: Array = ["HITS LANDED", "AVERAGE DAMAGE", "FAILED ATTACKS", "HIT/MISS RATIO"]
-		var vals: Array = ["0", "0.0", "0", "0%"]
-		HoloUi.text(self, Vector2(sr.position.x, sr.position.y + 30 * s), "YOU", int(13 * s), HoloUi.P1, HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - 150 * s)
-		HoloUi.text(self, Vector2(sr.position.x, sr.position.y + 30 * s), "OPPONENT", int(13 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - 24 * s)
-		for i: int in labels.size():
-			var y2: float = sr.position.y + (56 + i * 24) * s
-			HoloUi.text(self, Vector2(sr.position.x + 24 * s, y2), labels[i], int(14 * s), HoloUi.GREEN_DIM)
-			HoloUi.text(self, Vector2(sr.position.x, y2), vals[i], int(14 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - 150 * s)
-			HoloUi.text(self, Vector2(sr.position.x, y2), vals[i], int(14 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x - 24 * s)
-	else:
-		var er: Rect2 = Rect2(rx, top, rw, hr.size.y)
-		HoloUi.panel(self, er, s, "FINANCIAL REPORT")
-		HoloUi.text(self, Vector2(er.position.x, er.get_center().y), "NO FIGHT RESULT", int(18 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, er.size.x)
-	HoloUi.hint_bar(self, size, s, [["PUNCH", "CONTINUE"], ["ESC", "MECHLAB"], ["F4", "2D"]])
+		var y: Color = HoloUi.AMBER
+		var g: Color = HoloUi.GREEN
+		L.panel(Rect2(161, 3, 154, 50), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.78), 4.0)
+		L.panel(Rect2(161, 56, 154, 91), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.78), 4.0)
+		L.text_line(Vector2(163, 6), "FINANCIAL REPORT", y)
+		_hd_lines(L, Vector2(94, 16), ["WINNINGS:", "BONUSES:", "REPAIR COST:", "PROFIT:"], HoloUi.GREEN_DIM, true)
+		_hd_lines(L, Vector2(250, 16), ["$ %sK" % _fmt(int(fs.winnings)), "$ %sK" % _fmt(int(fs.bonuses)),
+			"$ %sK" % _fmt(int(fs.repair_cost)), "$ %sK" % _fmt(int(fs.profit))], g, false)
+		L.text_line(Vector2(163, 60), "FIGHT", y)
+		L.text_line(Vector2(163, 67), "STATISTICS", y)
+		var labels: Array = ["HITS LANDED:", "AVERAGE DAMAGE:", "FAILED ATTACKS:", "HIT/MISS RATIO:"]
+		_hd_lines(L, Vector2(120, 79), labels, HoloUi.GREEN_DIM, true)
+		_hd_lines(L, Vector2(276, 79), ["0", "0.0", "0", "0%"], g, false)
+		L.text_line(Vector2(163, 108), "OPPONENT", y)
+		_hd_lines(L, Vector2(120, 115), labels, HoloUi.GREEN_DIM, true)
+		_hd_lines(L, Vector2(276, 115), ["0", "0.0", "0", "0%"], g, false)
+
+
+func _hd_lines(L: HoloLayout, at: Vector2, rows: Array, col: Color, right_align: bool) -> void:
+	for i: int in rows.size():
+		var y: float = at.y + i * 7
+		if right_align:
+			L.text_line(Vector2(at.x, y), rows[i], col, HORIZONTAL_ALIGNMENT_RIGHT, 150)
+		else:
+			L.text_line(Vector2(at.x, y), rows[i], col)

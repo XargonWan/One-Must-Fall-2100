@@ -64,8 +64,10 @@ func _init() -> void:
 
 ## colors: three ALTPALS indices [primary, secondary, tertiary] (PILOT_INFO[3..5] order);
 ## values >= 16 fall back to the HAR default (as tournament_run).
-func set_har(id: int, colors: Array, face_left: bool = false) -> void:
-	var k: String = "%d/%s/%s" % [id, str(colors), face_left]
+## ramp: optional 48 resolved paint shades (palette indices 0..47, e.g. the mechlab palette after
+## palette_load_player_colors with the tournament photo palette for colour 16); overrides colors.
+func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorArray = PackedColorArray()) -> void:
+	var k: String = "%d/%s/%s/%d" % [id, str(colors), face_left, hash(ramp)]
 	if k == _key:
 		return
 	_key = k
@@ -85,6 +87,9 @@ func set_har(id: int, colors: Array, face_left: bool = false) -> void:
 		cols = [0, 0, 0]
 	var sc: SpriteCache = SpriteCache.new()
 	sc.setup(PackedColorArray(), SpriteCache.load_altpal(), [cols, cols])
+	if ramp.size() >= 48:
+		for i: int in range(1, 48):
+			sc.base_palette[i] = ramp[i]
 	_model = (load(path) as PackedScene).instantiate()
 	_pivot.add_child(_model)
 	var mat: ShaderMaterial = HarView3D.make_material(sc.base_palette, 0)
