@@ -5,6 +5,7 @@
 class_name MenuHud
 extends RefCounted
 
+static var LOGO: Texture2D = load("res://assets/ui/logo/omf2100_logo.png") if ResourceLoader.exists("res://assets/ui/logo/omf2100_logo.png") else null
 const GREEN: Color = Color(0.25, 1.0, 0.55)
 const GREEN_DIM: Color = Color(0.12, 0.45, 0.25)
 const PANEL: Color = Color(0.0, 0.04, 0.02, 0.84)
@@ -140,6 +141,11 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 	_text(ci, Vector2(0, size.y - 8 * s), "v" + str(ProjectSettings.get_setting("application/config/version", "?")),
 			int(11 * s), GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 28 * s)
 	# logo
-	_text(ci, Vector2(48 * s, 64 * s), "ONE MUST FALL", int(30 * s), GREEN)
-	_text(ci, Vector2(48 * s, 96 * s), "2100", int(30 * s), Color(1.0, 1.0, 1.0, 0.9))
-	ci.draw_line(Vector2(48 * s, 108 * s), Vector2(300 * s, 108 * s), GREEN, lw)
+	if LOGO != null:
+		var lh: float = 120.0 * s # owner's OMF:2100 logo, top-left
+		var lwid: float = lh * LOGO.get_width() / LOGO.get_height()
+		ci.draw_texture_rect(LOGO, Rect2(Vector2(16 * s, 12 * s), Vector2(lwid, lh)), false)
+	else:
+		_text(ci, Vector2(48 * s, 64 * s), "ONE MUST FALL", int(30 * s), GREEN)
+		_text(ci, Vector2(48 * s, 96 * s), "2100", int(30 * s), Color(1.0, 1.0, 1.0, 0.9))
+		ci.draw_line(Vector2(48 * s, 108 * s), Vector2(300 * s, 108 * s), GREEN, lw)
