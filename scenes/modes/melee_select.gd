@@ -48,7 +48,7 @@ var _acc: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## HD pilot page: 23-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
 ## The 2D original screen keeps its 5x2 cursor (new pilots are not reachable there).
-const ROSTER_COLS: int = 8
+const ROSTER_COLS: int = 6 # 18 pilots -> 3 full rows of 6
 var roster: Array[int] = MatchSetup.roster()
 var sel: Array[int] = [0, 4]
 
