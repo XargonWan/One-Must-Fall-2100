@@ -74,6 +74,7 @@ func _ready() -> void:
 	else:
 		news_id = base + 18 + rng.next_int(3) * 2
 	_fixup()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if HoloUi.is_hd() else CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _pron(id: int) -> String:
@@ -104,6 +105,12 @@ func _fixup() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if HoloUi.toggle_event(event):
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if HoloUi.hd else CanvasItem.TEXTURE_FILTER_NEAREST
+		queue_redraw()
+		return
+	if HoloUi.hd and _hd_mouse(event):
+		return
 	var pa: Array = InputSetup.event_action(event)
 	var act: int = pa[1] if not pa.is_empty() else 0
 	var esc: bool = event.is_action_pressed("ui_cancel")
@@ -166,6 +173,9 @@ func _draw_obj(anim: int, idx: int) -> void:
 
 
 func _draw() -> void:
+	if HoloUi.hd:
+		_draw_hd()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	var sc: float = minf(size.x / BASE.x, size.y / BASE.y)
 	draw_set_transform((size - BASE * sc) * 0.5, 0.0, Vector2(sc, sc))
@@ -182,3 +192,98 @@ func _draw() -> void:
 	if dialog_visible:
 		UiKit.draw_dialog(self, font, pal, Vector2(72, 60), OmfLanguage.get_text(213, "CONTINUE?"), dialog_yes)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ---- HD green holo layout (HoloUi; F4 / --menu-2d = original NEWSROOM.BK screen) ----------
+
+var _yes_rect: Rect2
+var _no_rect: Rect2
+
+
+func _hd_mouse(event: InputEvent) -> bool:
+	var pos: Vector2
+	var click: bool = false
+	if event is InputEventMouseMotion:
+		pos = (event as InputEventMouseMotion).position
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		pos = (event as InputEventMouseButton).position
+		click = true
+	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		pos = (event as InputEventScreenTouch).position
+		click = true
+	else:
+		return false
+	if dialog_visible:
+		for k: int in 2:
+			var r: Rect2 = _yes_rect if k == 0 else _no_rect
+			if r.has_point(pos):
+				if dialog_yes != (k == 0):
+					dialog_yes = k == 0
+					Sfx.play_simple(19)
+					queue_redraw()
+				if click:
+					Sfx.play_simple(20)
+					_continue_clicked(dialog_yes)
+				return true
+		return click
+	if click:
+		var ev: InputEventAction = InputEventAction.new()
+		ev.action = "ui_accept"
+		ev.pressed = true
+		_unhandled_input(ev)
+		return true
+	return false
+
+
+func _hd_portrait(p: int) -> Texture2D:
+	if TournamentRun.active:
+		return PilotPortraits.for_tournament(TournamentRun.fight_pilot(p), p == 0)
+	return PilotPortraits.get_tex(MatchSetup.pilot_ids[p], "vs")
+
+
+func _draw_hd() -> void:
+	var s: float = HoloUi.scale(size)
+	var t: float = Time.get_ticks_msec() / 1000.0
+	HoloUi.backdrop(self, size, t)
+	HoloUi.header(self, size, s, "WAR NEWS NETWORK", "LIVE // TOURNAMENT REPORT" if TournamentRun.active else "LIVE // FIGHT REPORT")
+	var top: float = 96 * s
+	var bottom: float = size.y - 72 * s
+	var sw: float = 600 * s
+	var sr: Rect2 = Rect2(size.x * 0.5 - sw * 0.5, top + 10 * s, sw, sw * 200.0 / 320.0 * 0.7)
+	HoloUi.panel(self, sr.grow(8 * s), s, "ON AIR", HoloUi.AMBER)
+	if bk != null:
+		if not tex_cache.has("bg"):
+			tex_cache["bg"] = bk.background_texture(pal)
+		var bt: Texture2D = tex_cache["bg"]
+		# studio picture, top 70 % of the 320x200 background (text box area cropped)
+		draw_texture_rect_region(bt, sr, Rect2(0, 0, 320, 140))
+	var pw: float = 220 * s
+	var winner: int = 0 if won else 1
+	for p: int in 2:
+		var left: bool = p == 0
+		var r: Rect2 = Rect2(40 * s if left else size.x - 40 * s - pw, top + 30 * s, pw, pw * 56.0 / 64.0)
+		var col: Color = HoloUi.P1 if left else HoloUi.P2
+		HoloUi.portrait(self, _hd_portrait(p), r, s, not left, col if p == winner else HoloUi.GREEN_DIM, t)
+		HoloUi.text(self, Vector2(r.position.x, r.end.y + 26 * s), names[p], int(18 * s), col, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		HoloUi.text(self, Vector2(r.position.x, r.end.y + 48 * s), "WINNER" if p == winner else "DEFEATED", int(13 * s),
+				HoloUi.AMBER if p == winner else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var tr: Rect2 = Rect2(40 * s, sr.end.y + 30 * s, size.x - 80 * s, bottom - sr.end.y - 40 * s)
+	HoloUi.panel(self, tr, s, "BREAKING NEWS")
+	HoloUi.paragraph(self, Rect2(tr.position.x + 24 * s, tr.position.y + 22 * s, tr.size.x - 48 * s, tr.size.y - 30 * s), text, int(17 * s), HoloUi.GREEN)
+	HoloUi.hint_bar(self, size, s, [["PUNCH", "CONTINUE"], ["F4", "2D"]] if not dialog_visible else [["\u2190\u2192", "MOVE"], ["PUNCH", "SELECT"]])
+	if dialog_visible:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+		var dr: Rect2 = Rect2(size.x * 0.5 - 240 * s, size.y * 0.5 - 90 * s, 480 * s, 180 * s)
+		HoloUi.panel(self, dr, s, "ARCADE", HoloUi.AMBER)
+		HoloUi.text(self, Vector2(dr.position.x, dr.position.y + 64 * s), OmfLanguage.get_text(213, "CONTINUE?").strip_edges(), int(26 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, dr.size.x)
+		_yes_rect = Rect2(dr.position.x + 60 * s, dr.end.y - 70 * s, 160 * s, 44 * s)
+		_no_rect = Rect2(dr.end.x - 220 * s, dr.end.y - 70 * s, 160 * s, 44 * s)
+		for k: int in 2:
+			var r2: Rect2 = _yes_rect if k == 0 else _no_rect
+			var sel: bool = dialog_yes == (k == 0)
+			if sel:
+				HoloUi.highlight(self, r2, s, t)
+			else:
+				MenuHud.glow_line(self, MenuHud.cut_rect(r2, 7 * s), HoloUi.GREEN_DIM, 1.0)
+			HoloUi.text(self, Vector2(r2.position.x, r2.position.y + 30 * s), OmfLanguage.get_text(229 - k, ["YES", "NO"][k]).strip_edges(), int(18 * s),
+					HoloUi.TEXT_DARK if sel else HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, r2.size.x)
