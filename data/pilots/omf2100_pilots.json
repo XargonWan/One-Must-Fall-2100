@@ -111,7 +111,7 @@
     },
     {
       "id": 20,
-      "name": "NICK",
+      "name": "Nick",
       "slug": "nick",
       "power": 14,
       "agility": 10,
@@ -128,7 +128,7 @@
     },
     {
       "id": 21,
-      "name": "ANNABELLE",
+      "name": "Annabelle",
       "slug": "annabelle",
       "power": 10,
       "agility": 14,
@@ -145,7 +145,7 @@
     },
     {
       "id": 22,
-      "name": "MARCUS",
+      "name": "Marcus",
       "slug": "marcus",
       "power": 11,
       "agility": 11,
@@ -162,7 +162,7 @@
     },
     {
       "id": 23,
-      "name": "MAYA",
+      "name": "Maya",
       "slug": "maya",
       "power": 10,
       "agility": 10,
@@ -179,7 +179,7 @@
     },
     {
       "id": 24,
-      "name": "IMANI",
+      "name": "Imani",
       "slug": "imani",
       "power": 10,
       "agility": 13,
@@ -196,7 +196,7 @@
     },
     {
       "id": 15,
-      "name": "REKKU",
+      "name": "Rekku",
       "slug": "rekku",
       "power": 10,
       "agility": 14,
@@ -213,7 +213,7 @@
     },
     {
       "id": 16,
-      "name": "ZERO",
+      "name": "Zero",
       "slug": "zero",
       "power": 12,
       "agility": 13,
@@ -230,7 +230,7 @@
     },
     {
       "id": 17,
-      "name": "REI",
+      "name": "Rei",
       "slug": "rei",
       "power": 9,
       "agility": 15,

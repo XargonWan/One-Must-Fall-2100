@@ -143,8 +143,8 @@ def main() -> None:
     if "--write" in sys.argv:
         d = json.loads(PILOTS_JSON.read_text())
         for e in d["pilots"]:
-            if e["name"] in results:
-                e["colors"] = results[e["name"]]["ids"]
+            if e["name"].upper() in results:
+                e["colors"] = results[e["name"].upper()]["ids"]
         PILOTS_JSON.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
     if "--sheet" in sys.argv:
         out = Path(sys.argv[sys.argv.index("--sheet") + 1])
