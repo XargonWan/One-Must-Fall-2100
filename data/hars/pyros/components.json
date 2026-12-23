@@ -70,9 +70,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 221,
+    "tertiary": 212,
     "secondary": 6,
-    "primary": 141
+    "primary": 150
    },
    "material": "pyros_torso_paint",
    "stats": {}
@@ -89,9 +89,8 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "secondary": 135,
-    "tertiary": 23,
-    "primary": 114
+    "secondary": 149,
+    "primary": 123
    },
    "material": "pyros_pelvis_paint",
    "stats": {}
@@ -113,9 +112,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "primary": 394,
-    "tertiary": 184,
-    "secondary": 14,
+    "primary": 421,
+    "tertiary": 162,
+    "secondary": 9,
     "fixed": 26
    },
    "material": "pyros_arm_r_paint",
@@ -137,8 +136,8 @@
    ],
    "faces_per_channel": {
     "secondary": 21,
-    "tertiary": 102,
-    "primary": 213
+    "tertiary": 91,
+    "primary": 224
    },
    "material": "pyros_leg_r_paint",
    "stats": {}
@@ -160,9 +159,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "secondary": 236,
+    "secondary": 256,
     "tertiary": 26,
-    "primary": 330,
+    "primary": 310,
     "fixed": 26
    },
    "material": "pyros_arm_l_paint",
@@ -183,8 +182,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 116,
-    "primary": 220
+    "tertiary": 127,
+    "primary": 209
    },
    "material": "pyros_leg_l_paint",
    "stats": {}
@@ -222,8 +221,8 @@
     "lowerfist_r"
    ],
    "faces_per_channel": {
-    "primary": 124,
-    "secondary": 100
+    "secondary": 110,
+    "primary": 114
    },
    "material": "pyros_equipment_lowerarm_r_paint",
    "stats": {}
@@ -235,21 +234,21 @@
     11,
     0
    ],
-   "iou_2d": 0.946
+   "iou_2d": 0.863
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.751
+   "iou_2d": 0.768
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.688
+   "iou_2d": 0.683
   }
  }
 }
