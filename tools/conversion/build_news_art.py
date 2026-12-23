@@ -178,7 +178,13 @@ def main():
     out = base.copy()
     out[..., :3] = clean
     clean_im = Image.fromarray(out, 'RGBA')
-    hair_im = Image.fromarray(np.where((bangs & mask)[..., None], base, 0).astype(np.uint8), 'RGBA')
+    # owner: eyebrows were cut by the erase patch -> keep the base face's own brows in front
+    # (dark strokes above the open-eye frames inside the erase mask)
+    eye_top = min(y for _t, (_x, y) in eyes[0])
+    rows = np.arange(h)[:, None]
+    brows = mask & (lum < 120) & (rows < eye_top + 4) & ~bangs
+    brows = ndimage.binary_dilation(brows, iterations=1) & mask
+    hair_im = Image.fromarray(np.where(((bangs | brows) & mask)[..., None], base, 0).astype(np.uint8), 'RGBA')
     scale = REPORTER_W / w
 
     def save(im, name, q=88):

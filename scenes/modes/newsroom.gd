@@ -301,7 +301,7 @@ func _draw() -> void:
 		draw_texture(tex_cache["bg"], Vector2.ZERO)
 		var cap: Texture2D = _screencap()
 		if cap != null:
-			draw_texture_rect(cap, CAP_RECT, false)
+			_draw_cover(cap, CAP_RECT)
 		if champion and screen >= 2:
 			_draw_obj(4, 1)
 	# text box (menu_transparent_bg + newsroom background) at 20,131 280x55
@@ -367,7 +367,7 @@ func _draw_hd() -> void:
 		draw_texture_rect(tex_cache["bg"], L.cover(), false, Color(0.85, 0.95, 0.9, 1.0))
 		var cap: Texture2D = _screencap()
 		if cap != null:
-			draw_texture_rect(cap, L.rc(CAP_RECT), false) # inside the BK TV frame (cover-mapped room)
+			_draw_cover(cap, L.rc(CAP_RECT)) # inside the BK TV frame (cover-mapped room)
 	if bk != null and champion and screen >= 2:
 		var m: AfFile.AfMove = bk.anims.get(4)
 		if m != null and m.sprites.size() > 1:
@@ -406,12 +406,12 @@ func _draw_studio() -> void:
 	var tvr: Rect2 = Rect2(o + Vector2(tv[0], tv[1]) * cs, Vector2(tv[2], tv[3]) * cs)
 	var cap: Texture2D = _screencap()
 	if cap != null:
-		# keep the capture's 7:5 aspect, centred in the 16:9 screen, over a dark glass
-		draw_rect(tvr, Color(0.02, 0.03, 0.06))
-		var ca: float = float(cap.get_width()) / maxf(1.0, cap.get_height())
-		var cw: float = minf(tvr.size.x, tvr.size.y * ca)
-		var cr: Rect2 = Rect2(tvr.position + Vector2((tvr.size.x - cw) * 0.5, (tvr.size.y - cw / ca) * 0.5), Vector2(cw, cw / ca))
-		draw_texture_rect(cap, cr, false)
+		# owner: no black bands -> cover the TV screen, cropping the capture's top/bottom (ceiling, floor)
+		var cs2: Vector2 = Vector2(cap.get_width(), cap.get_height())
+		var k2: float = maxf(tvr.size.x / cs2.x, tvr.size.y / cs2.y)
+		var vis: Vector2 = tvr.size / k2
+		var src: Rect2 = Rect2((cs2.x - vis.x) * 0.5, (cs2.y - vis.y) * 0.5, vis.x, vis.y)
+		draw_texture_rect_region(cap, tvr, src)
 		var tt: float = Time.get_ticks_msec() / 1000.0
 		for y: int in int(tvr.size.y / 3.0): # faint scanlines
 			draw_line(Vector2(tvr.position.x, tvr.position.y + y * 3.0), Vector2(tvr.end.x, tvr.position.y + y * 3.0), Color(0, 0, 0, 0.12))
@@ -430,3 +430,11 @@ func _draw_studio() -> void:
 	var mt: Texture2D = news_tex.get("mouth_%d" % mouth)
 	if mt != null:
 		draw_texture_rect(mt, to_screen.call(news_meta["mouth_rect"]), false)
+
+
+## Draws `tex` filling `dst` (centre crop, no stretching, no bands).
+func _draw_cover(tex: Texture2D, dst: Rect2) -> void:
+	var ts: Vector2 = Vector2(tex.get_width(), tex.get_height())
+	var k: float = maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+	var vis: Vector2 = dst.size / k
+	draw_texture_rect_region(tex, dst, Rect2((ts - vis) * 0.5, vis))

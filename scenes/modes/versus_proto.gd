@@ -208,7 +208,7 @@ func _process(delta: float) -> void:
 # ---- newsroom screen captures (har_screencap.c) -------------------------------------------
 const SCREENCAP_BLOW: int = 0
 const SCREENCAP_POSE: int = 1
-const SCREENCAP_SIZE: Vector2 = Vector2(140, 100)
+const SCREENCAP_SIZE: Vector2 = Vector2(178, 100) # 16:9 for the HD newsroom TV (the 140x100 BK frame centre-crops it)
 var _caps_taken: Array = [false, false]
 var _cap_hide: bool = false
 
@@ -217,7 +217,7 @@ var _cap_hide: bool = false
 ## (panned out to include HAR `b` when given) as a grey-blue newsroom photo.
 func _screencap(id: int, a: int, b: int) -> void:
 	var ha: Har = sim.hars[a]
-	var r: Rect2 = Rect2(ha.px() - SCREENCAP_SIZE.x * 0.5, ha.py() - SCREENCAP_SIZE.y * 0.75, SCREENCAP_SIZE.x, SCREENCAP_SIZE.y)
+	var r: Rect2 = Rect2(ha.px() - SCREENCAP_SIZE.x * 0.5, ha.py() - SCREENCAP_SIZE.y * 0.9, SCREENCAP_SIZE.x, SCREENCAP_SIZE.y)
 	if b >= 0:
 		var hb: Har = sim.hars[b]
 		var x0: float = minf(ha.px(), hb.px()) - SCREENCAP_SIZE.x * 0.5
