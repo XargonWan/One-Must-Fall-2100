@@ -1,7 +1,7 @@
 # OMF:2100 characters (owner notes, story details to come)
 
 - Synths **Rekku**, **Rei**, **Zero**: part of the story; playable characters.
-- The 6 Tournament Mode player pilots (photo choices for a new Tournament pilot, names provisional P1-P6): playable, they become full characters ("persone a tutti gli effetti") in the story.
+- The 6 Tournament Mode player pilots (photo choices for a new Tournament pilot, names provisional P1-P6): selectable ONLY in Tournament mode (owner; not in the melee/versus roster), they become full characters ("persone a tutti gli effetti") in the story.
   - **P1**: blond man with a scar on the cheek, coat collar (P1.png).
   - **P2**: Asian girl with purple hair (P2.png).
   - **P3**: man with a red bandana (P3.png).
@@ -14,7 +14,12 @@
   - **Marcus** (Old-P3, long brown hair): "Attore cinematografico e pilota di HAR."
   - **Maya** (Old-P4, green sweater): "La più anziana dei quattro, veterana degli HAR e nostalgica della meccanica tradizionale."
 
-- Dr. Lynn Yarr: replaces the original game's repair professor as the player's chief technician (not a rival).
+- **Dr. Lynn Yarr**: replaces the original game's repair professor as the player's chief technician (not a rival, not a pilot). In game she replaces Plug McEllis everywhere in the UI (plug report after Tournament fights, name 'DR. LYNN YARR'), with three expressions (art_source/new_plug_lynn: happy = enhancement / clean win, neutral = narrow win, unimpressed = loss / forfeit / debt). She still speaks Plug's original ENGLISH.DAT lines: **her dialogue is to be rewritten**. Story handover TBD: earlier owner notes had Plug as the mechanic of the first tournament who then retires and introduces Lynn; for now Lynn simply replaces Plug.
+- **Imani**: Emirati woman HAR pilot (Imani.png), takes the old 'Dr. Lynn Yarr' opponent slot of the original TRNs (Las Vegas Royale, World Championship) and is the champion of the Desert Storm Championship (UAE); playable in melee (id 24). Bio provisional.
+- **Rekku** bio (owner, verbatim): "The first SyntH to pilot a HAR, Rekku fights out of curiosity rather than ambition. Energetic and unpredictable, she explores the sensation of inhabiting a mechanical body, discovering her limits through combat."
+
+## Tournament circuit (owner order)
+The player's career starts in **Nara, Japan** (Nara Open). Order: Nara Open, Desert Storm Championship (UAE), Las Vegas Royale (formerly North American Open), Katushai Challenge, WAR Invitational, World Championship. Data in `data/tournaments/omf2100_tournaments.json` (fee, winnings, competitors, difficulty, opponents). Nara Open and Desert Storm opponent lists are PROVISIONAL (original pilots at lower stats). WAR Invitational has no new logo yet (original TRN logo shown).
 - **The Doctor** (portrait Doctor.png): secret opponent in one of the tournaments, pilots a **Chronos**.
 - Cyberpunk-themed portraits (e.g. Johnny Silverhand, V): bonus NON-playable cameo characters appearing in Tournament Mode. They reference third-party IP (CD Projekt): rename/redesign or get permission before any public release.
 
@@ -24,5 +29,5 @@ Portraits: art_source/portraits (owner's own work).
 - New-pilot photo select offers the 6 owner photos (photo_id 0-5 -> P1-P6) in the HD layout; the original 2D path (--menu-2d) keeps the PLAYERS.PIC photos.
 
 ## Melee roster (implementation)
-- HD melee pilot select has 23 pilots in an 8-column grid: the 10 originals + P1-P6 (ids 11-14, 18-19) + Nick, Annabelle, Marcus, Maya (ids 20-23) + Rekku, Zero, Rei (ids 15-17), data in `data/pilots/omf2100_pilots.json`. Stats, colours, default HAR and bios there are PROVISIONAL placeholders (TODO story). New pilots reuse an original pilot's CPU personality (`ai_profile`: P1->Steffan, P2->Christian, P3->Jean-Paul, P4->Angel, P5->Crystal, P6->Milano, Nick->Christian, Annabelle->Jean-Paul, Marcus->Angel, Maya->Steffan, Rekku->Crystal, Zero->Raven, Rei->Milano) and have no VS pre-fight lines yet.
+- HD melee pilot select has 18 pilots in an 8-column grid: the 10 originals + Nick, Annabelle, Marcus, Maya (ids 20-23) + Rekku, Zero, Rei (ids 15-17) + Imani (id 24); P1-P6 (ids 11-14, 18-19) are `tournament_only` in the json, data in `data/pilots/omf2100_pilots.json`. Stats, colours, default HAR and bios there are PROVISIONAL placeholders (TODO story). New pilots reuse an original pilot's CPU personality (`ai_profile`: P1->Steffan, P2->Christian, P3->Jean-Paul, P4->Angel, P5->Crystal, P6->Milano, Nick->Christian, Annabelle->Jean-Paul, Marcus->Angel, Maya->Steffan, Rekku->Crystal, Zero->Raven, Rei->Milano) and have no VS pre-fight lines yet.
 - The original 2D melee screen (F4 / --menu-2d) keeps the 5x2 grid of the 10 originals; new pilots are only selectable in HD (selected ones still display in 2D).
