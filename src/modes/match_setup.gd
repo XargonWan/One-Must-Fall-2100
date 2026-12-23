@@ -135,5 +135,13 @@ static func ai_profile(pid: int) -> int:
 	return int(_extra_for(pid).get("ai_profile", 0))
 
 
+## VS screen pre-fight line (ENGLISH.DAT base + 11*speaker + target). The original table only
+## covers the 11 original pilots: OMF:2100 pilots get no line yet (TODO story).
+static func vs_quote(base: int, speaker: int, target: int) -> String:
+	if is_extra(speaker) or is_extra(target):
+		return ""
+	return OmfLanguage.get_text(base + 11 * speaker + target)
+
+
 static func reset_stats() -> void:
 	stats = [[], []]

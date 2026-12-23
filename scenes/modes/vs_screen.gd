@@ -186,9 +186,9 @@ func _draw() -> void:
 				OmfLanguage.get_text(66 + MatchSetup.arena), pal[COLOR_GREEN])
 	else:
 		PalTex.draw_text(self, small_font, Rect2(77, 150, 150, 30),
-				OmfLanguage.get_text(749 + 11 * p1.pilot_id + p2.pilot_id), pal[COLOR_YELLOW])
+				MatchSetup.vs_quote(749, int(p1.pilot_id), int(p2.pilot_id)), pal[COLOR_YELLOW])
 		PalTex.draw_text(self, small_font, Rect2(110, 170, 150, 30),
-				OmfLanguage.get_text(870 + 11 * p2.pilot_id + p1.pilot_id), pal[COLOR_YELLOW])
+				MatchSetup.vs_quote(870, int(p2.pilot_id), int(p1.pilot_id)), pal[COLOR_YELLOW])
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -355,9 +355,9 @@ func _draw_hd() -> void:
 	else:
 		HoloUi.panel(self, br, s, "PRE-FIGHT")
 		HoloUi.paragraph(self, Rect2(br.position.x + 24 * s, br.position.y + 18 * s, br.size.x * 0.5 - 36 * s, br.size.y - 24 * s),
-				OmfLanguage.get_text(749 + 11 * int(p1.pilot_id) + int(p2.pilot_id)), int(14 * s), HoloUi.P1)
+				MatchSetup.vs_quote(749, int(p1.pilot_id), int(p2.pilot_id)), int(14 * s), HoloUi.P1)
 		HoloUi.paragraph(self, Rect2(br.position.x + br.size.x * 0.5 + 12 * s, br.position.y + 18 * s, br.size.x * 0.5 - 36 * s, br.size.y - 24 * s),
-				OmfLanguage.get_text(870 + 11 * int(p2.pilot_id) + int(p1.pilot_id)), int(14 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT)
+				MatchSetup.vs_quote(870, int(p2.pilot_id), int(p1.pilot_id)), int(14 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT)
 	var fb: Rect2 = Rect2(size.x * 0.5 - 110 * s, top + 250 * s, 220 * s, 44 * s)
 	HoloUi.highlight(self, fb, s, t)
 	HoloUi.text(self, Vector2(fb.position.x, fb.position.y + 30 * s), "FIGHT", int(22 * s), HoloUi.TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER, fb.size.x)
