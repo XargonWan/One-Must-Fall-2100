@@ -178,6 +178,23 @@
       "bio": "The eldest of the four, a HAR veteran nostalgic for traditional mechanics."
     },
     {
+      "id": 24,
+      "name": "IMANI",
+      "slug": "imani",
+      "power": 10,
+      "agility": 13,
+      "endurance": 10,
+      "colors": [
+        3,
+        11,
+        1
+      ],
+      "har": 8,
+      "ai_profile": 0,
+      "provisional": true,
+      "bio": "Emirati HAR pilot from the Desert Storm Championship circuit; fast, composed and proud to fight in front of her home crowd. (Provisional bio - TODO story)"
+    },
+    {
       "id": 15,
       "name": "REKKU",
       "slug": "rekku",
@@ -227,23 +244,6 @@
       "ai_profile": 2,
       "provisional": true,
       "bio": "Synth. Graceful and curious, treats every fight as an experiment in being human. (Provisional bio - TODO story)"
-    },
-    {
-      "id": 24,
-      "name": "IMANI",
-      "slug": "imani",
-      "power": 10,
-      "agility": 13,
-      "endurance": 10,
-      "colors": [
-        3,
-        11,
-        1
-      ],
-      "har": 8,
-      "ai_profile": 0,
-      "provisional": true,
-      "bio": "Emirati HAR pilot from the Desert Storm Championship circuit; fast, composed and proud to fight in front of her home crowd. (Provisional bio - TODO story)"
     }
   ]
 }
