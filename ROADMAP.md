@@ -37,3 +37,5 @@ After Jaguar, implement all original HARs: movesets first (from original AF data
 - 3D menu shows MenuHarPreference.current() (HAR owned in the latest Tournament save > last HAR used by a human > Jaguar) in victory pose with its colours.
 - Menu UI style: cyberpunk HUD like Cyberpunk 2077 menus but GREEN: dark translucent panels, thin glowing outlines with angled/cut corners, left category column + right item rows with right-aligned values, selected row highlighted, bottom hint bar with key glyphs (e.g. [ENTER] SELECT, [ESC] BACK), small version/hotkey labels in corners. Accent green on near-black; cyan/white for selection.
 - After the model refinement: glowing eyes/visors on every HAR like the reference frame (reference/local/art_direction/menu3d_ref_sidnify.jpg: bright emissive eye slits with soft bloom). Separate emissive eye material/vertex channel, colour configurable, in fight and menu.
+
+- Owner: OMF:2100 has NO 2D mode. Original 2097 assets (sprites, BK screens, F4 2D menus, music) are temporary fallbacks only and will be removed once our own assets cover them; no user-facing option to pick them.

@@ -61,7 +61,7 @@ func _ready() -> void:
 	InputSetup.ensure()
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
-	view_mode = VIEW_3D if Settings.get_value("graphics/fighters_3d") else VIEW_SPRITES
+	view_mode = VIEW_3D # owner: no 2D mode in OMF:2100; original sprites are only a fallback until our own assets exist
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var autostart: bool = MatchSetup.start_fight or "--versus-autostart" in args
 	mode = MatchSetup.mode
@@ -332,7 +332,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F1:
 			debug = not debug
-		elif event.keycode == KEY_F2:
+		elif event.keycode == KEY_F2 and (OS.is_debug_build() or debug): # dev tool only
 			view_mode = (view_mode + 1) % 3
 			view_banner = 1.5
 			if view_mode != VIEW_SPRITES:

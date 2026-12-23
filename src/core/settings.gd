@@ -60,7 +60,6 @@ const OPTIONS: Array[Dictionary] = [
 	{"key": "graphics/city_detail", "label": "BACKGROUND DETAIL", "values": [0, 1, 2], "labels": ["LOW", "MEDIUM", "HIGH"], "active": true},
 	{"key": "graphics/particles", "label": "EFFECTS / SPARKS", "values": [0, 1, 2], "labels": ["OFF", "LOW", "HIGH"], "active": true},
 	{"key": "graphics/screen_shake", "label": "SCREEN SHAKES", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
-	{"key": "graphics/fighters_3d", "label": "FIGHTERS", "values": [false, true], "labels": ["ORIGINAL SPRITES", "3D MODELS"], "active": true},
 	{"key": "graphics/anisotropic", "label": "ANISOTROPIC FILTER", "values": [0, 2, 4, 8, 16],
 		"labels": ["OFF", "2X", "4X", "8X", "16X"], "active": true},
 	{"key": "graphics/brightness", "label": "BRIGHTNESS", "values": [70, 80, 90, 100, 110, 120, 130],
