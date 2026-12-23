@@ -105,21 +105,7 @@ func _load_match_data() -> void:
 
 
 func _play_music() -> void:
-	for c: Node in get_children():
-		if c is AudioStreamPlayer:
-			c.queue_free()
-	var path: String = MUSIC % arena
-	if not ResourceLoader.exists(path):
-		return
-	var stream: AudioStream = load(path)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
-	var p: AudioStreamPlayer = AudioStreamPlayer.new()
-	p.stream = stream
-	p.volume_db = -6.0
-	add_child(p)
-	p.play()
-
+	Music.play(MUSIC % arena) # fight: switch to the arena track
 
 ## Mode menu: demo picks random pilots/HARs/arena (vs.c: rand_int(5) for demo play) and
 ## fights at once; 1P / 2P go through the melee selection screen.

@@ -99,17 +99,7 @@ func _ready() -> void:
 
 
 func _play_music() -> void:
-	if not ResourceLoader.exists(MUSIC):
-		return
-	var stream: AudioStream = load(MUSIC)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
-	var p: AudioStreamPlayer = AudioStreamPlayer.new()
-	p.stream = stream
-	p.volume_db = -6.0
-	add_child(p)
-	p.play()
-
+	Music.play(MUSIC, 0.0)
 
 # ---- palette ------------------------------------------------------------------
 

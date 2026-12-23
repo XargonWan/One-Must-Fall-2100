@@ -100,17 +100,7 @@ func _load_colors() -> void:
 
 
 func _play_music() -> void:
-	var path: String = MUSIC_ORIGINAL if ResourceLoader.exists(MUSIC_ORIGINAL) else MUSIC_FALLBACK
-	if not ResourceLoader.exists(path):
-		return
-	var stream: AudioStream = load(path)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
-	var player: AudioStreamPlayer = AudioStreamPlayer.new()
-	player.stream = stream
-	add_child(player)
-	player.play()
-
+	Music.play(MUSIC_ORIGINAL if ResourceLoader.exists(MUSIC_ORIGINAL) else MUSIC_FALLBACK, 0.0)
 
 func _process(delta: float) -> void:
 	_t += delta

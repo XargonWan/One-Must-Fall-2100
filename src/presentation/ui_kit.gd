@@ -98,14 +98,7 @@ static func draw_menu(c: CanvasItem, f: OmfBitmapFont, r: Rect2, items: Array, s
 
 
 ## Looping music player child (menu/end tracks are PSM converted to ogg by extract_local.py).
-static func play_music(parent: Node, path: String, volume_db: float = -6.0) -> void:
-	if not ResourceLoader.exists(path):
-		return
-	var stream: AudioStream = load(path)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
-	var p: AudioStreamPlayer = AudioStreamPlayer.new()
-	p.stream = stream
-	p.volume_db = volume_db
-	parent.add_child(p)
-	p.play()
+static func play_music(_parent: Node, path: String, volume_db: float = -6.0) -> void:
+	var m: Node = Engine.get_main_loop().root.get_node_or_null("Music") if Engine.get_main_loop() is SceneTree else null
+	if m != null:
+		m.play(path, volume_db)
