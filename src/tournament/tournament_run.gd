@@ -484,7 +484,7 @@ static func save() -> void:
 	if f != null:
 		f.store_string(JSON.stringify(chr))
 	var pn: String = String(pilot().name)
-	if pn == "DEV PILOT" or pn.begins_with("TEST"):
+	if pn == "DEV PILOT" or (pn.begins_with("TEST") and settings_path == SETTINGS_PATH):
 		return # dev/test saves never become the player's "last pilot"
 	var cfg: ConfigFile = ConfigFile.new()
 	cfg.set_value("tournament", "last_name", pn)
