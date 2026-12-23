@@ -432,8 +432,19 @@ static func mechanic_mood(pt: int) -> String:
 	return "unimpressed"
 
 
+static var _lynn_lines: Array = []
+
+
+## Dr. Lynn Yarr's line for this result (data/tournaments/lynn_lines.json), falling back to
+## Plug's original ENGLISH.DAT text.
 static func plug_text() -> String:
-	var t: String = OmfLanguage.get_text(PLUG_TEXT_START + int(fight.get("plug_text", PLUG_LOSE)))
+	var idx: int = int(fight.get("plug_text", PLUG_LOSE))
+	if _lynn_lines.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/tournaments/lynn_lines.json"))
+		if d is Dictionary:
+			_lynn_lines = (d as Dictionary).get("lines", [])
+	var t: String = String(_lynn_lines[idx]) if idx >= 0 and idx < _lynn_lines.size() \
+		else OmfLanguage.get_text(PLUG_TEXT_START + idx)
 	return t.replace("%s", String(fight.get("sold", "")))
 
 
