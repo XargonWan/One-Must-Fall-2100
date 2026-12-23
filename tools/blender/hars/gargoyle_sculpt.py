@@ -29,7 +29,7 @@ def post_build(rig, info, spec):
     spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
     sculpt_hull.hull_build(rig, info, spec, classify=_classify, scale="fit", idle_carve=2, idle_carve_skip=_WINGS + ("thigh_l", "thigh_r", "shin_l", "shin_r", "foot_l", "foot_r"),
                            joint_balls={"shin_l": 3.0, "shin_r": 3.0, "foot_l": 2.2, "foot_r": 2.2,
-                                        "forearm_l": 2.2, "forearm_r": 2.2}, sheet=_WINGS, sheet_px=2.0, leg_fit=True)
+                                        "forearm_l": 2.2, "forearm_r": 2.2}, sheet=_WINGS, sheet_px=2.0, leg_fit=True, decimate=0.02, min_faces=0)
 
 
 _WINGS = ("x_gargoyle_wing_l", "x_gargoyle_wing_r")

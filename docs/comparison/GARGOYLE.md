@@ -60,14 +60,19 @@ wing bones. turntable_render/tt.sh take an optional elevation (`TT_ELEV=15`); tu
 
 | Metric | before (sculpt-a) | after |
 |---|---|---|
-| Turntable mean IoU (tt.sh, elevation 0 before / 15 after) | 0.368 | 0.653 (0.715 with best shift +-6 px) |
-| Idle m11 f0 (Blender render vs sprite) | 0.635 | 0.683 |
-| Punch m42 f2 / kick m41 f2 | 0.514 / 0.493 | 0.542 / 0.470 |
+| Turntable mean IoU (tt.sh, elevation 0 before / 15 after) | 0.368 | 0.647 (0.704 with best shift +-6 px) |
+| Idle m11 f0 (Blender render vs sprite) | 0.635 | 0.688 |
+| Punch m42 f2 / kick m41 f2 | 0.514 / 0.493 | 0.546 / 0.472 |
 
-GLB 0.93 MB. Review (vision, contact sheets + progress sheets): turntable silhouettes now match at every
+GLB 0.95 MB. Review (vision, contact sheets + progress sheets): turntable silhouettes now match at every
 angle (wing V, T-pose arms with pincers, digitigrade legs, crest); front/back frames 0.69-0.74.
 Still differs: surface is lumpy (voxel hull, no ribs/scallops on the wings, no crisp bone detail), paint
 regions are patchy (membranes red, bones blue/beige, but not the clean rib pattern of the sprite), the
 fight idle is a 3/4 view so the body/wing mass reads as one blob there (IoU 0.68, far from 0.92), and the
 oblique turntable frames (7-9, 15-19) sit at ~0.6. Not identical; recognisable as Gargoyle on the turntable,
 weaker in the fight view.
+
+Tooling follow-ups: per-bone collapse decimation could wipe small bone meshes (seen on Chronos); `hull_build`
+now takes `min_faces`, `mesh_vox`/`adapt` (coarser volume meshing instead of decimation) and the json
+`torso_yaw` (rest-pose body turn toward the fight camera, undone in the T-pose by turntable_render); Gargoyle
+keeps decimate 0.02 (thin wing sheets need the fine volume).

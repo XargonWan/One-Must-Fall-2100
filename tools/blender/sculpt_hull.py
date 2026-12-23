@@ -1,7 +1,7 @@
 """Visual-hull sculpting from the MECHLAB.BK turntable (20 views, 18 deg steps).
 
 1) Carve (numpy; plain python with numpy or Blender's python), writes a committed, derived voxel file:
-       uv run -q --no-project --with numpy python tools/blender/sculpt_hull.py carve <har> [axis_col] [elev_deg]
+       uv run -q --no-project --with numpy python tools/blender/sculpt_hull.py carve <har> [axis_col] [elev_deg] [tol]
    -> tools/blender/hars/<har>_hull.npz (occupancy grid + paint channel per surface voxel, voted from the
    views where the voxel is frontmost). Needs reference/local/turntable/<har>/ (extract_turntable.py).
    Projection: ortho camera looking down `elev` deg, model spinning about Z (sign -1 = MECHLAB), image
@@ -127,7 +127,7 @@ def hull_points(har):
 
 
 # ---------------------------------------------------------------- Blender side
-def tpose(rig, har):
+def tpose(rig, har, yaw=None):
     """Same aim table as turntable_render.py (+ the HAR's turntable_aim overrides)."""
     import bpy
     from mathutils import Matrix, Vector
@@ -143,7 +143,10 @@ def tpose(rig, har):
         if b.name.startswith("x_") and "blade" in b.name:
             AIM[b.name] = (0, 0, 1)
     spec = ROOT / f"tools/blender/hars/{har}.json"
-    for k, v in json.loads(spec.read_text()).get("turntable_aim", {}).items():
+    js = json.loads(spec.read_text())
+    if yaw is None:
+        yaw = js.get("torso_yaw", 0.0)
+    for k, v in js.get("turntable_aim", {}).items():
         if v is None:
             AIM.pop(k, None)
         else:
@@ -165,7 +168,10 @@ def tpose(rig, har):
         cur = pb.matrix.copy()
         d_now = (cur.to_3x3() @ Vector((0, 1, 0))).normalized()
         q = d_now.rotation_difference(Vector(AIM[pb.name]).normalized())
-        pb.matrix = Matrix.Translation(cur.translation) @ q.to_matrix().to_4x4() @ Matrix.Translation(-cur.translation) @ cur
+        m = Matrix.Translation(cur.translation) @ q.to_matrix().to_4x4() @ Matrix.Translation(-cur.translation) @ cur
+        if pb.name == "pelvis" and yaw:  # torso_yaw: the fight sprites see the body turned toward the camera
+            m = Matrix.Translation(m.translation) @ Matrix.Rotation(-math.radians(yaw), 4, "Z") @ Matrix.Translation(-m.translation) @ m
+        pb.matrix = m
         bpy.context.view_layer.update()
     return {pb.name: (pb.matrix.copy(), pb.head.copy(), pb.tail.copy()) for pb in rig.pose.bones}
 
@@ -176,7 +182,7 @@ def _seg_dist(P, a, b):
     return np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
 
 
-def _mesh_points(name, pts, vox):
+def _mesh_points(name, pts, vox, mesh_vox=1.0, adapt=0.0):
     """points -> volume -> mesh via a geometry-nodes modifier; returns a new mesh object."""
     import bpy
     me = bpy.data.meshes.new(name)
@@ -194,6 +200,7 @@ def _mesh_points(name, pts, vox):
         pv = ng.nodes.new("GeometryNodePointsToVolume")
         pv.name = "pv"
         vm = ng.nodes.new("GeometryNodeVolumeToMesh")
+        vm.name = "vm"
         pv.inputs["Resolution Mode"].default_value = "Size"
         ng.links.new(gi.outputs[0], mp.inputs[0])
         ng.links.new(mp.outputs[0], pv.inputs[0])
@@ -201,7 +208,8 @@ def _mesh_points(name, pts, vox):
         ng.links.new(vm.outputs[0], go.inputs[0])
     pv = ng.nodes["pv"]
     pv.inputs["Radius"].default_value = vox * 0.85
-    pv.inputs["Voxel Size"].default_value = vox * 0.5
+    pv.inputs["Voxel Size"].default_value = vox * 0.5 * mesh_vox
+    ng.nodes["vm"].inputs["Adaptivity"].default_value = adapt
     mod = ob.modifiers.new("p2m", "NODES")
     mod.node_group = ng
     bpy.context.view_layer.objects.active = ob
@@ -209,7 +217,7 @@ def _mesh_points(name, pts, vox):
     return ob
 
 
-def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle=(), sheet=(), sheet_px=1.0, idle_carve=None, idle_carve_skip=(), idle_carve_only=(), decimate=0.02, smooth=10, paint_iters=4, joint_balls=None, leg_fit=False):
+def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle=(), sheet=(), sheet_px=1.0, idle_carve=None, idle_carve_skip=(), idle_carve_only=(), decimate=1.0, smooth=10, paint_iters=4, joint_balls=None, leg_fit=False, crotch_frac=None, min_faces=600, mesh_vox=1.0, adapt=0.0):
     """Replace every component's geometry by the bone-split, reposed visual hull.
 
     classify(Ph, J) -> array of bone names ('' = automatic) with Ph = hull points (hull px, T-pose frame)
@@ -239,8 +247,13 @@ def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle
     width = np.array([np.ptp(Ph[Ph[:, 2] == z, 1]) if (Ph[:, 2] == z).sum() > 3 else 0 for z in zs])
     arm_z = float(np.median(zs[width >= width.max() * 0.92]))  # T-pose arm line = widest rows
     foot_h = float(Ph[:, 2].min())
-    col = Ph[(np.abs(Ph[:, 1]) < 1.0)]
-    crotch = float(col[col[:, 2] > foot_h + 5, 2].min())  # first filled voxel on the centre line
+    # crotch: top of the highest gap on the centre line (|y| < 1) within the lower 60 % of the height
+    cz = set(np.round(Ph[np.abs(Ph[:, 1]) < 1.0, 2] / res).astype(int))
+    top = Ph[:, 2].max()
+    gaps = [z for z in np.arange(foot_h, foot_h + 0.6 * (top - foot_h), res) if int(round(z / res)) not in cz]
+    crotch = float(max(gaps) + res) if gaps else foot_h + 0.45 * (top - foot_h)
+    if crotch_frac is not None:  # legs that touch in every view: crotch height as a fraction of the hull height
+        crotch = foot_h + crotch_frac * (top - foot_h)
     im = spec["idle_map"]
     cx, cy, rows = im["x"], im["y"], im["rows"]
     sil = np.array([[c != "." for c in r] for r in rows])
@@ -345,6 +358,8 @@ def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle
                 xs = Ph[sel[grp], 0]
                 keep[sel[grp]] = np.abs(xs - np.median(xs)) <= sheet_px
         Pm, Ph, chv, asg = Pm[keep], Ph[keep], chv[keep], asg[keep]
+        if verbose and __import__("os").environ.get("HULL_DUMP"):
+            np.savez(__import__("os").environ["HULL_DUMP"], Pm=Pm / PX, asg=asg.astype(str))
         # back to rest
         out = {}
         for b in set(asg):
@@ -441,14 +456,14 @@ def hull_build(rig, info, spec, classify=None, scale=None, arm_fit=1.0, fit_idle
         if len(Q) < 4:
             continue
         comp = b2c[b]
-        ob = _mesh_points(f"hull_{b}", Q, vox)
+        ob = _mesh_points(f"hull_{b}", Q, vox, mesh_vox, adapt)
         if smooth:
             m = ob.modifiers.new("sm", "SMOOTH")
             m.iterations, m.factor = smooth, 0.5
             bpy.ops.object.modifier_apply(modifier="sm")
         if decimate < 1:
             m = ob.modifiers.new("dec", "DECIMATE")
-            m.ratio = decimate
+            m.ratio = min(1.0, max(decimate, min_faces / max(len(ob.data.polygons), 1)))  # small bones keep shape
             bpy.ops.object.modifier_apply(modifier="dec")
         # colours: nearest painted voxel of this bone
         painted = np.nonzero(cq > 0)[0]
@@ -529,6 +544,7 @@ if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "carve":
     har = sys.argv[2]
     ax = float(sys.argv[3]) if len(sys.argv) > 3 else None
     el = float(sys.argv[4]) if len(sys.argv) > 4 else 15.0
-    d = carve(har, ax, el)
+    tol = int(sys.argv[5]) if len(sys.argv) > 5 else 1  # views a voxel may fall outside of
+    d = carve(har, ax, el, tol=tol)
     np.savez_compressed(ROOT / f"tools/blender/hars/{har}_hull.npz", **d)
     print("HULL", har, len(d["idx"]), "voxels; axis", d["ax"], "painted", int((d["ch"] > 0).sum()))

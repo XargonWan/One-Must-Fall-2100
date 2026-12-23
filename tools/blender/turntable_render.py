@@ -29,6 +29,7 @@ for s, dy in (("l", 1), ("r", -1)):
     AIM[f"thigh_{s}"] = (0, 0.08 * dy, -1)
     AIM[f"shin_{s}"] = (0, 0, -1)
     AIM[f"foot_{s}"] = (1, 0, -0.25)
+YAW = 0.0
 # weapon blades carried at the wrists stand upright in the MECHLAB T-pose (Katana)
 for b in rig.pose.bones:
     if b.name.startswith("x_") and "blade" in b.name:
@@ -38,7 +39,9 @@ for b in rig.pose.bones:
 _spec = Path(__file__).resolve().parent / "hars" / f"{rig.name.removesuffix('_rig')}.json"
 if _spec.exists():
     import json
-    for k, v in json.loads(_spec.read_text()).get("turntable_aim", {}).items():
+    _js = json.loads(_spec.read_text())
+    YAW = math.radians(_js.get("torso_yaw", 0.0))
+    for k, v in _js.get("turntable_aim", {}).items():
         if v is None:  # null: keep the rest orientation relative to the parent (e.g. Flail's level body)
             AIM.pop(k, None)
         else:
@@ -64,6 +67,8 @@ for pb in sorted(rig.pose.bones, key=depth):
     d_now = (cur.to_3x3() @ Vector((0, 1, 0))).normalized()
     q = d_now.rotation_difference(Vector(AIM[pb.name]).normalized())
     m = Matrix.Translation(cur.translation) @ q.to_matrix().to_4x4() @ Matrix.Translation(-cur.translation) @ cur
+    if pb.name == "pelvis" and YAW:  # json torso_yaw: undo the rest-pose body turn (see sculpt_hull.py)
+        m = Matrix.Translation(m.translation) @ Matrix.Rotation(-YAW, 4, "Z") @ Matrix.Translation(-m.translation) @ m
     pb.matrix = m
     bpy.context.view_layer.update()
 

@@ -35,3 +35,18 @@ kick 0.574 -> 0.637.
 Review (vision): V chest, box pelvis and narrow legs match; arm span still ~75% of the long segmented
 arm bar of the original, and the side view leans with the idle stance. No HAR-specific 3D parts yet.
 In-game: ~/.hermes/cache/scratch/sculpt_chronos.png.
+
+## Visual-hull experiment (feat/refine-c, not adopted)
+
+`sculpt_hull.py` on the Chronos turntable (axis 155, elevation 15, tol 2): every variant traded the fight
+view against the turntable, none beat the current model on both, so the model is unchanged.
+| Variant | Turntable IoU | Idle IoU (render) |
+|---|---|---|
+| current model (sculpt-a, elevation 0) | 0.531 | 0.816 |
+| pure hull, no limb fitting | 0.692 | 0.537 |
+| + torso_yaw -60, limbs fitted, whole body carved by the idle silhouette | 0.571 | 0.793 (a leg is carved away on the turntable) |
+| + torso_yaw -60, legs fitted, torso-only carve | 0.630 | 0.682 |
+Findings: the fight sprites see Chronos almost from the front (best `torso_yaw` -60..-90), and the MECHLAB
+legs/arms are ~10 % longer than the fight skeleton, so squashing the hull limbs onto the skeleton costs the
+turntable and not squashing costs the fight view. Next step would be re-measuring the 2D joints from a
+yawed 3D skeleton and refitting the pose library. Experiment hook kept out of the repo.
