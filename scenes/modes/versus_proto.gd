@@ -544,35 +544,46 @@ func _draw_hud() -> void:
 		for y: int in range(int(prect.position.y), int(prect.end.y), 2):
 			var xa: float = prect.position.x
 			var xb: float = prect.end.x
-			if y >= 30:
+			if y >= CUT_Y0:
 				if right:
-					xa = 172.0
+					xa = _cut_x(y, true)
 				else:
-					xb = 148.0
+					xb = _cut_x(y, false)
 			draw_line(Vector2(xa, y), Vector2(xb, y), Color(0, 0.12, 0.05, 0.22))
 		MenuHud.glow_line(self, fr, G * Color(1, 1, 1, pulse), 1.0)
 	var secs: int = sim.round_ticks() * sim.ms_per_tick() / 1000 if sim.arena_state != MatchSim.ARENA_STARTING else 0
-	var trect: Rect2 = Rect2(149, 30, 22, 12)
-	draw_colored_polygon(MenuHud.cut_rect(trect, 3.0), MenuHud.PANEL)
-	MenuHud.glow_line(self, MenuHud.cut_rect(trect, 3.0), GD, 1.0)
-	_text(small_font, Vector2(160, 33), "%02d" % mini(secs, 99), G, true)
+	var ty: float = CUT_Y0 + 4.0
+	var tp: PackedVector2Array = PackedVector2Array([Vector2(_cut_x(ty, false) + 2.0, ty), Vector2(_cut_x(ty, true) - 2.0, ty),
+		Vector2(_cut_x(42.0, true) - 2.0, 42.0), Vector2(_cut_x(42.0, false) + 2.0, 42.0), Vector2(_cut_x(ty, false) + 2.0, ty)])
+	draw_colored_polygon(tp, MenuHud.PANEL)
+	MenuHud.glow_line(self, tp, GD, 1.0)
+	_text(small_font, Vector2(160, 32), "%02d" % mini(secs, 99), G, true)
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)
 
 
 ## Portrait frame: cut outer top corner, notch at the inner bottom corner for the timer.
+## Portrait frame: cut outer top corner, oblique cut at the inner bottom corner for the timer.
+## Inner edge goes from (CUT_X0, CUT_Y0) down to (CUT_X1, bottom) on P1, mirrored on P2.
+const CUT_Y0: float = 22.0
+const CUT_X0: float = 156.0
+const CUT_X1: float = 144.0
+
+
+func _cut_x(y: float, right: bool) -> float:
+	var x: float = CUT_X0 + (CUT_X1 - CUT_X0) * clampf((y - CUT_Y0) / (42.0 - CUT_Y0), 0.0, 1.0)
+	return 320.0 - x if right else x
+
+
 func _portrait_frame(r: Rect2, right: bool) -> PackedVector2Array:
 	var a: Vector2 = r.position
 	var b: Vector2 = r.end
 	var c: float = 5.0
-	var ny: float = 29.0
 	if not right:
-		var nx: float = 148.0
-		return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x, a.y), Vector2(b.x, ny), Vector2(nx, ny),
-			Vector2(nx, b.y), Vector2(a.x, b.y), Vector2(a.x, a.y + c), Vector2(a.x + c, a.y)])
-	var nx2: float = 172.0
+		return PackedVector2Array([Vector2(a.x + c, a.y), Vector2(b.x, a.y), Vector2(b.x, CUT_Y0),
+			Vector2(CUT_X1, b.y), Vector2(a.x, b.y), Vector2(a.x, a.y + c), Vector2(a.x + c, a.y)])
 	return PackedVector2Array([Vector2(a.x, a.y), Vector2(b.x - c, a.y), Vector2(b.x, a.y + c), Vector2(b.x, b.y),
-		Vector2(nx2, b.y), Vector2(nx2, ny), Vector2(a.x, ny), Vector2(a.x, a.y)])
+		Vector2(320.0 - CUT_X1, b.y), Vector2(a.x, CUT_Y0), Vector2(a.x, a.y)])
 
 
 var _hud_por: Array = [null, null]
