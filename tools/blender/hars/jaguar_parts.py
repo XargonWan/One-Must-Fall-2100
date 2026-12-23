@@ -1,0 +1,178 @@
+"""Jaguar (FIGHTR0) clean low-poly parts, measured on the MECHLAB turntable like blueprints.
+
+Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up).
+Measuring: print the channel rows of reference/local/turntable/jaguar/f00.json (front) and f05.json (side)
+and read columns/rows; FC/FR/SC convert them (camera: 15 deg down, axis column 155.2, see sculpt_hull.project).
+Paint follows the sprite: armour T (tertiary, blue), joints/belt P (primary, red), cat emblem/eyes S.
+Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sculpt_clean import P, S, T, box, joint, loft, mirror, prism, rect  # noqa: E402
+
+COS, SIN = math.cos(math.radians(15)), math.sin(math.radians(15))
+
+
+def FC(c):  # front view column -> y
+    return c + 95 + 0.5 - 155.21
+
+
+def FR(r, x=0.0):  # front view row -> z (row centre)
+    return (60 - (7 + r + 0.5) + x * SIN) / COS
+
+
+def SC(c):  # side view column -> x (front = image left)
+    return 155.21 - (144 + c + 0.5)
+
+
+# ---------------------------------------------------------------- key heights (front rows)
+Z_HEAD_TOP = FR(-0.5)      # 55.0
+Z_CHIN = FR(8.5)           # 45.5
+Z_NECK = FR(11.0)          # 42.9
+Z_SHO = FR(15.0)           # 38.8 shoulder / arm axis
+Z_WAIST = FR(29.5)         # 23.8 waist joint balls
+Z_HIPJ = FR(41.5)          # 11.4 hip joint balls
+Z_KNEE = FR(58.5)          # -6.2
+Z_ANKLE = FR(75.0)         # -23.3
+Z_SOLE = (53.5 - 80.5) / COS  # -28.0 (side view bottom row)
+Y_SHO = 15.5               # shoulder joint (front cols 43/76)
+Y_ELB = 34.2               # elbow joint (cols 25/94)
+Y_WRI = 54.7               # wrist joint (cols 5/114)
+Y_HAND = 60.2              # claw cross tip
+Y_LEG = 3.3                # leg centre (cols 56.5 / 63.5)
+
+BONES = {  # (head, tail) hull frame; T-pose rest
+    "pelvis": ((0, 0, 6.0), (0, 0, Z_HIPJ + 0.6)),
+    "spine": ((0, 0, Z_HIPJ + 0.6), (0, 0, Z_WAIST)),
+    "chest": ((0, 0, Z_WAIST), (0, 0, Z_NECK)),
+    "neck": ((0, 0, Z_NECK), (0, 0, Z_CHIN)),
+    "head": ((0, 0, Z_CHIN), (0, 0, Z_HEAD_TOP)),
+}
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES.update({
+        f"shoulder_{_s}": ((0, _g * 5.0, Z_SHO + 1.0), (0, _g * Y_SHO, Z_SHO)),
+        f"upperarm_{_s}": ((0, _g * Y_SHO, Z_SHO), (0, _g * Y_ELB, Z_SHO)),
+        f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_WRI, Z_SHO)),
+        f"hand_{_s}": ((0, _g * Y_WRI, Z_SHO), (0, _g * Y_HAND, Z_SHO)),
+        f"thigh_{_s}": ((0, _g * Y_LEG, Z_HIPJ), (0, _g * Y_LEG, Z_KNEE)),
+        f"shin_{_s}": ((0, _g * Y_LEG, Z_KNEE), (0, _g * Y_LEG, Z_ANKLE)),
+        f"foot_{_s}": ((0, _g * Y_LEG, Z_ANKLE), (9.0, _g * Y_LEG, Z_SOLE + 1.0)),
+    })
+
+PARTS = []
+
+
+def add(name, bone, part, both=False):
+    """both=True: part authored on the right (y<0, bone *_r) and mirrored to *_l."""
+    if both:
+        PARTS.append((name + "_r", bone + "_r", part))
+        PARTS.append((name + "_l", bone + "_l", mirror(part)))
+    else:
+        PARTS.append((name, bone, part))
+
+
+# ---------------------------------------------------------------- head: inverted trapezoid helmet
+# front: row 0 cols 49-68 (hw 10), row 5 cols 53-66 (hw 7), row 8 cols 56-64 (hw 4.5)
+# side: rows 2-8 cols 6-16 (x 5.2..-5.8), row 0 cols 8-15
+add("helmet", "head", loft("z", [
+    (Z_CHIN - 0.6, rect(-3.5, 3.0, -4.0, 4.0, 1.0)),
+    (FR(5.0), rect(-5.6, 5.0, -7.0, 7.0, 1.5)),
+    (FR(1.5), rect(-5.6, 4.6, -9.5, 9.5, 1.5)),
+    (Z_HEAD_TOP, rect(-4.6, 3.4, -10.0, 10.0, 1.2)),
+], T))
+# eyes: slanted S slits (front rows 3-6, cols 55-56 / 63-64), on the sloped face plane
+for _g in (-1, 1):
+    _eye = [(_g * 2.0, FR(6.3)), (_g * 2.0, FR(5.0)), (_g * 4.6, FR(2.8)), (_g * 4.6, FR(4.1))]
+    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", 3.0, 6.0, [(a, b) for a, b in _eye], S))
+# neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
+add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (4.6, 2.8, Z_CHIN + 0.8), P, chamfer=0.8))
+
+# ---------------------------------------------------------------- chest: V-shaped armour block
+# front: row 13 cols 45-74 (hw 15), row 19 cols 48-72 (hw 12.5), row 27 cols 51-68 (hw 9)
+# side: rows 11-26 cols 3-18 (x 8.2..-7.8, front face vertical), row 27 cols 5-16
+add("chest", "chest", loft("z", [
+    (FR(28.0), rect(-5.5, 5.5, -8.5, 8.5, 1.2)),
+    (FR(26.5), rect(-7.3, 8.0, -9.5, 9.5, 1.5)),
+    (FR(19.0), rect(-7.8, 8.2, -12.5, 12.5, 1.5)),
+    (FR(13.0), rect(-7.8, 8.2, -15.0, 15.0, 1.5)),
+    (Z_NECK + 0.3, rect(-6.0, 6.5, -13.0, 13.0, 1.5)),
+], T))
+# cat emblem (S): shield with two ears, front rows 15-27 cols 53-66, a thin plate on the chest face
+_emb = [(FC(53) + 0.5, FR(15)), (FC(56), FR(18)), (FC(63.5), FR(18)), (FC(66.5) - 0.5, FR(15)),
+        (FC(66.5), FR(20)), (FC(64), FR(24)), (FC(60.0), FR(27.3)), (FC(56), FR(24)), (FC(53.5), FR(20))]
+add("emblem", "chest", prism("x", 7.6, 8.7, [(a, b) for a, b in _emb], S))
+# emblem eyes (body colour slits inside the cat face, front rows 20-22)
+for _g in (-1, 1):
+    _c = 0.3 + _g * 2.2
+    add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest",
+        prism("x", 8.5, 9.0, [(_c - 1.2, FR(22.3)), (_c + 1.2, FR(22.3)), (_c + _g * 1.6, FR(20.3)),
+                              (_c - _g * 0.4, FR(21.0))], T))
+# shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81)
+add("spike", "chest", prism("x", -1.0, 1.0, [(-13.8, FR(12.0)), (-17.5, FR(12.0)), (-22.0, FR(5.6)),
+                                             (-20.6, FR(5.6))], T))
+PARTS.append(("spike_l", "chest", mirror(PARTS[-1][2])))
+PARTS[-2] = ("spike_r", "chest", PARTS[-2][2])
+
+# ---------------------------------------------------------------- waist + abdomen + pelvis
+for _g in (-1, 1):  # waist joint balls (front rows 28-31, cols 53-57 / 62-66)
+    add(f"waist_ball_{'l' if _g > 0 else 'r'}", "spine", joint((0.8, _g * 4.6, Z_WAIST), 3.0, "y", P, hl=2.6))
+# abdomen: front rows 30-40 cols 51-69 -> 53-67; side rows 34-41 cols 5-16
+add("abdomen", "spine", loft("z", [
+    (FR(40.8), rect(-4.6, 4.0, -7.0, 7.0, 1.0)),
+    (FR(40.2), rect(-5.6, 5.0, -7.6, 7.6, 1.3)),
+    (FR(31.0), rect(-5.8, 5.4, -9.3, 9.3, 1.3)),
+    (FR(30.5), rect(-5.0, 4.4, -8.6, 8.6, 1.0)),
+], T))
+for _g in (-1, 1):  # hip joint balls (front rows 41-42, cols 54-57 / 63-65)
+    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", joint((0.8, _g * 4.2, Z_HIPJ), 2.7, "y", P, hl=2.2))
+# pelvis: block rows 42-46 (hw 8) narrowing to the crotch wedge at row 51
+add("pelvis", "pelvis", loft("z", [
+    (FR(51.0), rect(-3.0, 2.6, -2.0, 2.0, 0.6)),
+    (FR(46.5), rect(-5.2, 4.6, -7.6, 7.6, 1.0)),
+    (FR(42.3), rect(-5.0, 4.4, -8.0, 8.0, 1.0)),
+], T))
+
+# ---------------------------------------------------------------- legs (right authored, mirrored)
+_yc = -Y_LEG
+# thigh: front rows 43-57 cols 54-59; side rows 43-56 cols 6-16 -> 7-15
+add("thigh", "thigh", loft("z", [
+    (FR(57.4), rect(-4.2, 3.6, _yc - 2.5, _yc + 2.4, 0.9)),
+    (FR(50.0), rect(-4.8, 4.2, _yc - 3.0, _yc + 2.8, 1.0)),
+    (Z_HIPJ - 0.5, rect(-5.0, 4.5, _yc - 3.1, _yc + 2.8, 1.0)),
+], T), both=True)
+add("knee", "shin", joint((0.0, _yc, Z_KNEE), 2.9, "y", P, hl=2.9), both=True)
+# shin: front rows 60-73 cols 55-59; side rows 57-74 cols 8-14 -> 9-14
+add("shin", "shin", loft("z", [
+    (FR(73.6), rect(-3.6, 2.2, _yc - 2.2, _yc + 2.2, 0.8)),
+    (FR(66.0), rect(-3.8, 3.0, _yc - 2.5, _yc + 2.5, 0.9)),
+    (FR(59.8), rect(-3.8, 3.4, _yc - 2.5, _yc + 2.5, 0.9)),
+], T), both=True)
+add("ankle", "foot", joint((-0.6, _yc, Z_ANKLE), 2.7, "y", P, hl=2.8), both=True)
+# foot: side rows 75-80, heel col 14 (x -3.8) to toe col 0 (x 11.2); top row 75 from col 5; front width 5-6 px
+add("foot", "foot", loft("x", [
+    (-4.0, [(_yc - 2.6, Z_SOLE), (_yc + 2.6, Z_SOLE), (_yc + 2.6, FR(76.3)), (_yc - 2.6, FR(76.3))]),
+    (5.5, [(_yc - 2.8, Z_SOLE), (_yc + 2.8, Z_SOLE), (_yc + 2.6, Z_SOLE + 5.0), (_yc - 2.6, Z_SOLE + 5.0)]),
+    (11.4, [(_yc - 2.4, Z_SOLE), (_yc + 2.4, Z_SOLE), (_yc + 2.2, Z_SOLE + 2.6), (_yc - 2.2, Z_SOLE + 2.6)]),
+], T), both=True)
+
+# ---------------------------------------------------------------- arms (right authored, mirrored)
+# shoulder pad + upper arm: front rows 12-19 cols 27-44 (row 12 starts at col 33: sloped top)
+add("upperarm", "upperarm", loft("y", [
+    (-17.4, rect(FR(19.5), FR(11.8), -5.4, 5.4, 1.5)),
+    (-22.0, rect(FR(19.5), FR(12.0), -5.4, 5.4, 1.5)),
+    (-32.9, rect(FR(19.0), FR(13.0), -4.4, 4.4, 1.3)),
+], T), both=True)
+add("shoulder_ball", "upperarm", joint((0, -Y_SHO - 0.6, Z_SHO), 2.6, "y", P, hl=1.8), both=True)
+add("elbow", "forearm", joint((0, -Y_ELB, Z_SHO), 2.4, "y", P, hl=1.6), both=True)
+# forearm: front rows 13-18 cols 8-24 (wider toward the elbow)
+add("forearm", "forearm", loft("y", [
+    (-35.4, rect(FR(18.5), FR(12.6), -3.8, 3.8, 1.2)),
+    (-52.0, rect(FR(18.0), FR(13.5), -3.2, 3.2, 1.0)),
+], T), both=True)
+add("wrist", "hand", joint((0, -Y_WRI + 0.8, Z_SHO - 0.4), 2.3, "y", P, hl=1.4), both=True)
+# hand: the "+" claw cross: vertical blade (cols 4-6 rows 12-20) and an outward prong (cols 0-3 rows 15-16)
+add("claw_v", "hand", box((-1.3, -Y_WRI - 1.6, FR(20.5)), (1.3, -Y_WRI + 0.2, FR(11.8)), T, chamfer=0.5), both=True)
+add("claw_h", "hand", box((-1.1, -Y_HAND, FR(16.6)), (1.1, -Y_WRI, FR(14.6)), T, chamfer=0.4), both=True)

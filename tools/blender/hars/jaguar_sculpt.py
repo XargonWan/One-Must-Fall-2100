@@ -1,4 +1,9 @@
-"""Jaguar (FIGHTR0) true-3D build, traced over the MECHLAB.BK turntable like blueprints (feat/three-quarter).
+"""Jaguar (FIGHTR0) true-3D build.
+
+CLEAN BUILD (current): hand-authored low-poly parts in hars/jaguar_parts.py (sculpt_clean.writer); the hull
+only provides the scale/offset of the hull frame. The traced pipeline below is kept for reference.
+
+Old:, traced over the MECHLAB.BK turntable like blueprints (feat/three-quarter).
 
 The 20 calibrated MECHLAB views (18 deg steps, camera ~15 deg down) are the blueprints. The hull
 (hars/jaguar_hull.npz; `uv run -q --no-project --with numpy python tools/blender/sculpt_hull.py carve jaguar auto 15 1`)
@@ -12,7 +17,8 @@ from pathlib import Path as _Path
 
 _sys.path.insert(0, str(_Path(__file__).resolve().parent if "__file__" in globals() else "tools/blender"))
 import sculpt_hull  # noqa: E402
-import sculpt_trace  # noqa: E402
+import sculpt_trace  # noqa: E402,F401
+import sculpt_clean  # noqa: E402
 
 EXTRA = [  # (name, bone, lo, hi[, traced_part opts]) hull-frame boxes (MECHLAB px; x front, y left, z up)
     # shoulder spikes: 1-px blades rising up-out of the shoulders, traced from the front view only (the back
@@ -24,4 +30,4 @@ EXTRA = [  # (name, bone, lo, hi[, traced_part opts]) hull-frame boxes (MECHLAB 
 
 def post_build(rig, info, spec):
     spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
-    sculpt_hull.hull_build_tpose(rig, info, spec, writer=sculpt_trace.writer(HAR, extra_parts=EXTRA))  # noqa: F821
+    sculpt_hull.hull_build_tpose(rig, info, spec, writer=sculpt_clean.writer(HAR))  # noqa: F821
