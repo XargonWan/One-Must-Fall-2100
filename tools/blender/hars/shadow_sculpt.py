@@ -2,7 +2,9 @@
 # MECHLAB.BK turntable (anim 16): small ball head, a very wide flat shoulder yoke, long thin arms with a
 # '<' pair of swept blades at each elbow and three-prong claws, a tapering studded torso and thin legs.
 # The elbow blades are 3D (they sweep back toward the body), so they are built here with sculpt_kit.
-from sculpt_kit import Kit  # noqa: E402
+from sculpt_kit import Kit, install_3d_lofts  # noqa: E402
+
+install_3d_lofts(globals())
 
 _K = Kit(HAR)
 

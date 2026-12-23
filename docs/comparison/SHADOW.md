@@ -36,3 +36,25 @@ punch 0.784 -> 0.760, kick 0.631 -> 0.634.
 Review (vision): ball head + wide yoke + thin limbs now read as Shadow in the turntable; elbow blades
 show in game. Still off: arm span ~80%, the elbow blades are edge-on in the front view, studs/rivets
 on the chest are missing, and the spiked feet are not modelled. In-game: ~/.hermes/cache/scratch/sculpt_shadow.png.
+
+## Refine pass (feat/refine-a)
+
+Turntable numbers use the calibrated MECHLAB camera of `tt.sh` (18 deg down, perspective 3.5x height;
+see JAGUAR.md). Main-branch Shadow under the same camera: 0.653.
+
+Changes (`hars/shadow.json` + `hars/shadow_sculpt.py`, now with `sculpt_kit.install_3d_lofts`):
+- arms reach the MECHLAB span through elbow/wrist/claw depth (2D unchanged where it fit);
+- 2D idle refit of both arms: far forearm and claws raised and shortened onto the sprite's '<' arm,
+  near forearm thinner and on the sprite's forearm line, near claws above/below the hand;
+- hips pulled together in X (10.5 -> 5 px) and depth (+-3.5) so the side views show one leg column;
+  near knee moved onto the sprite knee.
+Pose library refit: 359 poses, mean IoU 0.738 (unchanged); pose_coverage 52/52, 0.744 / 0.728.
+
+IoU (before -> after): turntable 0.653 -> 0.676; idle 2D fit 0.817 -> 0.847; Blender render vs sprite
+idle 0.792 -> 0.802, punch 0.760 -> 0.744, kick 0.634 -> 0.670.
+
+Still differs: the chest/shoulder depth comes from the 3/4 fight sprite, so the side and 3/4 views are
+~30% too deep and the model is wider than the original at every angle (f13/f14 0.53-0.56); the MECHLAB
+shoulder yoke is flatter and wider than the rounded pads; the head reads larger; paint stripes on the
+shins/thighs are bands rather than the sprite's diagonal stripes. Not identical.
+In-game: ~/.hermes/cache/scratch/refine_shadow.png (refine_shadow_200.png).

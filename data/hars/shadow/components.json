@@ -85,8 +85,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "tertiary": 261,
-    "secondary": 11
+    "tertiary": 272
    },
    "material": "shadow_pelvis_paint",
    "stats": {}
@@ -110,10 +109,10 @@
     "claw_r_down"
    ],
    "faces_per_channel": {
-    "tertiary": 700,
-    "secondary": 70,
-    "primary": 64,
-    "fixed": 26
+    "tertiary": 413,
+    "primary": 25,
+    "fixed": 26,
+    "secondary": 24
    },
    "material": "shadow_arm_r_paint",
    "stats": {}
@@ -135,10 +134,10 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "primary": 141,
+    "primary": 138,
     "fixed": 52,
-    "tertiary": 225,
-    "secondary": 162
+    "tertiary": 226,
+    "secondary": 164
    },
    "material": "shadow_leg_r_paint",
    "stats": {}
@@ -162,9 +161,9 @@
     "claw_l_down"
    ],
    "faces_per_channel": {
-    "tertiary": 687,
-    "secondary": 44,
-    "primary": 103,
+    "tertiary": 180,
+    "secondary": 209,
+    "primary": 73,
     "fixed": 26
    },
    "material": "shadow_arm_l_paint",
@@ -187,9 +186,9 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 296,
+    "tertiary": 299,
     "fixed": 52,
-    "primary": 109,
+    "primary": 106,
     "secondary": 123
    },
    "material": "shadow_leg_l_paint",
@@ -202,21 +201,21 @@
     11,
     0
    ],
-   "iou_2d": 0.817
+   "iou_2d": 0.847
   },
   "punch": {
    "frame": [
     43,
     2
    ],
-   "iou_2d": 0.78
+   "iou_2d": 0.775
   },
   "kick": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.641
+   "iou_2d": 0.653
   }
  }
 }
