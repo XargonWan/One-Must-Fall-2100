@@ -38,6 +38,9 @@ FIT = ["pelvis", "spine", "chest", "neck", "head", "upperarm_r", "forearm_r", "h
        "hand_l", "thigh_r", "shin_r", "foot_r", "thigh_l", "shin_l", "foot_l"]
 CHAINS = (("thigh_r", "shin_r"), ("thigh_l", "shin_l"), ("upperarm_r", "forearm_r"), ("upperarm_l", "forearm_l"))
 DEPTH_PENALTY = 0.002  # IoU per rad of out-of-plane rotation (silhouettes barely constrain depth)
+# legs kick in the screen plane in a 2D fighter: out-of-plane leg rotation is penalised harder, otherwise
+# a kick leg reaching toward the camera scores as well as the sideways leg the sprite shows
+DEPTH_PENALTY_BONE = {"thigh_r": 0.012, "thigh_l": 0.012, "shin_r": 0.008, "shin_l": 0.008}
 G = None  # per-process state
 
 
@@ -128,7 +131,7 @@ def fit_frame(M, ch, starts):
         m = M.mask(ang, off, ch["x"] - pad, ch["y"] - pad, W + 2 * pad, H + 2 * pad)
         inter = (m & Tp).sum()
         uni = (m | Tp).sum()
-        pen = sum(abs(a[1]) + abs(a[2]) for a in ang.values()) * DEPTH_PENALTY
+        pen = sum((abs(a[1]) + abs(a[2])) * DEPTH_PENALTY_BONE.get(b, DEPTH_PENALTY) for b, a in ang.items())
         return inter / max(uni, 1) - pen
 
     def align(ang, off):
@@ -224,6 +227,13 @@ def starts_for(M, warm, old2d):
             if b in a:
                 a[b][0] = math.radians(depth * f)
         st.append((a, "align"))
+    for kick in (60, 90, 120):  # sideways kicks: one thigh swung in the screen plane, both directions
+        for leg in ("r", "l"):
+            for sg in (1, -1):
+                a = {b: list(v) for b, v in base.items()}
+                if f"thigh_{leg}" in a:
+                    a[f"thigh_{leg}"][0] = sg * math.radians(kick)
+                    st.append((a, "align"))
     if warm:
         st.append(({b: list(v) for b, v in warm[0].items()}, list(warm[1])))
     return st

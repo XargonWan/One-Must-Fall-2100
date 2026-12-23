@@ -91,3 +91,27 @@ Build: `TT_ELEV=15 tools/blender/tt.sh jaguar` -> turntable IoU ~0.80, ~7.1k fac
 visually). Known gaps: kick leg reaches toward the camera instead of sideways; idle arms slightly
 low; spine/pelvis blockier than the sprite. Menus (3D main menu, melee HarStage3D) now show
 format-2 libraries at their fitted yaw.
+
+## Clean hand-authored build (current, feat/three-quarter)
+
+The traced/hull meshes looked shredded in game (spikes and slivers on every edge, per-pixel paint
+blotches). Replaced by a 1994-style model: 40 explicit watertight low-poly parts (chamfered boxes,
+tapered lofts, prisms for spikes/claws/emblem, hexagonal joint balls) in `tools/blender/hars/jaguar_parts.py`,
+vertex coordinates measured on the MECHLAB front (frame 0) and side (frame 5) channel rows via `FC/FR/SC`
+(blueprint coordinates, camera 15 deg down). Paint per part: armour T (blue), joints P (red), cat emblem/eyes
+S; no sampling. Skeleton re-placed on the authored joints (`BONES`). Builder: `tools/blender/sculpt_clean.py`
+(hook in `jaguar_sculpt.py`; hull only gives the hull->model scale/offset).
+
+| | traced (old) | clean |
+|---|---|---|
+| faces | ~7,100 tris | 709 quads/ngons (~1,400 tris) |
+| GLB | 0.65 MB | 0.22 MB |
+| turntable mean IoU | ~0.80 | 0.737 (silhouette slightly simpler; clean edges) |
+| pose library body frames (h>=40) mean IoU, yaw 45 | 0.71 | 0.694 |
+
+Kick: the 3D fitter now penalises out-of-plane leg rotation harder (`DEPTH_PENALTY_BONE`) and adds
+sideways-kick starts (thigh swung +-60/90/120 deg in the screen plane), so kick legs extend sideways in the
+picture plane. Checked in game for both colour schemes (`--versus-view=1`): no shards, gaps, floating parts
+or blotches. Known gaps: kick frames show the chest emblem while the sprite turns its back slightly; idle arms
+a bit low; no rib detail on the abdomen. Sheets: `tools/comparison/clean_sheet.py` (turntable) and
+`tools/comparison/pose_sheet.py` (fight frames).

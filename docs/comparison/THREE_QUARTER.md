@@ -74,3 +74,6 @@ spikes lost to the percentile slices, chest panel lines and claws missing). Next
 `--yaw-search` on idle prefers small yaw (0.774 @15, 0.760 @45, 0.738 @75): silhouettes barely constrain
 yaw because limbs compensate, so the visual yaw stays. Progress image: ~/.hermes/cache/scratch/q34_jaguar_1.png.
 In-game overlay (`--versus-view=2`) lines up (feet, position, size).
+
+Jaguar now uses the clean hand-authored build (`sculpt_clean.py` + `hars/jaguar_parts.py`, see JAGUAR.md); the
+3D fitter penalises out-of-plane leg rotation and tries sideways-kick starts.
