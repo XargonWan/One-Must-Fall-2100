@@ -23,7 +23,7 @@ const MECHLAB_YELLOW: int = 207
 const TEXT_MEDIUM_GREEN: int = 0xFE
 const TICK_MS: float = 10.0
 
-enum { DASH_STATS, DASH_NEW_PLAYER, DASH_SELECT_PIC, DASH_DIFFICULTY, DASH_TRNSELECT, DASH_LOAD, DASH_DELETE, DASH_SIM }
+enum { DASH_STATS, DASH_NEW_PLAYER, DASH_SELECT_PIC, DASH_DIFFICULTY, DASH_TRNSELECT, DASH_LOAD, DASH_DELETE, DASH_SIM, DASH_HANGAR }
 
 var bk: BkFile
 var base_pal: PackedColorArray
@@ -48,6 +48,9 @@ var save_idx: int = 0
 var trns: Array = []
 var trn_idx: int = 0
 var sim_rank: int = 2
+## OMF:2100 hangar: highlighted owned entry / shop HAR, shop page on.
+var hangar_sel: int = 0
+var hangar_shop: bool = false
 var header_text: String = ""
 var details_text: String = ""
 var mech_frame: int = 0
@@ -93,6 +96,18 @@ func _ready() -> void:
 			"--mechlab-menu=train": _open_training()
 			"--mechlab-menu=sell": _open_customize(true)
 			"--mechlab-menu=trade": _open_trade()
+			"--mechlab-menu=tuning": _open_tuning()
+			"--mechlab-menu=hangar": _open_hangar()
+			"--mechlab-menu=shop": _open_hangar_shop()
+			"--dev-hangar":
+				# dev: give the DEV PILOT money and two extra HARs for hangar screenshots
+				var dp: Dictionary = TournamentRun.pilot()
+				if String(dp.get("name", "")) == "DEV PILOT":
+					dp.money = int(dp.money) + 200000
+					HarEconomy.buy_har(dp, 4)
+					HarEconomy.buy_har(dp, 7)
+					dp.arm_power = 2
+					_open_main()
 			"--mechlab-menu=load": _open_load()
 			"--mechlab-menu=delete": _open_delete()
 			"--mechlab-menu=sim": _open_sim()
@@ -275,6 +290,16 @@ func _open_main() -> void:
 	_layout(b, {0: [true, [0, 0, 2, 0]], 1: [false, [22, 0, 0, 0]], 2: [true, [0, 0, 2, 0]], 3: [true, [0, 0, 2, 0]],
 		4: [false, [12, 0, 0, 0]], 5: [false, [12, 0, 0, 0]], 6: [false, [12, 0, 0, 0]], 7: [true, [0, 0, 2, 0]],
 		8: [false, [1, 0, 0, 0]]})
+	if HoloUi.hd:
+		# OMF:2100 (docs/design/HANGAR.md): BUY -> TUNING (buy/sell levels), SELL -> HANGAR, same slots
+		b[2].label = "TUNING"
+		b[2].action = _open_tuning
+		b[2].focus = func() -> void: hint = "BUY OR SELL UPGRADE LEVELS FOR YOUR ACTIVE ROBOT."
+		b[2].text_only = true
+		b[3].label = "HANGAR"
+		b[3].action = _open_hangar
+		b[3].focus = func() -> void: hint = "YOUR ROBOTS: SWITCH, SELL OR BUY A NEW ONE."
+		b[3].text_only = true
 	menu = {}
 	_set_menu({"sheet": [1, 2], "buttons": b, "esc": func() -> void: get_tree().change_scene_to_file(MENU_SCENE)})
 
@@ -326,8 +351,14 @@ func _open_training() -> void:
 		"on_finish": func() -> void: header_text = ""}, true)
 
 
+## OMF:2100 TUNING: the customize grid where every upgrade level can be bought or sold; the
+## TRADE ROBOT slot becomes the BUY/SELL mode switch (trading lives in the HANGAR).
+func _open_tuning() -> void:
+	_open_customize(false, true)
+
+
 ## lab_menu_customize_create(): sheet 1#0, buttons anim 3, HAR picture anim 5.
-func _open_customize(sell: bool) -> void:
+func _open_customize(sell: bool, tuning: bool = false) -> void:
 	selling = sell
 	var p: Dictionary = TournamentRun.pilot()
 	var names: Array = [["ARM POWER", HarEconomy.ARM_POWER, "arm"], ["LEG POWER", HarEconomy.LEG_POWER, "leg"],
@@ -372,14 +403,27 @@ func _open_customize(sell: bool) -> void:
 				HarEconomy.buy(p, upg)
 			_after_change()
 			focus.call(), en, focus))
-	b.append(_button(3, 9, "TRADE ROBOT", _open_trade, func() -> bool:
-		for h: int in 11:
-			if HarEconomy.can_trade_for(p, h):
-				return true
-		return false, func() -> void:
+	if tuning:
+		var mode_label: Callable = func() -> String: return "MODE: SELL" if selling else "MODE: BUY"
+		var tb: Dictionary = _button(3, 9, mode_label.call(), Callable(), Callable(), func() -> void:
 			header_text = ""
 			details_text = ""
-			hint = OmfLanguage.get_text(561)))
+			hint = "SELLING LEVELS REFUNDS 70% OF THEIR PRICE." if selling else "SWITCH TO SELL MODE TO DOWNGRADE AND GET MONEY BACK.")
+		tb.text_only = true
+		tb.action = func() -> void:
+			selling = not selling
+			tb.label = mode_label.call()
+			_focus()
+		b.append(tb)
+	else:
+		b.append(_button(3, 9, "TRADE ROBOT", _open_trade, func() -> bool:
+			for h: int in 11:
+				if HarEconomy.can_trade_for(p, h):
+					return true
+			return false, func() -> void:
+				header_text = ""
+				details_text = ""
+				hint = OmfLanguage.get_text(561)))
 	b.append(_button(3, 10, "DONE", _finish_menu, Callable(), func() -> void:
 		header_text = ""
 		details_text = ""
@@ -665,6 +709,8 @@ static func _sprintf(fmt: String, args: Array) -> String:
 func _unhandled_input(event: InputEvent) -> void:
 	if HoloUi.toggle_event(event):
 		_set_hd(HoloUi.hd)
+		if stack.is_empty() and dash == DASH_STATS or dash == DASH_HANGAR:
+			_open_main() # main menu entries differ: 2097 BUY/SELL in 2D, TUNING/HANGAR in HD
 		return
 	if HoloUi.hd and popup.is_empty() and dash != DASH_NEW_PLAYER and _hd_mouse(event):
 		return
@@ -1172,6 +1218,8 @@ func _draw_hd() -> void:
 		if _stage != null:
 			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
 			draw_texture_rect(_stage.get_texture(), L.r(_stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))), false)
+	if dash == DASH_HANGAR:
+		_hd_hangar(L) # panels under the hangar row buttons
 	# menu sheet + buttons
 	if not menu.is_empty():
 		if menu.get("sheet") != null:
@@ -1217,7 +1265,9 @@ func _hd_button(L: HoloLayout, b: Dictionary, selected: bool) -> void:
 	var ir: Rect2 = r
 	var true_col: bool = false
 	# icon-only / picture buttons keep their original artwork as a hologram (colour wheel in true colours)
-	if label.is_empty() or int(b.anim) in [2, 9] or (int(b.anim) == 8 and int(b.idx) in [0, 1, 2, 3, 7]):
+	if b.get("text_only", false) or int(b.anim) < 0:
+		pass
+	elif label.is_empty() or int(b.anim) in [2, 9] or (int(b.anim) == 8 and int(b.idx) in [0, 1, 2, 3, 7]):
 		true_col = (int(b.anim) == 3 and int(b.idx) < 3) or int(b.anim) == 13
 		icon = _sprite_tex(b.anim, b.idx) if true_col else _holo_icon(b.anim, b.idx)
 	L.button(r, label, selected, en, b.get("margin", [0, 0, 0, 0]), b.get("top", false), b.vertical, icon, ir, true_col)
@@ -1417,3 +1467,172 @@ func _hd_standings(L: HoloLayout) -> void:
 
 func ci_rect(L: HoloLayout, lr: Rect2, col: Color) -> void:
 	draw_rect(L.r(lr), Color(col, 0.85))
+
+
+
+# ---- OMF:2100 HANGAR (docs/design/HANGAR.md; HD only, the 2D original keeps 2097 BUY/SELL) ----
+# Owned HARs on the left (highlight rows), the highlighted one turning on the platform in its
+# colours, its value + upgrade levels on the right, actions in the console. SHOP lists all 11.
+
+const HANGAR_LIST: Rect2 = Rect2(4, 2, 104, 125)
+const HANGAR_INFO: Rect2 = Rect2(212, 2, 104, 125)
+const HANGAR_ROW_H: float = 10.0
+
+
+func _har_name(h: int) -> String:
+	return OmfLanguage.get_text(31 + h, MatchSetup.HAR_NAMES[h]).strip_edges()
+
+
+func _hangar_preview(e: Dictionary) -> void:
+	var v: Dictionary = TournamentRun.pilot().duplicate(true)
+	for k: String in HarEconomy.HANGAR_KEYS:
+		v[k] = int(e[k])
+	view = v
+	mech_frame = 0
+	_update_palette()
+	queue_redraw()
+
+
+func _stock_entry(h: int) -> Dictionary:
+	var e: Dictionary = HarEconomy.snapshot(TournamentRun.pilot())
+	e.har_id = h
+	for u: Array in HarEconomy.UPGRADES:
+		e[u[0]] = 0
+	return e
+
+
+func _hangar_button(r: Rect2, label: String, action: Callable, enabled: Callable, focus: Callable) -> Dictionary:
+	return {"anim": -1, "idx": 0, "rect": r, "label": label, "action": action, "enabled": enabled, "focus": focus,
+		"vertical": false, "always": false, "text_only": true, "select_disabled": true}
+
+
+func _console_button(i: int, label: String, action: Callable, enabled: Callable, h: String) -> Dictionary:
+	return _hangar_button(Rect2(18 + i * 72, 158, 66, 22), label, action, enabled, func() -> void: hint = h)
+
+
+func _open_hangar(sel: int = -1) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	if p.is_empty():
+		return
+	HarEconomy.sync_active(p)
+	dash = DASH_HANGAR
+	hangar_shop = false
+	header_text = ""
+	details_text = ""
+	var owned: Array = p.hangar
+	hangar_sel = clampi(hangar_sel, 0, owned.size() - 1)
+	var b: Array = []
+	for i: int in owned.size():
+		var idx: int = i
+		var e: Dictionary = owned[i]
+		var lbl: String = _har_name(int(e.har_id)) + ("  [ACTIVE]" if i == int(p.hangar_active) else "")
+		b.append(_hangar_button(Rect2(HANGAR_LIST.position.x + 3, HANGAR_LIST.position.y + 12 + i * HANGAR_ROW_H, HANGAR_LIST.size.x - 6, HANGAR_ROW_H - 1),
+			lbl, func() -> void: _hangar_switch(idx), Callable(), func() -> void:
+				hangar_sel = idx
+				hint = "ACTIVE ROBOT." if idx == int(p.hangar_active) else "PRESS TO MAKE THIS YOUR ACTIVE ROBOT."
+				_hangar_preview(owned[idx])))
+	var n: int = b.size()
+	b.append(_console_button(0, "SWITCH", func() -> void: _hangar_switch(hangar_sel),
+		func() -> bool: return hangar_sel != int(p.hangar_active), "MAKE THE HIGHLIGHTED ROBOT YOUR ACTIVE ONE."))
+	b.append(_console_button(1, "SELL", _hangar_sell_confirm, func() -> bool: return HarEconomy.can_sell_har(p, hangar_sel),
+		"SELL THE HIGHLIGHTED ROBOT (YOU MUST KEEP AT LEAST ONE)."))
+	b.append(_console_button(2, "BUY ROBOT", func() -> void: _open_hangar_shop(), Callable(), "BUY A NEW ROBOT FROM THE FACTORY."))
+	b.append(_console_button(3, "DONE", _open_main, Callable(), "BACK TO THE MECHLAB."))
+	stack.clear()
+	menu = {}
+	var start: int = sel if sel >= 0 else hangar_sel
+	_set_menu({"sheet": null, "buttons": b, "esc": _open_main, "selected": clampi(start, 0, b.size() - 1)})
+	if start >= n:
+		_hangar_preview(owned[hangar_sel])
+
+
+func _hangar_switch(idx: int) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	if idx == int(p.hangar_active):
+		return
+	HarEconomy.switch_har(p, idx)
+	TournamentRun.save()
+	popup = "%s IS NOW YOUR ACTIVE ROBOT" % _har_name(int(p.har_id))
+	_open_hangar(idx)
+
+
+func _hangar_confirm(text: String, yes: Callable, back: Callable) -> void:
+	var b: Array = [
+		_button(6, 0, OmfLanguage.get_text(229, "YES"), func() -> void: yes.call()),
+		_button(6, 1, OmfLanguage.get_text(228, "NO"), func() -> void: back.call()),
+	]
+	for x: Dictionary in b:
+		x.text_only = true
+	_set_menu({"sheet": [1, 3], "buttons": b, "labels": [[Rect2(10, 155, 300, 10), text, TEXT_MEDIUM_GREEN]], "esc": back, "selected": 1})
+
+
+func _hangar_sell_confirm() -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	var idx: int = hangar_sel
+	var e: Dictionary = p.hangar[idx]
+	var t: String = "SELL %s FOR $ %sK?" % [_har_name(int(e.har_id)), _fmt(HarEconomy.har_value(e))]
+	_hangar_confirm(t, func() -> void:
+		HarEconomy.sell_har(p, idx)
+		hangar_sel = clampi(idx, 0, (p.hangar as Array).size() - 1)
+		TournamentRun.save()
+		_open_hangar(), func() -> void: _open_hangar(idx))
+
+
+func _open_hangar_shop(sel: int = -1) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	if p.is_empty():
+		return
+	HarEconomy.ensure_hangar(p)
+	dash = DASH_HANGAR
+	hangar_shop = true
+	var b: Array = []
+	for h: int in 11:
+		var har: int = h
+		b.append(_hangar_button(Rect2(HANGAR_LIST.position.x + 3, HANGAR_LIST.position.y + 12 + h * HANGAR_ROW_H, HANGAR_LIST.size.x - 6, HANGAR_ROW_H - 1),
+			_har_name(h), func() -> void: _hangar_buy_confirm(har), func() -> bool: return HarEconomy.can_buy_har(p, har), func() -> void:
+				hangar_sel = har
+				hint = "PRICE $ %sK" % _fmt(HarEconomy.har_price(har)) + ("" if HarEconomy.can_buy_har(p, har) else "  (NOT ENOUGH MONEY)")
+				_hangar_preview(_stock_entry(har))))
+	b.append(_console_button(2, "BUY", func() -> void: _hangar_buy_confirm(hangar_sel),
+		func() -> bool: return HarEconomy.can_buy_har(p, hangar_sel), "BUY THE HIGHLIGHTED ROBOT (STOCK, NO UPGRADES)."))
+	b.append(_console_button(3, "BACK", func() -> void: _open_hangar(), Callable(), "BACK TO THE HANGAR."))
+	menu = {}
+	_set_menu({"sheet": null, "buttons": b, "esc": func() -> void: _open_hangar(), "selected": clampi(sel if sel >= 0 else int(p.har_id), 0, 10)})
+
+
+func _hangar_buy_confirm(har: int) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	if not HarEconomy.can_buy_har(p, har):
+		return
+	_hangar_confirm("BUY %s FOR $ %sK?" % [_har_name(har), _fmt(HarEconomy.har_price(har))], func() -> void:
+		var i: int = HarEconomy.buy_har(p, har)
+		TournamentRun.save()
+		hangar_sel = i
+		popup = "%s DELIVERED TO YOUR HANGAR" % _har_name(har)
+		_open_hangar(i), func() -> void: _open_hangar_shop(har))
+
+
+func _hd_hangar(L: HoloLayout) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	L.panel(HANGAR_LIST, HoloUi.GREEN_DIM, Color(0.0, 0.05, 0.04, 0.8), 4.0)
+	L.text_line(HANGAR_LIST.position + Vector2(4, 2), "FACTORY: ALL ROBOTS" if hangar_shop else "HANGAR: %d OWNED" % (p.hangar as Array).size(), HoloUi.AMBER)
+	L.panel(HANGAR_INFO, HoloUi.GREEN_DIM, Color(0.0, 0.05, 0.04, 0.8), 4.0)
+	if view.is_empty():
+		return
+	var x: float = HANGAR_INFO.position.x + 4
+	var y: float = HANGAR_INFO.position.y + 2
+	L.text_line(Vector2(x, y), _har_name(int(view.har_id)), HoloUi.GREEN)
+	var price: int = HarEconomy.har_price(int(view.har_id)) if hangar_shop else HarEconomy.har_value(view)
+	L.text_line(Vector2(x, y + 9), ("PRICE: $ %sK" if hangar_shop else "VALUE: $ %sK") % _fmt(price), HoloUi.AMBER)
+	L.text_line(Vector2(x, y + 17), "MONEY: $ %sK" % _fmt(int(p.money)), HoloUi.GREEN_DIM)
+	var h: int = int(view.har_id)
+	var rows: Array = [["ARM POWER", HarEconomy.ARM_POWER], ["LEG POWER", HarEconomy.LEG_POWER], ["ARM SPEED", HarEconomy.ARM_SPEED],
+		["LEG SPEED", HarEconomy.LEG_SPEED], ["ARMOR", HarEconomy.ARMOR], ["STUN RES", HarEconomy.STUN_RES]]
+	for i: int in rows.size():
+		var ry: float = y + 28 + i * 13
+		var u: int = rows[i][1]
+		L.text_line(Vector2(x, ry), "%s %d/%d" % [rows[i][0], HarEconomy.level(view, u), HarEconomy.max_level(view, u)], HoloUi.GREEN_DIM)
+		L.gauge(Vector2(x, ry + 7), HarEconomy.max_level(view, u) + 1, HarEconomy.level(view, u) + 1, true, HoloUi.GREEN)
+	L.text_box(Rect2(x, y + 108, 96, 14), "DAMAGE: NONE" if int(view.get("damage", 0)) == 0 else "DAMAGE: %d" % int(view.damage), HoloUi.GREEN_DIM, 0, 0)
+	if h < 0:
+		return

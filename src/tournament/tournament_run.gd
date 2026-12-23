@@ -174,6 +174,7 @@ static func start_tournament(pilot: Dictionary, trn: Dictionary) -> void:
 	p.trn_image = String(trn.pic_file).to_upper()
 	p.wins = 0
 	p.losses = 0
+	HarEconomy.ensure_hangar(p)
 	var total: int = HarEconomy.calculate_upgrades_value(p) + int(p.money)
 	var enemies: Array = []
 	var ranked: int = 0
@@ -479,6 +480,7 @@ static func sanitized(pname: String) -> String:
 static func save() -> void:
 	if chr.is_empty():
 		return
+	HarEconomy.sync_active(pilot()) # OMF:2100 hangar: the active HAR's entry follows the pilot fields
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var f: FileAccess = FileAccess.open(SAVE_DIR + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
 	if f != null:
@@ -518,11 +520,14 @@ static func _read(path: String) -> Dictionary:
 				p[k] = int(p[k])
 		if p.has("enhancements"):
 			p.enhancements = (p.enhancements as Array).map(func(x: Variant) -> int: return int(x))
+	HarEconomy.ensure_hangar(c.pilot) # migrates pre-hangar saves: the current HAR becomes the first owned
 	return c
 
 
 static func load_chr(c: Dictionary) -> void:
 	chr = c
+	if c.has("pilot"):
+		HarEconomy.ensure_hangar(c.pilot)
 	_rebuild_rank_index()
 	active = true
 
