@@ -39,8 +39,9 @@ for b in rig.pose.bones:
 # per-HAR overrides: tools/blender/hars/<har>.json "turntable_aim": {bone: [x, y, z]} (e.g. Thorn's
 # forearms hang down in its MECHLAB pose)
 _spec = Path(__file__).resolve().parent / "hars" / f"{rig.name.removesuffix('_rig')}.json"
+import json
+
 if _spec.exists():
-    import json
     for k, v in json.loads(_spec.read_text()).get("turntable_aim", {}).items():
         if v is None:  # null: keep the rest orientation relative to the parent (e.g. Flail's level body)
             AIM.pop(k, None)
@@ -70,6 +71,18 @@ for pb in sorted(rig.pose.bones, key=depth):
     pb.matrix = m
     bpy.context.view_layer.update()
 
+# per-HAR "turntable_shift": {bone: [dx, dy, dz]} in sprite px (x forward, y depth, z up), applied after aiming:
+# the fight rig is fitted to 3/4 drawings, so limbs that sit side by side in the MECHLAB pose (hips, shoulders)
+# can be spread along X in the rest pose.
+SHIFT = json.loads(_spec.read_text()).get("turntable_shift", {}) if _spec.exists() else {}
+for name, (dx, dy, dz) in SHIFT.items():
+    pb = rig.pose.bones.get(name)
+    if pb is None:
+        continue
+    m = pb.matrix.copy()
+    m.translation += rig.matrix_world.inverted().to_3x3() @ (Vector((dx, dy, dz)) * 0.05)
+    pb.matrix = m
+    bpy.context.view_layer.update()
 meshes = [o for o in bpy.data.objects if o.type == "MESH"]
 deps = bpy.context.evaluated_depsgraph_get()
 pts = []
