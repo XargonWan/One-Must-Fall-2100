@@ -324,7 +324,7 @@ func _build_har() -> void:
 	har = (load(path) as PackedScene).instantiate()
 	add_child(har)
 	har.position = Vector3(-4.0, 0.35, 1.5)
-	har.rotation_degrees = Vector3(0, -62, 0)
+	har.rotation_degrees = Vector3(0, -18, 0)
 	har.scale = Vector3.ONE * 1.3
 	var mat: ShaderMaterial = HarView3D.make_material(sc.base_palette, 0)
 	for mi: Node in har.find_children("*", "MeshInstance3D", true, false):
