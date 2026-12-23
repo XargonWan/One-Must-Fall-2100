@@ -854,9 +854,13 @@ func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pco
 	var left: bool = p == 0
 	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
 	var pw: float = rect.size.x - 32 * s
-	var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, pw, pw * 0.75)
 	var tex: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
-	HoloUi.portrait(self, tex, pr, s, not left, pcol, t)
+	var ph: float = pw * 0.62
+	var fw: float = minf(pw, HoloUi.portrait_width_for(tex, ph, 4.0 * s)) if tex != null else pw
+	var fx: float = rect.position.x + 16 * s if left else rect.end.x - 16 * s - fw
+	var pr: Rect2 = Rect2(fx, rect.position.y + 24 * s, fw, ph)
+	HoloUi.portrait(self, tex, pr, s, not left, pcol, t, tex != null)
+	pr = Rect2(rect.position.x + 16 * s, pr.position.y, pw, ph) # text/bars below keep the panel width
 	var y: float = pr.end.y + 28 * s
 	HoloUi.text(self, Vector2(pr.position.x, y), MatchSetup.pilot_name(pid), int(22 * s), pcol)
 	if MatchSetup.is_extra(pid):
