@@ -22,6 +22,12 @@ SRC = ROOT / "art_source/portraits"
 DST = ROOT / "assets/pilots/portraits"
 OVERRIDES = SRC / "framing.json"  # per-portrait manual framing (face centre + width)
 SCALE = 4
+# Melee crops (big/thumb/hd/cell) only for the selectable roster: 10 original pilots + the
+# OMF:2100 pilots of data/pilots/omf2100_pilots.json. Everyone else (tournament opponents,
+# cameos) only needs the "vs" bust, which keeps the AppImage under its size limit.
+MELEE_KINDS = {"big", "thumb", "hd", "cell"}
+ORIGINAL_SLUGS = {"crystal", "steffan", "milano", "christian", "shirro", "jean_paul", "ibrahim", "angel",
+                  "cossette", "raven"}
 TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7), "vs": (64, 56, 2.2),
            "hd": (80, 60, 2.6), "cell": (32, 48, 1.75)}  # w, h, crop width / head width
 
@@ -138,10 +144,13 @@ def main() -> None:
         if not only or old.stem.rsplit("_", 1)[-1] in only:
             old.unlink()
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
+    roster = ORIGINAL_SLUGS | {p["slug"] for p in json.loads((ROOT / "data/pilots/omf2100_pilots.json").read_text())["pilots"]}
     for f in sorted(SRC.glob("*.png")):
         img = remove_solid_background(Image.open(f).convert("RGBA"))
         for kind, (w, h, span) in TARGETS.items():
             if only and kind not in only:
+                continue
+            if kind in MELEE_KINDS and slug(f.stem) not in roster:
                 continue
             ov = overrides.get(slug(f.stem), {}).get(kind)
             crop = bust_crop(img, w, h, kind, ov) if kind in ("hd", "cell") else head_crop(img, w, h, span, ov)
