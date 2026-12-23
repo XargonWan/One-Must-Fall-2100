@@ -38,3 +38,32 @@ Review (vision): crown, spikes, spear arms and claw feet read as Electra in game
 Still off: the original body is one long spiky diamond down to the feet (legs closed, spikes along the
 flanks), the model keeps two separate legs and a boxier chest; idle IoU dropped because the near spear
 arm is now longer than its foreshortened idle sprite. In-game: ~/.hermes/cache/scratch/sculpt_electra.png.
+
+## Refine pass B (feat/refine-b): closed lower body in the MECHLAB pose, chest paint, MECHLAB camera
+
+Electra's fight sprites have two spread legs, so the legs stay legs; the MECHLAB pose closes them into one
+tapering spike column. json `turntable_aim` (thighs straight down/slightly inward, feet pointing down) and the
+new `turntable_shift` (thigh_l +7.25 / thigh_r -7.25 px along X, thigh_r -3.5 px down, upper arms -3 px down;
+turntable_render.py applies it after aiming) put the legs side by side as in the turntable: the rest pose
+spreads the hips 14.5 px along X because the fight sprite is a 3/4 drawing. Lateral widths widened from the
+front view (thighs 20 -> 14, shins 17 -> 7, chest 25-40, shoulder spikes reaching +-28 px at y 9.5, V horns
+reaching +-12.5 px at the same height). Paint: chest faces take the MECHLAB front channel map by lateral
+position (cream V borders around the blue triangle; dense 1 px rings + lighter paint clean-up keep them),
+thighs cream with red outer front faces. Arms: X/Z joints unchanged (a depth-only lengthening: wrist +-24,
+hand_end +-30) because pushing the forearms into depth shortened the fitted punch (render IoU 0.60 -> 0.55);
+pose library therefore unchanged (main's poses.json stays valid).
+
+| Metric (render vs reference) | Before (main) | After |
+|---|---|---|
+| Turntable mean IoU, ortho level camera | 0.44 | n/a (camera changed) |
+| Turntable mean IoU, MECHLAB camera (`TT_CAM="15 6"`) | 0.568 | 0.630 |
+| Fight idle | 0.763 | 0.758 |
+| Fight punch / kick | 0.600 / 0.611 | 0.598 / 0.608 |
+
+The fight idle is capped by the electric arcs ('#' pixels) drawn into the sprite (not geometry).
+Review (vision, progress sheets): legs now close into the lower spike column, horns and shoulder spikes read,
+chest shows cream borders at the lower V. Still different: the chest is a rounded blob rather than the flat
+inverted triangle (upper chest stays all blue), side views are ~2x too deep (X widths from the 3/4 fight
+sprite; side frames 0.49-0.58), arms are shorter than the turntable's (longer ones cost punch reach),
+the original's saw-tooth spikes along the body edges are missing, and the shading is smooth metal instead
+of flat facets. In-game: ~/.hermes/cache/scratch/refine_electra.png.
