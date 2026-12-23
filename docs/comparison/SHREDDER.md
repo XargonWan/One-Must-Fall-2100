@@ -19,3 +19,19 @@ IoU (Blender ortho render vs sprite): idle 0.881, kick 0.671, punch 0.801
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 21 (`tools/extraction/extract_turntable.py 6 shredder`), `tools/blender/tt.sh shredder`.
+
+Changes (`hars/shredder.json` + `hars/shredder_sculpt.py`): lateral widths from a front-view width table
+(17 px crested head, 40 px shoulder bar, 22-26 px chest, 15-16 px pelvis, narrow legs at +-3.5 kept close
+together), slimmer 7 px arms at +-20, arms ~1.7x the foreshortened idle length (14/13/6), V horn plates
+rising out of the shoulders (sculpt hook). Pose library refitted: 302 poses, mean IoU 0.760.
+
+IoU: turntable mean 0.472 -> 0.554. Fight frames: idle 0.881 -> 0.830, punch 0.801 -> 0.789,
+kick 0.671 -> 0.678.
+
+Review (vision): proportions (narrow legs, wide shoulders, long arms) now match the turntable; the big V
+chest plate of the original is only suggested by the horn plates, the head crest is small and the
+claw hands are generic. In-game: ~/.hermes/cache/scratch/sculpt_shredder.png.

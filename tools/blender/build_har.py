@@ -68,6 +68,7 @@ def make_rig() -> bpy.types.Object:
 # ------------------------------------------------------------------ geometry
 SEGS = 16  # cross-section resolution: smooth sculpted armour instead of chamfered boxes
 SUB = 2    # interpolated rings inserted between authored sections (Catmull-Rom)
+SHARP_DEG = 58  # edges folding more than this are shaded crisp
 
 
 def ring(center: Vector, n2: Vector, w: float, d: float, ch: float) -> list[Vector]:
@@ -292,6 +293,8 @@ def build_components(rig) -> dict:
         part_l = bm.faces.layers.int.new("part")
         bone_names = []
         for i, part in parts:
+            if part["name"] in SKIP:  # replaced by the per-HAR sculpt hook
+                continue
             faces = build_round(bm, part) if part.get("shape") in ("hinge", "ball") else build_loft(bm, part)
             default = part_default(i, part, owner)
             if part["bone"] not in bone_names:
@@ -302,10 +305,22 @@ def build_components(rig) -> dict:
                 f[part_l] = i
                 for v in f.verts:
                     v[bone_l] = bi
+        if SCULPT_COMPONENT:
+            def add(faces, bone, ch, _n=[0]):
+                """Bind sculpted faces rigidly to `bone`; ch = 'P'/'S'/'T'/'#' or callable(face) -> channel."""
+                _n[0] += 1
+                if bone not in bone_names:
+                    bone_names.append(bone)
+                for f in faces:
+                    f[ch_l] = "PST#".index(ch(f) if callable(ch) else ch) + 1
+                    f[part_l] = -_n[0]
+                    for v in f.verts:
+                        v[bone_l] = bone_names.index(bone)
+            SCULPT_COMPONENT(bm, comp, add)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
         clean_paint(bm, ch_l, part_l)
         for e in bm.edges:  # smooth metal, crisp creases only where armour folds sharply
-            e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(58))
+            e.smooth = not (len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(SHARP_DEG))
         col = bm.loops.layers.color.new("paint")
         face_ch = {}
         for f in bm.faces:
@@ -402,6 +417,8 @@ def main() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig = make_rig()
     info = build_components(rig)
+    if POST_BUILD:
+        POST_BUILD(rig=rig, info=info, spec=SPEC)
     cam = setup_scene()
     poses = {"idle": {"frame": SPEC["idle"], "angles": {}, "offset": [0, 0]}}
     for tag, (mv, fr) in SPEC.get("poses", {}).items():
@@ -444,5 +461,20 @@ def main() -> None:
     (OUT / "components.json").write_text(json.dumps(comp, indent=1))
     print("HAR_BUILD_OK", HAR, {k: v["iou_2d"] for k, v in results.items()})
 
+
+# Optional per-HAR sculpt hook: tools/blender/hars/<har>_sculpt.py is exec'd into this module's globals
+# (no file = unchanged generic build). It may
+#   * override geometry helpers/constants above (ring, build_loft, build_round, SEGS, SUB, SHARP_DEG),
+#   * set SKIP = {part names} whose generic loft is dropped, and define
+#     sculpt_component(bm, comp, add) adding bone-bound geometry per component via add(faces, bone, ch),
+#   * define post_build(rig, info, spec), run after the component meshes exist.
+# Bones, component split, sockets and the paint-mask contract stay those of the generic builder.
+SKIP: set = set()
+SCULPT_COMPONENT = POST_BUILD = None
+_SCULPT = Path(__file__).resolve().parent / "hars" / f"{HAR}_sculpt.py"
+if _SCULPT.exists():
+    exec(compile(_SCULPT.read_text(), str(_SCULPT), "exec"), globals())
+    SCULPT_COMPONENT = globals().get("sculpt_component")
+    POST_BUILD = globals().get("post_build")
 
 main()

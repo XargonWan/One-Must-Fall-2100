@@ -19,3 +19,22 @@ IoU (Blender ortho render vs sprite): idle 0.825, kick 0.519, punch 0.618
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 17 (`tools/extraction/extract_turntable.py 2 thorn`), `tools/blender/tt.sh thorn`.
+Thorn's MECHLAB pose differs from a T-pose: upper arms out, forearms hanging straight down; the json
+now carries `turntable_aim` overrides read by `turntable_render.py`.
+
+Changes (`hars/thorn.json` + `hars/thorn_sculpt.py`): two huge 3D spikes sweeping out (+-60 px) and back from
+the shoulders (replacing the single planar back spike), wide talon feet (extra splayed toes), lateral widths
+from the front view (18 px head, V chest 40 px at the shoulders to an 11 px waist, legs at +-12), far arm set
+to the near arm's length. Pose library refitted: 299 poses, mean IoU 0.665.
+
+IoU: turntable mean 0.219 -> 0.361 (front 0.48, back 0.45, side ~0.37). Fight frames: idle 0.825 -> 0.741,
+punch 0.618 -> 0.623, kick 0.519 -> 0.530.
+
+Review (vision): front/back now show the spike span, hanging claw arms and talons that make Thorn; the
+chest wedge is still too heavy and swallows the head in the front view, side views stay weak (~0.25-0.35),
+the rib lines are not modelled, and idle lost 0.08 IoU because the lateral spikes no longer draw the
+sprite's up-back spike line. In-game: ~/.hermes/cache/scratch/sculpt_thorn.png.

@@ -33,7 +33,8 @@
   "thigh_r": "pelvis",
   "shin_r": "thigh_r",
   "foot_r": "shin_r",
-  "x_katana_blade_r": "forearm_r"
+  "x_katana_blade_r": "forearm_r",
+  "x_katana_blade_l": "forearm_l"
  },
  "components": {
   "head": {
@@ -51,8 +52,8 @@
     "horn_l"
    ],
    "faces_per_channel": {
-    "tertiary": 194,
-    "secondary": 302
+    "tertiary": 66,
+    "secondary": 64
    },
    "material": "katana_head_paint",
    "stats": {}
@@ -70,9 +71,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 173,
-    "secondary": 130,
-    "primary": 65
+    "tertiary": 79,
+    "secondary": 51,
+    "primary": 14
    },
    "material": "katana_torso_paint",
    "stats": {}
@@ -89,9 +90,9 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "primary": 180,
-    "tertiary": 45,
-    "secondary": 47
+    "primary": 71,
+    "tertiary": 20,
+    "secondary": 21
    },
    "material": "katana_pelvis_paint",
    "stats": {}
@@ -115,10 +116,9 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "secondary": 644,
-    "primary": 85,
-    "fixed": 26,
-    "tertiary": 71
+    "secondary": 232,
+    "tertiary": 93,
+    "fixed": 26
    },
    "material": "katana_arm_r_paint",
    "stats": {}
@@ -140,9 +140,9 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 337,
+    "tertiary": 137,
     "fixed": 52,
-    "secondary": 191
+    "secondary": 71
    },
    "material": "katana_leg_r_paint",
    "stats": {}
@@ -154,18 +154,20 @@
    "bones": [
     "forearm_l",
     "hand_l",
-    "upperarm_l"
+    "upperarm_l",
+    "x_katana_blade_l"
    ],
    "parts": [
     "shoulder_pad_l",
     "upperarm_l",
     "elbow_l",
     "forearm_l",
-    "hand_l"
+    "hand_l",
+    "blade_l"
    ],
    "faces_per_channel": {
-    "secondary": 263,
-    "tertiary": 329,
+    "secondary": 21,
+    "tertiary": 304,
     "fixed": 26
    },
    "material": "katana_arm_l_paint",
@@ -188,9 +190,9 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 388,
+    "tertiary": 153,
     "fixed": 52,
-    "secondary": 140
+    "secondary": 55
    },
    "material": "katana_leg_l_paint",
    "stats": {}
@@ -202,21 +204,21 @@
     11,
     0
    ],
-   "iou_2d": 0.923
+   "iou_2d": 0.841
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.696
+   "iou_2d": 0.719
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.663
+   "iou_2d": 0.622
   }
  }
 }

@@ -19,3 +19,20 @@ IoU (Blender ortho render vs sprite): idle 0.890, kick 0.631, punch 0.784
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 16 turntable (`tools/extraction/extract_turntable.py 1 shadow`), compared with
+`tools/blender/tt.sh shadow`.
+
+Changes (`hars/shadow.json` + `hars/shadow_sculpt.py`): small rounded ball head (12-14 px), very wide flat
+shoulder yoke (chest 44-46 px at the shoulders, 30 px at its base), tapering 20-28 px waist, thin legs at
++-4.5 px, shoulders at +-18; '<' pairs of swept blades at both elbows (3D, sculpt hook); arms set to
+true segment lengths (20/17/7 near, 17/15/6 far). Pose library refitted: 359 poses, mean IoU 0.738.
+
+IoU: turntable mean 0.496 -> 0.535 (front 0.67, back 0.63, side 0.61). Fight frames: idle 0.890 -> 0.792,
+punch 0.784 -> 0.760, kick 0.631 -> 0.634.
+
+Review (vision): ball head + wide yoke + thin limbs now read as Shadow in the turntable; elbow blades
+show in game. Still off: arm span ~80%, the elbow blades are edge-on in the front view, studs/rivets
+on the chest are missing, and the spiked feet are not modelled. In-game: ~/.hermes/cache/scratch/sculpt_shadow.png.

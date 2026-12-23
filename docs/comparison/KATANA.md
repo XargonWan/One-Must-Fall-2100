@@ -19,3 +19,25 @@ IoU (Blender ortho render vs sprite): idle 0.891, kick 0.663, punch 0.693
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Silhouette (horned head, blade forearms, broad shoulders) matches. Still off: the sprite torso is mostly red/tertiary centre with blue sides; the model torso is mostly blue with a red patch (paint sampling owner order), blades thinner than in sprite.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 20 turntable (`tools/extraction/extract_turntable.py 5 katana`), compared
+with `tools/blender/tt.sh katana` (T-pose, 20 views, sign -1).
+
+Changes (`hars/katana.json` + `hars/katana_sculpt.py`): faceted 8-segment armour; lateral widths from the
+turntable front view (chest 36 px at its base narrowing to the neck, 10-32 px waist taper, 20-24 px hip
+skirt, 12 px thighs, shoulders at +-19, legs at +-6.5); 3D V crescent crown and shoulder spikes; a second
+sword blade on the far forearm (new bone `x_katana_blade_l`, MECHLAB shows a blade at each wrist; the
+turntable T-pose stands blades upright); arms 1.35x the idle-sprite length. Pose library refitted:
+346 poses, mean IoU 0.720.
+
+IoU: turntable mean 0.400 -> 0.435. Fight frames: idle 0.891 -> 0.812, punch 0.693 -> 0.713,
+kick 0.663 -> 0.615.
+
+Review (vision): crown, two upright blades, broad pads and hip skirt now read as Katana from front/back.
+Still off and honest: arm span ~80% of the original, the hips stay 13 px apart in X (the idle stance is
+baked into the rest pose, so side views show the legs split front/back), the side view is too deep at
+the chest (fight-sprite widths kept for the in-game side view), and 126-144 deg views stay ~0.3.
+This is a recognisable pass, not a finished sculpt. In-game: ~/.hermes/cache/scratch/sculpt_katana.png
+(and sculpt_katana_b.png).

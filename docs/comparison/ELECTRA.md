@@ -19,3 +19,22 @@ IoU (Blender ortho render vs sprite): idle 0.832, kick 0.607, punch 0.600
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 19 (`tools/extraction/extract_turntable.py 4 electra`), `tools/blender/tt.sh electra`.
+
+Built on the interrupted feat/sculpt-b hook (`hars/electra_sculpt.py`, sculpt_kit lofts: V crown of cream
+horns with red forehead triangle and blue jaw band, blue inverted-triangle chest with shoulder spikes,
+cream cone upper arms with red diamond spear forearms, cream thighs with red fins, flared red shins and
+three-prong claw feet). This pass: chest lateral widths from the front view (30 -> 18 px down to the hips
+instead of a point at the waist), legs closer (+-4), arms set to true lengths (far 19/17/8, near 21/14/8).
+Pose library refitted: 340 poses, mean IoU 0.702.
+
+IoU: turntable mean 0.423 (generic) -> 0.442. Fight frames: idle 0.832 -> 0.759, punch 0.600 -> 0.598,
+kick 0.607 -> 0.607.
+
+Review (vision): crown, spikes, spear arms and claw feet read as Electra in game and on the turntable.
+Still off: the original body is one long spiky diamond down to the feet (legs closed, spikes along the
+flanks), the model keeps two separate legs and a boxier chest; idle IoU dropped because the near spear
+arm is now longer than its foreshortened idle sprite. In-game: ~/.hermes/cache/scratch/sculpt_electra.png.

@@ -49,11 +49,12 @@
     "visor",
     "crest",
     "neck",
-    "crest_tip"
+    "crest_tip",
+    "ear2"
    ],
    "faces_per_channel": {
-    "tertiary": 672,
-    "primary": 32
+    "tertiary": 74,
+    "secondary": 10
    },
    "material": "jaguar_head_paint",
    "stats": {}
@@ -71,12 +72,11 @@
     "chest_plate",
     "sternum",
     "waist",
-    "fin"
+    "fin",
+    "fin2"
    ],
    "faces_per_channel": {
-    "tertiary": 579,
-    "secondary": 87,
-    "primary": 22
+    "tertiary": 80
    },
    "material": "jaguar_torso_paint",
    "stats": {}
@@ -93,8 +93,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "tertiary": 252,
-    "primary": 20
+    "tertiary": 20
    },
    "material": "jaguar_pelvis_paint",
    "stats": {}
@@ -118,10 +117,8 @@
     "claw_r2"
    ],
    "faces_per_channel": {
-    "tertiary": 708,
-    "secondary": 54,
-    "fixed": 26,
-    "primary": 54
+    "tertiary": 84,
+    "primary": 10
    },
    "material": "jaguar_arm_r_paint",
    "stats": {}
@@ -142,9 +139,8 @@
     "fist_l"
    ],
    "faces_per_channel": {
-    "tertiary": 320,
-    "fixed": 26,
-    "primary": 112
+    "tertiary": 46,
+    "primary": 10
    },
    "material": "jaguar_arm_l_paint",
    "stats": {}
@@ -166,9 +162,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 428,
-    "fixed": 52,
-    "primary": 100
+    "tertiary": 56,
+    "primary": 26
    },
    "material": "jaguar_leg_r_paint",
    "stats": {}
@@ -190,9 +185,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 455,
-    "fixed": 52,
-    "primary": 73
+    "tertiary": 56,
+    "primary": 26
    },
    "material": "jaguar_leg_l_paint",
    "stats": {}
@@ -204,21 +198,21 @@
     11,
     0
    ],
-   "iou_2d": 0.94
+   "iou_2d": 0.82
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.753
+   "iou_2d": 0.775
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.617
+   "iou_2d": 0.648
   }
  }
 }

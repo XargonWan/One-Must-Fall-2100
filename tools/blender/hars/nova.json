@@ -1,73 +1,877 @@
 {
  "har": "nova",
  "id": 10,
- "idle": [11, 0],
- "poses": {"punch": [43, 2], "kick": [42, 2]},
- "side_depth": {"l": 6, "r": -6},
- "extra_bones": {"x_nova_fin_l": ["fin_la", "fin_lb", "chest"], "x_nova_fin_r": ["fin_ra", "fin_rb", "chest"]},
+ "idle": [
+  11,
+  0
+ ],
+ "poses": {
+  "punch": [
+   43,
+   2
+  ],
+  "kick": [
+   42,
+   2
+  ]
+ },
+ "side_depth": {
+  "l": 6,
+  "r": -6
+ },
+ "extra_bones": {
+  "x_nova_fin_l": [
+   "fin_la",
+   "fin_lb",
+   "chest"
+  ],
+  "x_nova_fin_r": [
+   "fin_ra",
+   "fin_rb",
+   "chest"
+  ]
+ },
  "joints": {
-  "root": [47, 93],
-  "pelvis": [45.0, 46.5],
-  "spine": [48.5, 36],
-  "chest": [47.0, 24.0],
-  "neck": [46.5, 12.0],
-  "head": [47.0, 13.0],
-  "head_top": [49.0, 3],
-  "shoulder_r": [61.0, 23.0],
-  "elbow_r": [58.0, 39.0],
-  "wrist_r": [84.5, 40.0],
-  "hand_end_r": [95.0, 39.5],
-  "shoulder_l": [25, 20.0],
-  "elbow_l": [18.0, 34],
-  "wrist_l": [28, 44],
-  "hand_end_l": [35.0, 48.0],
-  "hip_r": [52.5, 47.0],
-  "knee_r": [68.0, 57.5],
-  "ankle_r": [55.0, 86.0],
-  "toe_r": [74.5, 91.0],
-  "hip_l": [38.0, 46.0],
-  "knee_l": [38.5, 59.0],
-  "ankle_l": [13.0, 86.0],
-  "toe_l": [27.5, 93.0],
-  "fin_la": [34.5, 15.5, 4],
-  "fin_lb": [-2.0, 2.0, 4],
-  "fin_ra": [58.0, 17.0, -3],
-  "fin_rb": [90.0, 10.0, -3],
-  "ant_la": [42.0, 10.0],
-  "ant_lb": [33.0, 0],
-  "ant_ra": [56.5, 9.0],
-  "ant_rb": [63.0, 4.0]
+  "root": [
+   47,
+   93
+  ],
+  "pelvis": [
+   45.0,
+   46.5
+  ],
+  "spine": [
+   48.5,
+   36
+  ],
+  "chest": [
+   47.0,
+   24.0
+  ],
+  "neck": [
+   46.5,
+   12.0
+  ],
+  "head": [
+   47.0,
+   13.0
+  ],
+  "head_top": [
+   49.0,
+   3
+  ],
+  "shoulder_r": [
+   61.0,
+   23.0,
+   -14.0
+  ],
+  "elbow_r": [
+   58.0,
+   39.0,
+   -14.0
+  ],
+  "wrist_r": [
+   84.5,
+   40.0,
+   -14.0
+  ],
+  "hand_end_r": [
+   95.0,
+   39.5,
+   -14.0
+  ],
+  "shoulder_l": [
+   25,
+   20.0,
+   14.0
+  ],
+  "elbow_l": [
+   17.0,
+   36.1,
+   14.0
+  ],
+  "wrist_l": [
+   31.1,
+   50.2,
+   14.0
+  ],
+  "hand_end_l": [
+   38.9,
+   54.7,
+   14.0
+  ],
+  "hip_r": [
+   52.5,
+   47.0,
+   -6.5
+  ],
+  "knee_r": [
+   68.0,
+   57.5,
+   -6.5
+  ],
+  "ankle_r": [
+   55.0,
+   86.0,
+   -6.5
+  ],
+  "toe_r": [
+   74.5,
+   91.0,
+   -6.5
+  ],
+  "hip_l": [
+   38.0,
+   46.0,
+   6.5
+  ],
+  "knee_l": [
+   38.5,
+   59.0,
+   6.5
+  ],
+  "ankle_l": [
+   13.0,
+   86.0,
+   6.5
+  ],
+  "toe_l": [
+   27.5,
+   93.0,
+   6.5
+  ],
+  "fin_la": [
+   34.5,
+   15.5,
+   4
+  ],
+  "fin_lb": [
+   -2.0,
+   2.0,
+   4
+  ],
+  "fin_ra": [
+   58.0,
+   17.0,
+   -3
+  ],
+  "fin_rb": [
+   90.0,
+   10.0,
+   -3
+  ],
+  "ant_la": [
+   42.0,
+   10.0
+  ],
+  "ant_lb": [
+   33.0,
+   0
+  ],
+  "ant_ra": [
+   56.5,
+   9.0
+  ],
+  "ant_rb": [
+   63.0,
+   4.0
+  ]
  },
  "parts": [
-  {"name": "helmet", "component": "head", "bone": "head", "a": "head", "b": "head_top", "chamfer": 0.45, "sections": [[0.0, 19.0, 10, -1.5], [0.5, 15.5, 11, -4.0], [0.95, 4.0, 9, -2.0]]},
-  {"name": "neck", "component": "head", "bone": "neck", "a": "neck", "b": "head", "chamfer": 0.3, "sections": [[-0.3, 7.0, 6], [1.2, 7.0, 6]]},
-  {"name": "chest_plate", "component": "torso", "bone": "chest", "a": "chest", "b": "neck", "chamfer": 0.35, "sections": [[-1.2, 27.5, 13, 3.0], [-0.3, 36.0, 14, -0.5], [0.4, 53.0, 14, -2.0], [1.0, 26.5, 11, 3.0]]},
-  {"name": "waist", "component": "torso", "bone": "spine", "a": "spine", "b": "chest", "chamfer": 0.3, "sections": [[-0.1, 17.0, 9], [0.6, 18.0, 10], [1.0, 22.0, 11]]},
-  {"name": "abdomen", "component": "pelvis", "bone": "pelvis", "a": "pelvis", "b": "spine", "chamfer": 0.35, "sections": [[0.0, 20.0, 9, 2.0], [1.0, 19.0, 9, -2.0]]},
-  {"name": "hip_skirt", "component": "pelvis", "bone": "pelvis", "a": "pelvis", "b": "spine", "chamfer": 0.4, "sections": [[-0.9, 14.5, 12, 2.5], [-0.4, 13.0, 12, 2.5], [0.05, 16.5, 11, -1.0]]},
-  {"name": "shoulder_pad_r", "component": "arm_r", "bone": "upperarm_r", "a": "shoulder_r", "b": "elbow_r", "chamfer": 0.45, "sections": [[-0.3, 10.0, 10], [0.1, 13.0, 11, -1.0], [0.45, 3.0, 10]], "dy": -1},
-  {"name": "upperarm_r", "component": "arm_r", "bone": "upperarm_r", "a": "shoulder_r", "b": "elbow_r", "chamfer": 0.35, "sections": [[0.3, 10.0, 7, -1.0], [1.0, 9.0, 6]]},
-  {"name": "elbow_r", "component": "arm_r", "bone": "forearm_r", "shape": "hinge", "a": "elbow_r", "r": 3, "d": 7},
-  {"name": "forearm_r", "component": "arm_r", "bone": "forearm_r", "a": "elbow_r", "b": "wrist_r", "chamfer": 0.4, "sections": [[0, 12, 8, 1.0], [0.5, 12, 9, 1.0], [1.0, 11, 8]]},
-  {"name": "hand_r", "component": "arm_r", "bone": "hand_r", "a": "wrist_r", "b": "hand_end_r", "chamfer": 0.3, "sections": [[-0.1, 9.0, 7], [1.1, 8.5, 7, 0.5]]},
-  {"name": "hip_r", "component": "leg_r", "bone": "thigh_r", "shape": "hinge", "a": "hip_r", "r": 3, "d": 8},
-  {"name": "thigh_r", "component": "leg_r", "bone": "thigh_r", "a": "hip_r", "b": "knee_r", "chamfer": 0.4, "sections": [[0.0, 13.0, 9, 2.0], [0.45, 15.0, 10, 3.0], [1.0, 5.5, 8, -2.0]]},
-  {"name": "knee_r", "component": "leg_r", "bone": "shin_r", "shape": "hinge", "a": "knee_r", "r": 3.2, "d": 8.5},
-  {"name": "shin_r", "component": "leg_r", "bone": "shin_r", "a": "knee_r", "b": "ankle_r", "chamfer": 0.4, "sections": [[0.0, 13.5, 8, 5.0], [0.25, 4.0, 9, 3.5], [0.8, 15.5, 8, 2.0], [1.0, 8.5, 7, 1.5]]},
-  {"name": "foot_r", "component": "leg_r", "bone": "foot_r", "a": "ankle_r", "b": "toe_r", "chamfer": 0.3, "sections": [[-0.3, 12.0, 8, -2.0], [0.2, 13.0, 9], [0.8, 7.0, 8], [1.05, 3.5, 7, -0.5]]},
-  {"name": "shoulder_pad_l", "component": "arm_l", "bone": "upperarm_l", "a": "shoulder_l", "b": "elbow_l", "chamfer": 0.45, "sections": [[-0.3, 11.0, 10, -1.0], [0.1, 9.0, 11, 1.0], [0.45, 8.0, 10, 1.0]]},
-  {"name": "upperarm_l", "component": "arm_l", "bone": "upperarm_l", "a": "shoulder_l", "b": "elbow_l", "chamfer": 0.35, "sections": [[0.3, 7.0, 7, 1.5], [1.0, 10.0, 6, -1.0]]},
-  {"name": "elbow_l", "component": "arm_l", "bone": "forearm_l", "shape": "hinge", "a": "elbow_l", "r": 3, "d": 7},
-  {"name": "forearm_l", "component": "arm_l", "bone": "forearm_l", "a": "elbow_l", "b": "wrist_l", "chamfer": 0.4, "sections": [[-0.2, 13.0, 8, 1.0], [0.5, 12.0, 9, -0.5], [1.0, 13.0, 8]]},
-  {"name": "hand_l", "component": "arm_l", "bone": "hand_l", "a": "wrist_l", "b": "hand_end_l", "chamfer": 0.3, "sections": [[-0.1, 10.0, 5, -2.0], [0.5, 13.0, 6, 2.0], [1.1, 9.0, 5]]},
-  {"name": "hip_l", "component": "leg_l", "bone": "thigh_l", "shape": "hinge", "a": "hip_l", "r": 3, "d": 8},
-  {"name": "thigh_l", "component": "leg_l", "bone": "thigh_l", "a": "hip_l", "b": "knee_l", "chamfer": 0.4, "sections": [[0.0, 13.0, 9, -0.5], [0.45, 17.0, 10, -3.0], [1.0, 8.0, 8, 1.0]]},
-  {"name": "knee_l", "component": "leg_l", "bone": "shin_l", "shape": "hinge", "a": "knee_l", "r": 3.2, "d": 8.5},
-  {"name": "shin_l", "component": "leg_l", "bone": "shin_l", "a": "knee_l", "b": "ankle_l", "chamfer": 0.4, "sections": [[0.0, 11.0, 8, -2.5], [0.25, 9.0, 9, 2.0], [0.8, 10.5, 8, -0.5], [1.0, 11.0, 7]]},
-  {"name": "foot_l", "component": "leg_l", "bone": "foot_l", "a": "ankle_l", "b": "toe_l", "chamfer": 0.3, "sections": [[-0.6, 12.0, 8, -1.5], [0.2, 14.5, 9, -2.0], [0.8, 8.0, 8], [1.05, 5, 7, -0.5]]},
-  {"name": "fin_l", "component": "torso", "bone": "x_nova_fin_l", "a": "fin_la", "b": "fin_lb", "chamfer": 0.2, "sections": [[0, 6.5, 3, 1.0], [0.5, 3.0, 2], [1, 1.5, 1.5, -1.0]]},
-  {"name": "fin_r", "component": "torso", "bone": "x_nova_fin_r", "a": "fin_ra", "b": "fin_rb", "chamfer": 0.2, "sections": [[0, 4.0, 3, -1.0], [0.5, 5.0, 2, -1.0], [1, 2.0, 1.5]]},
-  {"name": "antenna_l", "component": "head", "bone": "head", "a": "ant_la", "b": "ant_lb", "chamfer": 0.2, "sections": [[0, 5.5, 3], [1, 2, 2]]},
-  {"name": "antenna_r", "component": "head", "bone": "head", "a": "ant_ra", "b": "ant_rb", "chamfer": 0.2, "sections": [[0, 4.0, 3, -1.0], [1, 2, 2, 1.0]]}
+  {
+   "name": "helmet",
+   "component": "head",
+   "bone": "head",
+   "a": "head",
+   "b": "head_top",
+   "chamfer": 0.45,
+   "sections": [
+    [
+     0.0,
+     19.0,
+     16.9,
+     -1.5
+    ],
+    [
+     0.5,
+     15.5,
+     20.0,
+     -4.0
+    ],
+    [
+     0.95,
+     4.0,
+     6,
+     -2.0
+    ]
+   ]
+  },
+  {
+   "name": "neck",
+   "component": "head",
+   "bone": "neck",
+   "a": "neck",
+   "b": "head",
+   "chamfer": 0.3,
+   "sections": [
+    [
+     -0.3,
+     7.0,
+     14.5
+    ],
+    [
+     1.2,
+     7.0,
+     13.3
+    ]
+   ]
+  },
+  {
+   "name": "chest_plate",
+   "component": "torso",
+   "bone": "chest",
+   "a": "chest",
+   "b": "neck",
+   "chamfer": 0.35,
+   "sections": [
+    [
+     -1.2,
+     27.5,
+     35.7,
+     3.0
+    ],
+    [
+     -0.3,
+     36.0,
+     21.6,
+     -0.5
+    ],
+    [
+     0.4,
+     53.0,
+     38.7,
+     -2.0
+    ],
+    [
+     1.0,
+     26.5,
+     17.9,
+     3.0
+    ]
+   ]
+  },
+  {
+   "name": "waist",
+   "component": "torso",
+   "bone": "spine",
+   "a": "spine",
+   "b": "chest",
+   "chamfer": 0.3,
+   "sections": [
+    [
+     -0.1,
+     17.0,
+     33.0
+    ],
+    [
+     0.6,
+     18.0,
+     22.1
+    ],
+    [
+     1.0,
+     22.0,
+     36.4
+    ]
+   ]
+  },
+  {
+   "name": "abdomen",
+   "component": "pelvis",
+   "bone": "pelvis",
+   "a": "pelvis",
+   "b": "spine",
+   "chamfer": 0.35,
+   "sections": [
+    [
+     0.0,
+     20.0,
+     35.4,
+     2.0
+    ],
+    [
+     1.0,
+     19.0,
+     30.0,
+     -2.0
+    ]
+   ]
+  },
+  {
+   "name": "hip_skirt",
+   "component": "pelvis",
+   "bone": "pelvis",
+   "a": "pelvis",
+   "b": "spine",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     -0.9,
+     14.5,
+     19.6,
+     2.5
+    ],
+    [
+     -0.4,
+     13.0,
+     26.7,
+     2.5
+    ],
+    [
+     0.05,
+     16.5,
+     37.8,
+     -1.0
+    ]
+   ]
+  },
+  {
+   "name": "shoulder_pad_r",
+   "component": "arm_r",
+   "bone": "upperarm_r",
+   "a": "shoulder_r",
+   "b": "elbow_r",
+   "chamfer": 0.45,
+   "sections": [
+    [
+     -0.3,
+     10.0,
+     10
+    ],
+    [
+     0.1,
+     13.0,
+     11,
+     -1.0
+    ],
+    [
+     0.45,
+     3.0,
+     10
+    ]
+   ],
+   "dy": -1
+  },
+  {
+   "name": "upperarm_r",
+   "component": "arm_r",
+   "bone": "upperarm_r",
+   "a": "shoulder_r",
+   "b": "elbow_r",
+   "chamfer": 0.35,
+   "sections": [
+    [
+     0.3,
+     10.0,
+     7,
+     -1.0
+    ],
+    [
+     1.0,
+     9.0,
+     6
+    ]
+   ]
+  },
+  {
+   "name": "elbow_r",
+   "component": "arm_r",
+   "bone": "forearm_r",
+   "shape": "hinge",
+   "a": "elbow_r",
+   "r": 3,
+   "d": 7
+  },
+  {
+   "name": "forearm_r",
+   "component": "arm_r",
+   "bone": "forearm_r",
+   "a": "elbow_r",
+   "b": "wrist_r",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     0,
+     12,
+     8,
+     1.0
+    ],
+    [
+     0.5,
+     12,
+     9,
+     1.0
+    ],
+    [
+     1.0,
+     11,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "hand_r",
+   "component": "arm_r",
+   "bone": "hand_r",
+   "a": "wrist_r",
+   "b": "hand_end_r",
+   "chamfer": 0.3,
+   "sections": [
+    [
+     -0.1,
+     9.0,
+     7
+    ],
+    [
+     1.1,
+     8.5,
+     7,
+     0.5
+    ]
+   ]
+  },
+  {
+   "name": "hip_r",
+   "component": "leg_r",
+   "bone": "thigh_r",
+   "shape": "hinge",
+   "a": "hip_r",
+   "r": 3,
+   "d": 8
+  },
+  {
+   "name": "thigh_r",
+   "component": "leg_r",
+   "bone": "thigh_r",
+   "a": "hip_r",
+   "b": "knee_r",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     0.0,
+     13.0,
+     13.9,
+     2.0
+    ],
+    [
+     0.45,
+     15.0,
+     10.5,
+     3.0
+    ],
+    [
+     1.0,
+     5.5,
+     8.1,
+     -2.0
+    ]
+   ]
+  },
+  {
+   "name": "knee_r",
+   "component": "leg_r",
+   "bone": "shin_r",
+   "shape": "hinge",
+   "a": "knee_r",
+   "r": 3.2,
+   "d": 8.5
+  },
+  {
+   "name": "shin_r",
+   "component": "leg_r",
+   "bone": "shin_r",
+   "a": "knee_r",
+   "b": "ankle_r",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     0.0,
+     13.5,
+     8.1,
+     5.0
+    ],
+    [
+     0.25,
+     4.0,
+     8.0,
+     3.5
+    ],
+    [
+     0.8,
+     15.5,
+     9.6,
+     2.0
+    ],
+    [
+     1.0,
+     8.5,
+     9.2,
+     1.5
+    ]
+   ]
+  },
+  {
+   "name": "foot_r",
+   "component": "leg_r",
+   "bone": "foot_r",
+   "a": "ankle_r",
+   "b": "toe_r",
+   "chamfer": 0.3,
+   "sections": [
+    [
+     -0.3,
+     12.0,
+     10.0,
+     -2.0
+    ],
+    [
+     0.2,
+     13.0,
+     9.8
+    ],
+    [
+     0.8,
+     7.0,
+     9.5
+    ],
+    [
+     1.05,
+     3.5,
+     9.5,
+     -0.5
+    ]
+   ]
+  },
+  {
+   "name": "shoulder_pad_l",
+   "component": "arm_l",
+   "bone": "upperarm_l",
+   "a": "shoulder_l",
+   "b": "elbow_l",
+   "chamfer": 0.45,
+   "sections": [
+    [
+     -0.3,
+     11.0,
+     10,
+     -1.0
+    ],
+    [
+     0.1,
+     9.0,
+     11,
+     1.0
+    ],
+    [
+     0.45,
+     8.0,
+     10,
+     1.0
+    ]
+   ]
+  },
+  {
+   "name": "upperarm_l",
+   "component": "arm_l",
+   "bone": "upperarm_l",
+   "a": "shoulder_l",
+   "b": "elbow_l",
+   "chamfer": 0.35,
+   "sections": [
+    [
+     0.3,
+     7.0,
+     7,
+     1.5
+    ],
+    [
+     1.0,
+     10.0,
+     6,
+     -1.0
+    ]
+   ]
+  },
+  {
+   "name": "elbow_l",
+   "component": "arm_l",
+   "bone": "forearm_l",
+   "shape": "hinge",
+   "a": "elbow_l",
+   "r": 3,
+   "d": 7
+  },
+  {
+   "name": "forearm_l",
+   "component": "arm_l",
+   "bone": "forearm_l",
+   "a": "elbow_l",
+   "b": "wrist_l",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     -0.2,
+     13.0,
+     8,
+     1.0
+    ],
+    [
+     0.5,
+     12.0,
+     9,
+     -0.5
+    ],
+    [
+     1.0,
+     13.0,
+     8
+    ]
+   ]
+  },
+  {
+   "name": "hand_l",
+   "component": "arm_l",
+   "bone": "hand_l",
+   "a": "wrist_l",
+   "b": "hand_end_l",
+   "chamfer": 0.3,
+   "sections": [
+    [
+     -0.1,
+     10.0,
+     5,
+     -2.0
+    ],
+    [
+     0.5,
+     13.0,
+     6,
+     2.0
+    ],
+    [
+     1.1,
+     9.0,
+     5
+    ]
+   ]
+  },
+  {
+   "name": "hip_l",
+   "component": "leg_l",
+   "bone": "thigh_l",
+   "shape": "hinge",
+   "a": "hip_l",
+   "r": 3,
+   "d": 8
+  },
+  {
+   "name": "thigh_l",
+   "component": "leg_l",
+   "bone": "thigh_l",
+   "a": "hip_l",
+   "b": "knee_l",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     0.0,
+     13.0,
+     15.8,
+     -0.5
+    ],
+    [
+     0.45,
+     17.0,
+     10.4,
+     -3.0
+    ],
+    [
+     1.0,
+     8.0,
+     8.0,
+     1.0
+    ]
+   ]
+  },
+  {
+   "name": "knee_l",
+   "component": "leg_l",
+   "bone": "shin_l",
+   "shape": "hinge",
+   "a": "knee_l",
+   "r": 3.2,
+   "d": 8.5
+  },
+  {
+   "name": "shin_l",
+   "component": "leg_l",
+   "bone": "shin_l",
+   "a": "knee_l",
+   "b": "ankle_l",
+   "chamfer": 0.4,
+   "sections": [
+    [
+     0.0,
+     11.0,
+     8.0,
+     -2.5
+    ],
+    [
+     0.25,
+     9.0,
+     8.0,
+     2.0
+    ],
+    [
+     0.8,
+     10.5,
+     9.6,
+     -0.5
+    ],
+    [
+     1.0,
+     11.0,
+     9.2
+    ]
+   ]
+  },
+  {
+   "name": "foot_l",
+   "component": "leg_l",
+   "bone": "foot_l",
+   "a": "ankle_l",
+   "b": "toe_l",
+   "chamfer": 0.3,
+   "sections": [
+    [
+     -0.6,
+     12.0,
+     10.3,
+     -1.5
+    ],
+    [
+     0.2,
+     14.5,
+     9.8,
+     -2.0
+    ],
+    [
+     0.8,
+     8.0,
+     9.5
+    ],
+    [
+     1.05,
+     5,
+     9.5,
+     -0.5
+    ]
+   ]
+  },
+  {
+   "name": "fin_l",
+   "component": "torso",
+   "bone": "x_nova_fin_l",
+   "a": "fin_la",
+   "b": "fin_lb",
+   "chamfer": 0.2,
+   "sections": [
+    [
+     0,
+     6.5,
+     3,
+     1.0
+    ],
+    [
+     0.5,
+     3.0,
+     2
+    ],
+    [
+     1,
+     1.5,
+     1.5,
+     -1.0
+    ]
+   ]
+  },
+  {
+   "name": "fin_r",
+   "component": "torso",
+   "bone": "x_nova_fin_r",
+   "a": "fin_ra",
+   "b": "fin_rb",
+   "chamfer": 0.2,
+   "sections": [
+    [
+     0,
+     4.0,
+     3,
+     -1.0
+    ],
+    [
+     0.5,
+     5.0,
+     2,
+     -1.0
+    ],
+    [
+     1,
+     2.0,
+     1.5
+    ]
+   ]
+  },
+  {
+   "name": "antenna_l",
+   "component": "head",
+   "bone": "head",
+   "a": "ant_la",
+   "b": "ant_lb",
+   "chamfer": 0.2,
+   "sections": [
+    [
+     0,
+     5.5,
+     3
+    ],
+    [
+     1,
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "name": "antenna_r",
+   "component": "head",
+   "bone": "head",
+   "a": "ant_ra",
+   "b": "ant_rb",
+   "chamfer": 0.2,
+   "sections": [
+    [
+     0,
+     4.0,
+     3,
+     -1.0
+    ],
+    [
+     1,
+     2,
+     2,
+     1.0
+    ]
+   ]
+  }
  ]
 }

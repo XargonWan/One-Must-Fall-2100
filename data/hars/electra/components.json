@@ -50,9 +50,9 @@
     "crown_r"
    ],
    "faces_per_channel": {
-    "secondary": 362,
-    "primary": 22,
-    "tertiary": 112
+    "tertiary": 122,
+    "secondary": 36,
+    "primary": 6
    },
    "material": "electra_head_paint",
    "stats": {}
@@ -70,8 +70,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 233,
-    "secondary": 135
+    "tertiary": 54,
+    "secondary": 26
    },
    "material": "electra_torso_paint",
    "stats": {}
@@ -110,10 +110,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 41,
-    "secondary": 64,
-    "fixed": 90,
-    "primary": 215
+    "secondary": 18,
+    "primary": 19
    },
    "material": "electra_arm_r_paint",
    "stats": {}
@@ -135,9 +133,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "secondary": 145,
-    "fixed": 52,
-    "primary": 287
+    "secondary": 18,
+    "primary": 73
    },
    "material": "electra_leg_r_paint",
    "stats": {}
@@ -158,10 +155,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 42,
-    "secondary": 80,
-    "primary": 262,
-    "fixed": 26
+    "secondary": 18,
+    "primary": 19
    },
    "material": "electra_arm_l_paint",
    "stats": {}
@@ -183,9 +178,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "secondary": 140,
-    "fixed": 52,
-    "primary": 292
+    "secondary": 18,
+    "primary": 73
    },
    "material": "electra_leg_l_paint",
    "stats": {}
@@ -197,21 +191,21 @@
     11,
     0
    ],
-   "iou_2d": 0.863
+   "iou_2d": 0.818
   },
   "punch": {
    "frame": [
     43,
     2
    ],
-   "iou_2d": 0.604
+   "iou_2d": 0.638
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.604
+   "iou_2d": 0.635
   }
  }
 }

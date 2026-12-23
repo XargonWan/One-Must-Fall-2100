@@ -19,3 +19,30 @@ IoU (Blender ortho render vs sprite): idle 0.887, kick 0.603, punch 0.738
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Vision review of side-by-side (idle/punch/kick): silhouette and proportions match (big near shoulder pad, ear fin, visor head); armour is now smooth rounded plates instead of chamfered boxes. Still off: kick pose puts the raised leg behind the body (pose-fit depth), the sprite reads more flat-paneled/angular than the model, no panel-line detail.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 15 (20-frame 360-degree turntable, T-pose) extracted with
+`tools/extraction/extract_turntable.py 0 jaguar`; render with `tools/blender/tt.sh jaguar`
+(T-pose, 20 views x 18 deg, rotation sign -1 matches MECHLAB) and `tools/comparison/turntable_compare.py`.
+
+Changes (`hars/jaguar.json` + `hars/jaguar_sculpt.py`):
+- faceted chamfered-box sections (8 segs, crisp creases) like the flat-shaded 1994 model; the 35-deg
+  "yaw toward camera" hack of the interrupted pass was dropped (it distorted every non-side view);
+- lateral widths from the turntable front view: inverted-trapezoid helmet (9 px chin -> 20 px brow,
+  12 px tall), chest 30 px at the shoulders tapering to an 18 px waist, 17 px abdomen, thin legs
+  (hips at +-3.2 px, 5-6 px thighs/shins), hip band instead of a long skirt;
+- shoulder fins are now true 3D blades rising up and out of the shoulder tops (generic lofts are planar);
+- arms lengthened to ~1.4x the idle-sprite length (turntable shows ~19 px upper arm / 17 px forearm;
+  the idle sprite foreshortens them). Pose library refitted: 305 poses, mean IoU 0.728
+  (pose_coverage: 52/53 moves, 0.757 / 0.699, previously 0.756 / 0.690).
+
+IoU: turntable mean 0.368 -> 0.521 (front 0.39 -> 0.64, side 0.51 -> 0.70, back 0.36 -> 0.57).
+Fight frames (Blender render vs sprite): idle 0.874 -> 0.796, punch 0.720 -> 0.763, kick 0.599 -> 0.643
+(longer arms cost idle, where the guard arms point at the camera, and help punch/kick).
+
+Review (vision, contact sheets in build/jaguar/, local only): reads as Jaguar from the front and back
+(cat-ear helmet, fins, wide shoulders on a slim body, T-channel blue body with red joint bands).
+Still off: arm span ~75% of the original (arms stay shorter so idle frames are not overshot), the
+3/4 views (36-72 deg) stay at 0.35-0.45 because the original uses a perspective camera, the chest has
+no panel detail, and the head is a little short. In-game: ~/.hermes/cache/scratch/sculpt_jaguar.png.
