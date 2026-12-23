@@ -35,3 +35,28 @@ kick 0.671 -> 0.678.
 Review (vision): proportions (narrow legs, wide shoulders, long arms) now match the turntable; the big V
 chest plate of the original is only suggested by the horn plates, the head crest is small and the
 claw hands are generic. In-game: ~/.hermes/cache/scratch/sculpt_shredder.png.
+
+## Refine pass B (feat/refine-b): V chest paint, rod arms, claw hands, MECHLAB camera
+
+`hars/shredder_sculpt.py`: chest + waist rebuilt as stacked rings (`Kit.stack`, new in sculpt_kit: X width from
+the fight idle, lateral width from the MECHLAB front view, 40-42 px shoulder line tapering to the 22 px waist),
+painted by `Kit.front_sampler` (MECHLAB front channel map by sprite row and lateral position; the camera-side
+flank keeps the fight sprite) so the red inverted triangle framed in blue shows; lighter paint clean-up.
+Generic shoulder pads, upper arms, elbows, forearms and mitten hands replaced by rounded blue rods (sprite red
+stripes, cream suppressed) and cream five-claw hands fanned in both cross axes. Arms lengthened by depth only
+(wrist +-36, hand_end +-42; X/Z unchanged so main's pose library stays valid); json `turntable_shift` brings the
+hips side by side in the MECHLAB pose (thigh_l +4, thigh_r -4 px along X).
+
+| Metric (render vs reference) | Before (main) | After |
+|---|---|---|
+| Turntable mean IoU, ortho level camera | 0.55 | n/a (camera changed) |
+| Turntable mean IoU, MECHLAB camera (`TT_CAM="15 6"`) | 0.682 | 0.753 |
+| Fight idle (silhouette_compare) | 0.830 | 0.829 |
+| Fight punch / kick | 0.789 / 0.678 | 0.772 / 0.677 |
+
+Review (vision, progress sheets): reads as Shredder at every angle now (red V chest plate, long thin blue arms,
+cream claws, shoulder horns). Still different: the chest is a rounded barrel with a blotchy red area instead of
+a flat crisp triangle, the waist/pelvis keep banded sprite paint, the head is a plain dome (original: blue
+helmet with red eyes and a tall cream crest), feet are rounded blobs instead of claw feet, side views stay ~2x
+too deep (3/4 fight widths), and the thinner arm rods cost ~2 points of punch IoU.
+In-game: ~/.hermes/cache/scratch/refine_shredder.png.
