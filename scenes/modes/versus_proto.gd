@@ -658,10 +658,10 @@ func _hud_portrait(i: int) -> Texture2D:
 		_hud_por_done[i] = true
 		var p: Dictionary = pilots[i] if pilots[i] is Dictionary else {}
 		var t: Texture2D = null
-		if p.has("photo_id"):
-			t = PilotPortraits.for_tournament(p, true)
-		if t == null and MatchSetup.override_pilots.size() == 2:
-			t = PilotPortraits.for_tournament(p, false) # tournament enemies: by name, not AI pilot_id
+		if MatchSetup.override_pilots.size() == 2:
+			# tournament: enemies carry trn_index (and a TRN photo_id!) -> portrait by name; the player by photo
+			var src: Dictionary = TournamentRun.fight_pilot(i) if TournamentRun.active else p
+			t = PilotPortraits.for_tournament(src, not src.has("trn_index"))
 		if t == null and p.has("pilot_id"):
 			t = PilotPortraits.by_slug(MatchSetup.portrait_slug(int(p.pilot_id)), "vs")
 		_hud_por[i] = t
