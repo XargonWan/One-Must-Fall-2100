@@ -38,3 +38,29 @@ Review (vision): front/back now show the spike span, hanging claw arms and talon
 chest wedge is still too heavy and swallows the head in the front view, side views stay weak (~0.25-0.35),
 the rib lines are not modelled, and idle lost 0.08 IoU because the lateral spikes no longer draw the
 sprite's up-back spike line. In-game: ~/.hermes/cache/scratch/sculpt_thorn.png.
+
+## Refine pass (feat/refine-a)
+
+Turntable numbers use the calibrated MECHLAB camera of `tt.sh` (18 deg down, perspective 3.5x height;
+see JAGUAR.md). Main-branch Thorn under the same camera: 0.384.
+
+Changes (`hars/thorn.json` + `hars/thorn_sculpt.py`, now with `sculpt_kit.install_3d_lofts`):
+- far spike on its own new bone `x_thorn_spike_l` (joints `spk_l_a`/`spk_l_b`, parent chest): in the rest
+  pose it lies exactly on the sprite's up-back spike line again (restores that idle feature), and the
+  turntable T-pose (`turntable_aim`) swings it out sideways with a slight forward rake; the near spike
+  (hidden in the sprite) is swept out laterally from the chest top, so the front view shows the
+  shoulder-level spike bar below the head (the spikes used to start at head height);
+- legs: hips pulled together (X 16 -> 7 px, depth +-3), knee/ankle depth so both legs have the same true
+  length (the T-pose had one leg ~7 px shorter), thighs splayed out from the crotch and shins straight in
+  the T-pose like the MECHLAB stance, thinner thighs/shins;
+- far forearm/claws and near hand/blade refit to the idle sprite; wider helmet.
+Pose library refit: 299 poses, mean IoU 0.674; pose_coverage 48/48, 0.649 / 0.626.
+
+IoU (before -> after): turntable 0.384 -> 0.479; idle 2D fit 0.812 -> 0.815; Blender render vs sprite
+idle 0.741 -> 0.745, punch 0.623 -> 0.578, kick 0.530 -> 0.507.
+
+Still differs, a lot (far from identical): the idle sprite is a strong 3/4 view, so the chest wedge,
+spikes and stance that read as width in the sprite are built as depth; the turntable shows a much more
+compact, wider body with bent arms and a frog stance, while the model looks thin and leaning in the
+3/4 views (f06/f07 0.38). Punch/kick IoU dropped. Thorn needs a true-3D rebuild with an in-game 3/4
+camera yaw to get both views right. In-game: ~/.hermes/cache/scratch/refine_thorn.png.
