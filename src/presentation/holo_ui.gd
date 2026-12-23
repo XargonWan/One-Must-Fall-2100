@@ -210,8 +210,13 @@ static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror:
 
 
 ## Bottom key-hint bar ([[key, action], ...]) with the prototype note on the left.
+## Responsive edge margin (a few px from the screen edges, scaled; see HoloLayout).
+static func edge(size: Vector2) -> float:
+	return HoloLayout.edge_margin(size)
+
+
 static func hint_bar(ci: CanvasItem, size: Vector2, s: float, hints: Array) -> void:
-	var bar: Rect2 = Rect2(24 * s, size.y - 52 * s, size.x - 48 * s, 32 * s)
+	var bar: Rect2 = Rect2(edge(size), size.y - edge(size) - 32 * s, size.x - 2.0 * edge(size), 32 * s)
 	ci.draw_colored_polygon(MenuHud.cut_rect(bar, 10 * s), PANEL)
 	MenuHud.glow_line(ci, MenuHud.cut_rect(bar, 10 * s), GREEN, maxf(1.0, 1.3 * s))
 	var hx: float = bar.end.x - 16 * s
@@ -234,9 +239,10 @@ static func hint_bar(ci: CanvasItem, size: Vector2, s: float, hints: Array) -> v
 
 ## Screen title top-left ("OMF:2100 // TITLE") with an underline.
 static func header(ci: CanvasItem, size: Vector2, s: float, title: String, sub: String = "") -> void:
-	text(ci, Vector2(40 * s, 34 * s), "OMF:2100 //", int(12 * s), GREEN_DIM)
-	text(ci, Vector2(40 * s, 62 * s), title, int(26 * s), GREEN)
-	ci.draw_line(Vector2(40 * s, 72 * s), Vector2(size.x - 40 * s, 72 * s), dim(GREEN, 0.35), 1.0)
-	ci.draw_line(Vector2(40 * s, 72 * s), Vector2(360 * s, 72 * s), GREEN, maxf(1.0, 1.5 * s))
+	var e: float = edge(size) + 4 * s
+	text(ci, Vector2(e, 34 * s), "OMF:2100 //", int(12 * s), GREEN_DIM)
+	text(ci, Vector2(e, 62 * s), title, int(26 * s), GREEN)
+	ci.draw_line(Vector2(e, 72 * s), Vector2(size.x - e, 72 * s), dim(GREEN, 0.35), 1.0)
+	ci.draw_line(Vector2(e, 72 * s), Vector2(e + 320 * s, 72 * s), GREEN, maxf(1.0, 1.5 * s))
 	if not sub.is_empty():
-		text(ci, Vector2(0, 62 * s), sub, int(14 * s), GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 40 * s)
+		text(ci, Vector2(0, 62 * s), sub, int(14 * s), GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - e)

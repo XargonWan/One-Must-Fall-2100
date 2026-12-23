@@ -266,10 +266,10 @@ func _draw_hd() -> void:
 	if bk != null:
 		if not tex_cache.has("bg"):
 			tex_cache["bg"] = bk.background_texture(pal)
-		draw_texture_rect(tex_cache["bg"], L.r(Rect2(0, 0, 320, 200)), false, Color(0.85, 0.95, 0.9, 1.0))
+		draw_texture_rect(tex_cache["bg"], L.cover(), false, Color(0.85, 0.95, 0.9, 1.0))
 		var cap: Texture2D = _screencap()
 		if cap != null:
-			draw_texture_rect(cap, L.r(CAP_RECT), false)
+			draw_texture_rect(cap, L.rk(CAP_RECT), false)
 		if champion and screen >= 2:
 			var m: AfFile.AfMove = bk.anims.get(4)
 			if m != null and m.sprites.size() > 1:

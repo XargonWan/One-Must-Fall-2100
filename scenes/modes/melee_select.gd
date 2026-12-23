@@ -833,17 +833,17 @@ func _draw_hd() -> void:
 func _draw_hd_pilot_page(s: float, t: float) -> void:
 	var col_w: float = 300 * s
 	var top: float = 96 * s
-	var bottom: float = size.y - 64 * s - 12 * s
+	var bottom: float = size.y - HoloUi.edge(size) - 32 * s - 12 * s
 	for p: int in 2:
 		var left: bool = p == 0
-		var x0: float = 40 * s if left else size.x - 40 * s - col_w
+		var x0: float = HoloUi.edge(size) if left else size.x - HoloUi.edge(size) - col_w
 		var rect: Rect2 = Rect2(x0, top, col_w, bottom - top)
 		if p == 1 and not two_players:
 			_draw_hd_cpu(rect, s, t, true)
 			continue
 		var pid: int = pilot_id_a if left else pilot_id_b
 		_draw_hd_pilot_panel(p, pid, rect, s, t, HoloUi.P1 if left else HoloUi.P2, cursor[p][2])
-	var mid: Rect2 = Rect2(40 * s + col_w + 20 * s, top, size.x - 2 * (40 * s + col_w + 20 * s), bottom - top)
+	var mid: Rect2 = Rect2(HoloUi.edge(size) + col_w + 20 * s, top, size.x - 2 * (HoloUi.edge(size) + col_w + 20 * s), bottom - top)
 	var msg: String = OmfLanguage.get_text(187, "CHOOSE YOUR PILOT").strip_edges()
 	HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 22 * s), msg, int(20 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
 	if two_players:
@@ -943,11 +943,11 @@ func _draw_hd_har_page(s: float, t: float) -> void:
 	var col_w: float = 360 * s
 	var top: float = 96 * s
 	var grid_h: float = 2 * 80 * s + 10 * s
-	var grid_y: float = size.y - 64 * s - grid_h - 16 * s
+	var grid_y: float = size.y - HoloUi.edge(size) - 32 * s - grid_h - 16 * s
 	var side_h: float = grid_y - top - 20 * s
 	for p: int in 2:
 		var left: bool = p == 0
-		var x0: float = 40 * s if left else size.x - 40 * s - col_w
+		var x0: float = HoloUi.edge(size) if left else size.x - HoloUi.edge(size) - col_w
 		var rect: Rect2 = Rect2(x0, top, col_w, side_h)
 		var pcol: Color = HoloUi.P1 if left else HoloUi.P2
 		if p == 1 and not two_players:
@@ -957,7 +957,7 @@ func _draw_hd_har_page(s: float, t: float) -> void:
 		var done: bool = cursor[p][2]
 		_draw_hd_player(p, pid, rect, s, t, pcol, pilot_page, done)
 	# centre column: title + grid
-	var mid: Rect2 = Rect2(40 * s + col_w + 24 * s, top, size.x - 2 * (40 * s + col_w + 24 * s), side_h)
+	var mid: Rect2 = Rect2(HoloUi.edge(size) + col_w + 24 * s, top, size.x - 2 * (HoloUi.edge(size) + col_w + 24 * s), side_h)
 	if not pilot_page:
 		var t1: String = MatchSetup.HAR_NAMES[_cursor_index(0)]
 		HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 60 * s), t1, int(30 * s), HoloUi.P1, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
@@ -968,7 +968,7 @@ func _draw_hd_har_page(s: float, t: float) -> void:
 			var d: String = OmfLanguage.get_text(492 + _cursor_index(0))
 			HoloUi.panel(self, Rect2(mid.position.x, mid.position.y + 90 * s, mid.size.x, mid.size.y - 90 * s), s, "ROBOT DATA")
 			HoloUi.paragraph(self, Rect2(mid.position.x + 18 * s, mid.position.y + 110 * s, mid.size.x - 36 * s, mid.size.y - 120 * s), d, int(14 * s), HoloUi.GREEN)
-	_draw_hd_grid(Rect2(40 * s, grid_y, size.x - 80 * s, grid_h), s, t, pilot_page)
+	_draw_hd_grid(Rect2(HoloUi.edge(size), grid_y, size.x - 2.0 * HoloUi.edge(size), grid_h), s, t, pilot_page)
 
 
 func _draw_hd_player(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, pilot_page: bool, done: bool) -> void:

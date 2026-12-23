@@ -1205,7 +1205,7 @@ func _turntable_rect(har: int) -> Rect2:
 
 
 func _draw_hd() -> void:
-	var L: HoloLayout = HoloLayout.new(self, size, font)
+	var L: HoloLayout = HoloLayout.new(self, size, font, 160.0, 128.0)
 	_rows.clear()
 	_sim_rows.clear()
 	_sim_slots.clear()
@@ -1236,7 +1236,7 @@ func _draw_hd() -> void:
 		var tr: Rect2 = L.r(_turntable_rect(int(view.har_id)))
 		if _stage != null:
 			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
-			draw_texture_rect(_stage.get_texture(), L.r(_stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))), false)
+			draw_texture_rect(_stage.get_texture(), L.rk(_stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))), false)
 	if dash == DASH_HANGAR:
 		_hd_hangar(L)
 	if dash == DASH_PAINT:
@@ -1252,7 +1252,7 @@ func _draw_hd() -> void:
 			_rows.append([L.r(menu.buttons[i].rect), i])
 		if menu.get("har_picture", false):
 			var hid: int = int(TournamentRun.pilot().har_id)
-			draw_texture_rect(_sprite_tex(5, hid), L.r(_sprite_rect(5, hid)), false, Color(0.35, 1.0, 0.6, 0.9))
+			draw_texture_rect(_sprite_tex(5, hid), L.rk(_sprite_rect(5, hid)), false, Color(0.35, 1.0, 0.6, 0.9))
 		for l: Array in menu.get("labels", []):
 			var txt: String = header_text if l[1] == "h" else (details_text if l[1] == "d" else String(l[1]))
 			L.text_box(l[0], txt, HoloUi.GREEN, 0 if l[1] in ["h", "d"] else 1, 0)
@@ -1357,11 +1357,11 @@ func _hd_trnselect(L: HoloLayout) -> void:
 	if t.get("logo_tex") != null:
 		# OMF:2100 owner banner (HD, ~2.7:1) fitted into the original logo box, aspect kept
 		var fr: Rect2 = _logo_fit(t)
-		draw_texture_rect(t.logo_tex, L.r(fr), false)
+		draw_texture_rect(t.logo_tex, L.rk(fr), false)
 		draw_rect(L.r(fr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
 	elif tex_cache.get("logo") != null:
 		var lr: Rect2 = Rect2(lg.x, lg.y, lg.w, lg.h)
-		draw_texture_rect(tex_cache["logo"], L.r(lr), false, Color(0.75, 1.0, 0.85, 0.92))
+		draw_texture_rect(tex_cache["logo"], L.rk(lr), false, Color(0.75, 1.0, 0.85, 0.92))
 		draw_rect(L.r(lr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
 	var m: Dictionary = t.desc_meta
 	var w: int = int(m.width)
@@ -1424,10 +1424,10 @@ func _hd_carousel(L: HoloLayout) -> void:
 		var e: Dictionary = TournamentRun.enemies()[_enemy_at_rank(int(it[1]))]
 		L.portrait(PilotPortraits.for_tournament(e, false), lr, HoloUi.P2 if a < 0.5 else HoloUi.GREEN_DIM)
 		if a > 0.01:
-			draw_rect(L.r(lr), Color(0, 0.02, 0.01, 0.55 * a))
+			draw_rect(L.rk(lr), Color(0, 0.02, 0.01, 0.55 * a))
 			L.text_center(lr.end.y + 1.0, lr.position.x, lr.size.x, "RANK %d" % int(it[1]), HoloUi.GREEN_DIM)
 		if absf(t) > 0.5 and absf(_sim_slide) < 0.01:
-			_sim_slots.append([L.r(lr), signi(int(round(t)))])
+			_sim_slots.append([L.rk(lr), signi(int(round(t)))])
 	# arrows
 	var dg: Color = HoloUi.GREEN
 	if at > 0:
