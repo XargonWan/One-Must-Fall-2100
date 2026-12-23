@@ -44,7 +44,7 @@ OVERRIDES: dict = {
     "MARCUS": [11, 9, 13],    # light-brown hair, dark clothes, khaki highlights (auto had steel blue)
     "MAYA": [11, 2, 1],       # honey hair, green top (teal), red lips (auto 8 grey)
     "IMANI": [12, 7, 2],      # rust-brown hood, white headband, green visor (auto 6 = skin)
-    "REKKU": [3, 14, 15],     # purple hair, pink hair tips, cyan synth skin/eyes
+    "REKKU": [9, 15, 3],      # owner: hoodie (dark navy) = main armour (ch1), cyan = emblem (ch2), purple hair = joints (ch3)
     "ZERO": [3, 15, 9],       # violet hair, cyan synth skin, black suit (auto 5/0 blues)
     "REI": [5, 15, 9],        # blue hair, cyan skin, black suit (auto 3 purple not in the art)
     "P1": [4, 9, 13],         # blond hair, dark coat, khaki beard (auto 11 = skin)
