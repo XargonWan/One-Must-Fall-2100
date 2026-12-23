@@ -8,6 +8,8 @@ size, so the 4x-scaled menus draw them 1:1 without runtime resampling:
   assets/pilots/portraits/<slug>_big.png    53x45 UI px  -> 212x180
   assets/pilots/portraits/<slug>_thumb.png  51x36 UI px  -> 204x144
   assets/pilots/portraits/<slug>_vs.png     64x56 UI px  -> 256x224 (VS screen bust)
+  assets/pilots/portraits/<slug>_hd.png     4:3 head and shoulders -> 320x240 (HD melee player frame)
+  assets/pilots/portraits/<slug>_cell.png   2:3 head and shoulders -> 128x192 (HD melee roster cell)
 """
 import json
 import re
@@ -20,7 +22,8 @@ SRC = ROOT / "art_source/portraits"
 DST = ROOT / "assets/pilots/portraits"
 OVERRIDES = SRC / "framing.json"  # per-portrait manual framing (face centre + width)
 SCALE = 4
-TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7), "vs": (64, 56, 2.2)}  # w, h, crop width / head width
+TARGETS = {"big": (53, 45, 1.7), "thumb": (51, 36, 1.7), "vs": (64, 56, 2.2),
+           "hd": (80, 60, 2.6), "cell": (32, 48, 1.75)}  # w, h, crop width / head width
 
 
 def slug(name: str) -> str:
@@ -63,6 +66,34 @@ def head_crop(img: Image.Image, w: int, h: int, span: float, override: dict | No
         (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
 
 
+def bust_crop(img: Image.Image, w: int, h: int, kind: str, override: dict | None = None) -> Image.Image:
+    """HD melee crops: whole head plus shoulders, never cutting forehead or chin.
+    Sources are busts that fill the canvas, so the crop may run past the left/right
+    edges (transparent padding); the bottom stays on the bust (no empty band below).
+    hd (4:3): from just above the hair down to the bottom of the bust.
+    cell (2:3): head band width + a little air, height from the aspect."""
+    if override:
+        return head_crop(img, w, h, 0, override)
+    mask = subject_mask(img)
+    x0, y0, x1, y1 = mask.getbbox() or (0, 0, img.width, img.height)
+    band = mask.crop((0, y0, img.width, y0 + max(1, (y1 - y0) // 3)))
+    bx0, _, bx1, _ = band.getbbox() or (x0, 0, x1, 0)
+    cx = (bx0 + bx1) / 2
+    if kind == "hd":
+        ch = (img.height - y0) * 1.08
+        cw = ch * w / h
+    else:
+        cw = (bx1 - bx0) * 1.08
+        ch = cw * h / w
+        if ch > (img.height - y0) * 1.08:
+            ch = (img.height - y0) * 1.08
+            cw = ch * w / h
+    upper = min(y0 - ch * 0.08, img.height - ch)
+    left = cx - cw / 2
+    return img.crop((round(left), round(upper), round(left + cw), round(upper + ch))).resize(
+        (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
+
+
 def remove_solid_background(img: Image.Image, tol: int = 10) -> Image.Image:
     """Opaque sources with a near-black backdrop: make the border-connected backdrop
     transparent (flood fill from all edges), keep everything else, feather the edge 1px."""
@@ -101,14 +132,20 @@ def remove_solid_background(img: Image.Image, tol: int = 10) -> Image.Image:
 
 def main() -> None:
     DST.mkdir(parents=True, exist_ok=True)
+    import sys
+    only = set(sys.argv[1:])  # optional: kinds to rebuild (e.g. hd cell); default = all
     for old in DST.glob("*.png"):
-        old.unlink()
+        if not only or old.stem.rsplit("_", 1)[-1] in only:
+            old.unlink()
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     for f in sorted(SRC.glob("*.png")):
         img = remove_solid_background(Image.open(f).convert("RGBA"))
         for kind, (w, h, span) in TARGETS.items():
+            if only and kind not in only:
+                continue
             ov = overrides.get(slug(f.stem), {}).get(kind)
-            head_crop(img, w, h, span, ov).save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
+            crop = bust_crop(img, w, h, kind, ov) if kind in ("hd", "cell") else head_crop(img, w, h, span, ov)
+            crop.save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
         print(f.name, "->", slug(f.stem))
 
 
