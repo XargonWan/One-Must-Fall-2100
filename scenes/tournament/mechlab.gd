@@ -1244,7 +1244,7 @@ func _draw_hd() -> void:
 		if _stage != null:
 			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
 			var tdr: Rect2 = _stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))
-			if dash == DASH_PAINT:
+			if dash == DASH_PAINT or dash == DASH_HANGAR: # side panels: fit between them
 				tdr = _fit_square(tdr, PAINT_GAP)
 			draw_texture_rect(_stage.get_texture(), L.rk(tdr), false)
 	if dash == DASH_HANGAR:
@@ -1256,16 +1256,19 @@ func _draw_hd() -> void:
 		if menu.get("sheet") != null:
 			var sr: Rect2 = _sprite_rect(menu.sheet[0], menu.sheet[1])
 			if sr.size != Vector2.ZERO:
-				L.panel(sr.grow(1), HoloUi.GREEN_DIM, Color(0.0, 0.08, 0.06, 0.55), 3.0, false)
+				(_console_layout(L) if sr.position.y >= 146.0 else L).panel(sr.grow(1), HoloUi.GREEN_DIM, Color(0.0, 0.08, 0.06, 0.55), 3.0, false)
+		# console rows move as one centred block: wide screens never stretch a button across split_x
+		var K: HoloLayout = _console_layout(L)
 		for i: int in menu.buttons.size():
-			_hd_button(L, menu.buttons[i], i == menu.selected)
-			_rows.append([L.r(menu.buttons[i].rect), i])
+			var bl: HoloLayout = K if (menu.buttons[i].rect as Rect2).position.y >= 147.0 else L
+			_hd_button(bl, menu.buttons[i], i == menu.selected)
+			_rows.append([bl.r(menu.buttons[i].rect), i])
 		if menu.get("har_picture", false):
 			var hid: int = int(TournamentRun.pilot().har_id)
-			draw_texture_rect(_sprite_tex(5, hid), L.rk(_sprite_rect(5, hid)), false, Color(0.35, 1.0, 0.6, 0.9))
+			draw_texture_rect(_sprite_tex(5, hid), K.rk(_sprite_rect(5, hid)), false, Color(0.35, 1.0, 0.6, 0.9))
 		for l: Array in menu.get("labels", []):
 			var txt: String = header_text if l[1] == "h" else (details_text if l[1] == "d" else String(l[1]))
-			L.text_box(l[0], txt, HoloUi.GREEN, 0 if l[1] in ["h", "d"] else 1, 0)
+			((K if (l[0] as Rect2).position.y >= 147.0 else L) as HoloLayout).text_box(l[0], txt, HoloUi.GREEN, 0 if l[1] in ["h", "d"] else 1, 0)
 	match dash:
 		DASH_STATS, DASH_LOAD, DASH_DELETE, DASH_SELECT_PIC, DASH_DIFFICULTY:
 			if not view.is_empty():
@@ -1394,13 +1397,15 @@ func _hd_sim(L: HoloLayout) -> void:
 	if idx < 0:
 		return
 	var e: Dictionary = TournamentRun.enemies()[idx]
-	_hd_carousel(L)
+	var C: HoloLayout = _carousel_layout(L)
+	_hd_carousel(L, C)
 	var dg: Color = HoloUi.GREEN
-	L.text_center(58, CAR_X - 25, 50, "Rank %d" % sim_rank, dg)
+	C.text_center(58, CAR_X - 25, 50, "Rank %d" % sim_rank, dg)
 	L.text_line(Vector2(18, 70), "NAME: %s" % String(e.name), dg)
 	L.text_line(Vector2(12, 76), "MODEL: %s" % OmfLanguage.get_text(31 + int(e.har_id)).strip_edges(), dg)
-	L.text_line(Vector2(168, 70), "WINS: %d" % int(e.wins), dg)
-	L.text_line(Vector2(162, 76), "LOSES: %d" % int(e.losses), dg)
+	# right block flush with the right edge (stays with the right gauge column at any aspect)
+	L.text_line(Vector2(216, 70), "WINS: %d" % int(e.wins), dg, HORIZONTAL_ALIGNMENT_RIGHT, 98)
+	L.text_line(Vector2(216, 76), "LOSES: %d" % int(e.losses), dg, HORIZONTAL_ALIGNMENT_RIGHT, 98)
 	_hd_gauges(L, e, HoloUi.P2)
 	_hd_standings(L)
 
@@ -1410,7 +1415,23 @@ func _hd_sim(L: HoloLayout) -> void:
 const CAR_X: float = 218.0 # centre of the carousel band (122..316)
 const CAR_STEP: float = 62.0
 
-func _hd_carousel(L: HoloLayout) -> void:
+## Console mapping (logical 13..307 below y 147): rigid, centred in the stretched console screen.
+func _console_layout(L: HoloLayout) -> HoloLayout:
+	var K: HoloLayout = HoloLayout.new(self, size, font, -1.0, L.split_y)
+	K.off.x += (L.hx(13.0) + L.hx(307.0, true)) * 0.5 - K.hx(160.0)
+	return K
+
+
+## Carousel mapping: one rigid block centred in its band (121..317), so wide screens never split
+## the portraits across the split_x gap.
+func _carousel_layout(L: HoloLayout) -> HoloLayout:
+	var C: HoloLayout = HoloLayout.new(self, size, font, -1.0, L.split_y)
+	var band_c: float = (L.hx(121.0) + L.hx(317.0, true)) * 0.5
+	C.off.x += band_c - C.hx(219.0)
+	return C
+
+
+func _hd_carousel(L: HoloLayout, C: HoloLayout) -> void:
 	var rs: Array = _sim_ranks()
 	var at: int = rs.find(sim_rank)
 	if at < 0:
@@ -1432,20 +1453,20 @@ func _hd_carousel(L: HoloLayout) -> void:
 		if lr.position.x < 121.0 or lr.end.x > 317.0:
 			continue # never slide over the standings / off the band
 		var e: Dictionary = TournamentRun.enemies()[_enemy_at_rank(int(it[1]))]
-		L.portrait(PilotPortraits.for_tournament(e, false), lr, HoloUi.P2 if a < 0.5 else HoloUi.GREEN_DIM)
+		C.portrait(PilotPortraits.for_tournament(e, false), lr, HoloUi.P2 if a < 0.5 else HoloUi.GREEN_DIM)
 		if a > 0.01:
-			draw_rect(L.rk(lr), Color(0, 0.02, 0.01, 0.55 * a))
-			L.text_center(lr.end.y + 1.0, lr.position.x, lr.size.x, "RANK %d" % int(it[1]), HoloUi.GREEN_DIM)
+			draw_rect(C.rk(lr), Color(0, 0.02, 0.01, 0.55 * a))
+			C.text_center(lr.end.y + 1.0, lr.position.x, lr.size.x, "RANK %d" % int(it[1]), HoloUi.GREEN_DIM)
 		if absf(t) > 0.5 and absf(_sim_slide) < 0.01:
-			_sim_slots.append([L.rk(lr), signi(int(round(t)))])
+			_sim_slots.append([C.rk(lr), signi(int(round(t)))])
 	# arrows
 	var dg: Color = HoloUi.GREEN
 	if at > 0:
-		L.text_line(Vector2(123, 24), "<", dg)
-		_sim_slots.append([L.r(Rect2(121, 18, 8, 20)), -1])
+		C.text_line(Vector2(123, 24), "<", dg)
+		_sim_slots.append([C.r(Rect2(121, 18, 8, 20)), -1])
 	if at < rs.size() - 1:
-		L.text_line(Vector2(311, 24), ">", dg)
-		_sim_slots.append([L.r(Rect2(309, 18, 8, 20)), 1])
+		C.text_line(Vector2(311, 24), ">", dg)
+		_sim_slots.append([C.r(Rect2(309, 18, 8, 20)), 1])
 
 
 ## OMF:2100: the whole standings in one scrollable list (top-left area, wheel scrolls; follows the
@@ -1680,7 +1701,7 @@ func _hd_hangar(L: HoloLayout) -> void:
 const PAINT_LEFT: Rect2 = Rect2(4, 2, 104, 125)
 const PAINT_RIGHT: Rect2 = Rect2(212, 2, 104, 125)
 ## Free area between the paint side panels (below the MONEY line): the turntable is fitted here.
-const PAINT_GAP: Rect2 = Rect2(109, 11, 102, 117)
+const PAINT_GAP: Rect2 = Rect2(112, 11, 96, 117)
 
 
 ## Shrinks the square turntable rect (it holds the full spin extent) into area, keeping its centre x

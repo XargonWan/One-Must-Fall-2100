@@ -269,14 +269,14 @@ func _draw_hd() -> void:
 		draw_texture_rect(tex_cache["bg"], L.cover(), false, Color(0.85, 0.95, 0.9, 1.0))
 		var cap: Texture2D = _screencap()
 		if cap != null:
-			draw_texture_rect(cap, L.rk(CAP_RECT), false)
+			draw_texture_rect(cap, L.rc(CAP_RECT), false) # inside the BK TV frame (cover-mapped room)
 		if champion and screen >= 2:
 			var m: AfFile.AfMove = bk.anims.get(4)
 			if m != null and m.sprites.size() > 1:
 				var sp: AfFile.AfSprite = m.sprites[1]
 				if not tex_cache.has("4/1"):
 					tex_cache["4/1"] = PalTex.make(sp.pixels, sp.w, sp.h, pal, 0)
-				draw_texture_rect(tex_cache["4/1"], L.r(Rect2(PalTex.sprite_pos(sp, 0, 0), Vector2(sp.w, sp.h))), false)
+				draw_texture_rect(tex_cache["4/1"], L.rc(Rect2(PalTex.sprite_pos(sp, 0, 0), Vector2(sp.w, sp.h))), false)
 	L.panel(Rect2(20, 131, 280, 55), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.82), 4.0)
 	L.text_box(Rect2(21, 132, 278, 53), text, HoloUi.GREEN)
 	if dialog_visible:
