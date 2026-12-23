@@ -32,6 +32,12 @@ for s, dy in (("l", 1), ("r", -1)):
 for b in rig.pose.bones:
     if b.name.startswith("x_") and "blade" in b.name:
         AIM[b.name] = (0, 0, 1)
+# per-HAR overrides: tools/blender/hars/<har>.json "turntable_aim": {bone: [x, y, z]} (e.g. Thorn's
+# forearms hang down in its MECHLAB pose)
+_spec = Path(__file__).resolve().parent / "hars" / f"{rig.name.removesuffix('_rig')}.json"
+if _spec.exists():
+    import json
+    AIM.update({k: tuple(v) for k, v in json.loads(_spec.read_text()).get("turntable_aim", {}).items()})
 
 
 def depth(pb):
