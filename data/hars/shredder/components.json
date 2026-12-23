@@ -50,8 +50,8 @@
     "crest_l"
    ],
    "faces_per_channel": {
-    "primary": 26,
-    "tertiary": 177,
+    "primary": 25,
+    "tertiary": 178,
     "secondary": 293
    },
    "material": "shredder_head_paint",
@@ -70,8 +70,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 237,
-    "primary": 112,
+    "tertiary": 254,
+    "primary": 95,
     "secondary": 19
    },
    "material": "shredder_torso_paint",
@@ -89,8 +89,8 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "primary": 92,
-    "tertiary": 180
+    "primary": 70,
+    "tertiary": 202
    },
    "material": "shredder_pelvis_paint",
    "stats": {}
@@ -112,9 +112,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 177,
-    "primary": 23,
-    "secondary": 344,
+    "primary": 65,
+    "tertiary": 251,
+    "secondary": 237,
     "fixed": 26
    },
    "material": "shredder_arm_r_paint",
@@ -161,10 +161,10 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 413,
-    "primary": 19,
-    "fixed": 26,
-    "secondary": 112
+    "tertiary": 372,
+    "primary": 21,
+    "secondary": 160,
+    "fixed": 26
    },
    "material": "shredder_arm_l_paint",
    "stats": {}
@@ -201,21 +201,21 @@
     11,
     0
    ],
-   "iou_2d": 0.932
+   "iou_2d": 0.871
   },
   "punch": {
    "frame": [
     42,
     2
    ],
-   "iou_2d": 0.825
+   "iou_2d": 0.801
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.679
+   "iou_2d": 0.691
   }
  }
 }
