@@ -140,9 +140,11 @@ func attach(sim: MatchSim) -> void:
 
 
 func reset_pilot_personality() -> void:
-	if pilot_id < 0 or pilot_id >= PERSONALITY.size():
+	# OMF:2100 pilots (ids > KREISSACK) reuse an original pilot's personality (MatchSetup.ai_profile)
+	var prof: int = pilot_id if pilot_id < PERSONALITY.size() else MatchSetup.ai_profile(pilot_id)
+	if prof < 0 or prof >= PERSONALITY.size():
 		return
-	var p: Dictionary = PERSONALITY[pilot_id]
+	var p: Dictionary = PERSONALITY[prof]
 	for k: String in p:
 		pilot[k] = p[k]
 

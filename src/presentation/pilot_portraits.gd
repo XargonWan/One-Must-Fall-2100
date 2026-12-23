@@ -10,11 +10,11 @@ static var _cache: Dictionary = {}
 
 
 static func slug_for(pilot_id: int) -> String:
-	return MatchSetup.PILOT_NAMES[pilot_id].to_lower().replace("-", "_")
+	return MatchSetup.portrait_slug(pilot_id)
 
 
 static func get_tex(pilot_id: int, kind: String) -> Texture2D:
-	if not enabled or pilot_id < 0 or pilot_id >= MatchSetup.PILOT_NAMES.size():
+	if not enabled or not MatchSetup.is_valid_pilot(pilot_id):
 		return null
 	return by_slug(slug_for(pilot_id), kind)
 

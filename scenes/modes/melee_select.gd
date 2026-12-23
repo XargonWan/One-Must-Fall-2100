@@ -46,6 +46,11 @@ var cheat_selected: Array = [[], []]
 var katana_down_count: Array[int] = [0, 0]
 var _acc: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## HD pilot page: 17-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
+## The 2D original screen keeps its 5x2 cursor (new pilots are not reachable there).
+const ROSTER_COLS: int = 6
+var roster: Array[int] = MatchSetup.roster()
+var sel: Array[int] = [0, 4]
 
 
 func _ready() -> void:
@@ -81,8 +86,9 @@ func _ready() -> void:
 			_load_pilot_colors(1)
 	else:
 		page = PILOT_SELECT
-		_restore_cursors_to(pilot_id_a, pilot_id_b)
+		_restore_cursors_to(_pilot_cursor(pilot_id_a), _pilot_cursor(pilot_id_b))
 		_load_pilot_portraits_palette()
+	_sync_sel()
 	_load_pilot_stats(0)
 	_load_pilot_stats(1)
 	_update_har(0)
@@ -134,7 +140,7 @@ func _load_pilot_colors(player: int) -> void:
 	if altpal.size() != 256:
 		return
 	var pid: int = pilot_id_a if player == 0 else pilot_id_b
-	var info: Array = MatchSetup.PILOT_INFO[pid]
+	var info: Array = MatchSetup.pilot_info(pid)
 	var by_dst: Array = [info[5], info[4], info[3]]
 	for dst: int in 3:
 		for k: int in 16:
@@ -144,6 +150,62 @@ func _load_pilot_colors(player: int) -> void:
 
 
 # ---- state ----------------------------------------------------------------------
+
+## 5x2 cursor cell standing for a pilot: originals their own cell, new pilots their default HAR.
+func _pilot_cursor(pid: int) -> int:
+	return pid if pid >= 0 and pid < 10 else MatchSetup.default_har(pid)
+
+
+func _sync_sel() -> void:
+	sel = [maxi(0, roster.find(pilot_id_a)), maxi(0, roster.find(pilot_id_b))]
+
+
+## HD pilot page navigation over the roster grid (rows of ROSTER_COLS, last row shorter):
+## left/right wrap inside the row, up/down stop at the edges like the original cursor.
+func _hd_pilot_action(player: int, action: int) -> void:
+	var c: Array = cursor[player]
+	if c[2]:
+		if action == (A.ACT_PUNCH | A.ACT_KICK):
+			c[2] = false
+		return
+	var old: int = sel[player]
+	var n: int = roster.size()
+	var row: int = old / ROSTER_COLS
+	var col: int = old % ROSTER_COLS
+	var row_len: int = mini(ROSTER_COLS, n - row * ROSTER_COLS)
+	var rows: int = (n + ROSTER_COLS - 1) / ROSTER_COLS
+	match action:
+		A.ACT_LEFT:
+			col = (col + row_len - 1) % row_len
+		A.ACT_RIGHT:
+			col = (col + 1) % row_len
+		A.ACT_UP:
+			row = maxi(0, row - 1)
+		A.ACT_DOWN:
+			row = mini(rows - 1, row + 1)
+		A.ACT_PUNCH, A.ACT_KICK:
+			_select(player)
+			return
+	var idx: int = mini(row * ROSTER_COLS + col, n - 1)
+	_reset_cursor_blinky(player)
+	if idx != old:
+		Sfx.play_simple(19, (idx % ROSTER_COLS) * 100 / ROSTER_COLS - 50)
+		_set_roster_pilot(player, idx)
+
+
+func _set_roster_pilot(player: int, idx: int) -> void:
+	sel[player] = idx
+	var pid: int = roster[idx]
+	if player == 0:
+		pilot_id_a = pid
+	else:
+		pilot_id_b = pid
+	var pc: int = _pilot_cursor(pid)
+	cursor[player][0] = pc / 5
+	cursor[player][1] = pc % 5
+	_load_pilot_stats(player)
+	cheat_selected[player][_cursor_index(player)] = 1
+
 
 func _cursor_index(p: int) -> int:
 	return 5 * cursor[p][0] + cursor[p][1]
@@ -163,7 +225,7 @@ func _restore_cursors_to(a: int, b: int) -> void:
 
 func _load_pilot_stats(player: int) -> void:
 	var pid: int = pilot_id_a if player == 0 else pilot_id_b
-	var info: Array = MatchSetup.PILOT_INFO[pid]
+	var info: Array = MatchSetup.pilot_info(pid)
 	stats[player] = [info[0], info[1], info[2]]
 
 
@@ -243,7 +305,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		Sfx.play_simple(20)
 		if page == HAR_SELECT:
-			_restore_cursors_to(pilot_id_a, pilot_id_b)
+			_restore_cursors_to(_pilot_cursor(pilot_id_a), _pilot_cursor(pilot_id_b))
+			_sync_sel()
 			_start_page_transition(PILOT_SELECT)
 		else:
 			MatchSetup.configured = false
@@ -260,6 +323,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## handle_action()
 func handle_action(player: int, action: int) -> void:
+	if HoloUi.hd and page == PILOT_SELECT:
+		_hd_pilot_action(player, action)
+		return
 	var c: Array = cursor[player]
 	if c[2]:
 		if action == (A.ACT_PUNCH | A.ACT_KICK):
@@ -298,6 +364,7 @@ func handle_action(player: int, action: int) -> void:
 			else:
 				pilot_id_b = _cursor_index(player)
 			_load_pilot_stats(player)
+			_sync_sel()
 		else:
 			_update_har(player)
 	cheat_selected[player][_cursor_index(player)] = 1
@@ -313,14 +380,16 @@ func _select(player: int) -> void:
 	if page == PILOT_SELECT:
 		_start_page_transition(HAR_SELECT)
 		_update_har(0)
-		pilot_id_a = _cursor_index(0)
+		if not HoloUi.hd:
+			pilot_id_a = _cursor_index(0)
 		for i: int in 2:
 			cheat_selected[i].fill(0)
-		cheat_selected[0][pilot_id_a] = 1
+		cheat_selected[0][_cursor_index(0)] = 1
 		if two_players:
 			_update_har(1)
-			pilot_id_b = _cursor_index(1)
-			cheat_selected[1][pilot_id_b] = 1
+			if not HoloUi.hd:
+				pilot_id_b = _cursor_index(1)
+			cheat_selected[1][_cursor_index(1)] = 1
 		return
 	var nova: Array[bool] = [false, false]
 	for i: int in 2:
@@ -336,9 +405,10 @@ func _select(player: int) -> void:
 		pilot_id_b = MatchSetup.pilot_ids[1]
 		hars[1] = MatchSetup.har_ids[1]
 	elif not two_players:
-		# VERSUS test mode vs CPU: random CPU pilot (not the player's) and HAR (rand_int(10))
+		# VERSUS test mode vs CPU: random CPU pilot (not the player's) and HAR (rand_int(10));
+		# the pool is the whole roster, OMF:2100 pilots included.
 		while true:
-			var i: int = rng.randi_range(0, 9)
+			var i: int = roster[rng.randi_range(0, roster.size() - 1)]
 			if i == pilot_id_a:
 				continue
 			pilot_id_b = i
@@ -396,7 +466,7 @@ const BIG_RECT: Rect2 = Rect2(5, 5, 53, 45)
 func _new_portrait(pid: int, kind: String) -> Texture2D:
 	var key: String = "%d_%s" % [pid, kind]
 	if not _new_portraits.has(key):
-		var slug: String = MatchSetup.PILOT_NAMES[pid].to_lower().replace("-", "_")
+		var slug: String = MatchSetup.portrait_slug(pid)
 		var path: String = "res://assets/pilots/portraits/%s_%s.png" % [slug, kind]
 		var ct: CanvasTexture = null
 		if ResourceLoader.exists(path):
@@ -542,12 +612,12 @@ func _highlight(c: Array, col: Color) -> void:
 
 
 func _render_pilot_select() -> void:
-	_text(Rect2(0, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_a, MatchSetup.PILOT_NAMES[pilot_id_a]), false)
+	_text(Rect2(0, 52, 66, 6), MatchSetup.pilot_name(pilot_id_a), false)
 	if fade_time == 0:
 		_render_stats_panel(0, 70, 0, 74)
 	_draw_static(5, 0 if two_players else 1)
 	if two_players:
-		_text(Rect2(320 - 66, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_b, MatchSetup.PILOT_NAMES[pilot_id_b]), false)
+		_text(Rect2(320 - 66, 52, 66, 6), MatchSetup.pilot_name(pilot_id_b), false)
 		if fade_time == 0:
 			_render_stats_panel(1, 320 - 70 - 90, 320 - 160, 320 - 66 - 90)
 	else:
@@ -569,7 +639,7 @@ func _render_stats_panel(player: int, stats_x: int, bio_x: int, text_x: int) -> 
 	var pid: int = pilot_id_a if player == 0 else pilot_id_b
 	_menu_bg(Rect2(stats_x, 0, 90, 61))
 	_menu_bg(Rect2(bio_x, 62, 160, 43))
-	_text(Rect2(bio_x + 4, 66, 156, 34), OmfLanguage.get_text(135 + pid), true, 1, 2)
+	_text(Rect2(bio_x + 4, 66, 156, 34), MatchSetup.pilot_bio(pid), true, 1, 2)
 	var labels: PackedStringArray = ["POWER", "AGILITY", "ENDURANCE"]
 	for st: int in 3:
 		_text(Rect2(text_x, 4 + st * 18, 85, 6), OmfLanguage.get_text(216 + st, labels[st]), true)
@@ -580,9 +650,9 @@ func _render_har_select() -> void:
 	_draw_static(5, 0 if two_players else 1)
 	_draw_static(1, 0, 0, 0, false, 0, 255, fade_time == 0)
 	_draw_pilot_portrait(pilot_id_a)
-	_text(Rect2(0, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_a, MatchSetup.PILOT_NAMES[pilot_id_a]), false)
+	_text(Rect2(0, 52, 66, 6), MatchSetup.pilot_name(pilot_id_a), false)
 	if two_players:
-		_text(Rect2(320 - 66, 52, 66, 6), OmfLanguage.get_text(20 + pilot_id_b, MatchSetup.PILOT_NAMES[pilot_id_b]), false)
+		_text(Rect2(320 - 66, 52, 66, 6), MatchSetup.pilot_name(pilot_id_b), false)
 		_draw_pilot_portrait(pilot_id_b, 320, true)
 	else:
 		_text(Rect2(160, 97, 160, 6), OmfLanguage.get_text(186, "CHOOSE YOUR ROBOT"), true)
@@ -657,7 +727,7 @@ func _set_hd(on: bool) -> void:
 
 
 func _pilot_colors(pid: int) -> Array:
-	var info: Array = MatchSetup.PILOT_INFO[pid]
+	var info: Array = MatchSetup.pilot_info(pid)
 	return [info[3], info[4], info[5]]
 
 
@@ -673,6 +743,13 @@ func _hd_mouse(event: InputEvent) -> bool:
 	else:
 		return false
 	for i: int in _cells.size():
+		if _cells[i].has_point(pos) and page == PILOT_SELECT:
+			if not cursor[0][2] and sel[0] != i:
+				Sfx.play_simple(19, (i % ROSTER_COLS) * 100 / ROSTER_COLS - 50)
+				_set_roster_pilot(0, i)
+			if not (event is InputEventMouseMotion):
+				handle_action(0, A.ACT_PUNCH)
+			return true
 		if _cells[i].has_point(pos):
 			var c: Array = cursor[0]
 			if not c[2] and _cursor_index(0) != i:
@@ -746,6 +823,110 @@ func _draw_hd() -> void:
 	var pilot_page: bool = page == PILOT_SELECT
 	HoloUi.header(self, size, s, "SELECT PILOT" if pilot_page else "SELECT ROBOT",
 			("TWO PLAYER GAME" if two_players else "ONE PLAYER GAME") + "  //  MELEE")
+	if pilot_page:
+		_draw_hd_pilot_page(s, t)
+	else:
+		_draw_hd_har_page(s, t)
+	HoloUi.hint_bar(self, size, s, [["ARROWS", "MOVE"], ["PUNCH", "SELECT"], ["P+K", "UNDO"], ["ESC", "BACK"], ["F4", "2D"]])
+	if fade_time > 0:
+		var level: int
+		if fade_time < FADE_TIME / 2:
+			level = 4 - (FADE_TIME / 2 - fade_time) * 8 / FADE_TIME
+		else:
+			level = (FADE_TIME - fade_time) * 8 / FADE_TIME
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, level / 4.0))
+
+
+## Pilot page: tall player panels (portrait 4:3 head and shoulders, stats, bio) on the sides,
+## the roster grid (ROSTER_COLS columns, 2:3 head-and-shoulders cells) in the middle.
+func _draw_hd_pilot_page(s: float, t: float) -> void:
+	var col_w: float = 300 * s
+	var top: float = 96 * s
+	var bottom: float = size.y - 64 * s - 12 * s
+	for p: int in 2:
+		var left: bool = p == 0
+		var x0: float = 40 * s if left else size.x - 40 * s - col_w
+		var rect: Rect2 = Rect2(x0, top, col_w, bottom - top)
+		if p == 1 and not two_players:
+			_draw_hd_cpu(rect, s, t, true)
+			continue
+		var pid: int = pilot_id_a if left else pilot_id_b
+		_draw_hd_pilot_panel(p, pid, rect, s, t, HoloUi.P1 if left else HoloUi.P2, cursor[p][2])
+	var mid: Rect2 = Rect2(40 * s + col_w + 20 * s, top, size.x - 2 * (40 * s + col_w + 20 * s), bottom - top)
+	var msg: String = OmfLanguage.get_text(187, "CHOOSE YOUR PILOT").strip_edges()
+	HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 22 * s), msg, int(20 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+	if two_players:
+		HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 44 * s), "WINS  %d : %d" % [MatchSetup.wins[0], MatchSetup.wins[1]], int(14 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
+	_draw_hd_roster(Rect2(mid.position.x, mid.position.y + 56 * s, mid.size.x, mid.size.y - 56 * s), s, t)
+
+
+func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, done: bool) -> void:
+	var left: bool = p == 0
+	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
+	var pw: float = rect.size.x - 32 * s
+	var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, pw, pw * 0.75)
+	var tex: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
+	HoloUi.portrait(self, tex, pr, s, not left, pcol, t)
+	var y: float = pr.end.y + 28 * s
+	HoloUi.text(self, Vector2(pr.position.x, y), MatchSetup.pilot_name(pid), int(22 * s), pcol)
+	if MatchSetup.is_extra(pid):
+		HoloUi.text(self, Vector2(pr.position.x, y), "OMF:2100", int(11 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, pr.size.x)
+	y += 10 * s
+	var labels: PackedStringArray = ["POWER", "AGILITY", "ENDURANCE"]
+	for st: int in 3:
+		HoloUi.text(self, Vector2(pr.position.x, y + 16 * s), OmfLanguage.get_text(216 + st, labels[st]).strip_edges(), int(12 * s), HoloUi.GREEN_DIM)
+		HoloUi.bar(self, Rect2(pr.position.x + 110 * s, y + 4 * s, pr.size.x - 110 * s, 14 * s), stats[p][st], MAX_STAT, pcol)
+		y += 22 * s
+	y += 12 * s
+	draw_rect(Rect2(pr.position.x, y, pr.size.x, 1.0 * s), HoloUi.dim(pcol, 0.4))
+	HoloUi.paragraph(self, Rect2(pr.position.x, y + 8 * s, pr.size.x, rect.end.y - y - 16 * s),
+			MatchSetup.pilot_bio(pid), int(13 * s), HoloUi.GREEN)
+	if done:
+		HoloUi.text(self, Vector2(rect.position.x, rect.position.y + 20 * s), "READY ", int(14 * s), pcol, HORIZONTAL_ALIGNMENT_RIGHT, rect.size.x - 16 * s)
+
+
+## Roster grid: cells keep the 2:3 aspect of the "cell" portrait crop, so the face fills the
+## cell; the name sits on a strip over the shoulders.
+func _draw_hd_roster(r: Rect2, s: float, t: float) -> void:
+	_cells.clear()
+	var n: int = roster.size()
+	var rows: int = (n + ROSTER_COLS - 1) / ROSTER_COLS
+	var gap: float = 10 * s
+	var cw: float = (r.size.x - (ROSTER_COLS - 1) * gap) / ROSTER_COLS
+	var ch: float = (r.size.y - (rows - 1) * gap) / rows
+	ch = minf(ch, cw * 1.5)
+	cw = minf(cw, ch / 1.5)
+	var gw: float = ROSTER_COLS * cw + (ROSTER_COLS - 1) * gap
+	var gh: float = rows * ch + (rows - 1) * gap
+	var o: Vector2 = r.position + Vector2((r.size.x - gw) * 0.5, (r.size.y - gh) * 0.5)
+	for i: int in n:
+		var pid: int = roster[i]
+		var row: int = i / ROSTER_COLS
+		var row_len: int = mini(ROSTER_COLS, n - row * ROSTER_COLS)
+		var rx: float = o.x + (gw - (row_len * cw + (row_len - 1) * gap)) * 0.5
+		var cell: Rect2 = Rect2(rx + (i % ROSTER_COLS) * (cw + gap), o.y + row * (ch + gap), cw, ch)
+		_cells.append(cell)
+		var a: bool = sel[0] == i
+		var b: bool = two_players and sel[1] == i
+		var tex: Texture2D = PilotPortraits.get_tex(pid, "cell") if use_new_portraits else null
+		var lit: bool = a or b
+		HoloUi.portrait(self, tex, cell, s, false, HoloUi.GREEN if lit else HoloUi.GREEN_DIM, t if lit else 0.0)
+		if not lit:
+			draw_colored_polygon(MenuHud.cut_rect(cell, cell.size.x * 0.14), Color(0, 0.04, 0.02, 0.4))
+		var strip: Rect2 = Rect2(cell.position.x + 2 * s, cell.end.y - 20 * s, cell.size.x - 4 * s, 18 * s)
+		draw_rect(strip, Color(0, 0.05, 0.03, 0.78))
+		HoloUi.text(self, Vector2(cell.position.x, cell.end.y - 6 * s), MatchSetup.pilot_name(pid), int(12 * s), HoloUi.GREEN if lit else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, cell.size.x)
+		if a:
+			HoloUi.highlight(self, cell, s, t if not cursor[0][2] else 0.0, HoloUi.P1, false)
+			HoloUi.text(self, cell.position + Vector2(6 * s, 16 * s), "P1", int(12 * s), HoloUi.P1)
+		if b:
+			HoloUi.highlight(self, cell.grow(-4 * s) if a else cell, s, t if not cursor[1][2] else 0.0, HoloUi.P2, false)
+			HoloUi.text(self, Vector2(cell.position.x, cell.position.y + 16 * s), "P2", int(12 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT, cell.size.x - 6 * s)
+
+
+## HAR page: original HD layout (player panels with the posed 3D HAR, 5x2 robot grid).
+func _draw_hd_har_page(s: float, t: float) -> void:
+	var pilot_page: bool = false
 	var col_w: float = 360 * s
 	var top: float = 96 * s
 	var grid_h: float = 2 * 80 * s + 10 * s
@@ -774,35 +955,12 @@ func _draw_hd() -> void:
 			var d: String = OmfLanguage.get_text(492 + _cursor_index(0))
 			HoloUi.panel(self, Rect2(mid.position.x, mid.position.y + 90 * s, mid.size.x, mid.size.y - 90 * s), s, "ROBOT DATA")
 			HoloUi.paragraph(self, Rect2(mid.position.x + 18 * s, mid.position.y + 110 * s, mid.size.x - 36 * s, mid.size.y - 120 * s), d, int(14 * s), HoloUi.GREEN)
-	else:
-		var msg: String = OmfLanguage.get_text(187, "CHOOSE YOUR PILOT").strip_edges()
-		HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 60 * s), msg, int(22 * s), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
-		var by: float = mid.position.y + 90 * s
-		if two_players:
-			HoloUi.text(self, Vector2(mid.position.x, mid.position.y + 24 * s), "WINS  %d : %d" % [MatchSetup.wins[0], MatchSetup.wins[1]], int(16 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, mid.size.x)
-		var n: int = 2 if two_players else 1
-		var bh: float = (mid.end.y - by - (n - 1) * 24 * s) / n
-		for p: int in n:
-			var pid: int = pilot_id_a if p == 0 else pilot_id_b
-			var br: Rect2 = Rect2(mid.position.x, by + p * (bh + 24 * s), mid.size.x, bh)
-			var pc: Color = HoloUi.P1 if p == 0 else HoloUi.P2
-			HoloUi.panel(self, br, s, "PILOT FILE // P%d" % (p + 1), pc)
-			HoloUi.paragraph(self, Rect2(br.position.x + 18 * s, br.position.y + 18 * s, br.size.x - 36 * s, br.size.y - 26 * s),
-					OmfLanguage.get_text(135 + pid), int(14 * s), HoloUi.GREEN)
 	_draw_hd_grid(Rect2(40 * s, grid_y, size.x - 80 * s, grid_h), s, t, pilot_page)
-	HoloUi.hint_bar(self, size, s, [["ARROWS", "MOVE"], ["PUNCH", "SELECT"], ["P+K", "UNDO"], ["ESC", "BACK"], ["F4", "2D"]])
-	if fade_time > 0:
-		var level: int
-		if fade_time < FADE_TIME / 2:
-			level = 4 - (FADE_TIME / 2 - fade_time) * 8 / FADE_TIME
-		else:
-			level = (FADE_TIME - fade_time) * 8 / FADE_TIME
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, level / 4.0))
 
 
 func _draw_hd_player(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, pilot_page: bool, done: bool) -> void:
 	var left: bool = p == 0
-	var name: String = OmfLanguage.get_text(20 + pid, MatchSetup.PILOT_NAMES[pid]).strip_edges()
+	var name: String = MatchSetup.pilot_name(pid)
 	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
 	if pilot_page:
 		var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, rect.size.x - 32 * s, (rect.size.x - 32 * s) * 0.5)
@@ -825,8 +983,8 @@ func _draw_hd_player(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Co
 			var asp: float = 640.0 / 720.0
 			var w: float = hr.size.y * asp
 			draw_texture_rect(tex, Rect2(hr.position.x + (hr.size.x - w) * 0.5, hr.position.y, w, hr.size.y), false)
-		var tex2: Texture2D = PilotPortraits.get_tex(pid, "thumb") if use_new_portraits else null
-		var mini: Rect2 = Rect2(rect.position.x + 16 * s, rect.end.y - 56 * s, 64 * s, 44 * s)
+		var tex2: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
+		var mini: Rect2 = Rect2(rect.position.x + 16 * s, rect.end.y - 56 * s, 64 * s, 48 * s)
 		HoloUi.portrait(self, tex2, mini, s, not left, pcol, t)
 		HoloUi.text(self, Vector2(mini.end.x + 12 * s, mini.position.y + 18 * s), name, int(16 * s), pcol)
 		HoloUi.text(self, Vector2(mini.end.x + 12 * s, mini.position.y + 38 * s), MatchSetup.HAR_NAMES[_cursor_index(p)], int(14 * s), HoloUi.GREEN_DIM)
@@ -863,7 +1021,7 @@ func _draw_hd_grid(r: Rect2, s: float, t: float, pilot_page: bool) -> void:
 				var dsz: Vector2 = ts * fit
 				draw_texture_rect(tex, Rect2(inner.position + (inner.size - dsz) * 0.5, dsz), false,
 						Color.WHITE if (a or b) else Color(0.5, 0.6, 0.55))
-			var nm: String = OmfLanguage.get_text(20 + i, MatchSetup.PILOT_NAMES[i]).strip_edges()
+			var nm: String = MatchSetup.pilot_name(i)
 			draw_rect(Rect2(inner.position.x, inner.end.y - 20 * s, inner.size.x, 20 * s), Color(0, 0.05, 0.03, 0.75))
 			HoloUi.text(self, Vector2(inner.position.x, inner.end.y - 6 * s), nm, int(13 * s), HoloUi.GREEN if (a or b) else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x)
 		else:

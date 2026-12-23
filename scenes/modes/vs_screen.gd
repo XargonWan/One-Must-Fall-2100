@@ -39,7 +39,7 @@ func _ready() -> void:
 	var altpal: PackedColorArray = SpriteCache.load_altpal()
 	if altpal.size() == 256:
 		for p: int in 2:
-			var info: Array = MatchSetup.PILOT_INFO[MatchSetup.pilot_ids[p]]
+			var info: Array = MatchSetup.pilot_info(MatchSetup.pilot_ids[p])
 			var by_dst: Array = [info[5], info[4], info[3]]
 			var pc: Array = MatchSetup.pilot(p).get("colors", [])
 			if pc.size() == 3:
@@ -169,8 +169,8 @@ func _draw() -> void:
 				_draw_obj(4, p1.pilot_id, -10, 150)
 			else:
 				_draw_obj(4, p2.pilot_id, 330, 150, true)
-		n1 = OmfLanguage.get_text(20 + p1.pilot_id, p1.name).strip_edges()
-		n2 = OmfLanguage.get_text(20 + p2.pilot_id, p2.name).strip_edges()
+		n1 = MatchSetup.pilot_name(int(p1.pilot_id))
+		n2 = MatchSetup.pilot_name(int(p2.pilot_id))
 	PalTex.draw_text(self, small_font, Rect2(0, 3, 320, 6), "%s VS. %s" % [n1, n2], pal[COLOR_YELLOW], pal[202], Vector2(1, 1), 1, 0)
 	if TournamentRun.active:
 		# tournament insult: the opponent's first quote at (100,145), 150 wide
@@ -233,7 +233,7 @@ func _set_hd(on: bool) -> void:
 			_stages.append(st)
 			var pc: Array = MatchSetup.pilot(p).get("colors", [])
 			if pc.size() != 3:
-				var info: Array = MatchSetup.PILOT_INFO[MatchSetup.pilot_ids[p]]
+				var info: Array = MatchSetup.pilot_info(MatchSetup.pilot_ids[p])
 				pc = [info[3], info[4], info[5]]
 			st.set_har(MatchSetup.har_ids[p], pc, p == 1)
 	elif not on:
@@ -277,7 +277,7 @@ func _hd_name(p: int) -> String:
 	var pd: Dictionary = MatchSetup.pilot(p)
 	if TournamentRun.active:
 		return String(pd.name).strip_edges()
-	return OmfLanguage.get_text(20 + int(pd.pilot_id), String(pd.name)).strip_edges()
+	return MatchSetup.pilot_name(int(pd.pilot_id))
 
 
 func _draw_hd() -> void:

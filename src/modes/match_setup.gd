@@ -45,10 +45,94 @@ static func pilot(player: int) -> Dictionary:
 	if override_pilots.size() == 2:
 		return override_pilots[player]
 	var pid: int = pilot_ids[player]
-	var info: Array = PILOT_INFO[pid]
+	var info: Array = pilot_info(pid)
 	var st: Array = stats[player] if stats[player].size() == 3 else [info[0], info[1], info[2]]
-	return {"name": PILOT_NAMES[pid], "pilot_id": pid, "power": st[0], "agility": st[1],
+	return {"name": pilot_name(pid), "pilot_id": pid, "power": st[0], "agility": st[1],
 		"endurance_level": st[2], "colors": [info[3], info[4], info[5]]}
+
+
+# ---- OMF:2100 roster: original pilots 0..9 + new pilots from data/pilots/omf2100_pilots.json ----
+
+const EXTRA_PILOTS_PATH: String = "res://data/pilots/omf2100_pilots.json"
+static var _extra: Array = []
+static var _extra_loaded: bool = false
+
+
+## New pilots (ids 11..), provisional data; see the json header.
+static func extra_pilots() -> Array:
+	if not _extra_loaded:
+		_extra_loaded = true
+		var f: FileAccess = FileAccess.open(EXTRA_PILOTS_PATH, FileAccess.READ)
+		if f != null:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_extra = (d as Dictionary).get("pilots", [])
+	return _extra
+
+
+static func _extra_for(pid: int) -> Dictionary:
+	for e: Dictionary in extra_pilots():
+		if int(e.id) == pid:
+			return e
+	return {}
+
+
+## Selectable melee roster in grid order: the 10 original pilots, then the OMF:2100 ones.
+static func roster() -> Array[int]:
+	var r: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+	for e: Dictionary in extra_pilots():
+		r.append(int(e.id))
+	return r
+
+
+static func is_extra(pid: int) -> bool:
+	return pid >= PILOT_NAMES.size()
+
+
+static func is_valid_pilot(pid: int) -> bool:
+	return pid >= 0 and (pid < PILOT_NAMES.size() or not _extra_for(pid).is_empty())
+
+
+## Same layout as PILOT_INFO rows: [power, agility, endurance, c1, c2, c3, female].
+static func pilot_info(pid: int) -> Array:
+	if pid >= 0 and pid < PILOT_INFO.size():
+		return PILOT_INFO[pid]
+	var e: Dictionary = _extra_for(pid)
+	if e.is_empty():
+		return PILOT_INFO[0]
+	var c: Array = e.get("colors", [0, 0, 0])
+	return [int(e.power), int(e.agility), int(e.endurance), int(c[0]), int(c[1]), int(c[2]), false]
+
+
+## Display name (ENGLISH.DAT text 20+id for originals).
+static func pilot_name(pid: int) -> String:
+	if pid >= 0 and pid < PILOT_NAMES.size():
+		return OmfLanguage.get_text(20 + pid, PILOT_NAMES[pid]).strip_edges()
+	return String(_extra_for(pid).get("name", "?"))
+
+
+## Bio (ENGLISH.DAT text 135+id for originals; provisional text for new pilots).
+static func pilot_bio(pid: int) -> String:
+	if pid >= 0 and pid < PILOT_NAMES.size():
+		return OmfLanguage.get_text(135 + pid)
+	return String(_extra_for(pid).get("bio", ""))
+
+
+static func portrait_slug(pid: int) -> String:
+	if pid >= 0 and pid < PILOT_NAMES.size():
+		return PILOT_NAMES[pid].to_lower().replace("-", "_")
+	return String(_extra_for(pid).get("slug", ""))
+
+
+static func default_har(pid: int) -> int:
+	return int(_extra_for(pid).get("har", 0)) if is_extra(pid) else 0
+
+
+## AiController personality index: originals use their own, new pilots reuse an original's.
+static func ai_profile(pid: int) -> int:
+	if pid >= 0 and pid < PILOT_NAMES.size():
+		return pid
+	return int(_extra_for(pid).get("ai_profile", 0))
 
 
 static func reset_stats() -> void:
