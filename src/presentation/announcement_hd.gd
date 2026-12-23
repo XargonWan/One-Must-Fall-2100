@@ -7,7 +7,9 @@
 class_name AnnouncementHd
 extends Control
 
-const DIR: String = "res://assets/ui/announcements/"
+const DIR_DEFAULT: String = "res://assets/ui/announcements/"
+## --announce-green: owner test variant with a green chrome ramp.
+static var DIR: String = "res://assets/ui/announcements_green/" if "--announce-green" in OS.get_cmdline_user_args() else DIR_DEFAULT
 
 static var _tex: Dictionary = {} # "bk<a>_<s>" -> Texture2D or null
 
