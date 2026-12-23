@@ -3,7 +3,8 @@
 ## winner's remaining health (ENGLISH.DAT 87 + news_id + min(screen, 1)), ~1..~11 substitutions
 ## (names, HARs, pronouns 81.., arena "Stadium"), capitalisation fixup, two screens, then
 ## the next opponent (Arcade) / back to the mechlab (Tournament), or the CONTINUE? dialog (213)
-## after an arcade loss. Not ported: the fight screen captures shown at (165,15), newsroom music cue.
+## after an arcade loss. Fight screen captures (MatchSetup.screencaps, taken by versus_proto) at
+## (165,15) 140x100: screen 0 = winner's victory pose, then the KO blow. Not ported: music cue.
 extends Control
 
 const A = preload("res://src/simulation/arena_const.gd")
@@ -161,6 +162,24 @@ func _continue_clicked(yes: bool) -> void:
 		get_tree().change_scene_to_file(MENU_SCENE)
 
 
+const CAP_RECT: Rect2 = Rect2(165, 15, 140, 100)
+
+## newsroom_overlay_render: screen 0 shows SCREENCAP_POSE, later screens SCREENCAP_BLOW; falls back
+## to the other capture, then to the fight's arena background.
+func _screencap() -> Texture2D:
+	var caps: Array = MatchSetup.screencaps
+	var want: int = 1 if screen == 0 else 0
+	if caps.size() == 2:
+		if caps[want] != null:
+			return caps[want]
+		if caps[1 - want] != null:
+			return caps[1 - want]
+	if not tex_cache.has("arena"):
+		var abk: BkFile = BkFile.load_path(OriginalData.find("ARENA%d.BK" % MatchSetup.arena))
+		tex_cache["arena"] = abk.background_texture(abk.palettes[0]) if abk != null and not abk.palettes.is_empty() else null
+	return tex_cache["arena"]
+
+
 func _draw_obj(anim: int, idx: int) -> void:
 	var m: AfFile.AfMove = bk.anims.get(anim)
 	if m == null or idx >= m.sprites.size():
@@ -183,6 +202,9 @@ func _draw() -> void:
 		if not tex_cache.has("bg"):
 			tex_cache["bg"] = bk.background_texture(pal)
 		draw_texture(tex_cache["bg"], Vector2.ZERO)
+		var cap: Texture2D = _screencap()
+		if cap != null:
+			draw_texture_rect(cap, CAP_RECT, false)
 		if champion and screen >= 2:
 			_draw_obj(4, 1)
 	# text box (menu_transparent_bg + newsroom background) at 20,131 280x55
@@ -244,6 +266,9 @@ func _draw_hd() -> void:
 		if not tex_cache.has("bg"):
 			tex_cache["bg"] = bk.background_texture(pal)
 		draw_texture_rect(tex_cache["bg"], L.r(Rect2(0, 0, 320, 200)), false, Color(0.85, 0.95, 0.9, 1.0))
+		var cap: Texture2D = _screencap()
+		if cap != null:
+			draw_texture_rect(cap, L.r(CAP_RECT), false)
 		if champion and screen >= 2:
 			var m: AfFile.AfMove = bk.anims.get(4)
 			if m != null and m.sprites.size() > 1:

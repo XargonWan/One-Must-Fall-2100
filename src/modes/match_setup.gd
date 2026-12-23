@@ -38,6 +38,9 @@ static var start_fight: bool = false
 ## Tournament: full sd_pilot dictionaries for both fighters (replaces the pilot table) and extra
 ## MatchSim match_settings (tournament formulas, one round). Empty outside tournament fights.
 static var override_pilots: Array = []
+## har_screencap.c: the last fight's newsroom captures [SCREENCAP_BLOW, SCREENCAP_POSE]
+## (ImageTexture or null), taken by versus_proto at the KO hit and in the winner's victory pose.
+static var screencaps: Array = [null, null]
 static var settings: Dictionary = {}
 
 
@@ -81,7 +84,8 @@ static func _extra_for(pid: int) -> Dictionary:
 static func roster() -> Array[int]:
 	var r: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 	for e: Dictionary in extra_pilots():
-		r.append(int(e.id))
+		if not bool(e.get("tournament_only", false)): # P1-P6: Tournament photo select only
+			r.append(int(e.id))
 	return r
 
 

@@ -1,0 +1,24 @@
+{
+  "_comment": "Dr. Lynn Yarr's post-fight lines (OMF:2100), replacing Plug's ENGLISH.DAT 587-605 by the same index. Young but highly experienced chief technician: precise, confident, dry humour, technical vocabulary, demanding but supportive. Draft by the dev team; owner may edit. %s = sold upgrade name.",
+  "lines": [
+    "Salvage found some enhancement hardware in what you left of your opponent. My team is integrating it into your HAR right now.",
+    "You forfeited. I can fix armour, pilot, but I can't fix nerve. Next time you face the fight, whatever the odds.",
+    "That was a beating. Spend some hours in the simulator before the next match. I'll handle the hardware, you handle the reflexes.",
+    "Planning to keep my crew busy all season?",
+    "There are still a few panels on that HAR that aren't shredded. Go back out there and try not to change that.",
+    "Blocking exists for a reason. Look it up.",
+    "Lucky for you I love rebuilding servos more than I love sleeping.",
+    "A win is a win. Shame my whole night goes into the actuators.",
+    "You barely pulled that one off. The telemetry agrees with me.",
+    "Your defence needs work. Keep taking hits like that and no rebuild will save you.",
+    "Not bad. You stayed a step ahead of them for most of the fight.",
+    "Good job. Keep a little more distance next time and my repair queue will thank you.",
+    "Keep your guard up. You did fine, but the data says you could've done far better.",
+    "Clean fight. You've been studying the archive footage, haven't you? There's real talent in you, pilot.",
+    "Impressive. Don't let it go to your head: the next bracket won't be this forgiving.",
+    "Barely a scratch. My team gets to go home early tonight.",
+    "Listen carefully. I told my techs you'd cover the repairs after the next match. If you don't win, you're back in the stands. Understood?",
+    "I warned you. The officials are pulling your licence for unpaid repair bills. Maybe it's time to rethink your career.",
+    "YOU NEED TO START TURNING A PROFIT. I HAD TO SELL A %s JUST TO COVER THE REPAIR BILL."
+  ]
+}

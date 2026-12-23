@@ -15,9 +15,9 @@ dest_files=["res://.godot/imported/ibrahim.png-6122ad6d2ddb5760879c52ed14df8a94.
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.9
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

@@ -15,6 +15,8 @@ const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const VS_SCENE: String = "res://scenes/modes/vs_screen.tscn"
 const MUSIC: String = "res://assets/audio/unlicensed/menu_theme.ogg"
 const TEXT_TRN_BLUE: int = 0xAB
+## OMF:2100 tournament info line (fee, winnings, competitors, difficulty) under the select panel.
+const INFO_RECT: Rect2 = Rect2(34, 131, 252, 14)
 const MECHLAB_DARK_GREEN: int = 165
 const MECHLAB_BRIGHT_GREEN: int = 167
 const MECHLAB_YELLOW: int = 207
@@ -73,11 +75,15 @@ func _ready() -> void:
 	if TournamentRun.load_last():
 		view = TournamentRun.pilot()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
-	# dev: --mechlab-dev-pilot starts a NORTH_AM tournament for screenshots; --mechlab-menu=buy|train|trnselect|new
-	if "--mechlab-dev-pilot" in args and not TournamentRun.active:
+	# dev: --mechlab-dev-pilot starts the first circuit tournament for screenshots (--dev-trn=N forces tournament N); --mechlab-menu=buy|train|trnselect|new
+	var dev_trn: int = -1
+	for a: String in args:
+		if a.begins_with("--dev-trn="):
+			dev_trn = a.trim_prefix("--dev-trn=").to_int()
+	if ("--mechlab-dev-pilot" in args and not TournamentRun.active) or dev_trn >= 0:
 		var t: Array = TournamentRun.list_tournaments()
 		if not t.is_empty():
-			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
+			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[clampi(dev_trn, 0, t.size() - 1)])
 	_update_palette()
 	_open_main()
 	_set_hd(HoloUi.is_hd())
@@ -95,6 +101,8 @@ func _ready() -> void:
 				view = new_pilot
 				_open_difficulty()
 			"--mechlab-menu=trnselect": _open_trnselect()
+			_ when a.begins_with("--trn-index=") and dash == DASH_TRNSELECT:
+				trn_idx = clampi(a.trim_prefix("--trn-index=").to_int(), 0, trns.size() - 1)
 			"--mechlab-menu=new": _open_new_player()
 			"--mechlab-menu=photo":
 				new_pilot = TournamentRun.new_pilot("XARGON", 0, 1)
@@ -510,18 +518,34 @@ func _open_sim() -> void:
 	dash = DASH_SIM
 	hint = ""
 	var move: Callable = func(d: int) -> void:
-		var r: int = clampi(sim_rank + d, 1, int(p.enemies_ex_unranked) + 1)
-		if r == int(p.rank):
-			r = clampi(r + d, 1, int(p.enemies_ex_unranked) + 1)
-		if r != int(p.rank):
-			sim_rank = r
-		queue_redraw()
+		_sim_move(d)
 	_set_menu(_select_menu(OmfLanguage.get_text(227), func() -> void:
 		var idx: int = _enemy_at_rank(sim_rank)
 		if idx >= 0:
 			TournamentRun.prepare_fight(idx)
 			TournamentRun.sim_fight = true
 			get_tree().change_scene_to_file(VS_SCENE), func() -> void: move.call(-1), func() -> void: move.call(1), _open_main), true)
+
+
+## Ranks the SIM carousel can pick (every competitor except the player), in rank order.
+func _sim_ranks() -> Array:
+	var p: Dictionary = TournamentRun.pilot()
+	var out: Array = []
+	for r: int in range(1, int(p.enemies_ex_unranked) + 2):
+		if r != int(p.rank) and _enemy_at_rank(r) >= 0:
+			out.append(r)
+	return out
+
+
+func _sim_move(d: int) -> void:
+	var rs: Array = _sim_ranks()
+	var i: int = rs.find(sim_rank)
+	var j: int = clampi(i + d, 0, rs.size() - 1)
+	if i >= 0 and j != i:
+		sim_rank = int(rs[j])
+		_sim_slide = float(d) # carousel slides from the old position
+		_sim_scroll = -1
+	queue_redraw()
 
 
 func _enemy_at_rank(r: int) -> int:
@@ -548,12 +572,16 @@ func _open_photo_select() -> void:
 	dash = DASH_SELECT_PIC
 	hint = ""
 	photo_sel = 0
-	var n: int = maxi(1, TournamentRun.players_pic().size())
+	var owner_n: int = PilotPortraits.player_photo_count(HoloUi.hd)
+	var n: int = owner_n if owner_n > 0 else maxi(1, TournamentRun.players_pic().size())
 	var set_photo: Callable = func(d: int) -> void:
 		photo_sel = (photo_sel + d + n) % n
 		new_pilot.photo_id = photo_sel
 		var ph: Array = TournamentRun.players_pic()
-		new_pilot.female = photo_sel < ph.size() and int(ph[photo_sel].sex) != 0
+		if owner_n > 0:
+			new_pilot.female = PilotPortraits.PLAYER_PHOTO_FEMALE[photo_sel]
+		else:
+			new_pilot.female = photo_sel < ph.size() and int(ph[photo_sel].sex) != 0
 		_update_palette()
 		queue_redraw()
 	stack.clear()
@@ -706,6 +734,9 @@ func _name_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	if _sim_slide != 0.0:
+		_sim_slide = move_toward(_sim_slide, 0.0, delta * 5.0)
+		queue_redraw()
 	_acc += delta * 1000.0
 	var changed: bool = false
 	while _acc >= TICK_MS:
@@ -877,6 +908,21 @@ func _gauge(at: Vector2, count: int, lit: int, big: bool) -> void:
 		draw_rect(Rect2(at.x + i * w + w - 1, at.y, 1, 3), _c(0xA1 if on else 0xA0))
 
 
+## OMF:2100 logo rect: the banner scaled to fit the original TRN logo box (above the
+## description), centred, aspect kept.
+## OMF:2100 owner banners: one uniform layout for every circuit tournament (logo box with a
+## margin inside the panel, description below it), so wide banners never overflow.
+const BANNER_BOX: Rect2 = Rect2(70, 7, 180, 54)
+const BANNER_DESC: Rect2 = Rect2(22, 64, 276, 62)
+
+static func _logo_fit(t: Dictionary) -> Rect2:
+	var box: Rect2 = BANNER_BOX # same box with margin for every owner banner (never past the panel)
+	var ts: Vector2 = (t.logo_tex as Texture2D).get_size()
+	var k: float = minf(box.size.x / ts.x, box.size.y / ts.y)
+	var sz: Vector2 = ts * k
+	return Rect2(box.get_center() - sz * 0.5, sz)
+
+
 ## trnselect.c: tournament logo (palette 128..167 from the TRN) and stripped description.
 func _draw_trnselect() -> void:
 	var t: Dictionary = trns[trn_idx]
@@ -886,7 +932,9 @@ func _draw_trnselect() -> void:
 	var lg: Dictionary = t.logo
 	if not tex_cache.has("logo") and not (lg.pixels as PackedByteArray).is_empty():
 		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
-	if tex_cache.get("logo") != null:
+	if t.get("logo_tex") != null:
+		draw_texture_rect(t.logo_tex, _logo_fit(t), false)
+	elif tex_cache.get("logo") != null:
 		draw_texture(tex_cache["logo"], Vector2(lg.x, lg.y))
 	var m: Dictionary = t.desc_meta
 	var w: int = int(m.width)
@@ -897,6 +945,7 @@ func _draw_trnselect() -> void:
 		x = (320 - w) / 2
 	var col: Color = tp[int(m.color)] if int(m.color) >= 0 else _c(0xA5)
 	PalTex.draw_text(self, font, Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), col)
+	PalTex.draw_text(self, font, INFO_RECT, String(t.get("info", "")), _c(MECHLAB_YELLOW))
 
 
 ## lab_dash_sim: the selected rank's pilot.
@@ -935,6 +984,11 @@ func _draw_sim() -> void:
 
 var _stage: HarStage3D
 var _rows: Array = [] # [screen Rect2, button index]
+var _sim_rows: Array = [] # [screen Rect2, rank] of the HD standings list
+var _sim_slots: Array = [] # [screen Rect2, step] of the carousel side portraits / arrows
+var _sim_slide: float = 0.0 # carousel animation offset in slots, decays to 0
+var _sim_scroll: int = -1 # first standings row shown (-1 = follow the selection)
+var _swipe_from: Vector2 = Vector2.INF
 
 
 func _set_hd(on: bool) -> void:
@@ -949,9 +1003,57 @@ func _set_hd(on: bool) -> void:
 	queue_redraw()
 
 
+## SIM carousel: swipe/drag left-right, click side portraits/arrows, wheel scrolls standings.
+func _sim_pointer(event: InputEvent) -> bool:
+	var pressed: bool = false
+	var released: bool = false
+	var pos: Vector2
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		pos = mb.position
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and mb.pressed:
+			var n: int = TournamentRun.standings().size()
+			var first: int = _sim_scroll if _sim_scroll >= 0 else _sim_first_row()
+			_sim_scroll = clampi(first + (-1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1), 0, maxi(0, n - STAND_ROWS))
+			queue_redraw()
+			return true
+		if mb.button_index != MOUSE_BUTTON_LEFT:
+			return false
+		pressed = mb.pressed
+		released = not mb.pressed
+	elif event is InputEventScreenTouch:
+		pos = (event as InputEventScreenTouch).position
+		pressed = (event as InputEventScreenTouch).pressed
+		released = not pressed
+	else:
+		return false
+	if pressed:
+		_swipe_from = pos
+		for sl: Array in _sim_slots:
+			if (sl[0] as Rect2).has_point(pos):
+				return false # resolved on release
+		return false
+	if released and _swipe_from != Vector2.INF:
+		var dx: float = pos.x - _swipe_from.x
+		var from: Vector2 = _swipe_from
+		_swipe_from = Vector2.INF
+		if absf(dx) > size.x * 0.04:
+			Sfx.play_simple(19)
+			_sim_move(-1 if dx > 0 else 1)
+			return true
+		for sl: Array in _sim_slots:
+			if (sl[0] as Rect2).has_point(from) and (sl[0] as Rect2).has_point(pos):
+				Sfx.play_simple(19)
+				_sim_move(int(sl[1]))
+				return true
+	return false
+
+
 func _hd_mouse(event: InputEvent) -> bool:
 	var pos: Vector2
 	var click: bool = false
+	if dash == DASH_SIM and _sim_pointer(event):
+		return true
 	if event is InputEventMouseMotion:
 		pos = (event as InputEventMouseMotion).position
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
@@ -962,6 +1064,14 @@ func _hd_mouse(event: InputEvent) -> bool:
 		click = true
 	else:
 		return false
+	if dash == DASH_SIM:
+		for r: Array in _sim_rows:
+			if (r[0] as Rect2).has_point(pos):
+				if click and int(r[1]) != int(TournamentRun.pilot().rank) and int(r[1]) != sim_rank:
+					sim_rank = int(r[1])
+					Sfx.play_simple(19)
+					queue_redraw()
+				return true
 	for r: Array in _rows:
 		if (r[0] as Rect2).has_point(pos):
 			var i: int = r[1]
@@ -1032,6 +1142,8 @@ func _turntable_rect(har: int) -> Rect2:
 func _draw_hd() -> void:
 	var L: HoloLayout = HoloLayout.new(self, size, font)
 	_rows.clear()
+	_sim_rows.clear()
+	_sim_slots.clear()
 	var room: Array = []
 	if bk != null:
 		if not tex_cache.has("bg"):
@@ -1057,13 +1169,9 @@ func _draw_hd() -> void:
 			_stage.set_har(int(view.har_id), _view_colors(view), false, pal.slice(0, 48))
 	if show_har:
 		var tr: Rect2 = L.r(_turntable_rect(int(view.har_id)))
-		var c: Vector2 = Vector2(tr.get_center().x, tr.end.y - 4 * L.sc)
-		for k: int in 3:
-			draw_arc(c, (16 + k * 6) * L.sc, 0, TAU, 48, HoloUi.dim(HoloUi.GREEN, 0.3 - k * 0.08), 1.0)
 		if _stage != null:
-			var h: float = tr.size.y * 1.12
-			var w: float = h * 640.0 / 720.0
-			draw_texture_rect(_stage.get_texture(), Rect2(tr.get_center().x - w * 0.5, tr.end.y - h, w, h), false)
+			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
+			draw_texture_rect(_stage.get_texture(), L.r(_stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))), false)
 	# menu sheet + buttons
 	if not menu.is_empty():
 		if menu.get("sheet") != null:
@@ -1170,7 +1278,12 @@ func _hd_trnselect(L: HoloLayout) -> void:
 		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
 	var area: Rect2 = Rect2(0, 0, 320, 129)
 	L.panel(area.grow(-1), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.8), 6.0)
-	if tex_cache.get("logo") != null:
+	if t.get("logo_tex") != null:
+		# OMF:2100 owner banner (HD, ~2.7:1) fitted into the original logo box, aspect kept
+		var fr: Rect2 = _logo_fit(t)
+		draw_texture_rect(t.logo_tex, L.r(fr), false)
+		draw_rect(L.r(fr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
+	elif tex_cache.get("logo") != null:
 		var lr: Rect2 = Rect2(lg.x, lg.y, lg.w, lg.h)
 		draw_texture_rect(tex_cache["logo"], L.r(lr), false, Color(0.75, 1.0, 0.85, 0.92))
 		draw_rect(L.r(lr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
@@ -1181,7 +1294,12 @@ func _hd_trnselect(L: HoloLayout) -> void:
 		x = int(m.center) - w / 2
 	elif w != 320:
 		x = (320 - w) / 2
-	L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
+	if t.get("logo_tex") != null:
+		L.text_box(BANNER_DESC, String(t.description), HoloUi.GREEN)
+	else:
+		L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
+	# OMF:2100 circuit data: fee / winnings / competitors / difficulty in the bar under the panel
+	L.text_box(INFO_RECT, String(t.get("info", "")), HoloUi.AMBER)
 
 
 ## lab_dash_sim at the original coordinates.
@@ -1190,11 +1308,112 @@ func _hd_sim(L: HoloLayout) -> void:
 	if idx < 0:
 		return
 	var e: Dictionary = TournamentRun.enemies()[idx]
-	L.portrait(PilotPortraits.for_tournament(e, false), Rect2(126, 0, 64, 56), HoloUi.P2)
+	_hd_carousel(L)
 	var dg: Color = HoloUi.GREEN
-	L.text_center(58, 126, 50, "Rank %d" % sim_rank, dg)
+	L.text_center(58, CAR_X - 25, 50, "Rank %d" % sim_rank, dg)
 	L.text_line(Vector2(18, 70), "NAME: %s" % String(e.name), dg)
 	L.text_line(Vector2(12, 76), "MODEL: %s" % OmfLanguage.get_text(31 + int(e.har_id)).strip_edges(), dg)
 	L.text_line(Vector2(168, 70), "WINS: %d" % int(e.wins), dg)
 	L.text_line(Vector2(162, 76), "LOSES: %d" % int(e.losses), dg)
 	_hd_gauges(L, e, HoloUi.P2)
+	_hd_standings(L)
+
+
+## OMF:2100: SIM opponent carousel like lab_dash_sim (left/right changes the pilot), with the
+## neighbouring opponents' portraits small and dimmed at the sides; slides on every change.
+const CAR_X: float = 218.0 # centre of the carousel band (122..316)
+const CAR_STEP: float = 62.0
+
+func _hd_carousel(L: HoloLayout) -> void:
+	var rs: Array = _sim_ranks()
+	var at: int = rs.find(sim_rank)
+	if at < 0:
+		return
+	var items: Array = [] # [t, rank] drawn far first, centre last
+	for k: int in range(-2, 3):
+		if at + k >= 0 and at + k < rs.size():
+			var t: float = k + _sim_slide
+			if absf(t) < 1.75:
+				items.append([t, int(rs[at + k])])
+	items.sort_custom(func(a: Array, b: Array) -> bool: return absf(a[0]) > absf(b[0]))
+	for it: Array in items:
+		var t: float = it[0]
+		var a: float = clampf(absf(t), 0.0, 1.0)
+		var w: float = lerpf(64.0, 40.0, a)
+		var h: float = w * 56.0 / 64.0
+		var cx: float = CAR_X + t * CAR_STEP
+		var lr: Rect2 = Rect2(cx - w * 0.5, 28.0 - h * 0.5, w, h)
+		if lr.position.x < 121.0 or lr.end.x > 317.0:
+			continue # never slide over the standings / off the band
+		var e: Dictionary = TournamentRun.enemies()[_enemy_at_rank(int(it[1]))]
+		L.portrait(PilotPortraits.for_tournament(e, false), lr, HoloUi.P2 if a < 0.5 else HoloUi.GREEN_DIM)
+		if a > 0.01:
+			draw_rect(L.r(lr), Color(0, 0.02, 0.01, 0.55 * a))
+			L.text_center(lr.end.y + 1.0, lr.position.x, lr.size.x, "RANK %d" % int(it[1]), HoloUi.GREEN_DIM)
+		if absf(t) > 0.5 and absf(_sim_slide) < 0.01:
+			_sim_slots.append([L.r(lr), signi(int(round(t)))])
+	# arrows
+	var dg: Color = HoloUi.GREEN
+	if at > 0:
+		L.text_line(Vector2(123, 24), "<", dg)
+		_sim_slots.append([L.r(Rect2(121, 18, 8, 20)), -1])
+	if at < rs.size() - 1:
+		L.text_line(Vector2(311, 24), ">", dg)
+		_sim_slots.append([L.r(Rect2(309, 18, 8, 20)), 1])
+
+
+## OMF:2100: the whole standings in one scrollable list (top-left area, wheel scrolls; follows the
+## selection otherwise). Player row amber, selected opponent glows; click picks a rank.
+const STAND_RECT: Rect2 = Rect2(4, 2, 116, 56)
+const STAND_ROWS: int = 10
+
+func _sim_first_row() -> int:
+	var st: Array = TournamentRun.standings()
+	var sel_pos: int = 0
+	for i: int in st.size():
+		if int(st[i].rank) == sim_rank:
+			sel_pos = i
+	return clampi(sel_pos - STAND_ROWS / 2, 0, maxi(0, st.size() - STAND_ROWS))
+
+
+func _hd_standings(L: HoloLayout) -> void:
+	var st: Array = TournamentRun.standings()
+	if st.is_empty():
+		return
+	var first: int = _sim_scroll if _sim_scroll >= 0 else _sim_first_row()
+	first = clampi(first, 0, maxi(0, st.size() - STAND_ROWS))
+	var row_h: float = 50.0 / STAND_ROWS
+	var fpx: int = int(row_h * L.sc * 0.78)
+	var cr: Rect2 = STAND_RECT
+	L.panel(cr, HoloUi.GREEN_DIM, Color(0.0, 0.03, 0.02, 0.75), 2.0, false)
+	var title: String = "STANDINGS %d" % st.size() + ("  %d-%d" % [first + 1, mini(st.size(), first + STAND_ROWS)] if st.size() > STAND_ROWS else "")
+	L.text_line(Vector2(cr.position.x + 3, cr.position.y - 0.5), title, HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, -1, int(fpx * 0.8))
+	if st.size() > STAND_ROWS: # scrollbar
+		var track: Rect2 = Rect2(cr.end.x - 2, cr.position.y + 5, 1, 50)
+		draw_rect(L.r(track), HoloUi.dim(HoloUi.GREEN, 0.2))
+		var hh: float = 50.0 * STAND_ROWS / st.size()
+		draw_rect(L.r(Rect2(track.position.x, track.position.y + (50.0 - hh) * first / maxf(1, st.size() - STAND_ROWS), 1, hh)), HoloUi.GREEN)
+	for rw: int in STAND_ROWS:
+		var i: int = first + rw
+		if i >= st.size():
+			break
+		var s: Dictionary = st[i]
+		var y: float = cr.position.y + 5.0 + rw * row_h
+		var rr: Rect2 = Rect2(cr.position.x + 1, y, cr.size.x - 4, row_h)
+		var col: Color = HoloUi.GREEN
+		if bool(s.player):
+			col = HoloUi.AMBER
+		elif int(s.rank) == sim_rank:
+			ci_rect(L, rr, HoloUi.P2)
+			col = Color(0.02, 0.06, 0.05)
+		var har: String = OmfLanguage.get_text(31 + int(s.har_id)).strip_edges() if int(s.har_id) >= 0 and int(s.har_id) < 11 else ""
+		var label: String = "%2d %s" % [int(s.rank), ("YOU (%s)" % String(s.name)) if bool(s.player) else String(s.name)]
+		var hp: Vector2 = L.p(Vector2(rr.position.x + 2, y))
+		var mid: float = row_h * L.sc * 0.5 + fpx * 0.36
+		draw_string(HoloUi.font(), hp + Vector2(0, mid), label.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, (rr.size.x - 34) * L.sc, fpx, col)
+		draw_string(HoloUi.font(), L.p(Vector2(rr.end.x - 32, y)) + Vector2(0, mid), har.to_upper(), HORIZONTAL_ALIGNMENT_RIGHT, 30 * L.sc, int(fpx * 0.85), col if col != HoloUi.GREEN else HoloUi.GREEN_DIM)
+		_sim_rows.append([L.r(rr), int(s.rank)])
+
+
+func ci_rect(L: HoloLayout, lr: Rect2, col: Color) -> void:
+	draw_rect(L.r(lr), Color(col, 0.85))

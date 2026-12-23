@@ -123,7 +123,39 @@ static func highlight(ci: CanvasItem, r: Rect2, s: float, t: float, col: Color =
 
 
 ## Portrait in an oblique-cut frame with scanlines (mirror = facing left, P2 side).
-static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror: bool, col: Color = GREEN, t: float = 0.0) -> void:
+static var _content_cache: Dictionary = {}
+
+
+## Opaque content rect of a portrait texture (alpha > 0.1), cached; full rect if unknown.
+static func content_rect(tex: Texture2D) -> Rect2:
+	if tex == null:
+		return Rect2()
+	var key: int = tex.get_instance_id()
+	if _content_cache.has(key):
+		return _content_cache[key]
+	var base: Texture2D = (tex as CanvasTexture).diffuse_texture if tex is CanvasTexture else tex
+	var r: Rect2 = Rect2(Vector2.ZERO, tex.get_size())
+	if base != null:
+		var img: Image = base.get_image()
+		if img != null:
+			if img.is_compressed():
+				img.decompress()
+			var u: Rect2i = img.get_used_rect()
+			if u.size.x > 0 and u.size.y > 0:
+				r = Rect2(u)
+	_content_cache[key] = r
+	return r
+
+
+## Frame size that hugs the portrait content at height h (plus pad on the sides).
+static func portrait_width_for(tex: Texture2D, h: float, pad: float) -> float:
+	var c: Rect2 = content_rect(tex)
+	if c.size.y <= 0:
+		return h * 4.0 / 3.0
+	return c.size.x * h / c.size.y + 2.0 * pad
+
+
+static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror: bool, col: Color = GREEN, t: float = 0.0, tight: bool = false) -> void:
 	var cut: float = r.size.x * 0.14
 	var pts: PackedVector2Array
 	if mirror:
@@ -139,6 +171,18 @@ static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror:
 		var fit: float = maxf(r.size.x / ts.x, r.size.y / ts.y)
 		var dsz: Vector2 = ts * fit
 		var dr: Rect2 = Rect2(r.position + (r.size - dsz) * Vector2(0.5, 0.0), dsz)
+		if tight:
+			# owner: the face starts a few px from the frame edge; content fills the frame height
+			var c: Rect2 = content_rect(tex)
+			if mirror:
+				c.position.x = ts.x - c.end.x
+			var pad: float = 4.0 * s
+			fit = r.size.y / c.size.y
+			dsz = ts * fit
+			var x0: float = r.position.x + pad - c.position.x * fit
+			if mirror:
+				x0 = r.end.x - pad - c.end.x * fit
+			dr = Rect2(Vector2(x0, r.position.y - c.position.y * fit), dsz)
 		# clip to frame: draw the visible sub-region only
 		var vis: Rect2 = dr.intersection(r)
 		var src: Rect2 = Rect2((vis.position - dr.position) / fit, vis.size / fit)

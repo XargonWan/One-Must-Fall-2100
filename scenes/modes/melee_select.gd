@@ -46,9 +46,9 @@ var cheat_selected: Array = [[], []]
 var katana_down_count: Array[int] = [0, 0]
 var _acc: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-## HD pilot page: 17-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
+## HD pilot page: 23-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
 ## The 2D original screen keeps its 5x2 cursor (new pilots are not reachable there).
-const ROSTER_COLS: int = 6
+const ROSTER_COLS: int = 6 # 18 pilots -> 3 full rows of 6
 var roster: Array[int] = MatchSetup.roster()
 var sel: Array[int] = [0, 4]
 
@@ -99,17 +99,7 @@ func _ready() -> void:
 
 
 func _play_music() -> void:
-	if not ResourceLoader.exists(MUSIC):
-		return
-	var stream: AudioStream = load(MUSIC)
-	if stream is AudioStreamOggVorbis:
-		(stream as AudioStreamOggVorbis).loop = true
-	var p: AudioStreamPlayer = AudioStreamPlayer.new()
-	p.stream = stream
-	p.volume_db = -6.0
-	add_child(p)
-	p.play()
-
+	Music.play(MUSIC, 0.0)
 
 # ---- palette ------------------------------------------------------------------
 
@@ -175,10 +165,11 @@ func _hd_pilot_action(player: int, action: int) -> void:
 	var row_len: int = mini(ROSTER_COLS, n - row * ROSTER_COLS)
 	var rows: int = (n + ROSTER_COLS - 1) / ROSTER_COLS
 	match action:
-		A.ACT_LEFT:
-			col = (col + row_len - 1) % row_len
-		A.ACT_RIGHT:
-			col = (col + 1) % row_len
+		A.ACT_LEFT, A.ACT_RIGHT:
+			# owner: left/right run through the roster in reading order, wrapping first <-> last
+			var nidx: int = (old + (1 if action == A.ACT_RIGHT else -1) + n) % n
+			row = nidx / ROSTER_COLS
+			col = nidx % ROSTER_COLS
 		A.ACT_UP:
 			row = maxi(0, row - 1)
 		A.ACT_DOWN:
@@ -864,9 +855,13 @@ func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pco
 	var left: bool = p == 0
 	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
 	var pw: float = rect.size.x - 32 * s
-	var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, pw, pw * 0.75)
 	var tex: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
-	HoloUi.portrait(self, tex, pr, s, not left, pcol, t)
+	var ph: float = pw * 0.62
+	var fw: float = minf(pw, HoloUi.portrait_width_for(tex, ph, 4.0 * s)) if tex != null else pw
+	var fx: float = rect.position.x + 16 * s if left else rect.end.x - 16 * s - fw
+	var pr: Rect2 = Rect2(fx, rect.position.y + 24 * s, fw, ph)
+	HoloUi.portrait(self, tex, pr, s, not left, pcol, t, tex != null)
+	pr = Rect2(rect.position.x + 16 * s, pr.position.y, pw, ph) # text/bars below keep the panel width
 	var y: float = pr.end.y + 28 * s
 	HoloUi.text(self, Vector2(pr.position.x, y), MatchSetup.pilot_name(pid), int(22 * s), pcol)
 	if MatchSetup.is_extra(pid):
@@ -915,7 +910,10 @@ func _draw_hd_roster(r: Rect2, s: float, t: float) -> void:
 			draw_colored_polygon(MenuHud.cut_rect(cell, cell.size.x * 0.14), Color(0, 0.04, 0.02, 0.4))
 		var strip: Rect2 = Rect2(cell.position.x + 2 * s, cell.end.y - 20 * s, cell.size.x - 4 * s, 18 * s)
 		draw_rect(strip, Color(0, 0.05, 0.03, 0.78))
-		HoloUi.text(self, Vector2(cell.position.x, cell.end.y - 6 * s), MatchSetup.pilot_name(pid), int(12 * s), HoloUi.GREEN if lit else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, cell.size.x)
+		var pname: String = MatchSetup.pilot_name(pid)
+		# Long names (Christian, Annabelle) shrink to fit the narrower 8-column cells.
+		var fs: int = int(clampf(cell.size.x / (pname.length() * 0.62 * s), 8, 12) * s)
+		HoloUi.text(self, Vector2(cell.position.x, cell.end.y - 6 * s), pname, fs, HoloUi.GREEN if lit else HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_CENTER, cell.size.x)
 		if a:
 			HoloUi.highlight(self, cell, s, t if not cursor[0][2] else 0.0, HoloUi.P1, false)
 			HoloUi.text(self, cell.position + Vector2(6 * s, 16 * s), "P1", int(12 * s), HoloUi.P1)

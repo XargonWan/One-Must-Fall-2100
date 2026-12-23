@@ -1,19 +1,249 @@
 {
-  "_comment": "OMF:2100 playable pilots added after the 10 original melee pilots. Ids continue after KREISSACK (10). Stats, colours, default HAR and bios are PROVISIONAL placeholders (balanced around the originals' totals ~30-35; synths get slightly higher agility). Bios: TODO story (see docs/story/CHARACTERS.md). ai_profile = original pilot id whose AiController personality is reused.",
+  "_comment": "OMF:2100 playable pilots added after the 10 original melee pilots. Ids continue after KREISSACK (10). Stats, colours, default HAR and bios are PROVISIONAL placeholders (balanced around the originals' totals ~30-35; synths (P5/P6, Rekku/Zero/Rei) get slightly higher agility). Bios: TODO story (see docs/story/CHARACTERS.md). ai_profile = original pilot id whose AiController personality is reused. Ids 11-14 = P1-P4, 18-19 = P5/P6 (synth player pilots), 20-23 = canon characters Nick/Annabelle/Marcus/Maya (old P1-P4 art, bios from the owner), 15-17 = story synths. tournament_only = Tournament photo pilots (P1-P6): kept for the Tournament photo select, not in the melee/versus roster. Id 24 = Imani (Emirati pilot, takes the old 'Dr. Lynn Yarr' opponent slot of the TRNs; Lynn is the mechanic only).",
   "pilots": [
-    {"id": 11, "name": "P1", "slug": "p1", "power": 11, "agility": 11, "endurance": 11, "colors": [2, 9, 7], "har": 0, "ai_profile": 1, "provisional": true,
-     "bio": "Tournament rookie, number one of the new circuit. Fast learner, quiet in the pits, loud in the arena. (Provisional bio - TODO story)"},
-    {"id": 12, "name": "P2", "slug": "p2", "power": 12, "agility": 10, "endurance": 11, "colors": [3, 12, 6], "har": 2, "ai_profile": 3, "provisional": true,
-     "bio": "Tournament newcomer with a mechanic's hands and a brawler's temper. Trusts the robot more than the crowd. (Provisional bio - TODO story)"},
-    {"id": 13, "name": "P3", "slug": "p3", "power": 10, "agility": 12, "endurance": 11, "colors": [6, 13, 8], "har": 4, "ai_profile": 5, "provisional": true,
-     "bio": "Former test pilot looking for a second career in the arena. Precise, patient and hard to surprise. (Provisional bio - TODO story)"},
-    {"id": 14, "name": "P4", "slug": "p4", "power": 11, "agility": 12, "endurance": 10, "colors": [12, 1, 15], "har": 6, "ai_profile": 7, "provisional": true,
-     "bio": "Self-taught pilot from the outer colonies. Fights for the purse and for a name worth remembering. (Provisional bio - TODO story)"},
-    {"id": 15, "name": "REKKU", "slug": "rekku", "power": 10, "agility": 14, "endurance": 9, "colors": [4, 10, 14], "har": 5, "ai_profile": 0, "provisional": true,
-     "bio": "Synth. Built for speed, studying human fighters one match at a time. Its true purpose is still classified. (Provisional bio - TODO story)"},
-    {"id": 16, "name": "ZERO", "slug": "zero", "power": 12, "agility": 13, "endurance": 9, "colors": [15, 0, 7], "har": 1, "ai_profile": 9, "provisional": true,
-     "bio": "Synth. Cold, efficient and silent; records every opponent it meets. No one knows who wrote its first line of code. (Provisional bio - TODO story)"},
-    {"id": 17, "name": "REI", "slug": "rei", "power": 9, "agility": 15, "endurance": 10, "colors": [9, 11, 5], "har": 9, "ai_profile": 2, "provisional": true,
-     "bio": "Synth. Graceful and curious, treats every fight as an experiment in being human. (Provisional bio - TODO story)"}
+    {
+      "id": 11,
+      "name": "P1",
+      "slug": "p1",
+      "power": 11,
+      "agility": 11,
+      "endurance": 11,
+      "colors": [
+        2,
+        9,
+        7
+      ],
+      "har": 0,
+      "ai_profile": 1,
+      "provisional": true,
+      "bio": "Blond tournament pilot with a scarred cheek and a long coat. Veteran look, few words. (Provisional bio - TODO story)",
+      "tournament_only": true
+    },
+    {
+      "id": 12,
+      "name": "P2",
+      "slug": "p2",
+      "power": 12,
+      "agility": 10,
+      "endurance": 11,
+      "colors": [
+        3,
+        12,
+        6
+      ],
+      "har": 2,
+      "ai_profile": 3,
+      "provisional": true,
+      "bio": "Tournament pilot with purple hair; sharp-eyed and quick to provoke. (Provisional bio - TODO story)",
+      "tournament_only": true
+    },
+    {
+      "id": 13,
+      "name": "P3",
+      "slug": "p3",
+      "power": 10,
+      "agility": 12,
+      "endurance": 11,
+      "colors": [
+        6,
+        13,
+        8
+      ],
+      "har": 4,
+      "ai_profile": 5,
+      "provisional": true,
+      "bio": "Tournament pilot with a red bandana; easy grin, heavy hands. (Provisional bio - TODO story)",
+      "tournament_only": true
+    },
+    {
+      "id": 14,
+      "name": "P4",
+      "slug": "p4",
+      "power": 11,
+      "agility": 12,
+      "endurance": 10,
+      "colors": [
+        12,
+        1,
+        15
+      ],
+      "har": 6,
+      "ai_profile": 7,
+      "provisional": true,
+      "bio": "Tournament pilot with a white headband and gold hoops; patient and precise. (Provisional bio - TODO story)",
+      "tournament_only": true
+    },
+    {
+      "id": 18,
+      "name": "P5",
+      "slug": "p5",
+      "power": 10,
+      "agility": 14,
+      "endurance": 10,
+      "colors": [
+        4,
+        11,
+        0
+      ],
+      "har": 3,
+      "ai_profile": 0,
+      "provisional": true,
+      "bio": "Synth tournament pilot. Calm, analytical, learns every opponent's rhythm before striking. (Provisional bio - TODO story)",
+      "tournament_only": true
+    },
+    {
+      "id": 19,
+      "name": "P6",
+      "slug": "p6",
+      "power": 10,
+      "agility": 14,
+      "endurance": 10,
+      "colors": [
+        1,
+        4,
+        11
+      ],
+      "har": 8,
+      "ai_profile": 2,
+      "provisional": true,
+      "bio": "Synth tournament pilot. Quick, restless and fearless; fights as if she has something to prove. (Provisional bio - TODO story)",
+      "tournament_only": true
+    },
+    {
+      "id": 20,
+      "name": "NICK",
+      "slug": "nick",
+      "power": 14,
+      "agility": 10,
+      "endurance": 11,
+      "colors": [
+        0,
+        6,
+        8
+      ],
+      "har": 0,
+      "ai_profile": 4,
+      "provisional": true,
+      "bio": "An extremely strong, mysterious fighter with an unknown past."
+    },
+    {
+      "id": 21,
+      "name": "ANNABELLE",
+      "slug": "annabelle",
+      "power": 10,
+      "agility": 14,
+      "endurance": 10,
+      "colors": [
+        5,
+        10,
+        3
+      ],
+      "har": 2,
+      "ai_profile": 6,
+      "provisional": true,
+      "bio": "Professional model and HAR pilot."
+    },
+    {
+      "id": 22,
+      "name": "MARCUS",
+      "slug": "marcus",
+      "power": 11,
+      "agility": 11,
+      "endurance": 11,
+      "colors": [
+        7,
+        14,
+        2
+      ],
+      "har": 4,
+      "ai_profile": 8,
+      "provisional": true,
+      "bio": "Film actor and HAR pilot."
+    },
+    {
+      "id": 23,
+      "name": "MAYA",
+      "slug": "maya",
+      "power": 10,
+      "agility": 10,
+      "endurance": 14,
+      "colors": [
+        13,
+        2,
+        9
+      ],
+      "har": 6,
+      "ai_profile": 1,
+      "provisional": true,
+      "bio": "The eldest of the four, a HAR veteran nostalgic for traditional mechanics."
+    },
+    {
+      "id": 24,
+      "name": "IMANI",
+      "slug": "imani",
+      "power": 10,
+      "agility": 13,
+      "endurance": 10,
+      "colors": [
+        3,
+        11,
+        1
+      ],
+      "har": 8,
+      "ai_profile": 0,
+      "provisional": true,
+      "bio": "Emirati HAR pilot from the Desert Storm Championship circuit; fast, composed and proud to fight in front of her home crowd. (Provisional bio - TODO story)"
+    },
+    {
+      "id": 15,
+      "name": "REKKU",
+      "slug": "rekku",
+      "power": 10,
+      "agility": 14,
+      "endurance": 9,
+      "colors": [
+        4,
+        10,
+        14
+      ],
+      "har": 5,
+      "ai_profile": 0,
+      "provisional": false,
+      "bio": "The first SyntH to pilot a HAR, Rekku fights out of curiosity rather than ambition. Energetic and unpredictable, she explores the sensation of inhabiting a mechanical body, discovering her limits through combat."
+    },
+    {
+      "id": 16,
+      "name": "ZERO",
+      "slug": "zero",
+      "power": 12,
+      "agility": 13,
+      "endurance": 9,
+      "colors": [
+        15,
+        0,
+        7
+      ],
+      "har": 1,
+      "ai_profile": 9,
+      "provisional": true,
+      "bio": "Synth. Cold, efficient and silent; records every opponent it meets. No one knows who wrote its first line of code. (Provisional bio - TODO story)"
+    },
+    {
+      "id": 17,
+      "name": "REI",
+      "slug": "rei",
+      "power": 9,
+      "agility": 15,
+      "endurance": 10,
+      "colors": [
+        9,
+        11,
+        5
+      ],
+      "har": 9,
+      "ai_profile": 2,
+      "provisional": true,
+      "bio": "Synth. Graceful and curious, treats every fight as an experiment in being human. (Provisional bio - TODO story)"
+    }
   ]
 }

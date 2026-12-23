@@ -1,21 +1,43 @@
+## OMF:2100: Plug McEllis is replaced by Dr. Lynn Yarr (owner art assets/tournament/lynn, three
+## expressions picked by TournamentRun.mechanic_mood); Plug's original lines are kept for now.
 ## Plug McEllis' financial report after a tournament fight (VS.BK with player 2 = NULL).
 ## Logical port of the plug branch of OpenOMF src/game/scenes/vs.c (create_report_card,
 ## vs_render_fight_stats, calculate_available_trades) (MIT, (C) OpenOMF Project): Plug portrait
 ## (anim 2, happy frame 1 after a big win / enhancement), the player's HAR (anim 5), Plug's text
 ## (ENGLISH.DAT 587 + plug_text), FINANCIAL REPORT and FIGHT STATISTICS. Punch/kick -> mechlab.
-## Not ported: damage scrapes on the HAR sprite (anim 9 decals), scientist/welder ambient objects;
-## hit statistics are not tracked by the sim yet and show 0.
+## Gantry crew as in vs.c (tournament branch, player 2 = NULL): scientist (anim 8) on a left gantry,
+## welder (anim 7, spawns spark anim 6) on another left level, gantry railing (anim 11, top layer),
+## run by BkAmbient at STATIC_TICKS. OMF:2100 addition: upstream data has no sound here (VS.BK has
+## no 's' tags and the welder gets no sound table), so each welder spark plays the power-plant
+## electric arc sample (ARENA2.BK s23 -> SOUNDS.DAT 14) quietly; --log-sounds prints the ticks.
+## Not ported: damage scrapes on the HAR sprite (anim 9 decals); hit statistics are not tracked by
+## the sim yet and show 0.
 extends Control
 
 const A = preload("res://src/simulation/arena_const.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MECHLAB_SCENE: String = "res://scenes/tournament/mechlab.tscn"
 const COLOR_YELLOW: int = 0xCF
+## Dr. Lynn Yarr's portrait box: bottom-left corner where Plug's portrait (anim 2) stood.
+const LYNN_RECT: Rect2 = Rect2(2, 116, 82, 82)
+const LYNN_DIR: String = "res://assets/tournament/lynn/lynn_%s.png"
 
 var bk: BkFile
 var pal: PackedColorArray
 var font: OmfBitmapFont
 var tex_cache: Dictionary = {}
+var crew: BkAmbient
+var _fx: Control
+var _log_sounds: bool = false
+var _force_welder: int = -1
+## OMF:2100: welder spark crackle (SOUNDS.DAT id, upstream volume 0..127)
+const SPARK_SOUND: int = 14
+const SPARK_VOLUME: int = 60
+## 'br' frames: upstream brightens what lies beneath via the VGA remap table (EFFECT_GLOW);
+## approximated as additive blending of the sprite, boosted.
+const GLOW_MOD: Color = Color(2.2, 2.0, 1.6, 1.0)
+## Upper-arm angle below horizontal of the anim 5 repair-bay picture per HAR id (measured on the sprite).
+const REPAIR_ARM_DEG: Dictionary = {0: 48.0}
 
 
 func _ready() -> void:
@@ -29,6 +51,9 @@ func _ready() -> void:
 		if not t.is_empty():
 			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
 			TournamentRun.fight = {"winner": 0, "winnings": 120, "bonuses": 15, "repair_cost": 40, "profit": 95, "plug_text": TournamentRun.PLUG_WIN_BIG}
+			for a: String in OS.get_cmdline_user_args():
+				if a.begins_with("--plug-text="):
+					TournamentRun.fight.plug_text = a.trim_prefix("--plug-text=").to_int()
 	TournamentRun.refresh_trades()
 	TournamentRun.save()
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -39,7 +64,73 @@ func _ready() -> void:
 		pal.resize(256)
 		pal.fill(Color(0.8, 0.8, 0.3))
 	UiKit.play_music(self, "res://assets/audio/unlicensed/menu_theme.ogg")
+	_setup_crew()
 	_set_hd(HoloUi.is_hd())
+
+
+## vs.c scene create, scientist/welder/gantry part (tournament: no right-hand gantry).
+static func spawn_position(index: int, scientist: bool) -> Vector2:
+	match index:
+		0:
+			if scientist:
+				return Vector2(90, 80)
+			return [Vector2(90, 80), Vector2(30, 80), Vector2(120, 80)][randi() % 3]
+		1:
+			if scientist:
+				return Vector2(230, 80)
+			return [Vector2(230, 80), Vector2(200, 80), Vector2(260, 80)][randi() % 3]
+		2:
+			return Vector2(90, 118)
+		3:
+			return Vector2(230, 118)
+		4:
+			return Vector2(90, 150)
+		5:
+			return Vector2(230, 150)
+	return Vector2(160, 200)
+
+
+func _setup_crew() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	_log_sounds = "--log-sounds" in args
+	for a: String in args:
+		if a.begins_with("--plug-seed="):
+			seed(a.trim_prefix("--plug-seed=").to_int())
+		if a.begins_with("--plug-welder="): # dev: force the welder gantry (0, 2, 4)
+			_force_welder = a.trim_prefix("--plug-welder=").to_int()
+	crew = BkAmbient.new(bk)
+	crew.log_ticks = _log_sounds
+	crew.on_spawn = _on_crew_spawn
+	if bk == null:
+		return
+	var sp: int = randi() % 4
+	if sp % 2 == 1:
+		sp -= 1 # there is no right hand gantry
+	var sc: Vector2 = spawn_position(sp, true)
+	sc.x += 50 if sp % 2 else -50
+	crew.add(8, sc, sp % 2 == 1)
+	var wp: int = randi() % 6
+	while wp % 2 == 1 or wp == sp:
+		wp = (randi() % 3) * 2
+	if _force_welder >= 0 and _force_welder != sp:
+		wp = _force_welder
+	crew.add(7, spawn_position(wp, false), wp % 2 == 1, 0, true)
+	crew.add(11, Vector2.ZERO, false, 1)
+	for a: String in args:
+		if a.begins_with("--plug-tick="): # dev: fast-forward the crew to a scene tick (same moment in 2D/HD shots)
+			for i: int in a.trim_prefix("--plug-tick=").to_int():
+				crew.step()
+	if _log_sounds:
+		print("[plug] scientist pos=%d at %s, welder pos=%d" % [sp, sc, wp])
+
+
+func _on_crew_spawn(parent: BkAmbient.Obj, _f: AnimScript.Frame, child: BkAmbient.Obj) -> void:
+	if child == null or child.anim_id != 6:
+		return
+	var pan: int = clampi(int((child.pos.x - 160) * 100 / 160), -100, 100)
+	Sfx.play(SPARK_SOUND, {"volume": SPARK_VOLUME, "pan": pan})
+	if _log_sounds:
+		print("[plug] tick=%d sound=%d vol=%d pan=%d (spark from anim %d)" % [crew.gs_tick, SPARK_SOUND, SPARK_VOLUME, pan, parent.anim_id])
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -85,7 +176,14 @@ func _draw() -> void:
 	var pt: int = int(fs.get("plug_text", 2))
 	var happy: bool = pt == TournamentRun.PLUG_ENHANCEMENT or (pt >= TournamentRun.PLUG_WIN_BIG and pt < TournamentRun.PLUG_WIN_BIG + 3)
 	_draw_obj(5, int(TournamentRun.pilot().get("har_id", 0)), 160, 0)
-	_draw_obj(2, 1 if happy else 0, -10, 150)
+	_draw_crew(Callable(), 0)
+	_draw_crew(Callable(), 1)
+	var lynn: Texture2D = _lynn_tex(pt)
+	if lynn != null:
+		draw_texture_rect(lynn, LYNN_RECT, false)
+		UiKit.text_line(self, font, Vector2(90, 149), TournamentRun.MECHANIC_NAME, pal[COLOR_YELLOW], false)
+	else:
+		_draw_obj(2, 1 if happy else 0, -10, 150)
 	var y: Color = pal[COLOR_YELLOW]
 	var sh: Color = pal[202]
 	PalTex.draw_text(self, font, Rect2(90, 156, 200, 55), TournamentRun.plug_text(), y, sh, Vector2(1, 1), 1, 0)
@@ -104,6 +202,51 @@ func _draw() -> void:
 		_lines(Vector2(120, 115), labels, g, true)
 		_lines(Vector2(276, 115), ["0", "0.0", "0", "0%"], g, false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+## Crew sprites of one render layer; xf maps a logical rect to the screen (identity in 2D, where
+## the canvas transform scales). Glowing ('br') frames go to the additive _fx overlay.
+func _draw_crew(xf: Callable, layer: int) -> void:
+	if crew == null:
+		return
+	for d: Array in crew.draw_list():
+		if int(d[5]) != layer or bool(d[4]):
+			continue
+		var tex: Texture2D = _crew_tex(int(d[0]), int(d[1]), bool(d[3]))
+		if tex == null:
+			continue
+		var r: Rect2 = Rect2(d[2], d[6])
+		draw_texture_rect(tex, xf.call(r) if xf.is_valid() else r, false)
+
+
+func _draw_fx() -> void:
+	if crew == null:
+		return
+	var L: HoloLayout = HoloLayout.new(self, size, font) if HoloUi.hd else null
+	var sc: float = minf(size.x / BASE.x, size.y / BASE.y)
+	var off: Vector2 = (size - BASE * sc) * 0.5
+	for d: Array in crew.draw_list():
+		if not bool(d[4]):
+			continue
+		var tex: Texture2D = _crew_tex(int(d[0]), int(d[1]), bool(d[3]))
+		if tex == null:
+			continue
+		var r: Rect2 = Rect2(d[2], d[6])
+		_fx.draw_texture_rect(tex, L.r(r) if L != null else Rect2(off + r.position * sc, r.size * sc), false, GLOW_MOD)
+
+
+func _crew_tex(anim: int, idx: int, flip: bool) -> Texture2D:
+	var key: String = "crew/%d/%d/%s" % [anim, idx, flip]
+	if not tex_cache.has(key):
+		var s: AfFile.AfSprite = bk.anims[anim].sprites[idx]
+		var it: ImageTexture = PalTex.make(s.pixels, s.w, s.h, pal, 0, 0, 255, flip)
+		var ct: CanvasTexture = null
+		if it != null:
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = it
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tex_cache[key] = ct
+	return tex_cache[key]
 
 
 func _lines(at: Vector2, rows: Array, col: Color, right_align: bool) -> void:
@@ -136,10 +279,11 @@ func _set_hd(on: bool) -> void:
 		add_child(_stage)
 		var p: Dictionary = TournamentRun.pilot()
 		_stage.set_har(int(p.get("har_id", 0)), [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))], false, _har_ramp(p))
+		_stage.set_repair_pose(float(REPAIR_ARM_DEG.get(int(p.get("har_id", 0)), 40.0)))
 	elif not on and _stage != null:
 		_stage.queue_free()
 		_stage = null
-	set_process(on)
+	set_process(true)
 	queue_redraw()
 
 
@@ -162,7 +306,19 @@ func _har_ramp(p: Dictionary) -> PackedColorArray:
 	return out
 
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
+	if crew != null:
+		crew.update(d)
+	if _fx == null:
+		_fx = Control.new()
+		_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var m: CanvasItemMaterial = CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_fx.material = m
+		_fx.draw.connect(_draw_fx)
+		add_child(_fx)
+	_fx.queue_redraw()
 	queue_redraw()
 
 
@@ -186,6 +342,17 @@ func _obj_tex(anim: int, idx: int) -> Texture2D:
 	return tex_cache[key]
 
 
+## Logical rect of the HAR body (head top to feet) inside the anim 5 picture; the sprite also
+## carries cage background, so x centre / rows are measured per HAR (default: whole sprite).
+const REPAIR_BODY: Dictionary = {}
+
+
+func _repair_body(har: int) -> Rect2:
+	if REPAIR_BODY.has(har):
+		return REPAIR_BODY[har]
+	return _sprite_rect(5, har, 160, 0)
+
+
 func _draw_hd() -> void:
 	var L: HoloLayout = HoloLayout.new(self, size, font)
 	var room: Array = []
@@ -197,17 +364,26 @@ func _draw_hd() -> void:
 	var fs: Dictionary = TournamentRun.fight
 	var pt: int = int(fs.get("plug_text", 2))
 	var happy: bool = pt == TournamentRun.PLUG_ENHANCEMENT or (pt >= TournamentRun.PLUG_WIN_BIG and pt < TournamentRun.PLUG_WIN_BIG + 3)
-		# where anim 5 + har stands in the cage (measured on the original screen)
-	var hr: Rect2 = Rect2(30, 0, 95, 140)
+	# 3D HAR over the anim 5 repair-bay picture (vs.c: (160,0), sprite = har id): front view,
+	# body height = REPAIR_BODY rows of that sprite, centred on its body axis
+	var har: int = int(TournamentRun.pilot().get("har_id", 0))
 	if _stage != null:
+		var hr: Rect2 = _repair_body(har)
 		var sr: Rect2 = L.r(hr)
-		var h: float = sr.size.y * 1.1
+		var h: float = sr.size.y
 		var w: float = h * 640.0 / 720.0
-		draw_texture_rect(_stage.get_texture(), Rect2(sr.get_center().x - w * 0.5, sr.end.y - h, w, h), false)
+		draw_texture_rect(_stage.get_texture(), Rect2(sr.get_center().x - w * 0.5, sr.position.y, w, h), false)
+	_draw_crew(L.r, 0)
+	_draw_crew(L.r, 1)
 	# Plug: portrait in a holo frame + text panel
 	var pr: Rect2 = _sprite_rect(2, 1 if happy else 0, -10, 150)
 	L.panel(Rect2(86, 152, 230, 46), HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
-	if pr.size != Vector2.ZERO:
+	var lynn: Texture2D = _lynn_tex(pt)
+	if lynn != null:
+		L.panel(LYNN_RECT, HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
+		draw_texture_rect(lynn, L.r(LYNN_RECT.grow(-1)), false)
+		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
+	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
 		draw_texture_rect(ptex, L.r(pr), false, Color(0.9, 1.0, 0.9, 1.0))
 		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
@@ -238,3 +414,15 @@ func _hd_lines(L: HoloLayout, at: Vector2, rows: Array, col: Color, right_align:
 			L.text_line(Vector2(at.x, y), rows[i], col, HORIZONTAL_ALIGNMENT_RIGHT, 150)
 		else:
 			L.text_line(Vector2(at.x, y), rows[i], col)
+
+
+func _lynn_tex(pt: int) -> Texture2D:
+	var path: String = LYNN_DIR % TournamentRun.mechanic_mood(pt)
+	if not tex_cache.has(path):
+		var ct: CanvasTexture = null
+		if ResourceLoader.exists(path):
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = load(path)
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		tex_cache[path] = ct
+	return tex_cache[path]

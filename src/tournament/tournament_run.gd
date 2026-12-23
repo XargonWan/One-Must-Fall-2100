@@ -11,6 +11,8 @@ extends RefCounted
 
 const SAVE_DIR: String = "user://saves/"
 const SETTINGS_PATH: String = "user://tournament.cfg"
+## Tests point this elsewhere so they never overwrite the player's last-pilot setting.
+static var settings_path: String = SETTINGS_PATH
 const TRN_FILES: PackedStringArray = ["NORTH_AM.TRN", "KATUSHAI.TRN", "WAR.TRN", "WORLD.TRN"]
 const PLUG_TEXT_START: int = 587
 enum { PLUG_ENHANCEMENT = 0, PLUG_FORFEIT = 1, PLUG_LOSE = 2, PLUG_WIN = 7, PLUG_WIN_OK = 10, PLUG_WIN_BIG = 13,
@@ -72,12 +74,94 @@ static func new_pilot(pname: String, photo_id: int, difficulty: int) -> Dictiona
 	return p
 
 
+## OMF:2100 circuit (data/tournaments/omf2100_tournaments.json): the six tournaments in order.
+const CIRCUIT_PATH: String = "res://data/tournaments/omf2100_tournaments.json"
+const STAT_KEYS: PackedStringArray = ["power", "agility", "endurance_level", "arm_power", "leg_power",
+	"arm_speed", "leg_speed", "armor", "stun_resistance"]
+
+
+static func circuit() -> Dictionary:
+	var f: FileAccess = FileAccess.open(CIRCUIT_PATH, FileAccess.READ)
+	if f == null:
+		return {}
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	return d if d is Dictionary else {}
+
+
+## Info block under the description (registration fee, competitors, difficulty, winnings).
+static func info_text(c: Dictionary) -> String:
+	var fee: int = int(c.fee)
+	return "FEE: %s - WINNINGS: %s\n%d COMPETITORS - %s (%d/6)" % [
+		"FREE" if fee == 0 else "%sK" % _fmt_k(fee), String(c.winnings),
+		int(c.competitors), String(c.difficulty_label), int(c.difficulty)]
+
+
+static func _fmt_k(v: int) -> String:
+	return ("%d,%03d" % [v / 1000, v % 1000]) if v >= 1000 else str(v)
+
+
+## Original description without its trailing Winnings/Competitors/Fee lines.
+static func _story_part(desc: String) -> String:
+	var keep: PackedStringArray = []
+	for line: String in desc.split("\n"):
+		var u: String = line.strip_edges().to_upper()
+		if u.begins_with("WINNINGS:") or u.begins_with("COMPETITORS:") or u.begins_with("REGISTRATION FEE:"):
+			continue
+		keep.append(line)
+	return "\n".join(keep).strip_edges()
+
+
+static func _scaled_enemy(src: Dictionary, scale: float) -> Dictionary:
+	var e: Dictionary = src.duplicate(true)
+	for k: String in STAT_KEYS:
+		e[k] = int(round(int(e[k]) * scale))
+	e.money = int(int(e.money) * scale)
+	e.winnings = int(int(e.winnings) * scale)
+	e.secret = 0
+	e.movement = 1
+	return e
+
+
 static func list_tournaments() -> Array:
 	var out: Array = []
+	var c: Dictionary = circuit()
+	var rename: Dictionary = c.get("rename", {})
+	var trn_cache: Dictionary = {}
 	for f: String in TRN_FILES:
-		var t: Dictionary = TrnFormats.load_trn(OriginalData.find(f))
-		if not t.is_empty():
-			out.append(t)
+		trn_cache[f] = TrnFormats.load_trn(OriginalData.find(f))
+	for ct: Dictionary in c.get("tournaments", []):
+		var base: Dictionary = trn_cache.get(String(ct.trn), {})
+		if base.is_empty():
+			continue
+		var t: Dictionary = base.duplicate(true)
+		t.circuit = ct
+		t.filename = String(ct.id).to_upper()
+		t.title = String(ct.name)
+		t.registration_fee = int(ct.fee)
+		t.winnings_multiplier = float(ct.winnings_multiplier)
+		var story: String = String(ct.description) if String(ct.description) != "" else _story_part(String(base.description))
+		t.description = story
+		t.info = info_text(ct)
+		t.logo_tex = null
+		if String(ct.logo) != "" and ResourceLoader.exists(String(ct.logo)):
+			t.logo_tex = load(String(ct.logo))
+		if ct.opponents is Array:
+			var en: Array = []
+			for o: Dictionary in ct.opponents:
+				for e: Dictionary in (trn_cache.get(String(o.from), {}) as Dictionary).get("enemies", []):
+					if String(e.name) == String(o.name):
+						var ne: Dictionary = _scaled_enemy(e, float(o.scale))
+						ne.name = String(o.get("as", e.name))
+						en.append(ne)
+						break
+			t.enemies = en
+			t.enemy_count = en.size()
+			t.assumed_initial_value = 0
+			t.end_texts = [] # the original TRN's champion texts belong to the original tournament
+		for e: Dictionary in t.enemies:
+			if rename.has(String(e.name)):
+				e.name = String(rename[String(e.name)])
+		out.append(t)
 	return out
 
 
@@ -136,6 +220,23 @@ static func pilot() -> Dictionary:
 
 static func enemies() -> Array:
 	return chr.get("enemies", [])
+
+
+## Full standings of the current tournament (ranked enemies + the player), sorted by rank:
+## [{rank, name, har_id, player, index}] (index = enemies() index, -1 for the player).
+static func standings() -> Array:
+	var out: Array = []
+	var p: Dictionary = pilot()
+	if p.is_empty():
+		return out
+	for i: int in enemies().size():
+		var e: Dictionary = enemies()[i]
+		if int(e.rank) > 0:
+			out.append({"rank": int(e.rank), "name": String(e.name), "har_id": int(e.har_id), "player": false, "index": i})
+	if int(p.rank) > 0:
+		out.append({"rank": int(p.rank), "name": String(p.name), "har_id": int(p.har_id), "player": true, "index": -1})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) < int(b.rank))
+	return out
 
 
 static func _rebuild_rank_index() -> void:
@@ -336,8 +437,33 @@ static func refresh_trades() -> void:
 	pilot().har_trades = HarEconomy.calculate_available_trades(pilot())
 
 
+## OMF:2100: Dr. Lynn Yarr replaces Plug McEllis as the mechanic (original Plug lines kept for now).
+const MECHANIC_NAME: String = "DR. LYNN YARR"
+
+
+## Lynn's expression for a Plug text: good news / clean win -> happy, narrow win -> neutral,
+## loss / forfeit / debt -> unimpressed.
+static func mechanic_mood(pt: int) -> String:
+	if pt == PLUG_ENHANCEMENT or (pt >= PLUG_WIN_OK and pt < PLUG_WIN_BIG + 3):
+		return "happy"
+	if pt >= PLUG_WIN and pt < PLUG_WIN_OK:
+		return "neutral"
+	return "unimpressed"
+
+
+static var _lynn_lines: Array = []
+
+
+## Dr. Lynn Yarr's line for this result (data/tournaments/lynn_lines.json), falling back to
+## Plug's original ENGLISH.DAT text.
 static func plug_text() -> String:
-	var t: String = OmfLanguage.get_text(PLUG_TEXT_START + int(fight.get("plug_text", PLUG_LOSE)))
+	var idx: int = int(fight.get("plug_text", PLUG_LOSE))
+	if _lynn_lines.is_empty():
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/tournaments/lynn_lines.json"))
+		if d is Dictionary:
+			_lynn_lines = (d as Dictionary).get("lines", [])
+	var t: String = String(_lynn_lines[idx]) if idx >= 0 and idx < _lynn_lines.size() \
+		else OmfLanguage.get_text(PLUG_TEXT_START + idx)
 	return t.replace("%s", String(fight.get("sold", "")))
 
 
@@ -357,9 +483,12 @@ static func save() -> void:
 	var f: FileAccess = FileAccess.open(SAVE_DIR + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
 	if f != null:
 		f.store_string(JSON.stringify(chr))
+	var pn: String = String(pilot().name)
+	if pn == "DEV PILOT" or (pn.begins_with("TEST") and settings_path == SETTINGS_PATH):
+		return # dev/test saves never become the player's "last pilot"
 	var cfg: ConfigFile = ConfigFile.new()
-	cfg.set_value("tournament", "last_name", String(pilot().name))
-	cfg.save(SETTINGS_PATH)
+	cfg.set_value("tournament", "last_name", pn)
+	cfg.save(settings_path)
 
 
 static func list_saves() -> Array:
@@ -403,12 +532,23 @@ static func load_last() -> bool:
 	if active and not chr.is_empty():
 		return true
 	var cfg: ConfigFile = ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
-		return false
-	var last: String = String(cfg.get_value("tournament", "last_name", ""))
-	if last.is_empty():
-		return false
-	var c: Dictionary = _read(SAVE_DIR + sanitized(last) + ".json")
+	var last: String = String(cfg.get_value("tournament", "last_name", "")) if cfg.load(settings_path) == OK else ""
+	var c: Dictionary = _read(SAVE_DIR + sanitized(last) + ".json") if not last.is_empty() else {}
+	if c.is_empty():
+		# owner: always preload the last used pilot -> fall back to the most recently saved one
+		var best: String = ""
+		var best_t: int = -1
+		var d: DirAccess = DirAccess.open(SAVE_DIR)
+		if d != null:
+			for fn: String in d.get_files():
+				if fn.ends_with(".json") and not fn.begins_with("DEV_PILOT") and not fn.begins_with("TEST"):
+					var t: int = FileAccess.get_modified_time(SAVE_DIR + fn)
+					if t > best_t:
+						best_t = t
+						best = fn
+		if best.is_empty():
+			return false
+		c = _read(SAVE_DIR + best)
 	if c.is_empty():
 		return false
 	load_chr(c)
