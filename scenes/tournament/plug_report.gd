@@ -400,14 +400,14 @@ func _draw_hd() -> void:
 	L.panel(Rect2(86, 152, 230, 46), HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
 	var lynn: Texture2D = _lynn_tex(pt)
 	if lynn != null:
-		L.panel(LYNN_RECT, HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
-		# owner: no thick empty border -> crop to the art's opaque content and fill the frame
-		var dst: Rect2 = L.r(LYNN_RECT.grow(-1))
+		# owner: no frame, Lynn cut out (transparent art) standing in the bottom-left corner,
+		# anchored to the screen bottom so she doesn't cover the HAR
 		var c: Rect2 = HoloUi.content_rect(lynn)
-		var sc: float = maxf(dst.size.x / c.size.x, dst.size.y / c.size.y)
-		var vis: Vector2 = dst.size / sc
-		var src: Rect2 = Rect2(c.position.x + (c.size.x - vis.x) * 0.5, c.position.y, vis.x, vis.y)
-		draw_texture_rect_region(lynn, dst, src)
+		var dst_full: Rect2 = L.r(LYNN_RECT)
+		var h: float = dst_full.size.y
+		var w: float = h * c.size.x / c.size.y
+		var dst: Rect2 = Rect2(Vector2(dst_full.position.x, size.y - h), Vector2(w, h))
+		draw_texture_rect_region(lynn, dst, c)
 		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
 	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
