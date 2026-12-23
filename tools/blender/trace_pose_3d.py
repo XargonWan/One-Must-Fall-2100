@@ -51,7 +51,79 @@ DEPTH_REG = 0.02  # per rad of depth-axis deviation from the start pose
 # the joint ball separates from the armour by stretch * bone length.
 STRETCH = {"foot_r": 0.15, "foot_l": 0.15, "hand_r": 0.12, "hand_l": 0.12, "shin_r": 0.08, "shin_l": 0.08,
            "forearm_r": 0.08, "forearm_l": 0.08}
+# joint limits (owner: no neck clipping, no limb flips). Max local rotation (deg) vs the parent: a 180-deg neck
+# fold sank the head into the chest in ~40% of the jaguar frames; chest/spine flips turned the torso backwards.
+LIMIT = {"neck": 15.0, "head": 20.0, "spine": 30.0, "chest": 35.0, "hand_r": 40.0, "hand_l": 40.0}
+# max twist (deg) about the bone's own axis: silhouettes cannot see twist, so the solver left arms/legs turned
+# up to 180 deg, which pops between frames and through the pose blending.
+TWIST = {"upperarm_r": 45.0, "upperarm_l": 45.0, "forearm_r": 35.0, "forearm_l": 35.0, "thigh_r": 30.0,
+         "thigh_l": 30.0, "shin_r": 20.0, "shin_l": 20.0}
+W_CONT = 0.01  # per rad of limb rotation away from the previous frame's traced pose (frame-to-frame continuity)
 G = None
+
+
+def rotvec(R):
+    """Rotation matrix -> rotation vector (axis * angle, rad), robust near 180 deg."""
+    c = max(-1.0, min(1.0, (np.trace(R) - 1) / 2))
+    a = math.acos(c)
+    if a < 1e-6:
+        return np.zeros(3)
+    if a > math.pi - 1e-3:
+        ax = np.sqrt(np.maximum(np.diag(R) + 1, 0) / 2)
+        i = int(np.argmax(ax))
+        ax = R[:, i] + np.eye(3)[:, i]
+        return ax / np.linalg.norm(ax) * a
+    return np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]) / (2 * math.sin(a)) * a
+
+
+def from_rotvec(v):
+    a = float(np.linalg.norm(v))
+    return np.eye(3) if a < 1e-9 else fp.rot(v / a, a)
+
+
+def limit_bone(M, b, R):
+    """Clamp one local rotation to LIMIT (total angle) and TWIST (about the bone's rest axis)."""
+    if b in LIMIT:
+        v = rotvec(R)
+        a = float(np.linalg.norm(v))
+        lim = math.radians(LIMIT[b])
+        if a > lim:
+            R = from_rotvec(v * (lim / a))
+    if b in TWIST and b in M.axis:
+        d = M.axis[b]
+        q = fp.quat(R)  # x, y, z, w
+        p = float(np.dot(q[:3], d))
+        tw = 2 * math.atan2(p, q[3])  # signed twist about d
+        tw = (tw + math.pi) % (2 * math.pi) - math.pi
+        lim = math.radians(TWIST[b])
+        if abs(tw) > lim:
+            R = R @ fp.rot(d, math.copysign(lim, tw) - tw)  # remove the excess twist (twist is applied first)
+    return R
+
+
+W_FLIP = 0.06  # IoU per rad of body/limb rotation away from the previous frame (basin choice, see _job)
+FLIP_BONES = ("pelvis", "chest")  # whole-body basin only; limbs move fast in real moves
+
+
+def centre_on(tr, ch, L, off):
+    """Root offset moved so the model's projected centroid sits on the sprite's (for warm starts taken from
+    another frame, whose root offset belongs to that frame's sprite)."""
+    T = fp.target_of(ch)
+    ys, xs = np.nonzero(T)
+    if not len(xs):
+        return off
+    P = tr.points(tr.world(L, off))
+    dx = (ch["x"] + xs.mean() + 0.5) - P[:, 0].mean()
+    dz = -(ch["y"] + ys.mean() + 0.5) - P[:, 2].mean()
+    return off + tr.M.V.T @ np.array([dx, 0.0, dz])
+
+
+def flip_dist(L, prev):
+    return sum(float(np.linalg.norm(rotvec(prev[b].T @ L[b]))) for b in FLIP_BONES if b in L and b in prev)
+
+
+def limit_pose(M, L):
+    return {b: limit_bone(M, b, R) for b, R in L.items()}
 
 
 def mat_quat(q):
@@ -66,6 +138,13 @@ class Tracer:
         self.M = M
         self.order = list(M.bones)  # proxy order is parents-first
         self.ext = {}  # bone -> extra fraction of its offset from the parent head (limb stretch, see STRETCH)
+        M.axis = {}  # bone -> unit rest direction (head -> first child head), the twist axis
+        for b in self.order:
+            p = M.parent[b]
+            if p is not None and p not in M.axis:
+                d = M.head[b] - M.head[p]
+                if np.linalg.norm(d) > 1e-6:
+                    M.axis[p] = d / np.linalg.norm(d)
 
     def from_entry(self, e):
         """poses.json entry -> (local rotation per bone, root offset in model px)."""
@@ -256,7 +335,7 @@ def tip_targets(j2d, T, ch, skip):
     return tg
 
 
-def solve(tr: Tracer, ch, L0, off0, ov):
+def solve(tr: Tracer, ch, L0, off0, ov, prev=None):
     M = tr.M
     tr.ext = {}
     T = fp.target_of(ch)
@@ -277,6 +356,7 @@ def solve(tr: Tracer, ch, L0, off0, ov):
         for k in (0, 1, 2):
             if v[k]:
                 L[b] = fp.rot(M.axes[k], math.radians(v[k])) @ L[b]
+    L = limit_pose(M, L)
     L0 = {b: v.copy() for b, v in L.items()}
     off = off0.copy()
     base = {b: L0[b].copy() for b in fit}
@@ -324,10 +404,14 @@ def solve(tr: Tracer, ch, L0, off0, ov):
                 ax = np.array([D[2, 1] - D[1, 2], D[0, 2] - D[2, 0], D[1, 0] - D[0, 1]]) / (2 * math.sin(ang))
                 dv = abs(float(ax @ M.axes[0]))
                 sc -= DEPTH_REG * ang * math.sqrt(max(0.0, 1 - dv * dv))
+        if prev is not None:  # continuity: stay near the previous frame's limb rotations
+            for b in TWIST:
+                if b in L and b in prev:
+                    sc -= W_CONT * float(np.linalg.norm(rotvec(prev[b].T @ L[b])))
         return sc, iou
 
     if man:
-        L = ik_chain(tr, L, off, man)
+        L = limit_pose(M, ik_chain(tr, L, off, man))
         base = {b: L[b].copy() for b in fit}
     iou0 = sil(tr.world(L0, off0))[1]
     for rnd in range(3):
@@ -355,7 +439,7 @@ def solve(tr: Tracer, ch, L0, off0, ov):
                     for k in (0, 1, 2):
                         for sg in (1, -1):
                             old = L[b]
-                            L[b] = fp.rot(M.axes[k], sg * r) @ old
+                            L[b] = limit_bone(M, b, fp.rot(M.axes[k], sg * r) @ old)
                             sc, _ = score(L, off)
                             if sc > best + 1e-6:
                                 best, improved = sc, True
@@ -370,6 +454,7 @@ def solve(tr: Tracer, ch, L0, off0, ov):
         for k in (0, 1, 2):
             if v[k]:
                 L[b] = fp.rot(M.axes[k], math.radians(v[k])) @ L[b]
+    L = limit_pose(M, L)
     if "off" in ov:
         off = off + M.V.T @ np.array([ov["off"][0], 0.0, -ov["off"][1]])
     w = tr.world(L, off)
@@ -392,6 +477,8 @@ def _job(job):
     mo = G["ovr"].get(str(move), {})
     out, reps = [], {}
     res = {}
+    prev, prev_off = None, None
+    keep = []  # per output frame: (channels, overrides, L, off, iou)
     for f in frames:
         e = G["lib"]["poses"].get(str(move), {}).get(str(f))
         if e is None:
@@ -403,10 +490,36 @@ def _job(job):
         L0, off0 = tr.from_entry(e)
         if "start" in ov and ov["start"] in res:  # start from another frame's traced pose
             L0, off0 = res[ov["start"]][:2]
-        L, off, iou, rep = solve(tr, ch, L0, off0, ov)
+        L, off, iou, rep = solve(tr, ch, L0, off0, ov, prev)
+        if prev is not None and "start" not in ov and "copy" not in ov:
+            # continuity: side-view silhouettes cannot tell lying face-up from face-down or a body turned
+            # +-180 deg, so the solve from the fitter guess may land in the mirror basin and the pose blending
+            # then swings the whole HAR through upright. Also solve from the previous traced frame and keep it
+            # unless the fitter-guess solution fits clearly better.
+            L2, off2, iou2, rep2 = solve(tr, ch, prev, centre_on(tr, ch, prev, prev_off), ov, prev)
+            d1, d2 = flip_dist(L, prev), flip_dist(L2, prev)
+            if iou2 - W_FLIP * d2 >= iou - W_FLIP * d1:
+                L, off, iou, rep = L2, off2, iou2, rep2
+        prev, prev_off = L, off
         res[str(f)] = (L, off, dict(tr.ext))
         out.append((f, tr.pack(L, off, iou), e.get("iou", 0)))
         reps[f] = rep
+        keep.append((ch, ov, L, off, iou))
+    # backward pass: a frame (typically the first) still in the other basin than its successor is re-solved
+    # from the successor's traced pose
+    for i in range(len(keep) - 2, -1, -1):
+        ch, ov, L, off, iou = keep[i]
+        nL, noff = keep[i + 1][2], keep[i + 1][3]
+        if "start" in ov or "copy" in ov or flip_dist(L, nL) < 1.5:
+            continue
+        tr.ext = {}
+        L2, off2, iou2, rep2 = solve(tr, ch, nL, centre_on(tr, ch, nL, noff), ov, nL)
+        if iou2 - W_FLIP * flip_dist(L2, nL) >= iou - W_FLIP * flip_dist(L, nL):
+            f = out[i][0]
+            keep[i] = (ch, ov, L2, off2, iou2)
+            res[str(f)] = (L2, off2, dict(tr.ext))
+            out[i] = (f, tr.pack(L2, off2, iou2), out[i][2])
+            reps[f] = rep2
     for i, (f, p, o) in enumerate(out):
         src = mo.get(str(f), {}).get("copy")
         if src is not None and src in res:

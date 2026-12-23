@@ -149,3 +149,37 @@ Body-move sheet IoU (anim_sheet, yaw 45): 15-17 0.64, 18/19 0.72, 20 0.63, 21 0.
 55/57 0.72 (f5 0.41). Not done: frames where the sprite turns the torso into profile (crouch punch m30 f2-3,
 m20 f3, m55 f5) stay frontal: the solver rotates a pre-turned pelvis back (new `prerot` override exists but
 did not hold; manual joint targets lowered IoU). These need hand posing in Blender, not the solver.
+
+## Owner fix pass (neck clipping, animation glitches, model details)
+
+What was wrong (measured with `pose_audit` on data/hars/jaguar/poses.json, local rotation vs parent):
+- neck/head: median 72 deg, p95 175 deg; in ~40% of frames the neck was folded up to 180 deg, which sank the
+  helmet into the chest. The silhouette barely constrains the small head, so the solver left it anywhere.
+- limb twist about the bone axis: upper arms median ~75 deg, p95 ~165 deg; forearms ~45/145. Invisible in a
+  silhouette, visible in game as twisted claws and as limbs spinning through the 50 ms pose blending.
+- body basin flips: lying face-up vs face-down (or a body turned 180 deg) have the same side silhouette; the
+  defeat (m49 f0) and hard punch (m32 f1) flipped against their neighbours, so the blending swung the HAR
+  through upright.
+- model: decal emblem/eyes were fitted separately from their carrier (chest/helmet), so they floated or sank
+  0.5-1.5 px; flat-topped helmet (MECHLAB side view shows a rounded crest); a separate crotch wedge read as
+  extra pieces between the thighs; feet tapered to the toe (the side view is a flat 5-6 px block).
+
+Fixes:
+- `trace_pose_3d.py`: joint limits (`LIMIT` total angle: neck 15, head 20, spine 30, chest 35, hands 40;
+  `TWIST` about the bone axis: upper arm 45, forearm 35, thigh 30, shin 20), applied to the start pose, every
+  solver step and the manual tweaks; continuity: every frame is also solved from the previous traced frame
+  (root re-centred on the sprite) and the solution in the same basin wins unless the other fits clearly better
+  (`W_FLIP`), plus a backward pass for first frames; m49 f0 copies f1 (override).
+- `jaguar_parts.py`: arched helmet (loft across the width of the MECHLAB side profile), 1-px angry-V eye slits
+  flush on the visor, emblem as a 0.4 px decal; decals take their carrier's depth fit (`CARRIER`); solid pelvis
+  block down to the thigh split; flat block feet.
+- In game: thrown/held frames (`f` tag = vertical flip) and `y`-squashed frames used to fall back to sprites;
+  HarView3D now mirrors the model vertically about the HAR position / squashes it about the sprite top, and the
+  `r` tag flips facing. `--log-3d-fallbacks` counts frames still drawn as sprites: Jaguar vs Jaguar CPU matches
+  0 fallbacks (211-228 flipped/squashed frames per match drawn in 3D).
+- Dev tool `tools/dev/pose_strip.gd`: in-game renderer strips per move (pose, 50% blend to the next frame,
+  mirrored P2).
+
+Cost: body-move splat IoU drops ~0.01-0.05 (the limits forbid the contortions that used to buy silhouette).
+Still open: spin kick m24 f3/f6 and crouch punch m30 do not coincide (profile/back frames), emblem is a solid
+shield without the cat-face cutouts.

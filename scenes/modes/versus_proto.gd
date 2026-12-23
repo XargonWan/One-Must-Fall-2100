@@ -369,10 +369,47 @@ func _update_3d() -> void:
 	for i: int in 2:
 		var h: Har = sim.hars[i]
 		var s: AfFile.AfSprite = h.current_sprite()
-		var ok: bool = s != null and (h.flipmode & A.FLIP_VERTICAL) == 0 and h.y_percent == 100
 		var fl: float = 0.4 if h.in_stasis_ticks > 0 else 0.0
+		if s == null:
+			drawn_3d[i] = view3d.update(i, 0, 0, true, h.anim_id, h.cur_sprite_id, false, fl)
+			continue
+		# sprite flips/squash in 3D (same geometry as _sprite_rect): the 'r' tag flips facing, the 'f' tag
+		# mirrors vertically about the HAR's position (thrown/held HARs), the 'y' tag squashes about the
+		# sprite top; jumping vertical flips sit JUMP_COORD_ADJUSTMENT*2 higher
+		var face_right: bool = (h.direction == A.FACE_RIGHT) != ((h.flipmode & A.FLIP_HORIZONTAL) != 0)
+		var flip_v: bool = (h.flipmode & A.FLIP_VERTICAL) != 0
+		var gy: float = h.py() + h.o_correction_y
+		if flip_v and h.anim_id == Har.ANIM_JUMPING:
+			gy -= AfFile.JUMP_COORD_ADJUSTMENT * 2
+		var top_y: float = h.py() + s.y + h.o_correction_y
 		drawn_3d[i] = view3d.update(i, h.px() + h.o_correction_x * (1 if h.direction == A.FACE_RIGHT else -1),
-				h.py() + h.o_correction_y, h.direction == A.FACE_RIGHT, h.anim_id, h.cur_sprite_id, ok, fl)
+				gy, face_right, h.anim_id, h.cur_sprite_id, true, fl, flip_v, h.y_percent / 100.0, top_y)
+		if not drawn_3d[i]:
+			_note_3d_fallback(i, h)
+		elif flip_v or h.y_percent != 100:
+			flipped_3d_total += 1 # frames that used to fall back to sprites (thrown/held/squashed)
+
+
+## Dev counter of frames drawn as 2D sprites because the 3D view could not pose them (missing pose).
+## `--log-3d-fallbacks` prints every new (har, anim, sprite) once and a total when the scene exits.
+var fallback_3d: Dictionary = {}
+var fallback_3d_total: int = 0
+var flipped_3d_total: int = 0
+
+
+func _note_3d_fallback(i: int, h: Har) -> void:
+	fallback_3d_total += 1
+	var key: String = "%s m%d f%d flip%d y%d" % [HAR_NAMES[har_ids[i]], h.anim_id, h.cur_sprite_id, h.flipmode, h.y_percent]
+	if not fallback_3d.has(key):
+		fallback_3d[key] = 0
+		if OS.get_cmdline_user_args().has("--log-3d-fallbacks"):
+			print("3D_FALLBACK ", key)
+	fallback_3d[key] += 1
+
+
+func _exit_tree() -> void:
+	if OS.get_cmdline_user_args().has("--log-3d-fallbacks"):
+		print("3D_FALLBACK_TOTAL ", fallback_3d_total, " flipped/squashed drawn in 3D ", flipped_3d_total, " ", fallback_3d)
 
 
 # ---- drawing ------------------------------------------------------------------

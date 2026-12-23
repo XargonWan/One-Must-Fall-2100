@@ -197,7 +197,10 @@ func has_pose(i: int, anim_id: int, sprite_id: int) -> bool:
 
 ## Places fighter i at sprite-space position (x, y = ground point, 320x200 screen px) and applies
 ## the pose of (anim_id, sprite_id). Returns false (model hidden) when no pose exists.
-func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_id: int, visible: bool, flash: float) -> bool:
+## flip_v mirrors the model vertically about the ground point (sprite 'f' tag: thrown/held HARs); y_scale
+## squashes it about screen row top_y (sprite 'y' tag).
+func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_id: int, visible: bool, flash: float,
+		flip_v: bool = false, y_scale: float = 1.0, top_y: float = 0.0) -> bool:
 	var m: Node3D = models[i]
 	var blob: MeshInstance3D = blobs[i] if i < blobs.size() else null
 	if not visible or not has_pose(i, anim_id, sprite_id):
@@ -218,6 +221,12 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 	# and turn it by the library's yaw toward the camera (three-quarter view of the original sprites);
 	# the pivot is the ground point, so feet stay on the ground line
 	m.basis = view_basis(yaws[i], face_right)
+	if flip_v:
+		m.basis = Basis.from_scale(Vector3(1, -1, 1)) * m.basis
+	if not is_equal_approx(y_scale, 1.0):
+		var ty: float = (200.0 - top_y) * PX
+		m.position.y = ty + (m.position.y - ty) * y_scale
+		m.basis = Basis.from_scale(Vector3(1, y_scale, 1)) * m.basis
 	materials[i].set_shader_parameter("flash", flash)
 	var key: String = "%d:%d" % [anim_id, sprite_id]
 	if key != _last_key[i]:
