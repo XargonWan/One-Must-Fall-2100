@@ -19,3 +19,24 @@ IoU (Blender ortho render vs sprite): idle 0.860, kick 0.556, punch 0.622
 (pre-pass Jaguar: 0.898 / 0.612 / 0.741 — silhouette essentially unchanged; the gain is surface quality).
 
 Review: Generic pass only; side-by-side generated (build/<har>_sbs.png, local only) but no HAR-specific sculpting yet. Not claimed instantly recognisable.
+
+## Sculpt pass 1 (feat/sculpt-a, MECHLAB turntable reference)
+
+Reference: MECHLAB.BK anim 23 (`tools/extraction/extract_turntable.py 8 gargoyle`), `tools/blender/tt.sh gargoyle`.
+
+Takes the interrupted feat/sculpt-c sculpt (`hars/gargoyle_sculpt.py`, `post_build` + `sculpt_kit_c.py`):
+every generic part replaced by a skeletal winged demon (beaked blue skull with red crest and horn, beige
+ribcage, dorsal spines, thin limbs with spiked elbows, pincer claws, digitigrade legs with three talons,
+bat wings with blue finger bones, red scalloped membranes and wrist hooks). This pass: the MECHLAB front view
+shows the wings fanning out sideways in a V above the shoulders; the wing points keep their fight-view
+backward sweep but gain 2.2x lateral span and rise 4 px. No 2D joint changes, pose library unchanged.
+
+IoU: turntable mean 0.363 (generic) / 0.306 (sculpt-c as interrupted) -> 0.368.
+Fight frames: idle 0.860 (generic) -> 0.635, punch 0.622 -> 0.514, kick 0.556 -> 0.493
+(sculpt-c as interrupted: 0.670 / 0.562 / 0.522).
+
+Review (vision): reads as Gargoyle in game and on the turntable (wings in a V, skull, claws); this is the
+first sculpt where the silhouette IoU against the fight sprite drops a lot: the generic blob covered the
+sprite's area, the thin bony limbs and open wings do not (overlay: wing membranes too short in the fight
+view, torso thinner than the sprite). Needs a follow-up on wing size in the fight view.
+In-game: ~/.hermes/cache/scratch/sculpt_gargoyle.png.
