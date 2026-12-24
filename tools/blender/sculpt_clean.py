@@ -118,6 +118,58 @@ def load_parts(har):
     return runpy.run_path(str(ROOT / f"tools/blender/hars/{har}_parts.py"))
 
 
+# ---------------------------------------------------------------- shared part-builder helpers for <har>_parts.py
+CENTRAL = {"head", "neck", "chest", "spine", "pelvis"}
+
+
+def adder(parts):
+    """add(name, bone, part, both=False): both=True authors the right side (y<0) and mirrors it to *_l
+    (central bones keep their name)."""
+    def add(name, bone, part, both=False):
+        if both:
+            parts.append((name + "_r", bone if bone in CENTRAL else bone + "_r", part))
+            parts.append((name + "_l", bone if bone in CENTRAL else bone + "_l", mirror(part)))
+        else:
+            parts.append((name, bone, part))
+    return add
+
+
+def group_of(name):
+    for suf in ("_l", "_r"):
+        if name.endswith(suf):
+            return name[:-2]
+    return name
+
+
+def apply_tune(parts, tune):
+    """<har>_tune.json {group: [dx, dy, dz, sx, sy, sz]} from parts_fit.py (scale about the group centre,
+    authored right-side frame, mirrored for *_l)."""
+    groups = {}
+    for n, _b, (V, _F, _C) in parts:
+        groups.setdefault(group_of(n), []).append((n, V))
+    out = []
+    for n, b, (V, F, C) in parts:
+        t = tune.get(group_of(n))
+        if t:
+            g = -1.0 if n.endswith("_l") else 1.0
+            Vr = np.asarray(V, float) * [1, g, 1]
+            allv = np.concatenate([np.asarray(v, float) * [1, -1.0 if m.endswith("_l") else 1.0, 1]
+                                   for m, v in groups[group_of(n)]])
+            c = (allv.min(0) + allv.max(0)) / 2
+            Vr = (Vr - c) * t[3:6] + c + t[0:3]
+            V = (Vr * [1, g, 1]).tolist()
+        out.append((n, b, (V, F, C)))
+    return out
+
+
+def load_tune(har):
+    import os
+    p = ROOT / f"tools/blender/hars/{har}_tune.json"
+    if p.exists() and not os.environ.get("PARTS_NO_TUNE"):
+        return json.loads(p.read_text())
+    return {}
+
+
 # ---------------------------------------------------------------- Blender side
 def writer(har):
     """hull_build_tpose writer: re-place the skeleton on the authored joints, then build the authored parts."""
@@ -156,7 +208,8 @@ def writer(har):
             bpy.context.scene.collection.objects.link(ob)
             comp = b2c.get(bone)
             if comp is None:
-                comp = next(c for c, ci in info.items() if bone in ci["bones"] or c == bone)
+                comp = next((c for c, ci in info.items() if bone in ci["bones"] or c == bone), None)
+                assert comp is not None, f"part {name}: bone {bone} has no component ({sorted(b2c)})"
             sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=1)
             total += len(Fc)
         for comp, ci in info.items():

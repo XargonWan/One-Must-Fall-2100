@@ -1,22 +1,17 @@
-# Shadow sculpt hook, exec'd into build_har.py globals (see the hook at the end of build_har.py).
-# MECHLAB.BK turntable (anim 16): small ball head, a very wide flat shoulder yoke, long thin arms with a
-# '<' pair of swept blades at each elbow and three-prong claws, a tapering studded torso and thin legs.
-# The elbow blades are 3D (they sweep back toward the body), so they are built here with sculpt_kit.
-from sculpt_kit import Kit, install_3d_lofts  # noqa: E402
+"""Shadow (FIGHTR1) true-3D build hook, exec'd into build_har.py globals.
 
-install_3d_lofts(globals())
+CLEAN BUILD: hand-authored low-poly parts in hars/shadow_parts.py (sculpt_clean.writer), measured on the
+MECHLAB.BK turntable (anim 16). The hull (hars/shadow_hull.npz, `sculpt_hull.py carve shadow auto 15 1`) only
+gives the hull->model scale/offset. The older sculpt_kit elbow-blade hook is superseded by the parts file.
+"""
+import sys as _sys
+from pathlib import Path as _Path
 
-_K = Kit(HAR)
+_sys.path.insert(0, str(_Path(__file__).resolve().parent if "__file__" in globals() else "tools/blender"))
+import sculpt_hull  # noqa: E402
+import sculpt_clean  # noqa: E402
 
 
-def sculpt_component(bm, comp, add):
-    if comp not in ("arm_l", "arm_r"):
-        return
-    sd = comp[-1]
-    el, wr = _K.j(f"elbow_{sd}"), _K.j(f"wrist_{sd}")
-    u, n, w, ln = _K.frame(el, wr)
-    base = el + u * 1.5
-    for sg in (1, -1):  # front rows 9-25: blades from the elbow sweeping back toward the shoulder
-        tip = el - u * 8.0 + n * (11.0 * sg)
-        add(_K.loft(bm, base, tip, [(0, 5.0, 2.0, 0, 0, 1.2), (0.6, 3.4, 1.5, 0, 0, 1.2), (1, 0, 0)],
-                    segs=4, phase=0.0), f"forearm_{sd}", "S")
+def post_build(rig, info, spec):
+    spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
+    sculpt_hull.hull_build_tpose(rig, info, spec, writer=sculpt_clean.writer(HAR))  # noqa: F821
