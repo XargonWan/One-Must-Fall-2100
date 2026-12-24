@@ -20,6 +20,10 @@ var pages: Array = []
 var title: String = ""
 var page: int = 0
 var reveal: float = 0.0
+## Owner: on a new image show the picture alone (no text box) until a key press or 10 s.
+const IMAGE_HOLD_S: float = 10.0
+var _image_only: bool = true
+var _hold_t: float = 0.0
 var _t: float = 0.0
 var _fade: float = 1.0 # 0..1 cross-fade from _prev_tex to the current page image
 var _prev_tex: Texture2D
@@ -41,6 +45,7 @@ static func play(parent: Node, story_id: String, on_done: Callable = Callable(),
 	if start_page > 0:
 		sp._fade = 1.0
 		sp.reveal = 1e9
+		sp._image_only = false
 	parent.add_child(sp)
 	return sp
 
@@ -114,7 +119,11 @@ func _tex(path: String) -> Texture2D:
 func _process(delta: float) -> void:
 	_t += delta
 	_fade = minf(1.0, _fade + delta / FADE_S)
-	if _fade > 0.5 and not pages.is_empty():
+	if _image_only:
+		_hold_t += delta
+		if _hold_t >= IMAGE_HOLD_S:
+			_image_only = false
+	elif _fade > 0.5 and not pages.is_empty():
 		reveal += delta * REVEAL_CPS
 	_view.queue_redraw()
 
@@ -135,6 +144,9 @@ func _input(event: InputEvent) -> void:
 func advance() -> void:
 	if pages.is_empty():
 		return
+	if _image_only: # first key on a new image brings in the text
+		_image_only = false
+		return
 	if reveal < str(pages[page].text).length():
 		reveal = 1e9
 		return
@@ -147,6 +159,8 @@ func advance() -> void:
 	if pages[page].image != old:
 		_prev_tex = _tex(old)
 		_fade = 0.0
+		_image_only = true
+		_hold_t = 0.0
 	var sfx: Node = get_node_or_null("/root/Sfx") # autoload ids do not compile in -s test runs
 	if sfx != null:
 		sfx.play_simple(19)
@@ -200,6 +214,8 @@ func _draw_view() -> void:
 		_draw_cover(_prev_tex, size, 1.0, drift)
 	if cur != null:
 		_draw_cover(cur, size, _fade, drift)
+	if _image_only:
+		return
 	# bottom shade for the lower-third text box
 	var shade: PackedColorArray = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.7), Color(0, 0, 0, 0.7)])
 	_view.draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.55), Vector2(size.x, size.y * 0.55),

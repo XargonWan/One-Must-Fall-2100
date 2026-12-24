@@ -103,6 +103,15 @@ def main():
         for i, t in enumerate(sc["texts"]):
             pages.append({"scene": sc["num"], "chapter": sc["chapter"], "title": sc["title"],
                           "image": img, "text": t})
+    # Owner: images follow the TEXT, not the ODT scene numbers. art_source/story/images.json maps
+    # image number -> first page (1-based) it appears on; it stays until the next mapped image.
+    mp = ROOT / "art_source/story/images.json"
+    if mp.exists():
+        starts = sorted((int(v), int(k)) for k, v in json.loads(mp.read_text()).items() if not k.startswith("_"))
+        for i, pg in enumerate(pages):
+            cur = [n for first, n in starts if first <= i + 1]
+            f = out_img / f"{story_id}_{cur[-1]:02d}.webp" if cur else None
+            pg["image"] = "res://" + f.relative_to(ROOT).as_posix() if f and f.exists() else pg["image"]
     out = ROOT / f"data/story/{story_id}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps({"id": story_id, "title": title, "pages": pages},

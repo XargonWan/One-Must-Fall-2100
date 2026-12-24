@@ -36,3 +36,6 @@ OMF:2097 cutscenes play END.PSM (upstream `src/game/scenes/cutscene.c`:
 `assets/audio/story_theme.ogg` if an own track exists, else the local original rip
 `assets/audio/unlicensed/original/end.ogg` (git-ignored, temporary), and restores the
 previous (menu) track when the story ends.
+
+## Image placement
+`art_source/story/images.json` maps each image number to the first page (1-based) it appears on; the image stays until the next mapped one. Images follow the text content, not the ODT scene numbers. Re-run `tools/conversion/build_story.py` after editing it.
