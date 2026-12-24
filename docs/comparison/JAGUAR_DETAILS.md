@@ -64,3 +64,10 @@ The pelvis block ran down to row 51.6, overlapping the thigh tops by ~10 rows; i
 kicks the thighs swing apart and its lower half showed as a dark plate hanging between the legs. The pelvis now
 ends just under the hip drums (row 45.6, chamfered underside); the thighs alone fill rows 42-52 like the sprite.
 Turntable mean IoU 0.812 -> 0.810; pose strips m4/10/11/41/42/48/49 clean, 0 sprite fallbacks in a CPU match.
+
+## Crotch artifact, pass 2 (owner: "there's still a bit of artifact")
+The strip still bridging the thigh tops between the lower hip drums was the trimmed pelvis plate itself (rows
+42.3-45.6, |y| up to 8): the drums sit at |y| 1.7-6.7, so the plate showed in the gap between them. The pelvis part
+is removed; the abdomen ends on the hip drums and the thighs hang from the drums, so the crotch gap shows the
+background like the sprite. Turntable mean IoU 0.810 -> 0.809; melee page (Rekku) crop clean, pose strips
+m4/10/11/41/42/48/49 keep the thighs on the drums, 0 sprite fallbacks in a CPU match, 78 tests green.

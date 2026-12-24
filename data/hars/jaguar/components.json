@@ -97,8 +97,7 @@
     "belt"
    ],
    "faces_per_channel": {
-    "primary": 52,
-    "tertiary": 18
+    "primary": 52
    },
    "material": "jaguar_pelvis_paint",
    "stats": {}

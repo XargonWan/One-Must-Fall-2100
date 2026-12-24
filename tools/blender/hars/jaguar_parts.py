@@ -223,12 +223,9 @@ for _g in (-1, 1):  # hip joints: vertical drums (HD) (front rows 41-42, cols 54
 # crotch wedge (it read as extra pieces between the thigh tops). Side rows 42-53 cols 7-15.
 # Owner: the old block down to row 51.6 overlapped the thigh tops by 10 rows and, once the thighs swung apart
 # (walk, kicks, guard stance), showed as a useless plate hanging between the legs. The thighs already cover
-# rows 42-52 in the turntable, so the pelvis now ends just under the hip drums with a chamfered underside.
-add("pelvis", "pelvis", loft("z", [
-    (FR(45.6), rect(-3.6, 3.2, -4.0, 4.0, 1.0)),
-    (FR(44.8), rect(-5.0, 4.4, -7.4, 7.4, 1.0)),
-    (FR(42.3), rect(-5.0, 4.4, -8.0, 8.0, 1.0)),
-], T))
+# rows 42-52 in the turntable. Owner (2nd pass): even the trimmed plate (rows 42.3-45.6) still showed as a dark
+# strip bridging the thigh tops between the hip drums, so there is no pelvis part at all now: the abdomen ends at
+# row 40.8 on the hip drums, the thighs hang from the drums and the crotch gap stays empty like the sprite.
 
 # ---------------------------------------------------------------- legs (right authored, mirrored)
 # Owner: the sprite legs are SEPARATE (1-px gap at front col 60 from row 52 down), thighs 6 px, shins 5 px,
