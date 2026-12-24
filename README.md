@@ -5,10 +5,12 @@ Unofficial fan-made sequel to One Must Fall 2097 (Diversions Entertainment, 1994
 > [!IMPORTANT]
 > **AI-generated media are placeholders.** All media assets generated or assisted by AI in this repository (3D HAR models, announcement graphics, UI art, procedural scenes and any other AI-produced images, models or audio) are temporary placeholders and are **not final**. They will be replaced by human-made work. **Volunteer contributions from the community are warmly requested**: artists, 3D modelers, animators, musicians and sound designers are welcome to open an issue or a pull request. Contributions must be original work under a licence compatible with free redistribution (see `ASSET_LICENSES.md`).
 
-Status: v0.1.0 playable Jaguar vs Jaguar demo (needs your own OMF:2097 data). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
+Status: v0.4 prototype, not final (needs your own OMF:2097 data). Playable: Tournament mode with the 2100 circuit, Mechlab (hangar, tuning, paint job), Dr. Lynn Yarr and the WRDE newsroom, One Player and Two Player versus, THE STORY SO FAR, CONFIGURATION, all 11 HARs in 3D (several still being refined). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
 
-## Play the Versus demo
-Put the original game files in `reference/omf2097-data/_raw/` and run `python3 tools/extraction/extract_local.py` (copies FIGHTR*.AF, ARENA*.BK, ALTPALS.DAT into git-ignored `assets/original/unlicensed/`). Main menu → VERSUS → choose 1P vs CPU / 2 players / CPU vs CPU.
+## Play
+Put the original game files in `reference/omf2097-data/_raw/` and run `python3 tools/extraction/extract_local.py` (copies FIGHTR*.AF, ARENA*.BK, ALTPALS.DAT and the other originals into git-ignored `assets/original/unlicensed/`); they are temporary fallbacks until our own assets replace them. Linux build: `tools/build/build_appimage.sh` produces an AppImage in `build/`.
+
+Main menu: ONE PLAYER GAME, TWO PLAYER GAME, TOURNAMENT PLAY, THE STORY SO FAR, CONFIGURATION (video, graphics, audio, gameplay), QUIT. ESC (or Start) during a fight opens the pause menu.
 
 | | Player 1 | Player 2 |
 |---|---|---|
@@ -17,7 +19,7 @@ Put the original game files in `reference/omf2097-data/_raw/` and run `python3 t
 | Kick | S | P |
 | Gamepad | pad 1: d-pad/left stick, X/Y punch, A/B kick | pad 2 (same layout) |
 
-Directions are relative to facing as in OMF (hold back to block, down-back to crouch-block). F1 debug overlay (hit pixels, anim/frame/state), F2 3D blockout overlay, ESC back to menu.
+Directions are relative to facing as in OMF (hold back to block, down-back to crouch-block). F1 debug overlay (hit pixels, anim/frame/state) in debug builds; ESC/Start pauses the fight.
 
 ## Save files and settings
 
