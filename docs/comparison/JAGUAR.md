@@ -183,3 +183,24 @@ Fixes:
 Cost: body-move splat IoU drops ~0.01-0.05 (the limits forbid the contortions that used to buy silhouette).
 Still open: spin kick m24 f3/f6 and crouch punch m30 do not coincide (profile/back frames), emblem is a solid
 shield without the cat-face cutouts.
+
+## Owner region pass (emblem, eyes, legs, head, victory blend)
+
+Zoomed same-scale MECHLAB overlays (parts_overlay.py `--zoom`, `--render` from mechlab_render.py; local only):
+`~/.hermes/cache/scratch/jag_zoom_{head,chest,legs}.png` (BEFORE = d0d58ee projection, AFTER = Blender render).
+- Legs: separated with the sprite's 1-px gap (front col 60), thighs 6 px / shins 5 px traced per leg, flat red
+  knee pads and ankle bands as their own blocks; leg tune entries dropped (authored numbers are the fit).
+  Leg crop IoU 0/54/90/180: 0.77/0.88/0.91/0.80 -> 0.89/0.91/0.89/0.84.
+- Emblem: cat face traced pixel-edge by pixel-edge (ears, forehead tip, cheeks to the chin point) with the two
+  slanted eye cutouts; chest crop 0.95/0.92/0.93/0.90 (render).
+- Eyes: slits are slabs following the slanted visor prow (were flat and half buried); visible at 0-54 deg.
+- Head: helmet shape unchanged from d0d58ee (a back jaw/top-dip tweak lowered 54/180 and was reverted); head crop
+  0.95/0.82/0.88/0.82, full turntable mean 0.848 (render).
+- Pose blending now interpolates in parent space (HarView3D.blend_globals with skeleton): the per-bone global
+  slerp folded the raised arm across the head between victory frames.
+- Re-traced all moves on the refit model; spin kick m24 f3 (lean back) / f6 (body turned) via `prerot`, now
+  coincide (sheet IoU f3 0.52->0.60, f6 0.64->0.63 but limbs on the sprite); hard punch m32 f0/f1 had knee and
+  ankle swapped by the automatic blob assignment: manual targets added.
+- Still open: crouch punch m30 and hard punch m32 f1 draw the torso in profile; the model torso stays 3/4
+  (prerot/rot on pelvis/spine/chest tried both signs, all worse). Needs hand posing in Blender.
+- 3D fallbacks in 2 CPU matches: 0 (54/82 flipped/squashed frames drawn in 3D).

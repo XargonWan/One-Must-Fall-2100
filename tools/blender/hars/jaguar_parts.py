@@ -79,17 +79,30 @@ def add(name, bone, part, both=False):
 # side: rows 2-8 cols 6-16 (x 4.7..-5.3), row 1 cols 8-16, row 0 cols 8-15: the top is a rounded crest
 # front-to-back (arched profile), not a flat lid. Built as a loft across the width (y): every slice is the
 # side profile below, squeezed between the trapezoid's lower edge zb(y) and the crest zt(y).
-_Z0, _Z1 = Z_CHIN - 0.6, Z_HEAD_TOP + 0.4
+_Z0, _Z1 = Z_CHIN - 0.6, Z_HEAD_TOP - 0.6
 _PROF = [  # side profile (z, x) at y = 0, convex, front = +x
     (_Z0, 3.6), (FR(7.0), 5.0), (FR(4.0), 5.0), (FR(1.8), 4.7), (FR(0.6), 3.7), (_Z1 - 0.2, 2.0),
     (_Z1, -0.4), (_Z1 - 0.3, -2.8), (FR(0.4), -4.5), (FR(1.8), -5.4), (FR(5.0), -5.6), (_Z0, -3.6)]
 
 
 def _head_slice(y):
-    a = abs(y)
-    zb = float(_interp(a, [0.0, 4.0, 7.0, 9.5, 10.0], [_Z0, _Z0, FR(5.2), FR(1.8), FR(0.7)]))
-    zt = float(_interp(a, [0.0, 8.0, 10.0], [_Z1, _Z1 - 0.1, _Z1 - 0.8]))
-    return [(zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x) for z, x in _PROF]
+    """Slice at lateral offset y (sprite-centred): bottom edge from the front-view half-widths, front face a
+    shallow prow (the side view sees the eye slits 2 px behind the front silhouette: x 4.7 at y 0, ~2.7 at
+    |y| 4.3), back flat at x -5.3 (side cols 6-16)."""
+    a = abs(y - HEAD_YC)
+    # front half-widths per row: r0 10, r2 9, r3 8, r4 7, r5 6.5, r6/7 5.5, r8 4.5
+    zb = float(_interp(a, [0.0, 4.5, 5.5, 6.5, 7.0, 8.0, 9.0, 10.0],
+                       [_Z0, FR(8.6), FR(7.5), FR(5.6), FR(4.6), FR(3.5), FR(2.5), FR(0.2)]))
+    zt = float(_interp(a, [0.0, 8.0, 10.0], [_Z1, _Z1 - 0.1, _Z1 - 0.6]))
+    xf = 4.9 - 0.47 * min(a, 6.0)
+    out = []
+    for z, x in _PROF:
+        x = x * xf / 5.0 if x > 0 else x * 5.3 / 5.6
+        out.append((zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x))
+    return out
+
+
+HEAD_YC = FC(59.0)  # the sprite head is centred on col 59 (y -0.7), not on the turntable axis
 
 
 def _interp(v, xs, ys):
@@ -99,12 +112,22 @@ def _interp(v, xs, ys):
     return ys[-1]
 
 
-add("helmet", "head", loft("y", [(y, _head_slice(y)) for y in (-10.0, -9.5, -7.0, -4.0, 4.0, 7.0, 9.5, 10.0)], T))
-# eyes: 1-px slanted S slits flush with the vertical face plane (x 5.0): inner ends low (rows 5-6, cols 57/62),
-# outer ends high (row 3, cols 55.5/64), an angry V like the sprite; 0.08 proud of the face
+_HY = (0.0, 4.5, 5.5, 6.5, 7.0, 8.0, 9.0, 10.0)
+add("helmet", "head", loft("y", [(HEAD_YC + s * a, _head_slice(HEAD_YC + s * a))
+                                 for s, a in [(-1, v) for v in _HY[:0:-1]] + [(1, v) for v in _HY]], T))
+# eyes: 1-px S slits on the prow's slanted cheek planes (front rows 3-6: image-left eye col 56 row 4 -> col 57
+# row 6, right eye col 64 row 3 -> col 62 row 6: outer ends high); the side view sees them at x ~2.7
 for _g in (-1, 1):
-    _eye = [(_g * 2.1, FR(6.9)), (_g * 3.0, FR(6.9)), (_g * 4.7, FR(3.4)), (_g * 3.8, FR(3.4))]
-    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", 4.4, 5.08, _eye, S))
+    _o, _i = (FC(55.8), FR(3.9)), (FC(57.3), FR(6.4))
+    if _g > 0:
+        _o, _i = (FC(64.3), FR(3.2)), (FC(62.2), FR(6.4))
+    # slab following the slanted prow: at each slit end the visor surface sits at x = 4.9 - 0.47*|y - HEAD_YC|
+    # (the helmet slice front); the slit is 1.1 px tall, 0.15 proud of the surface and 1 px deep
+    def _ring(y, z):
+        xs = 4.9 - 0.47 * min(abs(y - HEAD_YC), 6.0)
+        return rect(z - 0.6, z + 0.6, xs - 1.0, xs + 0.15)
+    _a, _b = sorted([_o, _i])
+    add(f"eye_{'l' if _g > 0 else 'r'}", "head", loft("y", [(_a[0], _ring(*_a)), (_b[0], _ring(*_b))], S))
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
 add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (3.6, 2.8, Z_CHIN), P, chamfer=0.8))
 
@@ -118,17 +141,24 @@ add("chest", "chest", loft("z", [
     (FR(13.0), rect(-7.8, 8.2, -15.0, 15.0, 1.5)),
     (Z_NECK + 0.3, rect(-6.0, 6.5, -13.0, 13.0, 1.5)),
 ], T))
-# cat emblem (S): shield with two ears, front rows 15-27 cols 53-66, a thin plate on the chest face
-_emb = [(FC(53) + 0.5, FR(15)), (FC(56), FR(18)), (FC(63.5), FR(18)), (FC(66.5) - 0.5, FR(15)),
-        (FC(66.5), FR(20)), (FC(64), FR(24)), (FC(60.0), FR(26.9)), (FC(56), FR(24)), (FC(53.5), FR(20))]
+# cat emblem (S), traced pixel-edge by pixel-edge from f00 rows 15-27 (col/row EDGES, mirrored about col
+# edge 60): two ears rising from the outer corners (row 15 col 53, inner edge slanting to col 57 at row 18), a
+# small forehead tip between them (row 18 cols 59-60), cheeks narrowing to the chin point (row 27 cols 59-60).
+def _E(c, r):
+    return (c + 95 - 155.21, FR(r - 0.5))
+
+
+_emb_l = [(60, 28), (59, 28), (59, 27), (57, 26), (56, 24.5), (54.5, 23), (53, 20.5), (53, 15), (54, 15),
+          (57, 18), (58, 19), (59, 18), (60, 18)]
+_emb = [_E(c, r) for c, r in _emb_l[:-1]] + [_E(120 - c, r) for c, r in reversed(_emb_l[1:])]
 # a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
-add("emblem", "chest", prism("x", 7.9, 8.3, [(a, b) for a, b in _emb], S))
-# emblem eyes (body colour slits inside the cat face, front rows 20-22)
+add("emblem", "chest", prism("x", 7.9, 8.3, _emb, S))
+# emblem eyes (body-colour cutouts slanting down toward the centre): image-left eye = row 20 col 55,
+# row 21 cols 56-57, row 22 cols 56-58; drawn as body-colour plates 0.1 proud of the emblem
+_eye_l = [(55, 20), (56, 20), (58, 21), (59, 22), (59, 23), (56, 23), (55, 21)]
 for _g in (-1, 1):
-    _c = 0.3 + _g * 2.2
-    add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest",
-        prism("x", 8.0, 8.38, [(_c - 1.2, FR(22.3)), (_c + 1.2, FR(22.3)), (_c + _g * 1.6, FR(20.3)),
-                              (_c - _g * 0.4, FR(21.0))], T))
+    _pts = [_E(c, r) for c, r in _eye_l] if _g < 0 else [_E(120 - c, r) for c, r in reversed(_eye_l)]
+    add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest", prism("x", 8.0, 8.4, _pts, T))
 # shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81)
 add("spike", "chest", prism("x", -1.0, 1.0, [(-13.8, FR(12.0)), (-17.5, FR(12.0)), (-22.0, FR(5.6)),
                                              (-20.6, FR(5.6))], T))
@@ -156,27 +186,30 @@ add("pelvis", "pelvis", loft("z", [
 ], T))
 
 # ---------------------------------------------------------------- legs (right authored, mirrored)
+# Owner: the sprite legs are SEPARATE (1-px gap at front col 60 from row 52 down), thighs 6 px, shins 5 px,
+# red knee pads (front rows 58-59) and ankle bands (rows 74-76). Measured edges (y, symmetric about the gap):
+# thigh cols 54-59 -> |y| 0.55..6.4; shin cols 55-59 (62-65 below row 67) -> |y| 0.7..5.5; foot cols 55-59.
+# Side (f05, x = 10.71 - col): thigh rows 45-56 cols 7-15 -> x 4.2..-4.8; shin cols 8-14 -> 3.2..-3.8, rows
+# 70-74 cols 9-14 -> 2.2..-3.8. Leg tune entries are identity: the authored numbers are the fit.
 _yc = -Y_LEG
-# thigh: front rows 43-57 cols 54-59; side rows 43-56 cols 6-16 -> 7-15
+_YI, _YO = -0.55, -6.4
 add("thigh", "thigh", loft("z", [
-    (FR(57.4), rect(-4.2, 3.6, _yc - 2.5, _yc + 2.4, 0.9)),
-    (FR(50.0), rect(-4.8, 4.2, _yc - 3.0, _yc + 2.8, 1.0)),
-    (Z_HIPJ - 0.5, rect(-5.0, 4.5, _yc - 3.1, _yc + 2.8, 1.0)),
+    (FR(57.6), rect(-4.3, 3.3, -5.6, _YI, 0.8)),
+    (FR(50.0), rect(-4.8, 4.0, -6.2, _YI, 0.9)),
+    (Z_HIPJ - 0.5, rect(-4.8, 4.2, _YO, _YI, 0.9)),
 ], T), both=True)
-add("knee", "shin", joint((0.0, _yc, Z_KNEE), 2.9, "y", P, hl=2.9), both=True)
-# shin: front rows 60-73 cols 55-59; side rows 57-74 cols 8-14 -> 9-14
+# knee pad: a flat red block on the joint (front rows 58-59 over the whole leg width, side cols 10-12)
+add("knee", "shin", box((-1.6, -5.4, FR(60.0)), (2.6, -0.7, FR(57.6)), P, chamfer=0.5), both=True)
 add("shin", "shin", loft("z", [
-    (FR(73.6), rect(-3.6, 2.2, _yc - 2.2, _yc + 2.2, 0.8)),
-    (FR(66.0), rect(-3.8, 3.0, _yc - 2.5, _yc + 2.5, 0.9)),
-    (FR(59.8), rect(-3.8, 3.4, _yc - 2.5, _yc + 2.5, 0.9)),
+    (FR(74.0), rect(-3.8, 2.2, -5.3, -1.2, 0.7)),
+    (FR(67.0), rect(-3.8, 3.0, -5.4, -0.9, 0.8)),
+    (FR(60.0), rect(-3.8, 3.2, -5.5, -0.7, 0.8)),
 ], T), both=True)
-add("ankle", "foot", joint((-0.6, _yc, Z_ANKLE), 2.7, "y", P, hl=2.8), both=True)
-# foot: a flat wedge-less block like the side view: rows 75/76-80 (5-6 px tall over its whole length), heel
-# col 14 (x -3.8) to toe col 0 (x 11.2), top sloping only from row 75 at the ankle to row 76 at the toe; the red
-# ankle ball sits at the heel end. Front: rows 75-81, 5-6 px wide.
+add("ankle", "foot", box((-3.4, -5.5, FR(76.6)), (2.4, -0.7, FR(73.8)), P, chamfer=0.5), both=True)
+# foot: flat block like the side view: rows 75/76-80, heel x -3.8 to toe x 11.2; front cols 55-59
 add("foot", "foot", loft("x", [
-    (-3.8, rect(_yc - 2.7, _yc + 2.7, Z_SOLE, FR(75.6), 0.6)),
-    (11.2, rect(_yc - 2.6, _yc + 2.6, Z_SOLE, FR(76.6), 0.6)),
+    (-3.8, rect(-5.5, -0.6, Z_SOLE, FR(75.6), 0.6)),
+    (11.2, rect(-5.4, -0.7, Z_SOLE, FR(76.6), 0.6)),
 ], T), both=True)
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
