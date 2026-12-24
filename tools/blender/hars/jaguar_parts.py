@@ -98,12 +98,7 @@ def _head_slice(y):
     out = []
     for z, x in _PROF:
         x = x * xf / 5.0 if x > 0 else x * 5.3 / 5.6
-        zz = zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb)
-        if x < -3.0 and z < FR(4.0):  # back jaw: f10 rows 8-9 are 12 px wide (front row 8 is 9 px)
-            zz -= 1.0
-        if x < -2.0 and z > FR(1.0) and a < 3.5:  # back top dip between the ear corners (f10 row 0 cols 58-63)
-            zz -= 1.0 * (1.0 - a / 3.5)
-        out.append((zz, x))
+        out.append((zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x))
     return out
 
 
