@@ -32,7 +32,7 @@ func test_flow() -> void:
 	_run(c, 3.0)
 	assert_eq(is_equal_approx(c.bed, 1.0), true, "KO loudest")
 	c.on_round_start()
-	assert_eq(c.state, CS.ENGAGED, "new round back to engaged")
+	assert_eq(c.state, CS.LOW_HEALTH_CHANT, "new round keeps the chant: the crowd never regresses")
 	c.stop()
 	_run(c, 1.0)
 	assert_eq(c.bed == 0.0 and c.chant == 0.0, true, "fade out")

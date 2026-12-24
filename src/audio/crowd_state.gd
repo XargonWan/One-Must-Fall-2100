@@ -7,7 +7,7 @@ extends RefCounted
 
 enum { QUIET, ENGAGED, LOW_HEALTH_CHANT, KO, OUT }
 const STATE_NAMES: PackedStringArray = ["QUIET", "ENGAGED", "CHANT", "KO", "OUT"]
-const BED: Array[float] = [0.25, 0.55, 0.45, 1.0, 0.0] # per state
+const BED: Array[float] = [0.25, 0.55, 0.65, 1.0, 0.0] # per state (non-decreasing: the crowd never calms down)
 const CHANT: Array[float] = [0.0, 0.0, 0.65, 0.9, 0.0]
 const SURGE: float = 0.3 # extra bed level during a surge
 const SURGE_TIME: float = 1.2
@@ -43,10 +43,11 @@ func on_health(f1: float, f2: float) -> void:
 		state = LOW_HEALTH_CHANT
 
 
-## New round: health is back up, the chant fades out (the bed stays engaged after a hit).
+## New round. Owner: once the crowd gets going it never regresses during the match, so a new
+## round keeps the chant level (KO drops back to the chant, still above ENGAGED).
 func on_round_start() -> void:
-	if state == LOW_HEALTH_CHANT or state == KO:
-		state = ENGAGED if hit_seen else QUIET
+	if state == KO:
+		state = LOW_HEALTH_CHANT
 
 
 func on_ko() -> void:
