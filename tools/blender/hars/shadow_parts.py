@@ -55,7 +55,7 @@ Z_WAIST = FR(39.0)
 Z_HIPJ = FR(51.0)
 Z_KNEE = FR(63.5)
 Z_ANKLE = FR(77.0)
-Z_SOLE = FB(83)
+Z_SOLE = FB(81)
 Y_SHO = 18.0
 Y_ELB = 41.0            # front col ~25
 Y_WRI = 54.5            # col 12
@@ -161,12 +161,13 @@ add("shin_strip", "shin", prism("x", XF(8) - 0.6, XF(7) + 0.4,
     both=True)
 # ankle block T rows 75-79, side cols 8-15
 add("ankle", "foot", box((XF(8), YL(59), FB(79)), (XB(15), YR(66), FT(75)), T, chamfer=1.0), both=True)
-# foot claws S: side rows 78-83 reach forward to col 0 and back to col 18; front cols 61-64 rows 80-85
+# foot claws S: side rows 78-83 (= front rows 76-81: the side frame sits 2 rows higher) reach forward to col 0
+# and back to col 18; the front view shows them lower (rows 80-85) through the downward perspective
 _yc = -Y_LEG
-for _k, (_dy, _zt, _zb) in enumerate(((-1.6, FT(79), FB(81)), (1.4, FT(80), FB(83)))):
+for _k, (_dy, _zt, _zb) in enumerate(((-1.6, FT(76), FB(78)), (1.4, FT(77.5), FB(80.5)))):
     add(f"claw{_k}", "foot", prism("y", _yc + _dy - 0.8, _yc + _dy + 0.8,
                                     [(_zt, XB(9)), (_zb, XB(9)), (_zb - 0.8, XF(0))], S), both=True)
-add("heel", "foot", prism("y", _yc - 0.8, _yc + 0.8, [(FT(79), XF(12)), (FB(81), XF(12)), (FB(84), XB(18))], S),
+add("heel", "foot", prism("y", _yc - 0.8, _yc + 0.8, [(FT(77), XF(12)), (FB(79), XF(12)), (FB(81.5), XB(18))], S),
     both=True)
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
