@@ -117,7 +117,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 30,
-    "secondary": 47
+    "secondary": 71
    },
    "material": "katana_arm_r_paint",
    "stats": {}
@@ -165,7 +165,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 30,
-    "secondary": 47
+    "secondary": 71
    },
    "material": "katana_arm_l_paint",
    "stats": {}
