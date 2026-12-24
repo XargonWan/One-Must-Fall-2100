@@ -326,7 +326,9 @@
     "color": "#ffffff",
     "color_end": "#20c8ff",
     "damping": 20
-   }
+   },
+   "anchor_bone": "head",
+   "anchor_along": 3
   },
   "energy_charge": {
    "glow": [
@@ -1490,6 +1492,41 @@
     "color": "#ffffff",
     "color_end": "#20c8ff"
    }
+  },
+  "jaguar_eye_charge": {
+   "note": "concussion beam charge + muzzle flash at the visor eye slits (head bone), following the head",
+   "particles": {
+    "bones": [
+     "head"
+    ],
+    "along": 3,
+    "amount": 10,
+    "lifetime": 0.25,
+    "size": 9,
+    "grow": 0.4,
+    "speed": 0,
+    "spread": 0,
+    "extent": 0.6,
+    "color": "#e8ffff",
+    "color_end": "#20c8ff",
+    "cover": 0.6
+   },
+   "particles2": {
+    "bones": [
+     "head"
+    ],
+    "along": 3,
+    "amount": 14,
+    "lifetime": 0.3,
+    "size": 1.4,
+    "length": 4,
+    "speed": 40,
+    "spread": 180,
+    "extent": 1.0,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_end": "#20c8ff"
+   }
   }
  },
  "objects": {
@@ -1610,7 +1647,7 @@
  },
  "body": {
   "jaguar": {
-   "21": "energy_charge",
+   "21": "jaguar_eye_charge",
    "39": "leap_trail"
   },
   "electra": {

@@ -73,7 +73,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 	for pn: String in presets:
 		var p: Dictionary = presets[pn]
 		for k: String in p:
-			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note", "on"]):
+			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note", "on", "anchor_bone", "anchor_along"]):
 				errs.append("%s: unknown key %s" % [pn, k])
 	for section: String in ["objects", "body"]:
 		for har: String in d.get(section, {}):
@@ -502,6 +502,12 @@ class Emitter:
 
 	## rect in logical px, face_right, model depth z.
 	func place(r: Rect2, fr: bool, z: float) -> void:
+		if cfg.has("anchor_bone") and fx.skeleton(target) != null: # e.g. Jaguar's beam leaves from its eyes
+			var ids: Array[int] = fx.bone_ids(target, [cfg.anchor_bone])
+			if not ids.is_empty():
+				var xf: Transform3D = fx.bone_xf(target, ids[0])
+				var ey: float = 200.0 - (xf.origin + xf.basis.y.normalized() * float(cfg.get("anchor_along", 0.0)) * PX).y / PX
+				r.position.y += ey - r.get_center().y
 		rect = r
 		face_right = fr
 		position = Vector3(0, 0, z)
