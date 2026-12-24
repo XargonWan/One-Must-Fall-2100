@@ -1,0 +1,76 @@
+# HAR special-move effects (inventory + 3D presets)
+
+Source: the user's local FIGHTR<n>.AF, parsed by `tools/extraction/har_effects_inventory.py` (AnimScript tokeniser, `m<n>` spawn tags); runtime-only spawns found with `versus_proto.tscn -- --fx-test=<har>,<anim> --fx-log` (prints `FX_UNMAPPED` for effect objects still drawn as sprites).
+
+Two kinds of effects exist in OMF:2097:
+
+1. **Effect objects**: AF animations spawned by an `m<n>` tag of a move (projectiles: Electra's ball lightning, Jaguar's concussion beam, Nova's missiles, Chronos' stasis bolts...). They are sim objects (`Projectile`) with their own position/lifetime; HarFx follows them exactly.
+2. **Body effects**: most HARs paint their special effects into the HAR's own body sprites (Pyros' flames, Electra's arcs on rolling thunder/electric shards, Katana's rising blade glint, Thorn's dash). The 3D model replaces those sprites, so HarFx draws a preset over the HAR's current sprite rect while the move animation plays.
+
+`pcol` = fraction of the effect sprite in the player-colour palette range 0..47 (recoloured by the HAR colours in the original; HarFx presets use `p1..p3` for these).
+
+## Spawned effect objects (AF data)
+
+| HAR | move anim | input | spawns anim | frames | max size | pcol | 3D preset |
+|---|---|---|---|---|---|---|---|
+| jaguar | 21 | `P41` | 38 | 1 | 40x5 | 0.0 | laser_beam |
+| shadow | 16 | `P252` | 37 | 1 | 70x108 | 1.0 | shadow_wisps |
+| shadow | 21 | `K41` | 22 | 2 | 101x74 | 1.0 | shadow_wisps |
+| shadow | 24 | `P41` | 25 | 3 | 102x92 | 1.0 | shadow_wisps |
+| shadow | 44 | `P632` | 34 | 5 | 120x93 | 1.0 | shadow_wisps |
+| shadow | 61 | `P4789654` | 62 | 17 | 110x93 | 1.0 | shadow_wisps |
+| shadow | 62 | `!` | 63 | 17 | 110x93 | 0.0 | (sprite fallback) |
+| shadow | 64 | `P25252` | 65 | 4 | 184x157 | 1.0 | (sprite fallback) |
+| shadow | 66 | `P252525` | 67 | 4 | 184x157 | 0.0 | (sprite fallback) |
+| shadow | 67 | `!` | 55 | 6 | 45x45 | 0.0 | explosion |
+| pyros | 40 | `P25258` | 55 | 6 | 45x45 | 0.0 | explosion |
+| electra | 22 | `P41` | 33 | 4 | 28x27 | 0.0 | electric_ball |
+| electra | 23 | `P63` | 38 | 4 | 34x7 | 0.0 | electric_shock |
+| electra | 28 | `P23698` | 29 | 2 | 171x192 | 0.0 | electric_storm |
+| electra | 30 | `P236` | 29 | 2 | 171x192 | 0.0 | electric_storm |
+| electra | 57 | `!` | 58 | 2 | 140x122 | 0.0 | electric_storm |
+| katana | 51 | `K63214` | 55 | 6 | 45x45 | 0.0 | explosion |
+| shredder | 21 | `P412` | 38 | 5 | 31x13 | 1.0 | spin_trail |
+| shredder | 29 | `K21478` | 55 | 6 | 45x45 | 0.0 | explosion |
+| flail | 40 | `K41236` | 55 | 6 | 45x45 | 0.0 | explosion |
+| gargoyle | 33 | `P5252` | 55 | 6 | 45x45 | 0.0 | explosion |
+| chronos | 18 | `P4123` | 39 | 3 | 18x23 | 0.0 | stasis_orb |
+| chronos | 23 | `P41` | 38 | 3 | 18x23 | 0.0 | stasis_orb |
+| nova | 22 | `P632` | 35 | 3 | 62x11 | 0.0 | missile_trail |
+| nova | 31 | `P41` | 38 | 1 | 12x12 | 0.0 | grenade |
+| nova | 40 | `P632` | 36 | 3 | 54x29 | 0.0 | missile_trail |
+| nova | 47 | `n` | 12 | 25 | 17x14 | 1.0 | (sprite fallback) |
+| nova | 47 | `n` | 25 | 10 | 47x46 | 1.0 | (sprite fallback) |
+| nova | 47 | `n` | 27 | 11 | 31x26 | 1.0 | (sprite fallback) |
+| nova | 47 | `n` | 29 | 10 | 58x19 | 1.0 | (sprite fallback) |
+
+Runtime-observed (not via a plain `m<n>` tag of the move): chronos 37 (stasis burst when the bolt hits; preset stasis_burst). Anim 55 is the shared scrap/destruction explosion spawned by finishers (preset explosion). Nova 12/25/27/29 (defeat debris) stay sprites.
+
+## Body effects (move anims with effects painted into the HAR sprite)
+
+| HAR | move anims -> preset |
+|---|---|
+| jaguar | 21: energy_charge, 39: leap_trail |
+| electra | 22: electric_hand, 23: electric_hand, 34: electric_body, 35: electric_body, 36: electric_body, 37: electric_body, 40: electric_body |
+| pyros | 20: flame_jet, 22: flame_body, 23: flame_jet, 25: flame_jet, 34: flame_body, 35: flame_body, 37: flame_body, 38: flame_body, 39: flame_body, 40: flame_body |
+| chronos | 18: energy_charge, 20: teleport_shimmer, 23: energy_charge, 25: teleport_shimmer |
+| thorn | 34: spike_dash, 39: spike_dash |
+| katana | 22: blade_rise, 23: blade_rise, 24: blade_rise |
+| gargoyle | 22: air_rush, 24: air_rush, 35: air_rush |
+| flail | 26: metal_sparks, 27: metal_sparks, 31: metal_sparks, 39: metal_sparks |
+| shredder | 22: spin_trail |
+| shadow | 21: shadow_wisps, 24: shadow_wisps, 44: shadow_wisps |
+
+Victim effect: a HAR with `in_stasis_ticks > 0` (Chronos stasis) gets `stasis_field` in the attacker's colours/style.
+
+## Presets (data/hars/effects.json)
+
+Components (all optional, combined per preset): `glow` (soft quads fitted to the sprite rect or a fixed size, optional slow pulse), `particles`/`particles2` (CPUParticles3D in world space, so moving objects leave trails; region = part of the sprite rect, x from the front), `arcs` (crackling jagged lightning, rebuilt every `refresh` s: radial / span / body), `rings` (expanding ellipses: stasis, teleport), `streak` (rising vertical shimmer lines). `hide_sprite` (default true) hides the original sprite; solid objects without a 3D model yet (Nova missile/grenade, Shredder's head, Shadow's shadow images) keep the sprite and only add trails. Graphics > EFFECTS / SPARKS: OFF = original sprites only, LOW = half the particles/arcs.
+
+Rendering: HarFx lives in HarView3D's SubViewport (ortho side camera), effects sit 1 unit in front of their owner's model depth so they sort with the 3D fighters; shader `src/presentation/har_fx.gdshader` (premultiplied alpha, unshaded) so the glow survives compositing the transparent viewport over the BK arena. Presentation only: reads sim positions/anim ids, never writes sim state. Calm by design: arcs refresh at ~12 Hz, pulses <= 4 Hz at low amplitude, no full-screen flashes.
+
+## Status
+
+- Done (screenshotted): Electra ball lightning/shock/body arcs, Pyros flame jets + burning body, Jaguar concussion beam + charge glow, Chronos stasis bolt/burst/field + teleport shimmer, Nova missile flame + smoke trail.
+- First pass, not reviewed in screenshots: Thorn spike dash, Katana rising blade, Gargoyle air rush, Flail chain sparks, Shredder head spin trail, Shadow shadow wisps, finisher explosions.
+- Missing: own 3D meshes for solid projectiles (missiles, grenade, Shredder head, Shadow images) — they still use the sprite.

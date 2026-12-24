@@ -11,6 +11,7 @@ extends Control
 
 const A = preload("res://src/simulation/arena_const.gd")
 const DynCamera = preload("res://src/presentation/dyn_camera.gd")
+const HarFx = preload("res://src/presentation/har_fx.gd")
 const Crowd = preload("res://src/audio/crowd.gd")
 const PauseMenu = preload("res://scenes/modes/pause_menu.gd")
 const BASE: Vector2 = Vector2(320, 200)
@@ -45,6 +46,8 @@ const VIEW_NAMES: PackedStringArray = ["SPRITES", "3D", "OVERLAY"]
 var view_mode: int = VIEW_3D # owner: 3D fighters by default (sprite fallback per frame); F2 cycles
 var view_banner: float = 0.0
 var view3d: HarView3D
+var har_fx: HarFx # 3D particle effects of special moves/projectiles (data/hars/effects.json)
+var _fx_test: Array = [] # dev --fx-test=har,anim: [har id, anim id]; P1 fires the move whenever idle
 var drawn_3d: Array[bool] = [false, false]
 var banner: String = ""
 var banner_ticks: int = 0
@@ -98,6 +101,13 @@ func _ready() -> void:
 		elif a == "--versus-arcade": # dev: CPU vs CPU fight that ends in the arcade newsroom
 			ArcadeRun.start(1)
 			mode = 2
+		elif a.begins_with("--fx-test="): # dev: --fx-test=<har name|id>,<anim id>
+			var parts: PackedStringArray = a.get_slice("=", 1).split(",")
+			var hid: int = HAR_NAMES.find(parts[0].to_upper()) if not parts[0].is_valid_int() else parts[0].to_int()
+			_fx_test = [maxi(hid, 0), parts[1].to_int() if parts.size() > 1 else 11]
+			MatchSetup.har_ids = [_fx_test[0], MatchSetup.har_ids[1]]
+			mode = 1
+			autostart = true
 		elif a == "--versus-3d":
 			view_mode = VIEW_3D
 		elif a.begins_with("--versus-view="):
@@ -215,6 +225,8 @@ func _process(delta: float) -> void:
 			for p: int in 2:
 				acts[p] = ais[p].poll(sim) if ais[p] != null else ctrls[p].poll(InputSetup.held(p))
 			sim.events.clear()
+			if not _fx_test.is_empty():
+				_fx_test_step()
 			sim.step(acts)
 			_handle_events()
 			if _pause_at >= 0 and sim.tick >= _pause_at:
@@ -496,6 +508,9 @@ func _ensure_3d() -> void:
 		return
 	view3d = HarView3D.new()
 	view3d.setup(self, [HAR_NAMES[har_ids[0]].to_lower(), HAR_NAMES[har_ids[1]].to_lower()], cache.base_palette, BLOCKOUT)
+	har_fx = HarFx.new()
+	har_fx.setup(view3d.viewport, [HAR_NAMES[har_ids[0]].to_lower(), HAR_NAMES[har_ids[1]].to_lower()], cache.base_palette,
+			int(Settings.get_value("graphics/particles")))
 
 
 func _update_3d() -> void:
@@ -527,6 +542,27 @@ func _update_3d() -> void:
 				flip_shot_n += 1
 				if flip_shot_n == 6:
 					_shot_flip()
+
+	if har_fx != null:
+		har_fx.update(sim, _fx_rect, _owner_player, [0.0, -2.0], get_process_delta_time())
+
+
+## Logical sprite rect of a sim object for HarFx (Rect2() without a sprite).
+func _fx_rect(o: SimObject) -> Rect2:
+	var s: AfFile.AfSprite = o.current_sprite()
+	return _sprite_rect(o, s)[0] if s != null else Rect2()
+
+
+## Dev --fx-test=har,anim: P1 plays the move as soon as it stands idle (screenshots of its effects).
+func _fx_test_step() -> void:
+	var h: Har = sim.hars[0]
+	if sim.tick < 30 or h.state != Har.STATE_STANDING or h.executing_move or h.anim_id != Har.ANIM_IDLE:
+		return
+	if h.af.get_move(int(_fx_test[1])) == null:
+		return
+	h.clear_rehits()
+	h.set_ani(int(_fx_test[1]), false)
+	h.executing_move = true
 
 
 var flip_shot_n: int = 0
@@ -749,6 +785,8 @@ func _draw_world() -> void:
 			_draw_object(o, false, 0.5 if view_mode == VIEW_OVERLAY and drawn_3d[hp] else 1.0)
 	for o: SimObject in sim.objects:
 		if not (o is Har) and not (o is Announcement):
+			if view_mode == VIEW_3D and har_fx != null and har_fx.covers(o, _owner_player(o)):
+				continue # drawn as a 3D effect preset; the sprite is only the fallback
 			_draw_object(o, false)
 	var fx: int = int(Settings.get_value("graphics/particles")) # 0 off, 1 low, 2 high
 	for s: Array in sparks if fx > 0 else []:
