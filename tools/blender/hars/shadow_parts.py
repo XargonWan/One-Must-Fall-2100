@@ -1,30 +1,25 @@
-"""Shadow (FIGHTR1) clean low-poly parts, measured on the MECHLAB turntable (anim 16) like blueprints.
+"""Shadow (FIGHTR1) clean low-poly parts, v2: ROUNDED rebuild after the owner's review (see SHADOW_DETAILS.md).
 
 Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up).
-Front view f00 at frame (89, 5), side view f05 at frame (143, 3), turntable axis column 155.91 (shadow_hull.npz).
-Edges: YL(c)/YR(c) = left/right edge of front column c, FT(r)/FB(r) = top/bottom edge of front row r,
-XF(c)/XB(c) = front/back edge of side column c (front = image left).
-Paint follows the sprite: blue armour T, cream studs/spikes/elbow blades/foot claws S,
-red upper-arm bands, chest 'smile', thigh/shin stripes P.
-Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
+Front view f00 at frame (89, 5), side view f05 at frame (143, 3) (side row = front row + 2), axis column 155.91.
+Paint follows the MECHLAB sprite channels (HD colours in brackets): T body [bright blue], S studs, spikes, eyes,
+belt, forearm fins, foot spikes, hand balls [red], P belly crescent, elbow cuffs, segmented thigh/shin plates
+[gold], F recessed face [dark]. Hand spikes are T (blue), as on the sprite.
+Shapes are rounded low-poly solids (superellipse lofts, cylinders, domes, cones), authored for the right side
+(y < 0) and mirrored. No parts_fit tune: every number is authored here and judged by eye on the HD sheet.
+Bones (pivots) are unchanged from v1.
 """
 import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, mirror, prism, rect  # noqa: E402,F401
+from sculpt_clean import F, P, S, T, _orient, adder  # noqa: E402,F401
 
 AX = 155.91
 COS = math.cos(math.radians(15))
-
-
-def YL(c):
-    return c + 89 - AX
-
-
-def YR(c):
-    return c + 90 - AX
 
 
 def FT(r):  # top edge of front row r (frame y 5)
@@ -39,28 +34,24 @@ def FR(r):  # row centre
     return FT(r + 0.5)
 
 
-def XF(c):  # side view (frame x 143): front edge of column c; the 1-px cream studs stick out, so the
-    return AX - (143 + c) - 0.6  # armour surface sits ~0.6 px inside the outline on both sides
+def YC(c):  # front column centre -> y
+    return c + 89.5 - AX
 
 
-def XB(c):
-    return AX - (143 + c + 1) + 0.6
+def XC(c):  # side column centre -> x (front = image left)
+    return AX - (143 + c + 0.5)
 
 
 Z_TOP = FT(0)
 Z_CHIN = FR(9.5)
 Z_NECK = FR(12.5)
-Z_SHO = FR(17.5)        # arm axis (arm rows 14-20)
+Z_SHO = FR(17.5)
 Z_WAIST = FR(39.0)
 Z_HIPJ = FR(51.0)
 Z_KNEE = FR(63.5)
 Z_ANKLE = FR(77.0)
 Z_SOLE = FB(81)
-Y_SHO = 18.0
-Y_ELB = 41.0            # front col ~25
-Y_WRI = 54.5            # col 12
-Y_HAND = 60.0
-Y_LEG = 3.8             # leg centres cols 62.5 / 71.5
+Y_SHO, Y_ELB, Y_WRI, Y_HAND, Y_LEG = 18.0, 41.0, 54.5, 60.0, 3.8
 
 BONES = {
     "pelvis": ((0, 0, FR(55.0)), (0, 0, Z_HIPJ)),
@@ -84,153 +75,288 @@ PARTS = []
 add = adder(PARTS)
 
 
-# ---------------------------------------------------------------- head: egg, front rows 0-8 (cols 60-73),
-# side rows 0-12 (cols 5-19, widest low: the head leans back over the neck)
-add("head", "head", loft("z", [
-    (FB(10), rect(XF(8), XB(16), -3.0, 3.0, 1.0)),
-    (FB(8), rect(XF(5), XB(18), YL(62), YR(71), 1.8)),
-    (FT(5), rect(XF(6), XB(18), YL(60), YR(73), 2.2)),
-    (FT(2), rect(XF(7), XB(16), YL(61), YR(72), 2.0)),
-    (FT(0.8), rect(XF(8.2), XB(14.8), YL(62), YR(71), 1.8)),  # HD: round dome, not a flat lid
-    (Z_TOP, rect(XF(10), XB(13), YL(63.5), YR(69.5), 1.0)),
-], T))
-# neck rows 9-12 cols 65-70
-add("neck", "neck", box((XF(9), YL(65), FB(13)), (XB(16), YR(70), FB(8)), T, chamfer=0.8))
+# ---------------------------------------------------------------- rounded primitives
+def solid(rings, ch=T, band_ch=None, cap_ch=None):
+    """Closed solid from 3D rings (same vertex count), capped at both ends."""
+    V, Fc, C = [], [], []
+    n = len(rings[0])
+    for r in rings:
+        V.extend([[float(c) for c in p] for p in r])
+    for k in range(len(rings) - 1):
+        for j in range(n):
+            j2 = (j + 1) % n
+            Fc.append([k * n + j, k * n + j2, (k + 1) * n + j2, (k + 1) * n + j])
+            C.append(band_ch[k] if band_ch else ch)
+    Fc.append(list(range(n))[::-1])
+    C.append(cap_ch or ch)
+    m = len(rings) - 1
+    Fc.append([m * n + j for j in range(n)])
+    C.append(cap_ch or ch)
+    return _orient(V, Fc, C)
 
-# ---------------------------------------------------------------- torso: wide shoulder yoke tapering to the waist
-# front: rows 12-20 cols 43-89 (yoke), row 22 cols 52-81, row 26 cols 52-81, row 38 cols 57-76
-# side: rows 13-21 cols 4-20, row 26 cols 4-20, row 38 cols 6-17 (studs stick out 1 px)
-add("chest", "chest", loft("z", [
-    (FB(38.5), rect(XF(6.5), XB(17), YL(57), YR(76), 1.5)),
-    (FT(26), rect(XF(5), XB(19), YL(52), YR(81), 2.0)),
-    (FB(21), rect(XF(5), XB(19), YL(51), YR(82), 2.0)),
-    (FB(20), rect(XF(5), XB(19), YL(44), YR(88), 2.0)),
-    (FT(13.5), rect(XF(6), XB(18), YL(43), YR(89), 2.0)),
-    (FT(12), rect(XF(8), XB(16), YL(45), YR(87), 1.5)),
-], T))
-# red 'smile' on the chest front (P): rows 29-38 cols 57-76, open at the top centre (cream studs rows 32-35)
-_U = [(YL(59), FT(29)), (YL(61), FT(29)), (YL(63), FT(33)), (-1.0, FT(35.5)), (1.0, FT(35.5)), (YR(70), FT(33)),
-      (YR(72), FT(29)), (YR(74), FT(29)), (YR(73), FT(36)), (YR(69), FB(38)), (YL(64), FB(38)), (YL(60), FT(36))]
-add("smile", "chest", prism("x", XF(6.5) - 0.6, XF(5) + 0.4, _U, P))
-# shoulder spikes S: rows 9-11 at cols 44-50 / 83-89, pointing up
-add("sho_spike", "chest", prism("x", -1.5, 1.5, [(YL(44), FB(11.5)), (YR(50), FB(11.5)), (YL(47) + 0.5, FT(9))], S),
+
+def _basis(d):
+    d = np.asarray(d, float)
+    d = d / np.linalg.norm(d)
+    a = np.array([0, 0, 1.0]) if abs(d[2]) < 0.9 else np.array([1.0, 0, 0])
+    u = np.cross(d, a)
+    u /= np.linalg.norm(u)
+    return d, u, np.cross(d, u)
+
+
+def tube(p0, p1, prof, n=10, ch=T, sq=(1.0, 1.0)):
+    """Round solid along p0->p1; prof = [(t 0..1, r), ...]; sq scales the two cross axes."""
+    p0, p1 = np.asarray(p0, float), np.asarray(p1, float)
+    _d, u, v = _basis(p1 - p0)
+    rings = []
+    for t, r in prof:
+        c = p0 + (p1 - p0) * t
+        rings.append([c + r * (sq[0] * math.cos(2 * math.pi * j / n) * u + sq[1] * math.sin(2 * math.pi * j / n) * v)
+                      for j in range(n)])
+    return solid(rings, ch)
+
+
+def cone(base, tip, r, n=10, ch=S, sink=0.6):
+    """Smooth round cone (spike) from a base buried `sink` px in its carrier to a rounded tip."""
+    base, tip = np.asarray(base, float), np.asarray(tip, float)
+    d = (tip - base) / np.linalg.norm(tip - base)
+    return tube(base - d * sink, tip, [(0, r), (0.12, r), (0.55, 0.52 * r), (0.9, 0.16 * r), (1.0, 0.04 * r)], n, ch)
+
+
+def dome(c, nrm, r, ch=S, n=7):
+    """Protruding round bolt head: a squashed half-sphere on the surface point c, normal nrm."""
+    c, nrm = np.asarray(c, float), np.asarray(nrm, float) / np.linalg.norm(nrm)
+    prof = [(0, r * 0.95), (0.35, r), (0.62, r * 0.86), (0.84, r * 0.55), (1.0, r * 0.12)]
+    return tube(c - nrm * 0.5 * r, c + nrm * 0.95 * r, prof, n, ch)
+
+
+def sel_ring(cx, cy, z, rf, rb, ry, n=16, e=2.6):
+    """Superellipse ring at height z: front half radius rf, back half rb, half-width ry."""
+    pts = []
+    for j in range(n):
+        a = 2 * math.pi * (j + 0.5) / n
+        ca, sa = math.cos(a), math.sin(a)
+        x = abs(ca) ** (2 / e) * math.copysign(1, ca)
+        y = abs(sa) ** (2 / e) * math.copysign(1, sa)
+        pts.append((cx + x * (rf if x > 0 else rb), cy + y * ry, z))
+    return pts
+
+
+def ribbed(cx, cy, z0, z1, rx, ry, nrib, depth=0.35, n=10):
+    """Gold segmented plate stack: a cylinder whose radius dips between segments (z0 top > z1 bottom)."""
+    rings = []
+    f0 = 1 - depth / rx
+    for k in range(nrib):
+        a, b = z0 + (z1 - z0) * k / nrib, z0 + (z1 - z0) * (k + 1) / nrib
+        for zz, f in ((a, f0), (a + (b - a) * 0.2, 1.0), (b - (b - a) * 0.2, 1.0)):
+            rings.append(sel_ring(cx, cy, zz, rx * f, rx * f, ry * f, n, 2.0))
+    rings.append(sel_ring(cx, cy, z1, rx * f0, rx * f0, ry * f0, n, 2.0))
+    return solid(rings, P)
+
+
+# ---------------------------------------------------------------- head: rounded hood/helmet sweeping back
+# front rows 0-8 cols 60-73 (ball, 13-14 px), side rows 2-12 cols 5-19 with the crown behind centre and the hood
+# running down the back of the neck to a point on the upper back (HD back view). Face: recessed dark front under
+# the brim with the red (S) eyes at its lower corners (sprite f00 rows 8-9 cols 62/71).
+_HEAD = [  # (front row, cx, rf front, rb back, ry)
+    (0.0, -0.8, 1.2, 1.2, 1.4),
+    (0.5, -0.6, 3.6, 3.9, 3.9),
+    (1.5, -0.4, 5.2, 5.6, 5.4),
+    (3.0, -0.2, 6.6, 6.9, 6.6),
+    (4.6, 0.0, 7.2, 7.1, 6.8),
+    (5.4, 0.0, 5.4, 7.1, 6.7),
+    (7.2, -0.2, 4.6, 6.9, 6.2),
+    (9.0, -0.6, 3.0, 6.3, 4.6),
+    (10.6, -3.4, 1.2, 3.4, 2.6),
+    (12.6, -5.6, 0.3, 0.6, 0.8),
+]
+add("head", "head", solid([sel_ring(cx, 0, FT(r), rf, rb, ry, 20, 2.2) for r, cx, rf, rb, ry in _HEAD], T))
+# the hood is open on the sides (HD views 4-6 / 14-16): dark (F) recess under the brim on each side
+add("hood_gap", "head", tube((0.4, -4.6, FR(7.4)), (0.4, -6.6, FR(7.4)), [(0, 3.4), (1, 3.2)], 12, F, sq=(1.0, 1.05)),
     both=True)
-# owner close-up: bolts/rivets = small protruding cream crosses, positions read from the S clusters of the MECHLAB
-# front (f00) and back (f10, frame (90, 4): y mirrored, front row = back row - 1) views
-FRONT_STUDS = [(8.7, 63.0), (8.7, 70.0), (14.2, 48.2), (14.2, 84.8), (19.0, 52.5), (19.0, 80.5), (24.0, 57.5),
-               (24.0, 75.5), (27.6, 53.5), (27.8, 79.3), (28.6, 62.0), (28.6, 71.0), (33.3, 55.7), (33.3, 77.3)]
-BACK_STUDS = [(15.0, 47.5), (15.0, 83.5), (19.8, 51.8), (19.8, 79.2), (24.3, 56.4), (24.3, 74.6), (29.0, 61.5),
-              (29.0, 69.5), (30.0, 53.5), (30.0, 78.2), (33.8, 55.0), (33.6, 65.7), (33.5, 76.5), (44.3, 54.7),
-              (44.3, 77.3)]
+# red eyes peeking out under the front brim at the lower corners (f00 rows 8-9 cols 62/71)
+add("eye", "head", dome((3.4, -3.9, FR(8.3)), (1, -0.6, -0.2), 1.1), both=True)
+add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
+
+# ---------------------------------------------------------------- torso: inverted triangle, rounded surface
+# front: shoulder line rows 11-13 to col 43/89 (hw 23.5), flank 21 cols 50-83, 26 cols 52-81, 38 cols 57-76;
+# side: rows 13-40 cols 6-18 (front 6.3, back -5.6), narrower at the waist.
+_CH = [  # (front row, cx, rf, rb, hw)
+    (10.8, 0.3, 3.0, 2.9, 17.0),
+    (11.6, 0.3, 5.4, 5.2, 21.5),
+    (13.0, 0.3, 6.4, 6.2, 23.6),
+    (16.0, 0.3, 6.5, 6.2, 22.0),
+    (21.0, 0.3, 6.5, 6.2, 15.6),
+    (26.0, 0.3, 6.3, 6.1, 12.8),
+    (32.0, 0.3, 6.0, 5.8, 10.4),
+    (38.6, 0.3, 5.4, 5.2, 8.3),
+    (39.6, 0.3, 5.0, 4.8, 8.0),
+]
+_E_CH = 2.8
+add("chest", "chest", solid([sel_ring(cx, 0, FT(r), rf, rb, hw, 20, _E_CH) for r, cx, rf, rb, hw in _CH], T))
 
 
-def _xf(r):  # chest front surface (authored) at front row r
-    return XF(5) if r <= 26 else XF(5) + (XF(6.5) - XF(5)) * min(1.0, (r - 26) / 12.5)
+def chest_at(r):
+    for (r0, *a), (r1, *b) in zip(_CH, _CH[1:]):
+        if r0 <= r <= r1:
+            t = (r - r0) / (r1 - r0)
+            return [p + (q - p) * t for p, q in zip(a, b)]
+    return list(_CH[-1][1:])
 
 
-def _cross(y, z, h=1.7, w=0.6):
-    return [(y - w, z + h), (y + w, z + h), (y + w, z + w), (y + h, z + w), (y + h, z - w), (y + w, z - w),
-            (y + w, z - h), (y - w, z - h), (y - w, z - w), (y - h, z - w), (y - h, z + w), (y - w, z + w)]
+def chest_pt(r, y, back=False):
+    """Surface point + normal of the chest superellipse at front row r, lateral y."""
+    cx, rf, rb, hw = chest_at(r)
+    rr = rb if back else rf
+    u = min(abs(y) / hw, 0.97)
+    xs = (1 - u ** _E_CH) ** (1 / _E_CH)
+    x = cx + (-1 if back else 1) * rr * xs
+    nx = (xs ** (_E_CH - 1)) / rr
+    ny = (u ** (_E_CH - 1)) / hw * math.copysign(1, y)
+    return (x, y, FR(r)), ((-1 if back else 1) * nx, ny, 0.0)
 
 
+# red domed studs (S): front f00 and back f10 S clusters (back frame (90, 4): y mirrored, front row = back row - 1)
+FRONT_STUDS = [(14.2, 48.2), (19.0, 52.5), (24.0, 57.5), (27.8, 53.5), (28.6, 62.0), (33.3, 55.7)]
+BACK_STUDS = [(15.0, 47.5), (19.8, 51.8), (24.3, 56.4), (29.0, 61.5), (30.0, 53.5), (33.8, 55.0)]
 for _k, (_r, _c) in enumerate(FRONT_STUDS):
-    if _r < 10:  # neck bolts
-        add(f"rivetf{_k}", "neck", prism("x", XF(9) - 0.5, XF(9) + 0.7, _cross(_c + 89.5 - AX, FR(_r), 1.0, 0.4), S))
-        continue
-    _x = _xf(_r)
-    add(f"rivetf{_k}", "chest", prism("x", _x - 0.5, _x + 1.3, _cross(_c + 89.5 - AX, FR(_r)), S))
+    _p, _n = chest_pt(_r, YC(_c))
+    add(f"studf{_k}", "chest", dome(_p, _n, 1.6), both=True)
+_p, _n = chest_pt(34.0, 0.0)
+add("stud_belly", "chest", dome(_p, _n, 1.7))
 for _k, (_r, _c) in enumerate(BACK_STUDS):
-    _rf = _r - 1
-    _x = XB(18) if _rf <= 26 else XB(18) + (XB(17) - XB(18)) * min(1.0, (_rf - 26) / 12.5)
-    _bone = "chest" if _rf < 39 else "spine"
-    add(f"rivetb{_k}", _bone, prism("x", _x - 1.3, _x + 0.5, _cross(-(_c + 90.5 - AX), FR(_rf)), S))
-# studs along the torso outline (front view cols 52-57 / 76-81, rows 21-44): small cream blocks on the flanks
-for _k, _r in enumerate(range(21, 45, 3)):
-    _yh = 14.5 if _r <= 26 else (14.5 - 4.5 * (_r - 26) / 12.5 if _r <= 38 else 11.5)
-    add(f"edge{_k}", "chest" if _r < 39 else "spine", box((-1.0, -_yh - 0.9, FR(_r) - 0.7), (1.0, -_yh + 1.0, FR(_r) + 0.7), S),
-        both=True)
+    _p, _n = chest_pt(_r - 1, -(_c + 90.5 - AX), back=True)
+    add(f"studb{_k}", "chest", dome(_p, _n, 1.6), both=True)
+_p, _n = chest_pt(32.8, 0.0, back=True)
+add("stud_back", "chest", dome(_p, _n, 1.6))
+# studs along the flanks (front view cols 52-57 / 76-81, rows 21-38: they ring the triangle's edge)
+for _k, _r in enumerate((22.0, 25.5, 29.0, 32.5, 36.0)):
+    _cx, _rf, _rb, _hw = chest_at(_r)
+    add(f"studs{_k}", "chest", dome((_cx, -_hw + 0.2, FR(_r)), (0.15, -1, 0), 1.5), both=True)
+# shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)
+add("sho_stud", "chest", dome((0.3, YC(47.0), FT(11.4)), (0, -0.25, 1), 1.9), both=True)
+# gold crescent / V emblem low on the belly (rows 29-38 cols 59-75), horns up, red stud in the notch
+_V = [(YC(60.0), 29.0), (YC(61.5), 29.0), (YC(63.0), 33.0), (YC(64.5), 35.3), (YC(68.5), 35.3), (YC(70.0), 33.0),
+      (YC(71.5), 29.0), (YC(73.0), 29.0), (YC(74.2), 34.0), (YC(72.5), 38.2), (YC(60.5), 38.2), (YC(58.8), 34.0)]
+# built as a ribbon of convex quads (outer edge, inner edge) so no concave n-gon caps
+_OUT = [(57.6, 28.6), (58.2, 33.0), (60.0, 36.6), (63.0, 38.5), (66.5, 38.8), (70.0, 38.5), (73.0, 36.6), (74.8, 33.0),
+        (75.4, 28.6)]
+_IN = [(58.4, 28.6), (61.0, 32.0), (63.0, 34.0), (64.9, 35.0), (66.5, 34.6), (68.1, 35.0), (70.0, 34.0), (72.0, 32.0),
+       (74.6, 28.6)]
 
-# ---------------------------------------------------------------- belt (S) rows 39-44, pelvis (T) rows 45-52
-add("belt", "spine", loft("z", [
-    (FB(41), rect(XF(4), XB(20), YL(56), YR(77), 1.2)),
-    (FT(39.5), rect(XF(5), XB(18), YL(57), YR(76), 1.2)),
-], S))
-add("hipband", "spine", loft("z", [  # rows 42-44 T with cream ends
-    (FB(44.5), rect(XF(4.5), XB(19.5), YL(55), YR(78), 1.2)),
-    (FB(41), rect(XF(4.5), XB(19.5), YL(56), YR(77), 1.2)),
-], T))
-add("pelvis", "pelvis", loft("z", [
-    (FB(52.5), rect(XF(6), XB(16), YL(59), YR(75), 1.5)),
-    (FB(49), rect(XF(4.5), XB(19), YL(57), YR(77), 1.5)),
-    (FT(45), rect(XF(4.5), XB(19), YL(56), YR(77), 1.2)),
-], T))
 
-# ---------------------------------------------------------------- legs (right authored, mirrored)
-# thigh rows 53-64 cols 59-66 (gap col 67), side cols 6-17; P stripe cols 62-64 rows 53-61
-_y0, _y1 = YL(59) + 0.3, 0.35
-add("thigh", "thigh", loft("z", [
-    (FB(63.5), rect(XF(7), XB(16), _y0 + 0.3, _y1, 1.0)),
-    (FT(53), rect(XF(6), XB(17), _y0, _y1, 1.0)),
-], T), both=True)
-add("thigh_stripe", "thigh", prism("x", XF(7) - 0.6, XF(6) + 0.4,
-                                   [(YL(62), FT(53)), (YR(64), FT(53)), (YR(64), FB(61)), (YL(62), FB(61))], P),
+def ribbon(outer, inner, lift=0.35, sinkd=0.9, ch=P):
+    V, Fc = [], []
+    for (co, ro), (ci, ri) in zip(outer, inner):
+        for c, r in ((co, ro), (ci, ri)):
+            (x, y, z), _n = chest_pt(r, YC(c))
+            V += [[x + lift, y, z], [x - sinkd, y, z]]
+    m = len(outer)
+    for k in range(m - 1):
+        a, b = 4 * k, 4 * (k + 1)  # a: outer-front, a+1 outer-back, a+2 inner-front, a+3 inner-back
+        Fc += [[a, b, b + 2, a + 2], [a + 1, a + 3, b + 3, b + 1], [a, a + 1, b + 1, b], [a + 2, b + 2, b + 3, a + 3]]
+    Fc += [[0, 2, 3, 1], [4 * (m - 1), 4 * (m - 1) + 1, 4 * (m - 1) + 3, 4 * (m - 1) + 2]]
+    return _orient(V, Fc, [ch] * len(Fc))
+
+
+add("crescent", "chest", ribbon(_OUT, _IN))
+
+
+def chest_ang(r, deg, lift=0.0):
+    """Chest surface point at front row r and angle deg around the superellipse (0 front, 90 = HAR's right side,
+    180 back), lifted `lift` px along the radius."""
+    cx, rf, rb, hw = chest_at(r)
+    a = math.radians(deg)
+    ca, sa = math.cos(a), math.sin(a)
+    x = abs(ca) ** (2 / _E_CH) * math.copysign(1, ca)
+    y = abs(sa) ** (2 / _E_CH)
+    rr = rf if x > 0 else rb
+    k = 1 + lift / max(1.0, math.hypot(x * rr, y * hw))
+    return (cx + x * rr * k, -y * hw * k, FR(r))
+
+
+# segmented gold bands up the flanks (HD f03: from the crescent horn, along the side, up to the armpit; sprite f05
+# side view P column at x ~0.4, front rows 22-28): short plates with gaps along a path on the chest surface
+_BAND = [(32.5, 40), (30.4, 51), (28.3, 62), (26.2, 73), (24.1, 84), (22.0, 95), (19.9, 106)]
+for _k, ((_r0, _a0), (_r1, _a1)) in enumerate(zip(_BAND, _BAND[1:])):
+    _ra, _aa = _r0 + (_r1 - _r0) * 0.1, _a0 + (_a1 - _a0) * 0.1
+    _rb2, _ab = _r0 + (_r1 - _r0) * 0.9, _a0 + (_a1 - _a0) * 0.9
+    _ring = []
+    for _rr, _aa2 in ((_ra, _aa), (_rb2, _ab)):
+        for _dz, _lf in ((-1.1, -0.6), (1.1, -0.6), (1.1, 0.55), (-1.1, 0.55)):
+            _x, _y, _z = chest_ang(_rr + _dz * COS, _aa2, _lf)
+            _ring.append((_x, _y, _z))
+    add(f"band{_k}", "chest", solid([_ring[:4], _ring[4:]], P), both=True)
+
+# ---------------------------------------------------------------- belt (S, rows 39-41.5) and pelvis (T)
+add("belt", "spine", solid([sel_ring(0.3, 0, FT(z), rf, rb, hw, 20, 2.6) for z, rf, rb, hw in
+                            ((38.9, 5.1, 5.0, 8.6), (39.4, 5.6, 5.5, 9.2), (41.4, 5.6, 5.5, 9.2),
+                             (41.9, 5.1, 5.0, 8.6))], S))
+add("pelvis", "pelvis", solid([sel_ring(0.3, 0, FT(z), rf, rb, hw, 20, 2.6) for z, rf, rb, hw in
+                               ((41.5, 5.0, 4.9, 8.4), (44.0, 5.4, 5.2, 8.4), (46.6, 5.1, 4.6, 7.8),
+                                (47.6, 4.6, 3.6, 6.8))], T))
+# front flap: pelvis plate dropping to a V crotch in front of the thighs (f00 rows 45-52 T; back is gold from 46)
+_fl = [(-7.6, FT(46.0)), (7.6, FT(46.0)), (6.2, FT(50.5)), (2.0, FB(52.4)), (-2.0, FB(52.4)), (-6.2, FT(50.5))]
+add("flap", "pelvis", solid([[(1.0, y, z) for y, z in _fl], [(5.4, y, z) for y, z in _fl]], T))
+for _k, _r in enumerate((43.2, 46.0)):  # hip studs (rows 43-44 cols 55/78, side view rows 44-49)
+    add(f"studh{_k}", "pelvis", dome((0.3, -8.4 + 0.4 * _k, FR(_r)), (0, -1, 0), 1.4), both=True)
+
+# ---------------------------------------------------------------- legs: slim rounded blue legs, gold segments
+_ly, _tx = -Y_LEG - 0.7, 0.4
+# thigh rows 52-63: gold segmented core (all gold from the back, f10 rows 47-59), blue front shell open on a
+# front slot that widens to the knee (f00 rows 53-61 P cols 62-64)
+add("thigh_core", "thigh", ribbed(_tx, _ly, FT(47.5), FB(63.0), 3.6, 3.0, 7), both=True)
+
+
+def shell(cx, cy, z0, z1, rx, ry, slot0, slot1, back_deg=98, th=0.65, side=1, n=7):
+    """Curved blue plate on one side of a leg: from the front slot angle to back_deg (degrees, side +-1)."""
+    rings = []
+    for z, sl in ((z0, slot0), (z1, slot1)):
+        outer, inner = [], []
+        for j in range(n):
+            a = math.radians(sl + (back_deg - sl) * j / (n - 1)) * side
+            outer.append((cx + (rx + th) * math.cos(a), cy + (ry + th) * math.sin(a), z))
+            inner.append((cx + (rx - 0.3) * math.cos(a), cy + (ry - 0.3) * math.sin(a), z))
+        rings.append(outer + inner[::-1])
+    return solid(rings, T)
+
+
+add("thigh_shell_o", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 3.7, 3.1, 4, 30, side=-1), both=True)
+add("thigh_shell_i", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 3.7, 3.1, 4, 30, side=1), both=True)
+add("knee", "shin", tube((_tx + 0.6, _ly, FT(61.3)), (_tx + 0.6, _ly, FB(65.2)),
+                         [(0, 3.0), (0.25, 4.1), (0.7, 4.1), (1, 3.2)], 12, T), both=True)
+# shin rows 65-75: gold segmented greave (gold sides/back), blue pointed front plate (f00 cols 62-63)
+_sx = 0.9
+add("shin_core", "shin", ribbed(_sx, _ly, FB(65.0), FB(75.0), 3.3, 2.9, 6), both=True)
+_gp = [(-1.7, FB(64.5)), (1.7, FB(64.5)), (1.2, FB(70.5)), (0.3, FB(74.8)), (-0.3, FB(74.8)), (-1.2, FB(70.5))]
+add("greave", "shin", solid([[(_sx + 3.05, _ly + y, z) for y, z in _gp], [(_sx + 4.0, _ly + y, z) for y, z in _gp]], T),
     both=True)
-# back of the thighs is red (P) in the 180-deg view: a P shell over the rear half
-add("thigh_back", "thigh", loft("z", [
-    (FB(63.0), rect(-0.5, XB(16) - 0.3, _y0 + 0.1, _y1, 0.8)),
-    (FT(53.5), rect(-0.5, XB(17) - 0.3, _y0 - 0.2, _y1, 0.8)),
-], P), both=True)
-add("knee", "shin", joint((0.5, -Y_LEG, Z_KNEE), 2.6, "y", T, hl=3.0), both=True)
-# shin rows 65-74 cols 60-65: P with a T front strip (cols 62-63); side cols 8-15 (P behind)
-add("shin", "shin", loft("z", [
-    (FB(76), rect(XF(8), XB(15), YL(60), YR(65), 1.0)),
-    (FT(65), rect(XF(7), XB(16), YL(59.5), YR(65.5), 1.0)),
-], P), both=True)
-add("shin_strip", "shin", prism("x", XF(8) - 0.6, XF(7) + 0.4,
-                                [(YL(62), FT(65)), (YR(63), FT(65)), (YR(63), FB(74)), (YL(62), FB(74))], T),
-    both=True)
-# HD detail: the greave is a stack of gold (P) ribs, 3 bands proud of the shin
-for _k, _r in enumerate((67.0, 70.0, 73.0)):
-    add(f"shin_rib{_k}", "shin", loft("z", [
-        (FB(_r + 0.6), rect(XF(7.5) + 0.5, XB(15.5) - 0.5, YL(59.5) - 0.5, YR(65.5) + 0.5, 0.8)),
-        (FT(_r - 0.6), rect(XF(7.5) + 0.5, XB(15.5) - 0.5, YL(59.5) - 0.5, YR(65.5) + 0.5, 0.8)),
-    ], P), both=True)
-# ankle block T rows 75-79, side cols 8-15
-add("ankle", "foot", box((XF(8), YL(59), FB(79)), (XB(15), YR(66), FT(75)), T, chamfer=1.0), both=True)
-# foot claws S: side rows 78-83 (= front rows 76-81: the side frame sits 2 rows higher) reach forward to col 0
-# and back to col 18; the front view shows them lower (rows 80-85) through the downward perspective
-_yc = -Y_LEG
-for _k, (_dy, _zt, _zb) in enumerate(((-1.6, FT(76), FB(78)), (1.4, FT(77.5), FB(80.5)))):
-    add(f"claw{_k}", "foot", prism("y", _yc + _dy - 0.8, _yc + _dy + 0.8,
-                                    [(_zt, XB(9)), (_zb, XB(9)), (_zb - 0.8, XF(0))], S), both=True)
-add("heel", "foot", prism("y", _yc - 0.8, _yc + 0.8, [(FT(77), XF(12)), (FB(79), XF(12)), (FB(81.5), XB(18))], S),
+add("ankle", "foot", tube((_sx, _ly, FT(75.2)), (_sx, _ly, FB(80.0)),
+                          [(0, 3.3), (0.2, 3.7), (0.8, 3.7), (1, 2.8)], 12, T), both=True)
+# feet: a long red cone forward (side rows 78-83 reach col 0) and a heel cone behind (to col 18)
+add("toe_spike", "foot", cone((_sx + 1.5, _ly, FR(79.0)), (XC(0), _ly, FR(81.6)), 2.3, 8, S, sink=2.0), both=True)
+add("heel_spike", "foot", cone((_sx - 1.5, _ly, FR(79.8)), (XC(18.5), _ly, FR(81.0)), 1.7, 8, S, sink=1.5),
     both=True)
 
-# ---------------------------------------------------------------- arms (right authored, mirrored)
-# upper arm rows 14-20 cols 26-46: T top, red band rows 17-20 (cols 28-45)
-_ad = 3.2  # arm depth half-width (not visible in front view; 54-deg view)
-add("upperarm", "upperarm", box((-_ad, YL(26), FR(17.0)), (_ad, -16.0, FT(14.5)), T, chamfer=0.8), both=True)
-add("arm_band", "upperarm", box((-_ad - 0.2, YL(28), FB(20.5)), (_ad + 0.2, -16.0, FR(17.0)), P, chamfer=0.8),
+# ---------------------------------------------------------------- arms: slim cylinders, gold elbow cuff
+_az = FR(17.2)
+add("upperarm", "upperarm", tube((0, -15.0, _az), (0, -Y_ELB + 0.8, _az), [(0, 3.3), (1, 3.1)], 12, T), both=True)
+add("cuff", "upperarm", tube((0, YC(36.5), _az), (0, YC(27.0), _az),
+                             [(0, 3.2), (0.1, 3.6), (0.45, 3.6), (0.5, 3.35), (0.55, 3.6), (0.9, 3.6), (1, 3.2)], 12, P),
     both=True)
-add("elbow", "forearm", joint((0, -Y_ELB, Z_SHO), 2.6, "y", T, hl=1.5), both=True)
-# forearm rows 15-20 cols 12-25
-add("forearm", "forearm", loft("y", [
-    (YR(25), rect(FB(20), FT(15), -2.8, 2.8, 0.8)),
-    (YL(12), rect(FB(19.5), FT(15.5), -2.4, 2.4, 0.8)),
-], T), both=True)
-# elbow blades S: '<' from col ~20 (row 15 / 21) to the tips at cols 30-31 (rows 10 / 25), ~3 px wide
-add("blade_up", "forearm", prism("x", -0.8, 0.8, [(YL(20), FB(15)), (YR(23), FB(15)), (YR(31), FT(10)),
-                                                  (YR(30), FT(10))], S), both=True)
-add("blade_dn", "forearm", prism("x", -0.8, 0.8, [(YL(22), FT(21)), (YR(25), FT(21)), (YR(31), FB(25)),
-                                                  (YR(30), FB(25))], S), both=True)
-# hand block cols 7-12 rows 15-20 and three claw prongs (T): up-out rows 12-15, mid to col 4, down-out rows 21-24
-add("hand", "hand", box((-2.6, YL(7), FB(19.5)), (2.6, YR(12), FT(15.5)), T, chamfer=0.7), both=True)
-add("prong_up", "hand", prism("x", -0.8, 0.8, [(YL(6), FT(16)), (YR(8), FT(16)), (YL(0), FT(12)), (YL(0) - 0.3, FT(12.5))],
-                              T), both=True)
-add("prong_mid", "hand", prism("x", -0.8, 0.8, [(YL(7), FT(17)), (YL(7), FB(18)), (YL(3), FR(17.5))], T), both=True)
-add("prong_dn", "hand", prism("x", -0.8, 0.8, [(YL(6), FB(19)), (YR(8), FB(19)), (YL(1), FB(24)), (YL(0.5), FB(23.5))],
-                              T), both=True)
+add("elbow", "forearm", tube((0, -Y_ELB + 1.6, _az), (0, -Y_ELB - 1.6, _az),
+                             [(0, 2.6), (0.3, 3.2), (0.7, 3.2), (1, 2.6)], 10, T), both=True)
+add("forearm", "forearm", tube((0, -Y_ELB, _az), (0, -Y_WRI - 0.5, _az), [(0, 2.9), (1, 2.5)], 10, T), both=True)
+# red fins on the forearm: smooth cones pointing back toward the shoulder, up and down (rows 10 / 25, col ~30)
+add("fin_up", "forearm", cone((0, YC(21.5), FR(15.2)), (0, YC(30.5), FT(10.0)), 1.35, 8, S, sink=1.0), both=True)
+add("fin_dn", "forearm", cone((0, YC(21.5), FR(19.8)), (0, YC(30.5), FB(25.0)), 1.35, 8, S, sink=1.0), both=True)
+# hand: red ball (cols 8-11 rows 16-19) with a star of blue spikes (T, cols 0-12 rows 12-24)
+_hc = (0, YC(9.5), FR(17.5))
+add("hand", "hand", tube((0, YC(12.5), _hc[2]), (0, YC(6.5), _hc[2]), [(0, 0.6), (0.15, 1.7), (0.35, 2.3), (0.65, 2.3), (0.85, 1.7), (1, 0.6)],
+                         10, S), both=True)
+for _k, _tip in enumerate(((0, YC(0.0), FT(12.0)), (0, YC(0.5), FB(24.0)), (0, YC(1.0), FR(17.5)),
+                           (0, YC(11.5), FT(12.6)), (0, YC(11.5), FB(22.4)), (4.6, YC(8.0), FR(17.5)),
+                           (-4.6, YC(8.0), FR(17.5)))):
+    add(f"hspike{_k}", "hand", cone(_hc, _tip, 1.15 if _k < 3 else 0.9, 6, T, sink=0.0), both=True)
 
-# ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'shin_rib0': 'shin', 'shin_rib1': 'shin', 'shin_rib2': 'shin', 'smile': 'chest', 'sho_spike': 'chest', 'thigh_stripe': 'thigh', 'thigh_back': 'thigh', 'shin_strip': 'shin', 'claw0': 'ankle', 'claw1': 'ankle', 'heel': 'ankle', 'elbow': 'forearm', 'knee': 'shin', 'rivetf0': 'neck', 'rivetf1': 'neck', 'rivetf2': 'chest', 'rivetf3': 'chest', 'rivetf4': 'chest', 'rivetf5': 'chest', 'rivetf6': 'chest', 'rivetf7': 'chest', 'rivetf8': 'chest', 'rivetf9': 'chest', 'rivetf10': 'chest', 'rivetf11': 'chest', 'rivetf12': 'chest', 'rivetf13': 'chest', 'rivetb0': 'chest', 'rivetb1': 'chest', 'rivetb2': 'chest', 'rivetb3': 'chest', 'rivetb4': 'chest', 'rivetb5': 'chest', 'rivetb6': 'chest', 'rivetb7': 'chest', 'rivetb8': 'chest', 'rivetb9': 'chest', 'rivetb10': 'chest', 'rivetb11': 'chest', 'rivetb12': 'chest', 'rivetb13': 'hipband', 'rivetb14': 'hipband', 'edge0': 'chest', 'edge1': 'chest', 'edge2': 'chest', 'edge3': 'chest', 'edge4': 'chest', 'edge5': 'chest', 'edge6': 'hipband', 'edge7': 'hipband'}
-PARTS = apply_tune(PARTS, load_tune("shadow"), CARRIER)
+CARRIER = {}
