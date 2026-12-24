@@ -71,3 +71,16 @@ The strip still bridging the thigh tops between the lower hip drums was the trim
 is removed; the abdomen ends on the hip drums and the thighs hang from the drums, so the crotch gap shows the
 background like the sprite. Turntable mean IoU 0.810 -> 0.809; melee page (Rekku) crop clean, pose strips
 m4/10/11/41/42/48/49 keep the thighs on the drums, 0 sprite fallbacks in a CPU match, 78 tests green.
+
+## Owner review of the menu victory pose: back to the ORIGINAL sprites
+Rule: the native MECHLAB turntable is the reference; the HD remaster only to read detail, never to add parts.
+- Face: "the original has only two plates". Helmet rebuilt as a plain inverted trapezoid (row 0 hw 10 -> chin hw
+  4.5, no flared rim) whose front is two flat slanted plates meeting in a centre ridge (depth linear across y),
+  eye slits flush on them. The HD-only V facets/rim are gone (back point kept).
+- Shoulder spikes: moved from the chest bone to the upper-arm bone (same as the pad), root buried 2 rows in the pad
+  top, blade along the native line (cols 38-46 rows 6-11). Victory m48 / walk / idle strips: attached.
+- Removed the stepped chest flank plates, the knee drum and the shin lip; knee = the original flat red pad.
+- Emblem retraced on the native f00 pixels (vertical outer ear edge col 53, cheeks 1 col/row to the chin point,
+  1-px ear tips, forehead point, almond eye cutouts).
+Turntable mean IoU 0.809 -> 0.800 (native silhouettes); same-scale overlay 0/54/90/180: 0.849/0.844/0.885/0.813.
+Melee page clean, 0 sprite fallbacks in a CPU match, 80 tests green.

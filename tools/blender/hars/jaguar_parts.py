@@ -96,7 +96,7 @@ def add(name, bone, part, both=False):
 _Z0, _Z1 = Z_CHIN - 0.6, Z_HEAD_TOP - 0.6
 _PROF = [  # side profile (z, x) at y = 0, front = +x. Native f05: rows 2-9 cols 6-16 straight (x 4.7..-5.3),
     # rows 0-1 cols 8-15 (top corners chamfered); HD f05: box-like, the front recedes a little toward the chin
-    (_Z0, 3.9), (FR(4.0), 4.9), (FR(1.0), 5.0), (FR(0.2), 4.4), (_Z1, 2.6),
+    (_Z0, 5.0), (_Z1, 5.0),  # front = the two face plates (planar: depth only varies across y)
     (_Z1, -4.2), (FR(0.2), -5.2), (FR(1.0), -5.5), (FR(5.0), -5.5), (_Z0, -4.0)]
 
 
@@ -108,10 +108,13 @@ def _head_slice(y):
     # HD + owner: STRAIGHT sides (inverted pyramid) under a FLARED top rim. Front: the rim is rows -0.5..0.9 at
     # hw 10 (native row 0 is 20 px, rows 1-2 19 px), then the side steps in to hw 9.3 and runs straight down to the
     # chin (row 8.5, hw 4.5): native rows 3/5/7 hw 8/6.5/5.5 sit on that line within 0.4 px.
-    zb = float(_interp(a, [0.0, 4.5, 9.3, 9.35, 10.0],
-                       [_Z0, _Z0, FR(1.15), FR(0.95), FR(0.85)]))
-    zt = float(_interp(a, [0.0, 9.0, 10.0], [_Z1, _Z1, _Z1 - 0.25]))
-    xf = 4.9 - 0.3 * min(a, 6.0)
+    # Owner: "the original face has only two plates": the native front view is a plain inverted trapezoid (row 0
+    # hw 10 -> chin row 8.5 hw 4.5, no rim step) whose face is two flat slanted plates meeting in a vertical ridge
+    # at the centre, eye slits on them. So zb is one straight edge and the prow depth xf is linear across the
+    # whole width (each half of the face stays one plane); no flared rim, no V facets.
+    zb = float(_interp(a, [0.0, 4.5, 10.0], [_Z0, _Z0, FR(-0.3)]))
+    zt = _Z1
+    xf = 4.9 - 0.3 * a
     out = []
     for z, x in _PROF:
         x = x * xf / 5.0 if x > 0 else x * 5.3 / 5.6
@@ -129,7 +132,7 @@ def _interp(v, xs, ys):
     return ys[-1]
 
 
-_HY = (0.0, 4.5, 6.9, 9.3, 9.35, 10.0)
+_HY = (0.0, 4.5, 10.0)
 add("helmet", "head", loft("y", [(HEAD_YC + s * a, _head_slice(HEAD_YC + s * a))
                                  for s, a in [(-1, v) for v in _HY[:0:-1]] + [(1, v) for v in _HY]], T))
 # eyes: 1-px S slits on the prow's slanted cheek planes (front rows 3-6: image-left eye col 56 row 4 -> col 57
@@ -141,7 +144,7 @@ for _g in (-1, 1):
     # slab following the slanted prow: at each slit end the visor surface sits at x = 4.9 - 0.47*|y - HEAD_YC|
     # (the helmet slice front); the slit is 1.1 px tall, 0.15 proud of the surface and 1 px deep
     def _ring(y, z):
-        xs = 4.9 - 0.3 * min(abs(y - HEAD_YC), 6.0)
+        xs = 4.9 - 0.3 * abs(y - HEAD_YC)
         return rect(z - 0.95, z + 0.95, xs - 0.8, xs + 0.35)  # HD: wide slits on the visor
     _a, _b = sorted([_o, _i])
     add(f"eye_{'l' if _g > 0 else 'r'}", "head", loft("y", [(_a[0], _ring(*_a)), (_b[0], _ring(*_b))], W))  # owner: white eyes
@@ -159,24 +162,7 @@ add("chest", "chest", loft("z", [
     (FR(13.0), rect(-7.8, 8.2, -15.0, 15.0, 1.5)),
     (Z_NECK + 0.3, rect(-6.0, 6.5, -13.0, 13.0, 1.5)),
 ], T))
-# HD side view (f05/f15): the chest flank is stepped: an upper box (rows 12-20) and two horizontal bands
-# (rows 20.5-23.5, 24-27) each set a little further in/back. Thin plates on the slanted flank (hw 15 at row 13,
-# 12.5 at row 19, 9 at row 27), proud of it by 0.45 / 0.3 / 0.15.
-def _hw(r):
-    return _interp(r, [13.0, 19.0, 27.0], [15.0, 12.5, 9.0]) if r >= 13 else 15.0
-
-
-for _r0, _r1, _pr, _x0, _x1 in ((12.4, 20.0, 0.6, -6.6, 7.0), (20.6, 23.4, 0.45, -6.2, 6.4),
-                                (24.0, 26.8, 0.3, -5.8, 5.8)):
-    # top/bottom edges bevelled so each band reads as its own plate (the bevel faces catch a different shade)
-    add("chest_side", "chest", loft("z", [
-        (FR(_r1), rect(_x0 + 0.3, _x1 - 0.3, -_hw(_r1) - 0.05, -_hw(_r1) + 0.6, 0.3)),
-        (FR(_r1 - 0.45), rect(_x0, _x1, -_hw(_r1 - 0.45) - _pr, -_hw(_r1 - 0.45) + 0.6, 0.3)),
-        (FR(_r0 + 0.45), rect(_x0, _x1, -_hw(_r0 + 0.45) - _pr, -_hw(_r0 + 0.45) + 0.6, 0.3)),
-        (FR(_r0), rect(_x0 + 0.3, _x1 - 0.3, -_hw(_r0) - 0.05, -_hw(_r0) + 0.6, 0.3)),
-    ], T), both=False)
-    PARTS[-1] = (f"chest_side_{_r0:.0f}_r", "chest", PARTS[-1][2])
-    PARTS.append((f"chest_side_{_r0:.0f}_l", "chest", mirror(PARTS[-1][2])))
+# Owner: no stepped flank plates (HD-only); the original chest flank is one plain slanted face.
 # cat emblem (S), traced pixel-edge by pixel-edge from f00 rows 15-27 (col/row EDGES, mirrored about col
 # edge 60): two ears rising from the outer corners (row 15 col 53, inner edge slanting to col 57 at row 18), a
 # small forehead tip between them (row 18 cols 59-60), cheeks narrowing to the chin point (row 27 cols 59-60).
@@ -184,15 +170,20 @@ def _E(c, r):
     return (c + 95 - 155.21, FR(r - 0.5))
 
 
-_emb_l = [(60, 27.6), (59.2, 27.2), (57, 26),  # HD: chin point, no stem
-          (56, 24.5), (54.5, 23), (53, 20.5), (53, 15), (54, 15),
-          (57, 18), (58, 19), (59, 18), (60, 18)]
+# Retraced (owner: "redo the logo more accurately") on the native f00 pixels, HD only for the edge shapes:
+# outer ear edge vertical at col 53 rows 15-20.5, cheeks stepping in 1 col/row (r21-22 col 54, r23 55,
+# r24-25 56, r26 58, r27 59) to the chin point at edge 60 row 28; ear tip 1 px wide (row 15), inner ear edge
+# down to the notch at col 57.6 row 18.6, then up to the forehead point (row 18 cols 59-60, apex 60 / 17.6).
+_emb_l = [(60, 28.1), (58.2, 26.6), (56, 24.6), (54.0, 22.6), (53, 21.2), (53, 14.8), (54.3, 14.8),
+          (57.6, 18.6), (60, 17.6)]
 _emb = [_E(c, r) for c, r in _emb_l[:-1]] + [_E(120 - c, r) for c, r in reversed(_emb_l[1:])]
 # a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
 add("emblem", "chest", prism("x", 7.9, 8.3, _emb, S))
 # emblem eyes (body-colour cutouts slanting down toward the centre): image-left eye = row 20 col 55,
 # row 21 cols 56-57, row 22 cols 56-58; drawn as body-colour plates 0.1 proud of the emblem
-_eye_l = [(55, 20), (56, 20), (58, 21), (59, 22), (59, 23), (56, 23), (55, 21)]
+# almond cutouts (HD shape on the native T pixels r20 col 55, r21 56-57, r22 56-58): pointed high outer end,
+# pointed inner end low by the nose
+_eye_l = [(54.9, 19.9), (57.2, 20.9), (59.4, 22.6), (59.0, 23.0), (56.6, 22.9), (55.4, 21.6)]
 for _g in (-1, 1):
     _pts = [_E(c, r) for c, r in _eye_l] if _g < 0 else [_E(120 - c, r) for c, r in reversed(_eye_l)]
     add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest", prism("x", 8.0, 8.4, _pts, T))
@@ -201,11 +192,11 @@ add("chest_back", "chest", wedge([(-7.75, -13.6, FR(13.6)), (-7.75, 13.6, FR(13.
                                  (-8.6, 0.0, FR(16.0))))
 add("helmet_back", "head", wedge([(-5.1, HEAD_YC - 8.6, _Z1 - 0.9), (-5.1, HEAD_YC + 8.6, _Z1 - 0.9),
                                   (-3.7, HEAD_YC, _Z0 + 0.4)], (-5.9, HEAD_YC, FR(2.6))))
-# shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81)
-add("spike", "chest", prism("x", -1.0, 1.0, [(-13.8, FR(12.0)), (-17.5, FR(12.0)), (-22.0, FR(5.6)),
-                                             (-20.6, FR(5.6))], T))
-PARTS.append(("spike_l", "chest", mirror(PARTS[-1][2])))
-PARTS[-2] = ("spike_r", "chest", PARTS[-2][2])
+# shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81).
+# Owner: "the spikes must be attached": they ride the upper-arm bone with the shoulder pad and their root is
+# buried 2 rows into the pad top (FR(11.8)), so no pose can separate them (they used to sit on the chest bone).
+add("spike", "upperarm", prism("x", 2.6, 4.6, [(-14.6, FR(12.4)), (-17.6, FR(13.8)), (-22.5, FR(5.6)),
+                                              (-22.0, FR(5.3))], T), both=True)
 
 # ---------------------------------------------------------------- waist + abdomen + pelvis
 for _g in (-1, 1):  # waist joints: HD shows vertical metal drums (front rows 28-31, cols 53-57 / 62-66)
@@ -242,14 +233,12 @@ add("thigh", "thigh", loft("z", [
 ], T), both=True)
 # knee pad: a flat red block on the joint (front rows 58-59 over the whole leg width, side cols 10-12)
 # HD reference: the knee is a metal cylinder across the leg in the thigh/shin gap, not a flat pad
-add("knee", "shin", drum((0.4, -3.05, FR(58.4)), 1.7, "y", 1.9), both=True)
-# HD: the shin top ends in a small flared lip right under the knee drum
+# Owner: no knee rings/lip (HD-only): back to the original flat red knee pad in the thigh/shin gap
+add("knee", "shin", box((-1.6, -5.4, FR(60.0)), (2.6, -0.7, FR(57.6)), P, chamfer=0.5), both=True)
 add("shin", "shin", loft("z", [
     (FR(74.0), rect(-3.8, 2.2, -5.3, -1.2, 0.7)),
     (FR(67.0), rect(-3.8, 3.0, -5.4, -0.9, 0.8)),
-    (FR(61.2), rect(-3.8, 3.2, -5.5, -0.7, 0.8)),
-    (FR(60.7), rect(-4.4, 3.9, -6.0, -0.3, 0.8)),
-    (FR(59.7), rect(-4.4, 3.9, -6.0, -0.3, 0.8)),
+    (FR(60.0), rect(-3.8, 3.2, -5.5, -0.7, 0.8)),
 ], T), both=True)
 # HD reference: the ankle is a flared metal ring round the leg
 add("ankle", "foot", drum((-0.5, -3.1, (FR(76.6) + FR(73.8)) / 2), 3.1, "z", (FR(73.8) - FR(76.6)) / 2), both=True)
@@ -303,9 +292,8 @@ def group_of(name):
 
 # decals ride on their carrier: they take the carrier's depth fit (x scale/shift about the carrier centroid), so
 # the emblem stays flush on the chest plate and the eyes on the visor; their y/z outline stays as measured
-CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet", "chest_back": "chest", "helmet_back": "helmet",
-           "chest_side_12": "chest", "chest_side_20": "chest", "chest_side_24": "chest"}
-FULL = {"chest_side_12", "chest_side_20", "chest_side_24"}  # take the carrier's whole fit (they sit on its flanks)
+CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet", "chest_back": "chest", "helmet_back": "helmet"}
+FULL = set()  # decals that take the carrier's whole fit
 
 
 def apply_tune(parts, tune):
