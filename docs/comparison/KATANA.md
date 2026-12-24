@@ -70,3 +70,15 @@ MECHLAB blade is centred on the hand, so neither view is exact; the body is buil
 the 3/4 fight sprite, which makes the side turntable views too deep (126-144 deg ~0.4); forearms are
 thicker than the MECHLAB ones; the segmented abdomen and the blade curvature are not modelled; punch
 IoU dropped. In-game: ~/.hermes/cache/scratch/refine_katana.png (refine_katana_200.png).
+
+## Owner pass: blades and stance legs (clean-authored parts, katana_parts.py)
+- Blades: the blade was a 2.5 px parallelogram scaled to 60% length by katana_tune.json; now a kite traced row
+  by row on the front (f00) and side (f05) turntable views (tip row 0, 6 px wide at rows 11-21, point at row
+  42), no tune. Blade crop IoU (Blender MECHLAB render) 0/90/180: 0.86/0.85/0.86.
+- Legs: thighs bulge to the traced outer edge and keep the 1-px gap, cream greaves traced per leg with their
+  2-px gap; leg crop 0/54/90/180 0.83/0.85/0.91/0.83 -> 0.88/0.80/0.89/0.87.
+- parts_overlay.py now reads the turntable axis from <har>_hull.npz (katana 155.50, was the jaguar 155.21).
+- All moves re-traced; fight sheets: idle 0.66, walk 0.67, punch 0.66, kick 0.64 (not yet coinciding: blade
+  tips and feet still differ per frame; needs per-frame manual targets). 0 3D fallbacks in 2 CPU matches.
+- Open: oblique turntable views (36-54, 126-144 deg) ~0.66-0.75: both blades shift the same way, which points to
+  a depth offset of the arm line in the MECHLAB pose that the parts do not model yet.
