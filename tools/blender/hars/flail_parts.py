@@ -168,7 +168,22 @@ for _k in range(8):  # spikes radiating in the x-z plane
     add(f"spike{_k}", "shin", prism("y", _wc[1] - 9.5, _wc[1] + 9.5, [(b0[1], b0[0]), (b1[1], b1[0]), (tip[1], tip[0])],
                                     P), both=True)
 
+# HD detail: the gold hip column is ribbed (dark T grooves between the gold drums)
+for _k, _r in enumerate((54.0, 57.0, 60.0)):
+    add(f"hip_rib{_k}", "pelvis", loft("z", [(FB(_r + 0.5), rect(XF(16.6), XB(25.4), YL(52.6), YR(62.4), 1.2)),
+                                             (FT(_r - 0.5), rect(XF(16.6), XB(25.4), YL(52.6), YR(62.4), 1.2))], T))
+# HD detail: chains hang from the body rim down to the top of each wheel (front view col ~34, rows 42-54);
+# alternate links (one flat across y, one flat across x) bound to the leg strut so they follow the wheel
+for _k, _z in enumerate([FT(42.5) - 2.2 * _i for _i in range(6)]):
+    _cy = YL(34.5)
+    if _k % 2 == 0:
+        _lk = box((_wc[0] - 1.1, _cy - 0.45, _z - 2.0), (_wc[0] + 1.1, _cy + 0.45, _z), T, chamfer=0.3)
+    else:
+        _lk = box((_wc[0] - 0.45, _cy - 1.1, _z - 2.0), (_wc[0] + 0.45, _cy + 1.1, _z), T, chamfer=0.3)
+    add(f"chain{_k}", "thigh", _lk, both=True)
+
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
 CARRIER = {"visor": "dome", "emblem": "body", "arm_p": "upperarm", "fore_p": "forearm", "cuff_band": "cuff",
-           "hub": "wheel", **{f"spike{k}": "wheel" for k in range(8)}}
+           "hub": "wheel", **{f"spike{k}": "wheel" for k in range(8)}, **{f"hip_rib{k}": "hip" for k in range(3)},
+           **{f"chain{k}": "strut" for k in range(6)}}
 PARTS = apply_tune(PARTS, load_tune("flail"), CARRIER)

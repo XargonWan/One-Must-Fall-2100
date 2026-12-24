@@ -76,7 +76,7 @@
     "column_low"
    ],
    "faces_per_channel": {
-    "tertiary": 36,
+    "tertiary": 192,
     "primary": 60
    },
    "material": "flail_leg_r_paint",
@@ -225,7 +225,7 @@
    ],
    "faces_per_channel": {
     "primary": 86,
-    "tertiary": 46
+    "tertiary": 232
    },
    "material": "flail_pelvis_paint",
    "stats": {}
