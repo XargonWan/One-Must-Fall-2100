@@ -91,7 +91,8 @@ add("head", "head", loft("z", [
     (FB(8), rect(XF(5), XB(18), YL(62), YR(71), 1.8)),
     (FT(5), rect(XF(6), XB(18), YL(60), YR(73), 2.2)),
     (FT(2), rect(XF(7), XB(16), YL(61), YR(72), 2.0)),
-    (Z_TOP, rect(XF(10), XB(13), YL(63), YR(70), 1.0)),
+    (FT(0.8), rect(XF(8.2), XB(14.8), YL(62), YR(71), 1.8)),  # HD: round dome, not a flat lid
+    (Z_TOP, rect(XF(10), XB(13), YL(63.5), YR(69.5), 1.0)),
 ], T))
 # neck rows 9-12 cols 65-70
 add("neck", "neck", box((XF(9), YL(65), FB(13)), (XB(16), YR(70), FB(8)), T, chamfer=0.8))
@@ -188,6 +189,12 @@ add("shin", "shin", loft("z", [
 add("shin_strip", "shin", prism("x", XF(8) - 0.6, XF(7) + 0.4,
                                 [(YL(62), FT(65)), (YR(63), FT(65)), (YR(63), FB(74)), (YL(62), FB(74))], T),
     both=True)
+# HD detail: the greave is a stack of gold (P) ribs, 3 bands proud of the shin
+for _k, _r in enumerate((67.0, 70.0, 73.0)):
+    add(f"shin_rib{_k}", "shin", loft("z", [
+        (FB(_r + 0.6), rect(XF(7.5) + 0.5, XB(15.5) - 0.5, YL(59.5) - 0.5, YR(65.5) + 0.5, 0.8)),
+        (FT(_r - 0.6), rect(XF(7.5) + 0.5, XB(15.5) - 0.5, YL(59.5) - 0.5, YR(65.5) + 0.5, 0.8)),
+    ], P), both=True)
 # ankle block T rows 75-79, side cols 8-15
 add("ankle", "foot", box((XF(8), YL(59), FB(79)), (XB(15), YR(66), FT(75)), T, chamfer=1.0), both=True)
 # foot claws S: side rows 78-83 (= front rows 76-81: the side frame sits 2 rows higher) reach forward to col 0
@@ -225,5 +232,5 @@ add("prong_dn", "hand", prism("x", -0.8, 0.8, [(YL(6), FB(19)), (YR(8), FB(19)),
                               T), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'smile': 'chest', 'sho_spike': 'chest', 'thigh_stripe': 'thigh', 'thigh_back': 'thigh', 'shin_strip': 'shin', 'claw0': 'ankle', 'claw1': 'ankle', 'heel': 'ankle', 'elbow': 'forearm', 'knee': 'shin', 'rivetf0': 'neck', 'rivetf1': 'neck', 'rivetf2': 'chest', 'rivetf3': 'chest', 'rivetf4': 'chest', 'rivetf5': 'chest', 'rivetf6': 'chest', 'rivetf7': 'chest', 'rivetf8': 'chest', 'rivetf9': 'chest', 'rivetf10': 'chest', 'rivetf11': 'chest', 'rivetf12': 'chest', 'rivetf13': 'chest', 'rivetb0': 'chest', 'rivetb1': 'chest', 'rivetb2': 'chest', 'rivetb3': 'chest', 'rivetb4': 'chest', 'rivetb5': 'chest', 'rivetb6': 'chest', 'rivetb7': 'chest', 'rivetb8': 'chest', 'rivetb9': 'chest', 'rivetb10': 'chest', 'rivetb11': 'chest', 'rivetb12': 'chest', 'rivetb13': 'hipband', 'rivetb14': 'hipband', 'edge0': 'chest', 'edge1': 'chest', 'edge2': 'chest', 'edge3': 'chest', 'edge4': 'chest', 'edge5': 'chest', 'edge6': 'hipband', 'edge7': 'hipband'}
+CARRIER = {'shin_rib0': 'shin', 'shin_rib1': 'shin', 'shin_rib2': 'shin', 'smile': 'chest', 'sho_spike': 'chest', 'thigh_stripe': 'thigh', 'thigh_back': 'thigh', 'shin_strip': 'shin', 'claw0': 'ankle', 'claw1': 'ankle', 'heel': 'ankle', 'elbow': 'forearm', 'knee': 'shin', 'rivetf0': 'neck', 'rivetf1': 'neck', 'rivetf2': 'chest', 'rivetf3': 'chest', 'rivetf4': 'chest', 'rivetf5': 'chest', 'rivetf6': 'chest', 'rivetf7': 'chest', 'rivetf8': 'chest', 'rivetf9': 'chest', 'rivetf10': 'chest', 'rivetf11': 'chest', 'rivetf12': 'chest', 'rivetf13': 'chest', 'rivetb0': 'chest', 'rivetb1': 'chest', 'rivetb2': 'chest', 'rivetb3': 'chest', 'rivetb4': 'chest', 'rivetb5': 'chest', 'rivetb6': 'chest', 'rivetb7': 'chest', 'rivetb8': 'chest', 'rivetb9': 'chest', 'rivetb10': 'chest', 'rivetb11': 'chest', 'rivetb12': 'chest', 'rivetb13': 'hipband', 'rivetb14': 'hipband', 'edge0': 'chest', 'edge1': 'chest', 'edge2': 'chest', 'edge3': 'chest', 'edge4': 'chest', 'edge5': 'chest', 'edge6': 'hipband', 'edge7': 'hipband'}
 PARTS = apply_tune(PARTS, load_tune("shadow"), CARRIER)

@@ -48,7 +48,7 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 60,
+    "tertiary": 68,
     "secondary": 28
    },
    "material": "shadow_head_paint",
@@ -135,7 +135,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 62,
-    "primary": 26,
+    "primary": 56,
     "secondary": 15
    },
    "material": "shadow_leg_r_paint",
@@ -185,7 +185,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 62,
-    "primary": 26,
+    "primary": 56,
     "secondary": 15
    },
    "material": "shadow_leg_l_paint",
