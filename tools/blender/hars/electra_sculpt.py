@@ -12,6 +12,10 @@ import sculpt_hull  # noqa: E402
 import sculpt_clean  # noqa: E402
 
 
+# explicit standing height in fight px (torso-derived default gave 78; idle sprite 82-83 px)
+HEIGHT_PX = 82.0
+
+
 def post_build(rig, info, spec):
     spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
-    sculpt_hull.hull_build_tpose(rig, info, spec, writer=sculpt_clean.writer(HAR))  # noqa: F821
+    sculpt_hull.hull_build_tpose(rig, info, spec, height_px=HEIGHT_PX, writer=sculpt_clean.writer(HAR))  # noqa: F821
