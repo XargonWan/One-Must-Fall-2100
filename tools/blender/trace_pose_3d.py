@@ -258,7 +258,11 @@ def ik_chain(tr: "Tracer", L, off, tg):
 
 
 def blobs(ch):
-    """P blobs in screen coords (x, y_down): list of (centre, area)."""
+    """P blobs in screen coords (x, y_down): list of (centre, area).
+    HARs whose joints are not painted P (Shadow: P = arm bands/shins/chest) set TRACE_NO_BLOBS=1: no automatic
+    joint targets, silhouette + manual targets only."""
+    if os.environ.get("TRACE_NO_BLOBS"):
+        return []
     rows = ch["rows"]
     H, W = len(rows), len(rows[0]) if rows else 0
     seen = np.zeros((H, W), bool)
