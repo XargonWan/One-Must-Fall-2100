@@ -1,0 +1,169 @@
+"""Electra (FIGHTR4) clean low-poly parts, measured on the MECHLAB turntable (anim 19) like blueprints.
+
+Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up).
+Front view f00 at frame (85, 8), side view f05 at frame (145, 6) (side row s = front row s - 2), turntable axis
+column 155.61 (electra_hull.npz).
+Electra is sharp and flat-faceted: a cream V crown with a red nose wedge, a blue inverted-triangle chest with
+up-swept shoulder fins over a larger cream inverted triangle (flanks + pelvis V), cream tapering arm rods ending
+in red lightning-bolt forearms, and red spike legs with outer fins and splayed pointed feet.
+Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+
+AX = 155.61
+COS = math.cos(math.radians(15))
+
+
+def YL(c):
+    return c + 85 - AX
+
+
+def YR(c):
+    return c + 86 - AX
+
+
+def FT(r):
+    return (60 - (8 + r)) / COS
+
+
+def FB(r):
+    return FT(r + 1)
+
+
+def FR(r):
+    return FT(r + 0.5)
+
+
+def XF(c):
+    return AX - (145 + c)
+
+
+def XB(c):
+    return AX - (145 + c + 1)
+
+
+Z_TOP = FT(0)
+Z_CHIN = FR(13.0)
+Z_NECK = FR(15.0)
+Z_SHO = FR(20.5)
+Z_WAIST = FR(40.0)
+Z_HIPJ = FR(52.0)
+Z_KNEE = FR(63.0)
+Z_ANKLE = FR(74.0)
+Z_SOLE = FB(79)
+X_ARM = 2.5
+Y_SHO = 16.0
+Y_ELB = 36.0
+Y_WRI = 46.0
+Y_HAND = 70.0
+Y_LEG = 5.5
+
+BONES = {
+    "pelvis": ((0, 0, FR(56.0)), (0, 0, Z_HIPJ)),
+    "spine": ((0, 0, Z_HIPJ), (0, 0, Z_WAIST)),
+    "chest": ((0, 0, Z_WAIST), (0, 0, Z_NECK)),
+    "neck": ((0, 0, Z_NECK), (0, 0, Z_CHIN)),
+    "head": ((0, 0, Z_CHIN), (0, 0, Z_TOP)),
+}
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES.update({
+        f"shoulder_{_s}": ((X_ARM, _g * 6.0, Z_SHO + 1.0), (X_ARM, _g * Y_SHO, Z_SHO)),
+        f"upperarm_{_s}": ((X_ARM, _g * Y_SHO, Z_SHO), (X_ARM, _g * Y_ELB, Z_SHO)),
+        f"forearm_{_s}": ((X_ARM, _g * Y_ELB, Z_SHO), (X_ARM, _g * Y_WRI, Z_SHO)),
+        f"hand_{_s}": ((X_ARM, _g * Y_WRI, Z_SHO), (X_ARM, _g * Y_HAND, Z_SHO)),
+        f"thigh_{_s}": ((0, _g * Y_LEG, Z_HIPJ), (0, _g * Y_LEG, Z_KNEE)),
+        f"shin_{_s}": ((0, _g * Y_LEG, Z_KNEE), (0, _g * Y_LEG, Z_ANKLE)),
+        f"foot_{_s}": ((0, _g * Y_LEG, Z_ANKLE), (4.0, _g * Y_LEG, Z_SOLE + 1.0)),
+    })
+
+PARTS = []
+add = adder(PARTS)
+
+# ---------------------------------------------------------------- head: cream V crown (rows 0-13, horns at cols
+# 58-59 / 82-83 row 0), red nose wedge (rows 9-14, apex col 70-71 row 9, base cols 65-77 row 13) jutting forward
+# (side rows 9-12 reach col 5)
+_crown = [(YL(58), FT(0)), (YR(59), FT(0)), (YR(61), FT(3)), (YR(66), FT(5.5)), (0.4, FT(7)), (0.4, FB(13)),
+          (YL(63), FB(13)), (YL(60), FB(7))]
+add("crown", "head", prism("x", XB(12), XF(10), _crown, S), both=True)
+add("face", "head", loft("x", [
+    (XB(12) + 0.5, [(0.4, FT(8.5)), (YL(64), FB(13.5)), (YR(77), FB(13.5))]),
+    (XF(9), [(0.4, FT(9)), (YL(65), FB(13)), (YR(76), FB(13))]),
+    (XF(5), [(0.4, FT(11)), (YL(68), FB(13)), (YR(73), FB(13))]),
+], P))
+
+# ---------------------------------------------------------------- body: cream inverted triangle (S) rows 17-61
+# (row 17 cols 55-87, row 25 cols 56-85, row 35 cols 57-84 incl. flanks, row 45 cols 61-82, row 52 cols 65-77,
+# row 61 col 71); side: thin (x -3..+4), the lower V deeper toward the front (side cols 2-14)
+add("body", "chest", loft("z", [
+    (FB(45), rect(XF(4), XB(13), YL(61), YR(82), 1.0)),
+    (FT(35), rect(XF(4), XB(13), YL(57), YR(84), 1.2)),
+    (FT(25), rect(XF(6), XB(13), YL(55), YR(86), 1.2)),
+    (FT(17), rect(XF(7), XB(13), YL(55), YR(87), 1.2)),
+    (FT(15), rect(XF(8), XB(13), YL(63), YR(78), 1.0)),
+], S))
+add("pelvis_v", "pelvis", loft("z", [
+    (FB(61), rect(XF(7), XB(11), -0.8, 0.8, 0.3)),
+    (FT(52), rect(XF(4), XB(13), YL(65), YR(77), 1.0)),
+    (FT(45.5), rect(XF(3), XB(13), YL(61), YR(82), 1.0)),
+], S))
+# blue chest triangle T (rows 14-45, apex row 45 col 71) proud of the cream body
+add("chest_t", "chest", loft("z", [
+    (FB(45), rect(XF(3.4), XB(13.6), -0.6, 0.6, 0.2)),
+    (FT(40), rect(XF(3.4), XB(13.6), YL(67), YR(75), 0.8)),
+    (FT(30), rect(XF(3.4), XB(13.6), YL(59), YR(82), 1.0)),
+    (FT(19), rect(XF(3.4), XB(13.6), YL(55), YR(86), 1.0)),
+    (FT(14), rect(XF(3.4), XB(13.6), YL(64), YR(77), 1.0)),
+], T))
+# shoulder fins T: rows 11-16 from the shoulder (cols 55-58) up-out to the tip at col 49 row 11
+add("fin", "chest", prism("x", XB(12), XF(8), [(YL(49), FT(11)), (YR(50), FT(11)), (YR(58), FT(16)), (YR(58), FB(18)),
+                                               (YL(54), FB(17))], T), both=True)
+
+# ---------------------------------------------------------------- arms (right authored, mirrored)
+# cream rod S rows 17-24 at the shoulder (col 54) tapering to rows 20-22 at col 28
+add("arm_rod", "upperarm", loft("y", [
+    (YR(55), rect(FB(24), FT(17), X_ARM - 3.0, X_ARM + 3.0, 0.8)),
+    (-Y_ELB, rect(FB(23), FT(19), X_ARM - 2.3, X_ARM + 2.3, 0.7)),
+], S), both=True)
+add("fore_rod", "forearm", loft("y", [
+    (-Y_ELB, rect(FB(23), FT(19), X_ARM - 2.3, X_ARM + 2.3, 0.7)),
+    (YL(25), rect(FB(22.5), FT(20), X_ARM - 1.6, X_ARM + 1.6, 0.5)),
+], S), both=True)
+# red lightning bolt P rows 18-24 cols 0-28: lobes at cols 19-24 (rows 18-24) and 6-12 (rows 20-23), point col 0
+add("bolt", "hand", loft("y", [
+    (YR(28), rect(FB(22), FT(20.5), X_ARM - 1.2, X_ARM + 1.2, 0.3)),
+    (YL(22), rect(FB(24), FT(18), X_ARM - 2.5, X_ARM + 2.5, 0.6)),
+    (YL(15), rect(FB(22), FT(20.5), X_ARM - 1.4, X_ARM + 1.4, 0.4)),
+    (YL(9), rect(FB(23), FT(20), X_ARM - 2.0, X_ARM + 2.0, 0.5)),
+    (YL(0), rect(FB(22) - 0.6, FT(21) + 0.6, X_ARM - 0.3, X_ARM + 0.3, 0.1)),
+], P), both=True)
+
+# ---------------------------------------------------------------- legs: red spikes (P) with an outer fin
+# right leg: row 52 cols 60-70, row 62 cols 62-70, row 66 cols 64-70, rows 70-74 cols 66-70 (gap col 71);
+# side cols 4-14 (x 6.6..-3.4); outer fin rows 46-56 cols 59-63
+add("thigh", "thigh", loft("z", [
+    (FB(63), rect(XF(5), XB(12), YL(62), YR(70) - 0.3, 1.0)),
+    (FT(52), rect(XF(4), XB(13), YL(60), YR(70) - 0.3, 1.0)),
+    (FT(47), rect(XF(5), XB(12), YL(62), YR(68), 1.0)),
+], P), both=True)
+add("leg_fin", "thigh", prism("x", XB(10), XF(7), [(YL(59), FT(46)), (YR(60), FT(46)), (YR(63), FB(56)),
+                                                   (YL(61), FB(56))], P), both=True)
+add("shin", "shin", loft("z", [
+    (FB(74.5), rect(XF(6), XB(11), YL(66), YR(70) - 0.3, 0.8)),
+    (FT(66), rect(XF(5), XB(12), YL(64), YR(70) - 0.3, 0.9)),
+    (FT(63), rect(XF(5), XB(12), YL(62), YR(70) - 0.3, 1.0)),
+], P), both=True)
+_yc = -Y_LEG
+for _k, (dx, dy) in enumerate(((7.0, -1.0), (-5.0, -0.5), (0.5, -3.0), (0.5, 3.5))):  # splayed foot points
+    add(f"toe{_k}", "foot", loft("z", [
+        (Z_SOLE, rect(XF(8) * 0 + 2.0 + dx - 0.4, 2.0 + dx + 0.4, _yc + dy - 0.4, _yc + dy + 0.4)),
+        (FT(74.5), rect(0.5, 3.5, _yc - 1.5, _yc + 1.5)),
+    ], P), both=True)
+
+# ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
+CARRIER = {'toe0': 'shin', 'toe1': 'shin', 'toe2': 'shin', 'toe3': 'shin', 'chest_t': 'body', 'face': 'crown'}
+PARTS = apply_tune(PARTS, load_tune("electra"), CARRIER)
