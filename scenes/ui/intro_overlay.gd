@@ -168,10 +168,21 @@ func _strike(t0: float, n: int, w: float, target: Rect2 = Rect2()) -> void:
 ## Owner: use the ORIGINAL intro lightning sounds for now: INTRO.BK sound table [1]=15, [2]=17
 ## (object.c plays table value - 1 -> SOUNDS.DAT 14 big strike, 16 smaller crackle). Own procedural
 ## wavs stay as the no-data fallback.
-const ORIGINAL_SOUND: Dictionary = {THUNDER: 14, ZAP: 16}
+## Owner: the big strike uses the Pixabay thunder clap (assets/audio/sfx/thunder_clap.ogg); the small
+## crackle keeps the original SOUNDS.DAT 16.
+const THUNDER_CLAP: String = "res://assets/audio/sfx/thunder_clap.ogg"
+const ORIGINAL_SOUND: Dictionary = {ZAP: 16}
 
 
 func _play(path: String) -> void:
+	if path == THUNDER and ResourceLoader.exists(THUNDER_CLAP):
+		var p2: AudioStreamPlayer = AudioStreamPlayer.new() # own player: the clap rings across screens
+		p2.bus = &"SFX"
+		p2.stream = load(THUNDER_CLAP)
+		get_tree().root.add_child(p2)
+		p2.finished.connect(p2.queue_free)
+		p2.play()
+		return
 	if ORIGINAL_SOUND.has(path) and Sfx.available():
 		Sfx.play(ORIGINAL_SOUND[path], {"volume": 127})
 		return
