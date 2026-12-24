@@ -8,6 +8,6 @@ reference only). Bones unchanged; no geometry change in this pass (the earlier o
 | Head | beaked head with crest horn, red brow | beak + horn | OK |
 | Wings | full membrane to the tip, scalloped trailing edge, 5-6 spars, red curved hooks | triangular membrane inside a frame, 4 spars | OPEN (membrane area/scallops) |
 | Chest | two rows of red gill ribs on the chest sides | cream bars mid chest | OPEN |
-| Lower back | gold drill cone at the waist | none | OPEN |
+| Lower back | gold drill cone at the waist | none | OPEN (a cone behind the abdomen stayed hidden inside the back plate; needs the back plate reshaped) |
 | Feet | curved red sickle claws | straight claws | OPEN |
 | Arms, crescent hands, legs | match | | OK |
