@@ -212,7 +212,11 @@ def writer(har):
             comp = b2c.get(bone)
             if comp is None:
                 comp = next((c for c, ci in info.items() if bone in ci["bones"] or c == bone), None)
-                assert comp is not None, f"part {name}: bone {bone} has no component ({sorted(b2c)})"
+            pb = rig.data.bones.get(bone)
+            while comp is None and pb is not None and pb.parent is not None:  # HAR json without a component
+                pb = pb.parent                                                # for this bone: use the parent's
+                comp = b2c.get(pb.name)
+            assert comp is not None, f"part {name}: bone {bone} has no component ({sorted(b2c)})"
             sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=1)
             total += len(Fc)
         for comp, ci in info.items():

@@ -52,10 +52,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "primary": 16,
-    "fixed": 26,
-    "tertiary": 144,
-    "secondary": 76
+    "secondary": 38,
+    "tertiary": 20,
+    "primary": 6
    },
    "material": "flail_arm_r_paint",
    "stats": {}
@@ -77,10 +76,8 @@
     "column_low"
    ],
    "faces_per_channel": {
-    "tertiary": 170,
-    "fixed": 52,
-    "primary": 396,
-    "secondary": 26
+    "tertiary": 36,
+    "primary": 60
    },
    "material": "flail_leg_r_paint",
    "stats": {}
@@ -99,10 +96,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 102,
-    "fixed": 26,
-    "tertiary": 83,
-    "secondary": 51
+    "secondary": 38,
+    "tertiary": 20,
+    "primary": 6
    },
    "material": "flail_arm_l_paint",
    "stats": {}
@@ -112,16 +108,17 @@
    "socket": "socket_torso",
    "socket_bone": "spine",
    "bones": [
-    "chest"
+    "chest",
+    "upperarm_l",
+    "upperarm_r"
    ],
    "parts": [
     "body",
     "strut_r"
    ],
    "faces_per_channel": {
-    "tertiary": 278,
-    "primary": 62,
-    "secondary": 28
+    "tertiary": 74,
+    "primary": 38
    },
    "material": "flail_torso_paint",
    "stats": {}
@@ -137,8 +134,8 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 154,
-    "secondary": 6
+    "tertiary": 26,
+    "secondary": 8
    },
    "material": "flail_head_paint",
    "stats": {}
@@ -208,8 +205,8 @@
     "hub"
    ],
    "faces_per_channel": {
-    "tertiary": 126,
-    "primary": 300
+    "primary": 26,
+    "tertiary": 26
    },
    "material": "flail_leg_l_paint",
    "stats": {}
@@ -219,15 +216,16 @@
    "socket": "socket_pelvis",
    "socket_bone": "pelvis",
    "bones": [
-    "pelvis"
+    "pelvis",
+    "shin_l",
+    "thigh_l"
    ],
    "parts": [
     "gearbox"
    ],
    "faces_per_channel": {
-    "secondary": 51,
-    "primary": 14,
-    "tertiary": 95
+    "primary": 86,
+    "tertiary": 46
    },
    "material": "flail_pelvis_paint",
    "stats": {}
