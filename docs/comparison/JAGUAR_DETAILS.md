@@ -87,3 +87,12 @@ Rule: the native MECHLAB turntable is the reference; the HD remaster only to rea
   1-px ear tips, forehead point, almond eye cutouts).
 Turntable mean IoU 0.809 -> 0.802 (native silhouettes); same-scale overlay 0/54/90/180: 0.863/0.836/0.887/0.814.
 Melee page clean, 0 sprite fallbacks in a CPU match, 80 tests green.
+
+## Spikes grow out of the chest's top outer corners (owner menu close-up, circled spot)
+The blades rose from mid-depth at front row ~14, under the fitted chest top, so in the victory pose they read as
+rising beside the chest near the shoulder ball. Now each blade's centre line passes through the chest's top outer
+corner (top ring y 13.6, z Z_NECK-0.6), its base is buried 3 px inside the chest, it sits towards the front face
+(x 2.0-5.6) and takes the chest's whole fit (CARRIER/FULL), so the root stays on the fitted corner; the tip stays
+on the native line (authored in pre-fit space). The circled "stub" was the shoulder joint ball (arm joint, kept);
+the spike base now covers that corner. Turntable mean IoU 0.802 -> 0.808; 0/54/90/180 overlays yellow on the
+spikes; VS screen and menu close-up checked; 80 tests green.

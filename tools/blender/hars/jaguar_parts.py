@@ -193,10 +193,29 @@ add("chest_back", "chest", wedge([(-7.75, -13.6, FR(13.6)), (-7.75, 13.6, FR(13.
 add("helmet_back", "head", wedge([(-5.1, HEAD_YC - 8.6, _Z1 - 0.9), (-5.1, HEAD_YC + 8.6, _Z1 - 0.9),
                                   (-3.7, HEAD_YC, _Z0 + 0.4)], (-5.9, HEAD_YC, FR(2.6))))
 # shoulder spikes: 3-px blades rising up-out of the chest's upper outer corners (front rows 6-11, cols 38-46 /
-# 73-81). Owner: they are part of the chest piece (HD + native turntable), not the arms: chest bone, root buried
-# in the chest corner (hw 15 at row 13), angled along the native line, so they never move with the arms.
-add("spike", "chest", prism("x", 0.6, 2.6, [(-12.6, FR(13.8)), (-15.4, FR(14.2)), (-22.2, FR(5.7)),
-                                           (-21.4, FR(5.3))], T))
+# 73-81). Owner: they are part of the chest piece (HD + native turntable), not the arms: chest bone.
+# Owner (menu close-up, circled): the blade must GROW OUT of the chest's top outer corner, not rise beside it near
+# the shoulder ball. The blade's centre line passes through the top-ring corner (y -13, z Z_NECK+0.3 -> edge with
+# the flank) and its base is buried 3 px inside the chest; the tip stays on the native line. The spike takes the
+# chest's whole fit (FULL), so the root stays on the fitted corner; tip authored in pre-fit space.
+_CZ = (FR(28.0) + Z_NECK + 0.3) / 2  # chest bbox centre z (fit pivot)
+
+
+def _prefit(y, z):  # inverse of the chest fit (jaguar_tune.json "chest": shift 0,0,0.5 scale 0.92/0.88 in y/z)
+    return (y / 0.92, (z - 0.5 - _CZ) / 0.88 + _CZ)
+
+
+_tip = _prefit(-21.8, FR(5.5))
+_cor = (-13.6, Z_NECK - 0.6)  # chest top outer corner (top ring hw 13 -> row 13 hw 15)
+_d = (_tip[0] - _cor[0], _tip[1] - _cor[1])
+_ln = math.hypot(*_d)
+_d = (_d[0] / _ln, _d[1] / _ln)
+_n = (_d[1], -_d[0])
+_bw, _tw, _bur = 1.5, 0.45, 3.0
+_root = (_cor[0] - _d[0] * _bur, _cor[1] - _d[1] * _bur)
+add("spike", "chest", prism("x", 2.0, 5.6, [
+    (_root[0] + _n[0] * _bw, _root[1] + _n[1] * _bw), (_tip[0] + _n[0] * _tw, _tip[1] + _n[1] * _tw),
+    (_tip[0] - _n[0] * _tw, _tip[1] - _n[1] * _tw), (_root[0] - _n[0] * _bw, _root[1] - _n[1] * _bw)], T))
 PARTS[-1] = ("spike_r", "chest", PARTS[-1][2])
 PARTS.append(("spike_l", "chest", mirror(PARTS[-1][2])))
 
@@ -294,8 +313,8 @@ def group_of(name):
 
 # decals ride on their carrier: they take the carrier's depth fit (x scale/shift about the carrier centroid), so
 # the emblem stays flush on the chest plate and the eyes on the visor; their y/z outline stays as measured
-CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet", "chest_back": "chest", "helmet_back": "helmet"}
-FULL = {"emblem", "emblem_eye"}  # owner: the logo must stay inside the chest face: take its whole fit
+CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet", "chest_back": "chest", "helmet_back": "helmet", "spike": "chest"}
+FULL = {"emblem", "emblem_eye", "spike"}  # owner: the logo must stay inside the chest face: take its whole fit
 
 
 def apply_tune(parts, tune):
