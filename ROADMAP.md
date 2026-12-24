@@ -39,3 +39,6 @@ After Jaguar, implement all original HARs: movesets first (from original AF data
 - After the model refinement: glowing eyes/visors on every HAR like the reference frame (reference/local/art_direction/menu3d_ref_sidnify.jpg: bright emissive eye slits with soft bloom). Separate emissive eye material/vertex channel, colour configurable, in fight and menu.
 
 - Owner: OMF:2100 has NO 2D mode. Original 2097 assets (sprites, BK screens, F4 2D menus, music) are temporary fallbacks only and will be removed once our own assets cover them; no user-facing option to pick them.
+
+## Next: HAR materials (owner, after the model rebuild)
+Robots must not look like plain plastic: per-part materials inside the recolour shader (src/presentation/har_recolor.gdshader). Painted armour = metallic paint (medium metallic, low-medium roughness, clear-coat sheen); joints, pistons and bolts = bare steel/chrome; dark parts = rubber/carbon; eyes and lights = emissive; subtle edge wear, scratches and panel lines via small tiling detail normal/roughness maps; baked AO for depth. The recolour channels keep driving the paint colour. Apply after every HAR is rebuilt and approved.
