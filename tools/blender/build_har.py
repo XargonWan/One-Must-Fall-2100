@@ -271,6 +271,21 @@ def make_material(name: str) -> bpy.types.Material:
         nt.links.new(cur, mix.inputs[6])
         mix.inputs[7].default_value = (*PREVIEW[key], 1)
         cur = mix.outputs[2]
+    # paint white (1,1,1) = fixed white parts (eyes): min(R,G,B) blends the preview to white
+    mn = nt.nodes.new("ShaderNodeMath")
+    mn.operation = "MINIMUM"
+    nt.links.new(sep.outputs[0], mn.inputs[0])
+    nt.links.new(sep.outputs[1], mn.inputs[1])
+    mn2 = nt.nodes.new("ShaderNodeMath")
+    mn2.operation = "MINIMUM"
+    nt.links.new(mn.outputs[0], mn2.inputs[0])
+    nt.links.new(sep.outputs[2], mn2.inputs[1])
+    wmix = nt.nodes.new("ShaderNodeMix")
+    wmix.data_type = "RGBA"
+    nt.links.new(mn2.outputs[0], wmix.inputs["Factor"])
+    nt.links.new(cur, wmix.inputs[6])
+    wmix.inputs[7].default_value = (0.95, 0.95, 0.95, 1)
+    cur = wmix.outputs[2]
     nt.links.new(cur, bsdf.inputs["Base Color"])
     bsdf.inputs["Metallic"].default_value = 0.75
     bsdf.inputs["Roughness"].default_value = 0.33

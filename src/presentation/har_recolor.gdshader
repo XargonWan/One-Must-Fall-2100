@@ -29,5 +29,8 @@ void fragment() {
 		row = paint.r >= m ? 0.0 : (paint.g >= m ? 1.0 : 2.0);
 	}
 	vec3 c = texture(ramps, vec2((idx + 0.5) / 16.0, (row + 0.5) / 4.0)).rgb;
+	if (min(paint.r, min(paint.g, paint.b)) > 0.5) {
+		c = vec3(mix(0.78, 1.0, k)); // white paint: fixed white parts (eyes/lenses), not player colours
+	}
 	ALBEDO = mix(c, vec3(1.0), flash);
 }

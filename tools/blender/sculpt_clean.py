@@ -13,7 +13,7 @@ Primitives (all closed, flat shaded, one paint channel per face):
                                        (a, b) are the two other coordinates (cyclic order: x->y->z->x)
     box(lo, hi, ch, chamfer)           chamfered box (octagonal loft along z)
     prism(axis, t0, t1, poly, ch)      flat polygon (blade, fin, claw, emblem) extruded along axis
-Channels: P=1 primary, S=2 secondary, T=3 tertiary, F=4 fixed.
+Channels: P=1 primary, S=2 secondary, T=3 tertiary, F=4 fixed metal, W=5 fixed white (eyes/lenses).
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-P, S, T, F = 1, 2, 3, 4
+P, S, T, F, W = 1, 2, 3, 4, 5  # W = fixed white (eyes)
 _AX = {"x": 0, "y": 1, "z": 2}
 
 
@@ -223,7 +223,7 @@ def writer(har):
             ob = bpy.data.objects[ci["mesh"]]
             at = ob.data.attributes.get("ch")
             if at is not None:
-                names = {1: "primary", 2: "secondary", 3: "tertiary", 4: "fixed"}
+                names = {1: "primary", 2: "secondary", 3: "tertiary", 4: "fixed", 5: "white"}
                 cnt = {}
                 for d in at.data:
                     k = names.get(d.value, "fixed")
