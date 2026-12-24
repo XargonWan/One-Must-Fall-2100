@@ -377,7 +377,7 @@ func _draw_hd() -> void:
 			draw_texture_rect(tex_cache["4/1"], L.rc(Rect2(PalTex.sprite_pos(sp, 0, 0), Vector2(sp.w, sp.h))), false)
 	var shown: String = text if news_meta.is_empty() else text.substr(0, int(reveal))
 	# owner: lower-third bar at the bottom edge, leaving the anchor's face and collar visible
-	var tb: Rect2 = Rect2(20, 131, 280, 55) if news_meta.is_empty() else Rect2(24, 166, 272, 32)
+	var tb: Rect2 = Rect2(20, 131, 280, 55) if news_meta.is_empty() else Rect2(10, 148, 300, 50) # up to 6 lines, below the chin
 	L.panel(tb, HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.82), 4.0)
 	L.text_box(tb.grow(-1), text, HoloUi.GREEN, 1, 1, shown.length())
 	if dialog_visible:
