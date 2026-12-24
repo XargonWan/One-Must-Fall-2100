@@ -71,7 +71,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 64,
-    "primary": 28
+    "primary": 36
    },
    "material": "shredder_torso_paint",
    "stats": {}

@@ -121,9 +121,10 @@ add("chest", "chest", loft("z", [
     (FT(13.5), rect(XF(5), XB(13), YL(52), YR(70), 1.5)),
 ], T))
 add("chest_p", "chest", loft("z", [  # red triangle rows 15-31, cols 50-75 -> 58-66
-    (FB(31), rect(XF(1.5) + 0.6, XF(1.5) - 1.5, YL(59), YR(65), 0.5)),
-    (FT(22), rect(XF(0.5) + 0.6, XF(0.5) - 1.5, YL(52), YR(73), 0.5)),
-    (FT(15.5), rect(XF(1.5) + 0.6, XF(1.5) - 1.5, YL(50), YR(75), 0.5)),
+    (FB(33.5), rect(XF(2) + 1.1, XF(2) - 1.5, YL(59.5), YR(63.5), 0.4)),  # HD: one big triangle to row 34
+    (FT(25), rect(XF(1) + 1.1, XF(1) - 1.5, YL(53), YR(70), 0.5)),
+    (FT(22), rect(XF(0.5) + 1.1, XF(0.5) - 1.5, YL(52), YR(71), 0.5)),
+    (FT(15.5), rect(XF(1.5) + 1.1, XF(1.5) - 1.5, YL(49), YR(75), 0.5)),
 ], P))
 # shoulder spikes T: rows 9-14 from the chest corner (cols 45-48, row 15) up-out to col 37-38 row 9
 add("sho_spike", "chest", prism("x", -3.0, 3.0, [(YL(37), FT(9)), (YR(39), FT(9.5)), (YR(48), FB(15)), (YL(43), FB(15))],
