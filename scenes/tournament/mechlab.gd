@@ -933,7 +933,7 @@ func _draw_dashboard(p: Dictionary) -> void:
 	var np: Texture2D = PilotPortraits.for_tournament(p, not p.has("trn_index"))
 	var ph: Dictionary = TournamentRun.photo_for(p, true) if not p.has("trn_index") else {}
 	if np != null:
-		PilotPortraits.draw(self, np, Rect2(12, 1, 64, 56))
+		PilotPortraits.draw_fill(self, np, Rect2(12, 1, 64, 56))
 	elif not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
 		var key: String = "photo/%d" % int(p.photo_id)
 		if not tex_cache.has(key):
@@ -1029,7 +1029,7 @@ func _draw_sim() -> void:
 	var ph: Dictionary = TournamentRun.photo_for(e, false)
 	var np: Texture2D = PilotPortraits.for_tournament(e, false)
 	if np != null:
-		PilotPortraits.draw(self, np, Rect2(126, 0, 64, 56))
+		PilotPortraits.draw_fill(self, np, Rect2(126, 0, 64, 56))
 	elif not ph.is_empty() and not (ph.sprite.pixels as PackedByteArray).is_empty():
 		var ppal: PackedColorArray = pal.duplicate()
 		for i: int in 48:

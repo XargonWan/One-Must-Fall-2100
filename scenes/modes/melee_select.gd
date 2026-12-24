@@ -451,7 +451,6 @@ func _sprite(anim: int, idx: int) -> AfFile.AfSprite:
 ## Owner-made OMF:2100 portraits (assets/pilots/portraits, project-licensed). F3 toggles
 ## them against the original MELEE.BK portraits. Falls back to the original when missing.
 var use_new_portraits: bool = true
-var _new_portraits: Dictionary = {}
 ## Visible inner area of the big portrait frame (UI px) for P1; P2 is mirrored.
 const BIG_RECT: Rect2 = Rect2(5, 5, 53, 45)
 
@@ -459,17 +458,7 @@ const BIG_RECT: Rect2 = Rect2(5, 5, 53, 45)
 ## kind: "big" (192x160) or "thumb" (204x144), built by tools/conversion/build_pilot_portraits.py
 ## at 4x UI size; wrapped in a CanvasTexture with linear filtering (the menu itself is NEAREST).
 func _new_portrait(pid: int, kind: String) -> Texture2D:
-	var key: String = "%d_%s" % [pid, kind]
-	if not _new_portraits.has(key):
-		var slug: String = MatchSetup.portrait_slug(pid)
-		var path: String = "res://assets/pilots/portraits/%s_%s.png" % [slug, kind]
-		var ct: CanvasTexture = null
-		if ResourceLoader.exists(path):
-			ct = CanvasTexture.new()
-			ct.diffuse_texture = load(path)
-			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_new_portraits[key] = ct
-	return _new_portraits[key]
+	return PilotPortraits.get_tex(pid, kind)
 
 
 func _draw_pilot_portrait(pid: int, ox: int = 0, face_left: bool = false) -> void:
@@ -481,7 +470,7 @@ func _draw_pilot_portrait(pid: int, ox: int = 0, face_left: bool = false) -> voi
 	if face_left:
 		r.position.x = ox - BIG_RECT.position.x - BIG_RECT.size.x
 	draw_rect(r, Color.BLACK)
-	PilotPortraits.draw(self, t, r, face_left)
+	PilotPortraits.draw_fill(self, t, r, PackedVector2Array(), face_left, Color.WHITE, "big")
 
 
 ## New-style grid thumbnails: cell (11 + 62*col, 115 + 42*row) 51x36, pilot = 5*row + col.
@@ -496,7 +485,7 @@ func _draw_new_thumbnails() -> void:
 		var cell: Rect2 = Rect2(11 + 62 * (i % 5), 115 + 42 * (i / 5), 51, 36)
 		var sel: bool = _cursor_index(0) == i or (two_players and _cursor_index(1) == i)
 		draw_rect(cell, Color.BLACK)
-		draw_texture_rect(t, cell, false, Color.WHITE if sel else Color(0.45, 0.45, 0.5))
+		PilotPortraits.draw_fill(self, t, cell, PackedVector2Array(), false, Color.WHITE if sel else Color(0.45, 0.45, 0.5), "thumb")
 	for p: int in (2 if two_players else 1):
 		var c: int = _cursor_index(p)
 		var col: Color = Color(0.9, 0.1, 0.1) if p == 0 else Color(0.2, 0.3, 1.0)
@@ -879,7 +868,7 @@ func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pco
 	var fw: float = minf(pw, _max_portrait_w(ph, s)) # owner: fixed size = widest portrait in the roster
 	var fx: float = rect.position.x + 16 * s if left else rect.end.x - 16 * s - fw
 	var pr: Rect2 = Rect2(fx, rect.position.y + 24 * s, fw, ph)
-	HoloUi.portrait(self, tex, pr, s, not left, pcol, t, tex != null)
+	HoloUi.portrait(self, tex, pr, s, not left, pcol, t)
 	pr = Rect2(rect.position.x + 16 * s, pr.position.y, pw, ph) # text/bars below keep the panel width
 	var y: float = pr.end.y + 28 * s
 	HoloUi.text(self, Vector2(pr.position.x, y), MatchSetup.pilot_name(pid), int(22 * s), pcol)
@@ -1033,10 +1022,7 @@ func _draw_hd_grid(r: Rect2, s: float, t: float, pilot_page: bool) -> void:
 		if pilot_page:
 			var tex: Texture2D = PilotPortraits.get_tex(i, "thumb") if use_new_portraits else null
 			if tex != null:
-				var ts: Vector2 = tex.get_size()
-				var fit: float = minf(inner.size.x / ts.x, inner.size.y / ts.y)
-				var dsz: Vector2 = ts * fit
-				draw_texture_rect(tex, Rect2(inner.position + (inner.size - dsz) * 0.5, dsz), false,
+				PilotPortraits.draw_fill(self, tex, inner, PackedVector2Array(), false,
 						Color.WHITE if (a or b) else Color(0.5, 0.6, 0.55))
 			var nm: String = MatchSetup.pilot_name(i)
 			draw_rect(Rect2(inner.position.x, inner.end.y - 20 * s, inner.size.x, 20 * s), Color(0, 0.05, 0.03, 0.75))

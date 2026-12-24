@@ -55,17 +55,55 @@ static func by_slug(slug: String, kind: String) -> Texture2D:
 			ct = CanvasTexture.new()
 			ct.diffuse_texture = load(path)
 			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_kind_of[ct.get_instance_id()] = kind
 		_cache[key] = ct
 	return _cache[key]
 
 
-## Draws a texture into rect, optionally mirrored horizontally (mirrored copy is cached,
-## negative source rects are unreliable with CanvasTexture).
-static func draw(canvas: CanvasItem, t: Texture2D, rect: Rect2, mirror: bool = false,
-		modulate: Color = Color.WHITE) -> void:
-	if mirror:
-		t = _mirrored(t)
-	canvas.draw_texture_rect(t, rect, false, modulate)
+## Portrait standard (tools/conversion/build_pilot_portraits.py KIND_BOX): per crop kind,
+## head (hair top -> chin) share of the crop height and air above the hair; head centred.
+const KIND_BOX: Dictionary = {"big": Vector2(0.74, 0.07), "thumb": Vector2(0.80, 0.06), "vs": Vector2(0.70, 0.07),
+	"hd": Vector2(0.70, 0.07), "cell": Vector2(0.66, 0.06)}
+static var _kind_of: Dictionary = {} # texture instance id -> crop kind (from by_slug)
+
+
+## Source rect (texture px) that fills a frame of `frame` size from the head box: the whole
+## head plus a small margin, frame aspect kept, centred on the head, hair top near the top.
+## Only background/shoulders/hair ends are cropped; never letterboxed.
+static func fill_src(tsz: Vector2, frame: Vector2, kind: String = "vs") -> Rect2:
+	var kb: Vector2 = KIND_BOX.get(kind, KIND_BOX["vs"])
+	var asp: float = frame.x / maxf(frame.y, 0.001)
+	var head_h: float = kb.x * tsz.y
+	var sh: float = maxf(head_h * 1.12, head_h * 0.8 * 1.2 / asp)
+	sh = minf(sh, tsz.y)
+	var sw: float = sh * asp
+	if sw > tsz.x:
+		sw = tsz.x
+		sh = sw / asp
+	var top: float = clampf(kb.y * tsz.y - head_h * 0.06, 0.0, tsz.y - sh)
+	return Rect2((tsz.x - sw) * 0.5, top, sw, sh)
+
+
+## THE pilot-face draw: fill `rect` with the head-box crop (fill_src), clipped to `poly`
+## (frame outline in the same space; empty = the rect itself), mirrored for the P2 side.
+## Kind is known for textures from by_slug/get_tex/for_tournament, else `kind`.
+static func draw_fill(canvas: CanvasItem, t: Texture2D, rect: Rect2, poly: PackedVector2Array = PackedVector2Array(),
+		mirror: bool = false, modulate: Color = Color.WHITE, kind: String = "") -> void:
+	if t == null or rect.size.x <= 0.0 or rect.size.y <= 0.0:
+		return
+	if poly.is_empty():
+		poly = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	elif poly.size() > 3 and poly[0].is_equal_approx(poly[poly.size() - 1]):
+		poly = poly.slice(0, poly.size() - 1) # closed outline -> polygon
+	var tsz: Vector2 = t.get_size()
+	var src: Rect2 = fill_src(tsz, rect.size, kind if kind != "" else String(_kind_of.get(t.get_instance_id(), "vs")))
+	var uvs: PackedVector2Array = PackedVector2Array()
+	for v: Vector2 in poly:
+		var uv: Vector2 = (v - rect.position) / rect.size
+		if mirror:
+			uv.x = 1.0 - uv.x
+		uvs.append((src.position + uv * src.size) / tsz)
+	canvas.draw_colored_polygon(poly, modulate, uvs, t)
 
 
 static var _mirror_cache: Dictionary = {}

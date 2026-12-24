@@ -30,6 +30,10 @@ func _ready() -> void:
 	InputSetup.ensure()
 	if "--melee-2p" in OS.get_cmdline_user_args():
 		MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--vs-pilots="): # dev: open VS directly with pilot ids, e.g. 21,0
+			var ps: PackedStringArray = a.get_slice("=", 1).split(",")
+			MatchSetup.pilot_ids = [ps[0].to_int(), ps[ps.size() - 1].to_int()]
 	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -147,7 +151,7 @@ func _draw() -> void:
 		for p: int in 2:
 			var np: Texture2D = PilotPortraits.for_tournament(TournamentRun.fight_pilot(p), p == 0)
 			if np != null:
-				PilotPortraits.draw(self, np, Rect2(0 if p == 0 else 320 - 64, 200 - 56, 64, 56), p == 1)
+				PilotPortraits.draw_fill(self, np, Rect2(0 if p == 0 else 320 - 64, 200 - 56, 64, 56), PackedVector2Array(), p == 1)
 			elif photo_tex[p] != null:
 				var ph: Dictionary = photo_sprite[p]
 				var pos: Vector2 = Vector2(-10 + int(ph.x), 150 + int(ph.y)) if p == 0 else Vector2(330 - int(ph.x) - int(ph.w), 150 + int(ph.y))
@@ -164,7 +168,7 @@ func _draw() -> void:
 			if t != null:
 				# Bust standing on the bottom corner, like the anim 4 sprites.
 				var r: Rect2 = Rect2(0 if p == 0 else 320 - 64, 200 - 56, 64, 56)
-				PilotPortraits.draw(self, t, r, p == 1)
+				PilotPortraits.draw_fill(self, t, r, PackedVector2Array(), p == 1)
 			elif p == 0:
 				_draw_obj(4, p1.pilot_id, -10, 150)
 			else:

@@ -155,7 +155,7 @@ static func portrait_width_for(tex: Texture2D, h: float, pad: float) -> float:
 	return c.size.x * h / c.size.y + 2.0 * pad
 
 
-static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror: bool, col: Color = GREEN, t: float = 0.0, tight: bool = false) -> void:
+static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror: bool, col: Color = GREEN, t: float = 0.0) -> void:
 	var cut: float = r.size.x * 0.14
 	var pts: PackedVector2Array
 	if mirror:
@@ -167,29 +167,7 @@ static func portrait(ci: CanvasItem, tex: Texture2D, r: Rect2, s: float, mirror:
 			Vector2(r.position.x, r.position.y + cut), Vector2(r.position.x + cut, r.position.y)])
 	ci.draw_colored_polygon(pts, Color(0, 0.05, 0.03, 0.95))
 	if tex != null:
-		var ts: Vector2 = tex.get_size()
-		var fit: float = maxf(r.size.x / ts.x, r.size.y / ts.y)
-		var dsz: Vector2 = ts * fit
-		var dr: Rect2 = Rect2(r.position + (r.size - dsz) * Vector2(0.5, 0.0), dsz)
-		if tight:
-			# owner: the face starts a few px from the frame edge; content fills the frame height
-			var c: Rect2 = content_rect(tex)
-			if mirror:
-				c.position.x = ts.x - c.end.x
-			var pad: float = 4.0 * s
-			fit = r.size.y / c.size.y
-			dsz = ts * fit
-			var x0: float = r.position.x + pad - c.position.x * fit
-			if mirror:
-				x0 = r.end.x - pad - c.end.x * fit
-			dr = Rect2(Vector2(x0, r.position.y - c.position.y * fit), dsz)
-		# clip to frame: draw the visible sub-region only
-		var vis: Rect2 = dr.intersection(r)
-		var src: Rect2 = Rect2((vis.position - dr.position) / fit, vis.size / fit)
-		var draw_t: Texture2D = PilotPortraits._mirrored(tex) if mirror else tex
-		if mirror:
-			src.position.x = ts.x - src.position.x - src.size.x
-		ci.draw_texture_rect_region(draw_t, vis, src)
+		PilotPortraits.draw_fill(ci, tex, r, pts, mirror)
 		var y: float = r.position.y
 		while y < r.end.y:
 			ci.draw_line(Vector2(r.position.x, y), Vector2(r.end.x, y), Color(0, 0.1, 0.05, 0.18), 1.0)
