@@ -1,7 +1,8 @@
 # CONFIGURATION menu / settings
 
 Main menu → CONFIGURATION opens a green holo panel (`scenes/ui/config_menu.gd`, MenuHud style)
-over the 3D city (or the 2D MAIN.BK fallback). Pages: VIDEO / GRAPHICS / AUDIO (tab row on top).
+over the 3D city (or the 2D MAIN.BK fallback). Pages: VIDEO / GRAPHICS / AUDIO / GAMEPLAY (tab row on top). The main-menu GAMEPLAY entry opens
+the same panel on the GAMEPLAY tab.
 
 Controls: ↑↓ move the highlight, ←→ change the value (on the tab row: switch page), ENTER steps
 the value or activates APPLY/BACK, ESC = BACK. Mouse hover highlights, click/tap on the left or
@@ -13,7 +14,7 @@ Every change is applied live as a preview. **APPLY** saves to `user://settings.c
 Implementation: autoload `Settings` (`src/core/settings.gd`, first autoload) loads the file and
 applies it at boot. `Settings.OPTIONS` is the schema (labels, values, active flag); class_name
 scripts reach it through `SettingsRef.node()` (autoload identifiers are unknown in `-s` test runs).
-Dev flag: `--config-menu[=video|graphics|audio]` opens the menu directly.
+Dev flag: `--config-menu[=video|graphics|audio|gameplay]` opens the menu directly.
 
 Reference: OpenOMF `src/game/gui/menu_video.c`, `menu_audio.c` (2097 options: music/sound
 volume, stereo reversed, vsync, fullscreen/resolution, screen shakes).
@@ -69,3 +70,33 @@ Sfx autoload channels and the plug-report welder → SFX.
 `tests/unit/test_settings.gd`: defaults (desktop/low-end), presets/CUSTOM, value stepping,
 resolution list, save/load round trip with type fallback, bus/environment/viewport/light apply.
 Uses its own instance and `user://test_settings_tmp.cfg`, never the player's file.
+
+## GAMEPLAY
+
+Original OMF:2097 options (OpenOMF `menu_gameplay.c`, defaults from `settings.c`, names from
+`common_defines.c`) plus OMF:2100 presentation options. Applied to every non-tournament fight in
+`versus_proto._start_fight` via `Settings.match_settings()`; tournaments keep their own rules.
+
+| Option | Values | Status / where |
+|---|---|---|
+| Speed | 0–10 (default 5) | active: `MatchSim.speed = speed + 5` (game_state_create) |
+| Fight mode | NORMAL / HYPER | active: `match_settings.fight_mode` (har.c extra move strings) |
+| Power 1 / Power 2 | 0–10 (default 5) | active: `match_settings.power1/2` (har.c hit power) |
+| Hazards | OFF / ON (default ON) | COMING SOON: saved, passed to the sim, no arena hazards ported yet |
+| CPU | PUNCHING BAG … ULTIMATE (default ROOKIE) | active: `MatchSetup.ai_difficulty` |
+| Rounds | ONE ROUND / BEST 2 OF 3 / 3 OF 5 / 4 OF 7 (default 2 of 3) | active: `match_settings.rounds` |
+| Dynamic camera | OFF / ON (default ON) | active: `src/presentation/dyn_camera.gd` |
+| Crowd cheering | OFF / ON (default ON) | active: `src/audio/crowd.gd` + `crowd_state.gd` (SFX bus) |
+| Camera speed | CALM / NORMAL / LIVELY (default CALM) | active: smoothing time 2.0 / 1.5 / 1.0 s; greyed when the camera is OFF |
+
+Dynamic camera (presentation only): one logical transform over the world layer (BK, 3D view,
+sprites, shadows, effects); the 3D camera renders only the visible rect (`HarView3D.set_view`) so
+3D stays sharp and aligned. Zoom 1.0–1.25 by HAR distance, 1.4 on the winner after the KO
+(~2.5 s ease). Owner (motion sickness): critically damped smoothing, no overshoot, speed caps
+(0.12 zoom/s, 40 px/s), 24 px dead zone, small hops/knockback ignored. The visible rect is clamped
+inside the BK; pillarbox bars are repainted black. HUD and announcements stay fixed; newsroom
+screencap frames use the unzoomed view.
+
+Crowd: bed quiet at fight start, swell on the first hit, +surge on hits >= 10 % of max health,
+rhythmic chant crossfades in when a HAR is below 25 % health, loudest on KO, linear ramps,
+fades out over the scene change. `--log-sounds` prints `[crowd]` state changes.

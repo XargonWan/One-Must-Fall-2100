@@ -28,7 +28,7 @@ var items: Array[Array] = [
 	["TOURNAMENT PLAY", true, "tournament"],
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", true, "config"],
-	["GAMEPLAY", false, ""],
+	["GAMEPLAY", true, "gameplay"],
 	["HELP", false, ""],
 	["DEMO", true, "vs_demo"],
 	["SCOREBOARD", false, ""],
@@ -197,6 +197,9 @@ func _activate() -> void:
 	var action: String = items[selected][2]
 	if action == "config":
 		_open_config()
+		return
+	if action == "gameplay": # original GAMEPLAY entry opens the same panel on its GAMEPLAY tab
+		_open_config("gameplay")
 		return
 	if action == "versus":
 		_open_submenu(VERSUS_ITEMS)

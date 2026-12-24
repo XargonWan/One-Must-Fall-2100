@@ -18,6 +18,7 @@ const METAL: PackedColorArray = [
 	Color8(131, 131, 142), Color8(145, 145, 155), Color8(160, 160, 169), Color8(176, 176, 184)]
 
 var viewport: SubViewport
+var camera: Camera3D
 var models: Array[Node3D] = []
 var skeletons: Array[Skeleton3D] = []
 var materials: Array[ShaderMaterial] = []
@@ -146,6 +147,7 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 	cam.position = Vector3(0, 100 * PX, 40)
 	cam.far = 100.0
 	viewport.add_child(cam)
+	camera = cam
 	for i: int in 2:
 		var path: String = model_path(har_names[i])
 		if not ResourceLoader.exists(path):
@@ -178,6 +180,16 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 			blob.visible = false
 			viewport.add_child(blob)
 		blobs.append(blob)
+
+
+## Dynamic fight camera: render only the logical rect `vis` (inside 320x200) into the full
+## viewport, so the caller draws the texture over `vis` and zoomed 3D stays sharp and aligned.
+func set_view(vis: Rect2) -> void:
+	if camera == null:
+		return
+	camera.size = vis.size.y * PX
+	var c: Vector2 = vis.get_center()
+	camera.position = Vector3((c.x - 160.0) * PX, (200.0 - c.y) * PX, 40)
 
 
 func free_view() -> void:

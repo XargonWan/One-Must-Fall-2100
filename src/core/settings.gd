@@ -69,6 +69,22 @@ const OPTIONS: Array[Dictionary] = [
 	{"key": "audio/sfx", "label": "EFFECTS VOLUME", "values": [], "labels": [], "active": true},
 	{"key": "audio/stereo_reversed", "label": "STEREO REVERSED", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "audio/mute_unfocused", "label": "MUTE WHEN UNFOCUSED", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
+	# GAMEPLAY (menu_gameplay.c + settings.c defaults; names from common_defines.c)
+	{"key": "gameplay/speed", "label": "SPEED", "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+		"labels": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], "active": true},
+	{"key": "gameplay/fight_mode", "label": "FIGHT MODE", "values": [0, 1], "labels": ["NORMAL", "HYPER"], "active": true},
+	{"key": "gameplay/power1", "label": "POWER 1", "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+		"labels": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], "active": true},
+	{"key": "gameplay/power2", "label": "POWER 2", "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+		"labels": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], "active": true},
+	{"key": "gameplay/hazards", "label": "HAZARDS", "values": [false, true], "labels": ["OFF", "ON"], "active": false},
+	{"key": "gameplay/difficulty", "label": "CPU", "values": [0, 1, 2, 3, 4, 5, 6],
+		"labels": ["PUNCHING BAG", "ROOKIE", "VETERAN", "WORLD CLASS", "CHAMPION", "DEADLY", "ULTIMATE"], "active": true},
+	{"key": "gameplay/rounds", "label": "ROUNDS", "values": [0, 1, 2, 3],
+		"labels": ["ONE ROUND", "BEST 2 OF 3", "BEST 3 OF 5", "BEST 4 OF 7"], "active": true},
+	{"key": "gameplay/dynamic_camera", "label": "DYNAMIC CAMERA", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
+	{"key": "gameplay/crowd_cheering", "label": "CROWD CHEERING", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
+	{"key": "gameplay/camera_speed", "label": "CAMERA SPEED", "values": [0, 1, 2], "labels": ["CALM", "NORMAL", "LIVELY"], "active": true},
 ]
 const VOLUME_STEPS: Array = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
 
@@ -97,6 +113,8 @@ static func defaults(low_end: bool = low_end_device()) -> Dictionary:
 		"graphics/fighters_3d": true, "graphics/brightness": 100,
 		"audio/master": 100, "audio/music": 80, "audio/sfx": 100, "audio/stereo_reversed": false,
 		"audio/mute_unfocused": false,
+		"gameplay/speed": 5, "gameplay/fight_mode": 0, "gameplay/power1": 5, "gameplay/power2": 5,
+		"gameplay/hazards": true, "gameplay/difficulty": 1, "gameplay/rounds": 1, "gameplay/dynamic_camera": true, "gameplay/camera_speed": 0, "gameplay/crowd_cheering": true,
 	}
 	if low_end:
 		d["video/render_scale"] = 75
@@ -172,9 +190,18 @@ func is_editable(key: String) -> bool:
 		return false
 	if key == "video/resolution":
 		return int(values.get("video/display_mode", 0)) == 0
+	if key == "gameplay/camera_speed":
+		return bool(values.get("gameplay/dynamic_camera", true))
 	if key == "graphics/glow_intensity":
 		return bool(values.get("graphics/glow", true))
 	return true
+
+
+## MatchSim match_settings for a non-tournament fight from the GAMEPLAY page.
+func match_settings() -> Dictionary:
+	return {"rounds": int(get_value("gameplay/rounds")), "power1": int(get_value("gameplay/power1")),
+		"power2": int(get_value("gameplay/power2")), "fight_mode": int(get_value("gameplay/fight_mode")) == 1,
+		"hazards": bool(get_value("gameplay/hazards"))}
 
 
 func get_value(key: String) -> Variant:

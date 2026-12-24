@@ -1,4 +1,4 @@
-## CONFIGURATION menu (OMF:2100): green holo settings pages VIDEO / GRAPHICS / AUDIO in the
+## CONFIGURATION menu (OMF:2100): green holo settings pages VIDEO / GRAPHICS / AUDIO / GAMEPLAY in the
 ## MenuHud style. Row 0 = section tabs, then the section's options, then APPLY and BACK.
 ## Up/down move the highlight, left/right change the value (live preview), ENTER steps the value
 ## or activates APPLY/BACK, ESC = BACK (reverts every unapplied change). Mouse/touch: hover or tap
@@ -9,7 +9,7 @@ extends Control
 
 signal closed
 
-const SECTIONS: Array[String] = ["video", "graphics", "audio"]
+const SECTIONS: Array[String] = ["video", "graphics", "audio", "gameplay"]
 const ROW_APPLY: String = "__apply"
 const ROW_BACK: String = "__back"
 
@@ -324,6 +324,15 @@ func _hint_text(key: String) -> String:
 		"graphics/preset": return "LOW IS TUNED FOR ANDROID / STEAM DECK"
 		"graphics/screen_shake", "audio/stereo_reversed": return "ORIGINAL OMF:2097 OPTION"
 		"graphics/fighters_3d": return "F2 STILL CYCLES IN THE FIGHT"
+		"gameplay/speed": return "OVERALL GAME SPEED (ORIGINAL OMF:2097)"
+		"gameplay/fight_mode": return "HYPER ENHANCES SPECIAL MOVES"
+		"gameplay/power1", "gameplay/power2": return "HIT POWER, TWO PLAYER GAMES ONLY"
+		"gameplay/hazards": return "NO ARENA HAZARDS IMPLEMENTED YET"
+		"gameplay/difficulty": return "CPU SKILL IN ONE PLAYER GAMES"
+		"gameplay/rounds": return "ROUNDS PER MATCH (NOT IN TOURNAMENT)"
+		"gameplay/dynamic_camera": return "FIGHT CAMERA ZOOMS WITH THE DISTANCE"
+		"gameplay/crowd_cheering": return "ARENA CROWD REACTS TO THE FIGHT"
+		"gameplay/camera_speed": return "HOW FAST THE FIGHT CAMERA FOLLOWS"
 		ROW_APPLY: return "SAVE TO SETTINGS.CFG"
 		ROW_BACK: return "DISCARD UNAPPLIED CHANGES"
 	return MenuHud.NOTE
