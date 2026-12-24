@@ -6,13 +6,22 @@ class_name MenuCity3D
 extends Node3D
 
 const VICTORY_ANIM: int = 48
-const FRAME_TIME: float = 0.14
+const IDLE_ANIM: int = 11
+const FRAME_TIME: float = 0.15
+const IDLE_FRAME_TIME: float = 0.12
+const IDLE_HOLD: float = 1.0 # idle loop before the HAR strikes the victory pose
+const POSE_BLEND: float = 0.3 # idle -> first victory frame blend
 
 var cam: Camera3D
 var har: Node3D
 var _sk: Skeleton3D
 var _rest: Array = []
-var _frames: Array = [] # pose dictionaries of the victory animation, in sprite order
+var _frames: Array = [] # skeleton-space globals of the victory animation frames, in sprite order
+var _idle: Array = [] # same for the idle animation
+var _seq_t: float = -1.0 # time since start_pose_sequence(); < 0 = waiting (idle loop)
+var _idle_t: float = 0.0
+var _chest: int = -1
+const PHOTOGRAPHERS: Array[int] = [1, 4, 7, 9, 12, 15, 18, 20, 23]
 var _t: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _mats: Dictionary = {}
@@ -52,6 +61,8 @@ func _ready() -> void:
 	_build_crowd()
 	_build_string_lights()
 	_build_har()
+	_build_spotlights()
+	_build_drone_pool()
 	add_child(cam)
 	var st: Node = SettingsRef.node()
 	if st != null:
@@ -94,9 +105,53 @@ func _process(delta: float) -> void:
 	var base: Vector3 = Vector3(0.6, 1.9, 11.5)
 	cam.position = base + Vector3(sin(_t * 0.07) * 1.6, sin(_t * 0.05) * 0.35, cos(_t * 0.06) * 0.8)
 	cam.look_at(Vector3(-1.2 + sin(_t * 0.04) * 0.3, 4.4, -2.0))
-	if not _frames.is_empty() and _sk != null:
-		var i: int = mini(int(_t / FRAME_TIME), _frames.size() - 1)
-		HarView3D.apply_pose(_sk, _rest, _frames[i])
+	_update_har(delta)
+	_update_spots()
+	_update_flashes(delta)
+	_update_drones(delta)
+
+
+## Restarts the menu entrance: idle loop for IDLE_HOLD, then the whole victory animation from its first
+## frame (joint-by-joint blends), then the last frame is held with a subtle breath. Called by the main
+## menu when it opens (after the intro overlay, if shown).
+func start_pose_sequence() -> void:
+	_seq_t = 0.0
+
+
+func _sample(frames: Array, t: float, ft: float, loop: bool) -> Array:
+	var n: int = frames.size()
+	var f: float = t / ft
+	if loop:
+		f = fmod(f, float(n))
+	elif f >= n - 1:
+		return frames[n - 1]
+	var i: int = int(f)
+	return HarView3D.blend_globals(frames[i], frames[(i + 1) % n], f - i, _sk)
+
+
+func _update_har(delta: float) -> void:
+	if _sk == null or (_frames.is_empty() and _idle.is_empty()):
+		return
+	_idle_t += delta
+	var g: Array = []
+	var idle_g: Array = _sample(_idle, _idle_t, IDLE_FRAME_TIME, true) if not _idle.is_empty() else []
+	if _seq_t >= 0.0:
+		_seq_t += delta
+	var v: float = _seq_t - IDLE_HOLD
+	if _frames.is_empty() or _seq_t < 0.0 or v < 0.0:
+		g = idle_g if not idle_g.is_empty() else _frames[0]
+	else:
+		g = _sample(_frames, v, FRAME_TIME, false)
+		if v < POSE_BLEND and not idle_g.is_empty():
+			var k: float = smoothstep(0.0, 1.0, v / POSE_BLEND)
+			g = HarView3D.blend_globals(idle_g, g, k, _sk)
+	HarView3D.set_globals(_sk, g)
+	var end: float = FRAME_TIME * (_frames.size() - 1)
+	if _chest >= 0 and _seq_t >= 0.0 and v > end:
+		# held victory frame: slow breathing on the chest (children follow)
+		var amp: float = 0.025 * clampf((v - end) / 0.8, 0.0, 1.0)
+		var lp: Transform3D = _sk.get_bone_pose(_chest)
+		_sk.set_bone_pose(_chest, Transform3D(lp.basis * Basis(Vector3(0, 0, 1), sin(v * 2.2) * amp), lp.origin))
 
 
 # ---- environment ----------------------------------------------------------------
@@ -301,6 +356,9 @@ func _build_crowd() -> void:
 	# foreground audience along the bottom edge (silhouettes against the lit facades), MEDIUM+
 	var _c0: int = get_child_count()
 	for i: int in 26:
+		if i in PHOTOGRAPHERS:
+			_photographer(Vector3(-9.0 + i * 0.75, -0.55, 6.6), 1.08)
+			continue
 		_person(Vector3(-9.0 + i * 0.75 + _rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.7, -0.4),
 				_rng.randf_range(6.0, 7.5)), _rng.randf_range(1.0, 1.15))
 	_tag(1, _c0)
@@ -379,9 +437,358 @@ func _build_har() -> void:
 		ap.stop()
 	_sk = har.find_child("Skeleton3D", true, false) as Skeleton3D
 	_rest = HarView3D.rest_of(_sk)
-	var anim: Variant = HarView3D.load_poses(name).get(str(VICTORY_ANIM))
-	if anim is Dictionary:
-		var ids: Array = (anim as Dictionary).keys()
-		ids.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
-		for k: String in ids:
-			_frames.append(anim[k])
+	_chest = _sk.find_bone("chest") if _sk != null else -1
+	var poses: Dictionary = HarView3D.load_poses(name)
+	_frames = _anim_globals(poses.get(str(VICTORY_ANIM)))
+	_idle = _anim_globals(poses.get(str(IDLE_ANIM)))
+
+
+func _anim_globals(anim: Variant) -> Array:
+	var out: Array = []
+	if not anim is Dictionary or _sk == null:
+		return out
+	var ids: Array = (anim as Dictionary).keys()
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
+	for k: String in ids:
+		out.append(HarView3D.pose_globals(_sk, _rest, anim[k]))
+	return out
+
+
+
+# ---- photographers, flashes, drones, spotlights ----------------------------------
+
+var _flash_mat: StandardMaterial3D
+var _flash_quad: QuadMesh
+var _cams: Array = [] # photographer state dictionaries
+var _flashes: Array = [] # [MeshInstance3D, age]
+var _next_flash: float = 1.5
+var _har_flash: OmniLight3D
+var _har_flash_e: float = 0.0
+var _drones: Array = [] # Dictionary per drone
+var _next_drone: float = 4.0
+var _dev_drone: bool = "--menu-drone" in OS.get_cmdline_user_args()
+var _spots: Array = [] # [pivot Node3D, base target, phase, sky]
+var _beam_shader: Shader
+
+
+func _photographer(p: Vector3, scale: float) -> void:
+	# ordinary silhouette; one arm with a smartphone is raised at random moments (_update_flashes)
+	_person(p, scale)
+	var black: Material = _flat(Color(0.0, 0.0, 0.01), true)
+	var side: float = -1.0 if _rng.randf() < 0.5 else 1.0
+	var pivot: Node3D = Node3D.new()
+	pivot.position = p + Vector3(0.2 * side, 1.25, 0) * scale # shoulder
+	add_child(pivot)
+	var arm: MeshInstance3D = _box(Vector3(0.09, 0.62, 0.09) * scale, Vector3(0, 0.31, 0) * scale, black)
+	remove_child(arm)
+	pivot.add_child(arm)
+	var phone: MeshInstance3D = _box(Vector3(0.24, 0.15, 0.03) * scale, Vector3(0, 0.66, -0.03) * scale, black)
+	remove_child(phone)
+	pivot.add_child(phone)
+	phone.rotation.z = 0.15 * side # landscape-ish tilt, clearly a flat rectangle
+	pivot.visible = false
+	_cams.append({"pivot": pivot, "side": side, "t": -1.0, "shot": false, "scale": scale})
+
+
+const ARM_UP: float = 0.3
+const ARM_HOLD: float = 1.1
+
+
+func _flash_material() -> StandardMaterial3D:
+	if _flash_mat != null:
+		return _flash_mat
+	var grad: Gradient = Gradient.new()
+	grad.set_color(0, Color(1, 1, 1, 1))
+	grad.add_point(0.18, Color(0.95, 0.97, 1.0, 0.85))
+	grad.set_color(grad.get_point_count() - 1, Color(0.8, 0.9, 1.0, 0.0))
+	var gt: GradientTexture2D = GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	gt.width = 64
+	gt.height = 64
+	_flash_mat = StandardMaterial3D.new()
+	_flash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_flash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_flash_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_flash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_flash_mat.albedo_texture = gt
+	_flash_mat.albedo_color = Color(2.5, 2.5, 2.5)
+	_flash_mat.disable_fog = true
+	_flash_mat.no_depth_test = false
+	_flash_quad = QuadMesh.new()
+	_flash_quad.size = Vector2(1, 1)
+	return _flash_mat
+
+
+## Brief camera flash at `p` (white sprite) plus a small light burst on the HAR.
+func _flash(p: Vector3, size: float) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.material_override = _flash_material()
+	mi.mesh = _flash_quad
+	mi.position = p
+	mi.scale = Vector3.ONE * size
+	add_child(mi)
+	_flashes.append([mi, 0.0, size])
+	_har_flash_e = maxf(_har_flash_e, 1.0)
+
+
+func _update_flashes(delta: float) -> void:
+	_next_flash -= delta
+	if _next_flash <= 0.0 and not _cams.is_empty():
+		_next_flash = _rng.randf_range(0.25, 1.2) # staggered, calm
+		var active: int = _cams.filter(func(c: Dictionary) -> bool: return c["t"] >= 0.0).size()
+		if active < _rng.randi_range(1, 4):
+			var c: Dictionary = _cams[_rng.randi() % _cams.size()]
+			if c["t"] < 0.0:
+				c["t"] = 0.0
+				c["shot"] = false
+	for c: Dictionary in _cams:
+		if c["t"] < 0.0:
+			continue
+		c["t"] += delta
+		var t: float = c["t"]
+		var total: float = ARM_UP * 2.0 + ARM_HOLD
+		var pivot: Node3D = c["pivot"]
+		if t >= total:
+			c["t"] = -1.0
+			pivot.visible = false
+			continue
+		var k: float = smoothstep(0.0, 1.0, minf(t / ARM_UP, (total - t) / ARM_UP))
+		pivot.visible = true
+		# arm swings from hanging (down beside the body) to raised, phone in front of/above the head
+		pivot.rotation = Vector3(lerpf(0.0, -0.35, k), 0.0, lerpf(PI * 0.92, 0.55, k) * float(c["side"]))
+		if not c["shot"] and t > ARM_UP + 0.35:
+			c["shot"] = true
+			var tip: Vector3 = pivot.global_transform * (Vector3(0, 0.66, -0.06) * float(c["scale"]))
+			_flash(tip, _rng.randf_range(0.7, 1.0))
+	for i: int in range(_flashes.size() - 1, -1, -1):
+		var f: Array = _flashes[i]
+		f[1] += delta
+		var a: float = 1.0 - f[1] / 0.14
+		if a <= 0.0:
+			(f[0] as Node).queue_free()
+			_flashes.remove_at(i)
+			continue
+		(f[0] as Node3D).scale = Vector3.ONE * float(f[2]) * (0.6 + 0.4 * a)
+	if _har_flash != null:
+		_har_flash_e = maxf(0.0, _har_flash_e - delta / 0.12)
+		_har_flash.light_energy = 3.0 * _har_flash_e
+		_har_flash.visible = _har_flash_e > 0.0
+
+
+func _build_drone_pool() -> void:
+	_har_flash = OmniLight3D.new()
+	_har_flash.light_color = Color(0.9, 0.95, 1.0)
+	_har_flash.omni_range = 7.0
+	_har_flash.position = (har.position if har != null else Vector3(-4, 0, 1.5)) + Vector3(1.5, 2.5, 3.0)
+	_har_flash.visible = false
+	add_child(_har_flash)
+	if _dev_drone:
+		_next_drone = 0.0
+
+
+func _make_drone() -> Node3D:
+	var d: Node3D = Node3D.new()
+	var black: Material = _flat(Color(0.0, 0.0, 0.008), true)
+	var body: BoxMesh = BoxMesh.new()
+	body.size = Vector3(0.26, 0.09, 0.26)
+	var parts: Array = [[body, Vector3.ZERO]]
+	for k: int in 4:
+		var ang: float = PI * 0.25 + k * PI * 0.5
+		var dir: Vector3 = Vector3(cos(ang), 0, sin(ang))
+		var arm: BoxMesh = BoxMesh.new()
+		arm.size = Vector3(0.36, 0.035, 0.04)
+		var am: MeshInstance3D = MeshInstance3D.new()
+		am.mesh = arm
+		am.material_override = black
+		am.position = dir * 0.2
+		am.rotation.y = -ang
+		d.add_child(am)
+		var rotor: CylinderMesh = CylinderMesh.new()
+		rotor.top_radius = 0.14
+		rotor.bottom_radius = 0.14
+		rotor.height = 0.015
+		rotor.radial_segments = 12
+		parts.append([rotor, dir * 0.36 + Vector3(0, 0.05, 0)])
+		var light: SphereMesh = SphereMesh.new()
+		light.radius = 0.025
+		light.height = 0.05
+		light.radial_segments = 6
+		light.rings = 3
+		var lm: MeshInstance3D = MeshInstance3D.new()
+		lm.mesh = light
+		lm.material_override = _flat(Color(1.0, 0.1, 0.1) if k < 2 else Color(0.1, 1.0, 0.3), true, 5.0)
+		lm.position = dir * 0.36 - Vector3(0, 0.03, 0)
+		lm.name = "nav%d" % k
+		d.add_child(lm)
+	var cam_m: BoxMesh = BoxMesh.new()
+	cam_m.size = Vector3(0.1, 0.08, 0.1)
+	parts.append([cam_m, Vector3(0, -0.09, 0.05)])
+	for pr: Array in parts:
+		var mi: MeshInstance3D = MeshInstance3D.new()
+		mi.mesh = pr[0]
+		mi.material_override = black
+		mi.position = pr[1]
+		d.add_child(mi)
+	d.scale = Vector3.ONE * 1.4
+	add_child(d)
+	return d
+
+
+func _spawn_drone(slot: int) -> void:
+	var from_left: bool = _rng.randf() < 0.5
+	var y: float = _rng.randf_range(4.5, 7.0)
+	var z: float = _rng.randf_range(-3.0, 0.0)
+	var a: Vector3 = Vector3(-24.0 if from_left else 18.0, y + _rng.randf_range(-1, 1), z)
+	var b: Vector3 = Vector3(_rng.randf_range(-1.2, 1.8) + slot * 1.4, _rng.randf_range(3.6, 5.0), _rng.randf_range(0.0, 2.0))
+	var c: Vector3 = Vector3(18.0 if from_left else -24.0, y + _rng.randf_range(0.5, 2.5), z - 2.0)
+	var node: Node3D = _make_drone()
+	node.position = a
+	var dr: Dictionary = {"n": node, "a": a, "b": b, "c": c, "t": 0.0, "in": _rng.randf_range(3.5, 5.0),
+		"hold": _rng.randf_range(2.5, 4.0), "out": _rng.randf_range(3.5, 5.0), "shot": false, "ph": _rng.randf() * 6.0}
+	if _dev_drone:
+		dr["t"] = dr["in"] # dev screenshot: already hovering
+		dr["hold"] = 1e9
+	_drones.append(dr)
+
+
+func _update_drones(delta: float) -> void:
+	_next_drone -= delta
+	if _next_drone <= 0.0:
+		_next_drone = 1e9 if _dev_drone else _rng.randf_range(6.0, 15.0)
+		var n: int = 1 if _rng.randf() < 0.65 else 2
+		for k: int in n:
+			_spawn_drone(k)
+	for i: int in range(_drones.size() - 1, -1, -1):
+		var d: Dictionary = _drones[i]
+		var node: Node3D = d["n"]
+		d["t"] += delta
+		var t: float = d["t"]
+		var t_in: float = d["in"]
+		var t_hold: float = d["hold"]
+		var pos: Vector3
+		var vel_x: float = 0.0
+		if t < t_in:
+			var k: float = smoothstep(0.0, 1.0, t / t_in)
+			pos = (d["a"] as Vector3).lerp(d["b"], k)
+			vel_x = (d["b"] as Vector3).x - (d["a"] as Vector3).x
+		elif t < t_in + t_hold:
+			pos = d["b"]
+			var h: float = t - t_in
+			if _dev_drone:
+				if fmod(h, 0.6) < delta:
+					_flash(node.global_position + Vector3(0, -0.12, 0.2), 0.9)
+			elif not d["shot"] and h > 1.0:
+				d["shot"] = true
+				_flash(node.global_position + Vector3(0, -0.12, 0.2), 0.9)
+		else:
+			var k: float = (t - t_in - t_hold) / float(d["out"])
+			if k >= 1.0:
+				node.queue_free()
+				_drones.remove_at(i)
+				continue
+			pos = (d["b"] as Vector3).lerp(d["c"], smoothstep(0.0, 1.0, k))
+			vel_x = (d["c"] as Vector3).x - (d["b"] as Vector3).x
+		var ph: float = d["ph"] + t
+		node.position = pos + Vector3(sin(ph * 0.9) * 0.05, sin(ph * 1.7) * 0.06, 0)
+		node.rotation = Vector3(0, sin(ph * 0.3) * 0.3, -signf(vel_x) * 0.18 if vel_x != 0.0 else sin(ph * 1.1) * 0.03)
+		for k: int in 4:
+			(node.get_node("nav%d" % k) as Node3D).visible = fmod(ph * 1.4 + k * 0.5, 1.0) < 0.55
+
+
+func _beam_material(c: Color, length: float) -> ShaderMaterial:
+	if _beam_shader == null:
+		_beam_shader = Shader.new()
+		_beam_shader.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, fog_disabled;
+uniform vec4 col : source_color;
+uniform float len = 10.0;
+uniform float strength = 0.35;
+varying float h;
+void vertex() { h = VERTEX.y / len + 0.5; }
+void fragment() {
+	float edge = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6);
+	float along = pow(clamp(h, 0.0, 1.0), 1.4);
+	ALBEDO = col.rgb * strength * edge * along;
+}
+"""
+	var m: ShaderMaterial = ShaderMaterial.new()
+	m.shader = _beam_shader
+	m.set_shader_parameter("col", c)
+	m.set_shader_parameter("len", length)
+	return m
+
+
+func _build_spotlights() -> void:
+	var tgt: Vector3 = (har.position if har != null else Vector3(-4, 0.35, 1.5)) + Vector3(0, 2.4, 0)
+	# [source on the stage corners, target, colour, sky sweep?, real light?]
+	var defs: Array = [
+		[Vector3(-10.6, 0.15, 2.9), tgt + Vector3(0.2, 0.0, 0.0), Color(0.3, 0.9, 1.0), false, true],
+		[Vector3(-1.4, 0.15, 2.9), tgt + Vector3(-0.2, 0.3, 0.0), Color(1.0, 0.3, 0.85), false, true],
+		[Vector3(-10.6, 0.15, -4.6), Vector3(-7.0, 16.0, -8.0), Color(0.85, 0.92, 1.0), true, false],
+		[Vector3(-1.4, 0.15, -4.6), Vector3(1.0, 16.0, -9.0), Color(0.3, 0.9, 1.0), true, false],
+	]
+	var housing: Material = _flat(Color(0.05, 0.05, 0.07))
+	for i: int in defs.size():
+		var d: Array = defs[i]
+		var src: Vector3 = d[0]
+		var target: Vector3 = d[1]
+		var length: float = 9.0 if not d[3] else 22.0
+		var pivot: Node3D = Node3D.new()
+		pivot.position = src
+		add_child(pivot)
+		pivot.look_at(target)
+		var cyl: CylinderMesh = CylinderMesh.new()
+		cyl.top_radius = 0.12
+		cyl.bottom_radius = 1.1 if not d[3] else 2.6
+		cyl.height = length
+		cyl.radial_segments = 20
+		cyl.rings = 1
+		cyl.cap_top = false
+		cyl.cap_bottom = false
+		var beam: MeshInstance3D = MeshInstance3D.new()
+		beam.mesh = cyl
+		beam.material_override = _beam_material(d[2], length)
+		beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		beam.rotation_degrees.x = 90.0 # mesh +Y (narrow end) -> toward the source (pivot +Z)
+		beam.position = Vector3(0, 0, -length * 0.5)
+		pivot.add_child(beam)
+		var lamp: MeshInstance3D = MeshInstance3D.new()
+		var lm: CylinderMesh = CylinderMesh.new()
+		lm.top_radius = 0.16
+		lm.bottom_radius = 0.2
+		lm.height = 0.3
+		lamp.mesh = lm
+		lamp.material_override = housing
+		lamp.rotation_degrees.x = -90.0
+		pivot.add_child(lamp)
+		var lens: MeshInstance3D = MeshInstance3D.new()
+		var le: SphereMesh = SphereMesh.new()
+		le.radius = 0.13
+		le.height = 0.06
+		lens.mesh = le
+		lens.material_override = _flat(d[2], true, 4.0)
+		lens.position = Vector3(0, 0, -0.16)
+		lens.rotation_degrees.x = 90.0
+		pivot.add_child(lens)
+		if d[4]:
+			var sl: SpotLight3D = SpotLight3D.new()
+			sl.light_color = d[2]
+			sl.light_energy = 6.0
+			sl.spot_range = 14.0
+			sl.spot_angle = 11.0
+			sl.spot_attenuation = 0.5
+			pivot.add_child(sl)
+		_spots.append([pivot, target, float(i) * 1.7, d[3]])
+
+
+func _update_spots() -> void:
+	# slow sweeps (periods 10-20 s): no motion sickness
+	for s: Array in _spots:
+		var pivot: Node3D = s[0]
+		var ph: float = s[2]
+		var amp: float = 3.5 if s[3] else 0.35
+		var t: Vector3 = (s[1] as Vector3) + Vector3(sin(_t * 0.33 + ph) * amp, sin(_t * 0.21 + ph * 2.0) * amp * 0.5, 0)
+		pivot.look_at(t)

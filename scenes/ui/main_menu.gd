@@ -68,9 +68,11 @@ func _ready() -> void:
 		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
 		intro.logo_struck.connect(_play_music) # owner: the theme starts with the first lightning on the logo
 		intro.finished.connect(_play_music) # skipped intro: start it with the menu (no restart if playing)
+		intro.finished.connect(_start_har_pose) # the HAR strikes its victory pose once the menu is visible
 		add_child(intro)
 	else:
 		_play_music()
+		_start_har_pose()
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
 			_open_config(a.get_slice("=", 1) if "=" in a else "video")
@@ -123,6 +125,11 @@ func _load_colors() -> void:
 		col_active = Color(d.get("0xFF", "#ffffff"))
 		col_disabled = Color(d.get("0xC0", "#796945"))
 		col_shadow = col_disabled
+
+
+func _start_har_pose() -> void:
+	if city != null:
+		city.start_pose_sequence()
 
 
 func _play_music() -> void:
