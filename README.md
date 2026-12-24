@@ -19,6 +19,24 @@ Put the original game files in `reference/omf2097-data/_raw/` and run `python3 t
 
 Directions are relative to facing as in OMF (hold back to block, down-back to crouch-block). F1 debug overlay (hit pixels, anim/frame/state), F2 3D blockout overlay, ESC back to menu.
 
+## Save files and settings
+
+The game keeps everything in Godot's user data folder named `One Must Fall- 2100`:
+
+- `saves/<PILOT>.json`: tournament pilots, one file per pilot
+- `tournament.cfg`: the last tournament pilot that was loaded
+- `settings.cfg`: CONFIGURATION (video, graphics, audio, gameplay)
+- `menu_har.cfg`: the robot and colours shown in the main menu
+- `logs/`: game logs, useful for bug reports
+
+Where it is:
+
+- Linux, AppImage or editor: `~/.local/share/godot/app_userdata/One Must Fall- 2100/`
+- Windows: `%APPDATA%\Godot\app_userdata\One Must Fall- 2100\`
+- macOS: `~/Library/Application Support/Godot/app_userdata/One Must Fall- 2100/`
+
+Copy the `saves` folder to back up or move your pilots. Delete `settings.cfg` to reset the configuration.
+
 ## Develop (Linux)
 ```
 git clone --recurse-submodules <repo> && cd omf2100
