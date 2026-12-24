@@ -9,11 +9,15 @@ extends RefCounted
 var ms_per_tick: float = 15.0
 var _accumulator_ms: float = 0.0
 var tick: int = 0
+## Pause menu: no ticks and no accumulated wall time, so the sim resumes exactly where it stopped.
+var paused: bool = false
 const MAX_TICKS_PER_FRAME: int = 10 # OpenOMF engine.c
 
 
 ## Returns how many ticks to run for this rendered frame.
 func advance(delta_ms: float) -> int:
+	if paused:
+		return 0
 	_accumulator_ms += delta_ms
 	var n: int = 0
 	while _accumulator_ms >= ms_per_tick and n < MAX_TICKS_PER_FRAME:

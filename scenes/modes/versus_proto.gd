@@ -12,6 +12,7 @@ extends Control
 const A = preload("res://src/simulation/arena_const.gd")
 const DynCamera = preload("res://src/presentation/dyn_camera.gd")
 const Crowd = preload("res://src/audio/crowd.gd")
+const PauseMenu = preload("res://scenes/modes/pause_menu.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
@@ -53,6 +54,9 @@ var end_timer: float = -1.0
 var _t: float = 0.0
 var announce_hd: AnnouncementHd # HD announcement layer; null with --announce-original
 var crowd: Node = null # crowd cheering (gameplay/crowd_cheering), presentation only
+var _pause_at: int = -1
+var _log_frames: bool = "--log-frames" in OS.get_cmdline_user_args()
+var pause_menu: Control # arena.c game_menu (ESC / Start); fight frozen while visible
 var dyncam = DynCamera.new() # presentation-only zoom/pan of the fight view (gameplay/dynamic_camera)
 
 
@@ -63,6 +67,13 @@ func _ready() -> void:
 		announce_hd = AnnouncementHd.new()
 		add_child(announce_hd)
 	InputSetup.ensure()
+	pause_menu = PauseMenu.new()
+	add_child(pause_menu)
+	pause_menu.resumed.connect(_on_pause_closed)
+	pause_menu.quit_confirmed.connect(func() -> void:
+		_on_pause_closed()
+		_leave_arena())
+	pause_menu.speed_changed.connect(_set_speed)
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	view_mode = VIEW_3D # owner: no 2D mode in OMF:2100; original sprites are only a fallback until our own assets exist
@@ -80,6 +91,8 @@ func _ready() -> void:
 			MatchSetup.pilot_ids = [ps[0].to_int(), ps[ps.size() - 1].to_int()]
 		elif a.begins_with("--versus-arena="):
 			MatchSetup.arena = clampi(a.get_slice("=", 1).to_int(), 0, 4)
+		elif a.begins_with("--pause-at="): # dev: open the pause menu at this sim tick
+			_pause_at = a.get_slice("=", 1).to_int()
 		elif a == "--versus-debug":
 			debug = true
 		elif a == "--versus-arcade": # dev: CPU vs CPU fight that ends in the arcade newsroom
@@ -187,6 +200,11 @@ func _start_fight() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _log_frames and phase == PHASE_FIGHT and sim != null: # dev: frame times around screencaps
+		print("[frame] tick=%d dt_ms=%.1f caps=%s" % [sim.tick, delta * 1000.0, str(_caps_taken)])
+	if phase == PHASE_FIGHT and sim != null and is_paused():
+		queue_redraw() # frozen: no ticks, timers, camera, crowd step or 3D pose update
+		return
 	if phase == PHASE_FIGHT and sim != null:
 		clock.ms_per_tick = float(sim.ms_per_tick())
 		var n: int = clock.advance(delta * 1000.0)
@@ -199,6 +217,10 @@ func _process(delta: float) -> void:
 			sim.events.clear()
 			sim.step(acts)
 			_handle_events()
+			if _pause_at >= 0 and sim.tick >= _pause_at:
+				_pause_at = -1
+				pause()
+				break
 		if banner_ticks > 0:
 			banner_ticks -= n
 		for s: Array in sparks:
@@ -237,6 +259,8 @@ const SCREENCAP_POSE: int = 1
 const SCREENCAP_SIZE: Vector2 = Vector2(178, 100) # 16:9 for the HD newsroom TV (the 140x100 BK frame centre-crops it)
 var _caps_taken: Array = [false, false]
 var _cap_hide: bool = false
+var _cap_tasks: Array[int] = [] # tint tasks, joined before the scene leaves
+var _ci: CanvasItem = self # draw target of the world layer (offscreen screencap replays it)
 
 
 ## Renders one frame without HUD/announcements and keeps the logical rect around HAR `a`
@@ -252,32 +276,60 @@ func _screencap(id: int, a: int, b: int) -> void:
 		r = Rect2(x0, r.position.y - (h - SCREENCAP_SIZE.y) * 0.5, w, h)
 	r.size = r.size.min(BASE)
 	r.position = r.position.clamp(Vector2.ZERO, BASE - r.size)
-	_cap_hide = true
-	if announce_hd != null:
-		announce_hd.visible = false
-	queue_redraw()
+	# Offscreen: a SubViewport replays the world layer (no HUD, no announcements) framed on r,
+	# so the on-screen frame never changes; the grey-blue tint runs on a worker thread.
+	var px: Vector2i = Vector2i(int(SCREENCAP_SIZE.x * 4), int(SCREENCAP_SIZE.y * 4))
+	var vp: SubViewport = SubViewport.new()
+	vp.size = px
+	vp.transparent_bg = false
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var layer: CapLayer = CapLayer.new()
+	layer.host = self
+	layer.xf = Transform2D(0.0, Vector2(px.x / r.size.x, px.y / r.size.y), 0.0, Vector2.ZERO) * Transform2D(0.0, -r.position)
+	layer.size = Vector2(px)
+	vp.add_child(layer)
+	add_child(vp)
 	await RenderingServer.frame_post_draw
-	_cap_hide = false
-	if announce_hd != null:
-		announce_hd.visible = true
 	if not is_inside_tree():
 		return
-	var img: Image = get_viewport().get_texture().get_image()
-	var sc: float = _scale()
-	var sr: Rect2i = Rect2i(Rect2(global_position + _origin() + r.position * sc, r.size * sc))
-	sr = sr.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
-	if sr.size.x <= 0 or sr.size.y <= 0:
-		return
-	var cap: Image = img.get_region(sr)
-	cap.convert(Image.FORMAT_RGB8)
-	var tw: int = mini(cap.get_width(), int(SCREENCAP_SIZE.x * 4))
-	cap.resize(tw, int(tw * SCREENCAP_SIZE.y / SCREENCAP_SIZE.x), Image.INTERPOLATE_BILINEAR)
-	# surface_to_grayscale onto the newsroom's blue-grey ramp
-	for y: int in cap.get_height():
-		for x: int in cap.get_width():
-			var l: float = cap.get_pixel(x, y).get_luminance()
-			cap.set_pixel(x, y, Color(0.08, 0.1, 0.16).lerp(Color(0.86, 0.92, 1.0), l))
+	var cap: Image = vp.get_texture().get_image()
+	vp.queue_free()
+	_cap_tasks.append(WorkerThreadPool.add_task(func() -> void:
+		cap.convert(Image.FORMAT_RGB8)
+		# surface_to_grayscale onto the newsroom's blue-grey ramp
+		for y: int in cap.get_height():
+			for x: int in cap.get_width():
+				var l: float = cap.get_pixel(x, y).get_luminance()
+				cap.set_pixel(x, y, Color(0.08, 0.1, 0.16).lerp(Color(0.86, 0.92, 1.0), l))
+		_store_cap.call_deferred(id, cap)))
+
+
+func _store_cap(id: int, cap: Image) -> void:
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--dump-caps="): # dev: save the newsroom captures
+			cap.save_png(arg.get_slice("=", 1) + "/screencap_%d.png" % id)
 	MatchSetup.screencaps[id] = ImageTexture.create_from_image(cap)
+
+
+class CapLayer extends Control:
+	var host: Node
+	var xf: Transform2D
+
+	func _draw() -> void:
+		if is_instance_valid(host):
+			host._draw_capture(self, xf)
+
+
+## Replays the world (BK + fighters + effects, unzoomed logical space) onto `ci`.
+func _draw_capture(ci: CanvasItem, xf: Transform2D) -> void:
+	if sim == null:
+		return
+	ci.draw_set_transform_matrix(xf)
+	if bg_tex != null:
+		ci.draw_texture(bg_tex, Vector2.ZERO)
+	_ci = ci
+	_draw_world()
+	_ci = self
 
 
 ## Crowd fades out over the scene change: the player moves to the root and frees itself.
@@ -369,10 +421,49 @@ func _handle_events() -> void:
 				banner_ticks = 100000
 
 
+func is_paused() -> bool:
+	return pause_menu != null and pause_menu.visible
+
+
+## Opens the pause menu (arena.c: ESC toggles menu_visible + game_state_set_paused).
+func pause() -> void:
+	if phase != PHASE_FIGHT or sim == null or is_paused():
+		return
+	pause_menu.forfeit = TournamentRun.active and not TournamentRun.sim_fight
+	pause_menu.har_name = HAR_NAMES[har_ids[0]]
+	pause_menu.font2d = font
+	pause_menu.open()
+	clock.paused = true
+	if crowd != null:
+		crowd.paused = true
+
+
+func _on_pause_closed() -> void:
+	clock.paused = false
+	if crowd != null:
+		crowd.paused = false
+
+
+## arena_speed_slide: game speed = slider + 5, applied live (sim reads it per tick).
+func _set_speed(v: int) -> void:
+	if sim == null:
+		return
+	if sim.speed_slowdown_time >= 0:
+		sim.speed_slowdown_previous = v + 5
+	else:
+		sim.speed = v + 5
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel"):
+	if is_paused():
+		return
+	if PauseMenu.is_toggle(event):
 		if phase == PHASE_FIGHT:
-			_leave_arena()
+			if sim.finished:
+				_leave_arena()
+			else:
+				pause() # demo too (OMF:2100: QUIT leaves, like upstream's ESC-quits demo)
+			get_viewport().set_input_as_handled()
 		else:
 			get_tree().change_scene_to_file(MENU_SCENE)
 		return
@@ -467,6 +558,9 @@ func _note_3d_fallback(i: int, h: Har) -> void:
 
 
 func _exit_tree() -> void:
+	for t: int in _cap_tasks:
+		WorkerThreadPool.wait_for_task_completion(t)
+	_cap_tasks.clear()
 	if OS.get_cmdline_user_args().has("--log-3d-fallbacks"):
 		print("3D_FALLBACK_TOTAL ", fallback_3d_total, " flipped/squashed drawn in 3D ", flipped_3d_total, " ", fallback_3d)
 
@@ -619,26 +713,34 @@ func _draw_object(o: SimObject, shadow: bool, alpha_mul: float = 1.0) -> void:
 			(tflip & A.FLIP_HORIZONTAL) != 0, (tflip & A.FLIP_VERTICAL) != 0, Color(1, 1, 1, alpha)):
 		return # same BK frame/rect/blend, drawn in HD by the child layer
 	var mod: Color = Color(0, 0, 0, 0.45 * alpha) if shadow else Color(1, 1, 1, alpha)
-	draw_texture_rect(tex, dst, false, mod)
+	_ci.draw_texture_rect(tex, dst, false, mod)
 	if debug and not shadow:
-		draw_rect(r, Color(0, 1, 0, 0.6), false, 0.5)
-		draw_rect(Rect2(o.px() - 2, o.py() - 2, 4, 4), Color(1, 0, 1))
+		_ci.draw_rect(r, Color(0, 1, 0, 0.6), false, 0.5)
+		_ci.draw_rect(Rect2(o.px() - 2, o.py() - 2, 4, 4), Color(1, 0, 1))
 		if o.anim != null and not o.hit_pixels_disabled:
 			var fl: int = -1 if o.direction == A.FACE_LEFT else 1
 			for cc: Array in o.anim.coords:
 				if cc[2] == o.cur_sprite_id:
-					draw_rect(Rect2(o.px() + cc[0] * fl, o.py() + cc[1], 1, 1), Color(1, 0.1, 0.1))
+					_ci.draw_rect(Rect2(o.px() + cc[0] * fl, o.py() + cc[1], 1, 1), Color(1, 0.1, 0.1))
 
 
 func _draw_fight() -> void:
+	_draw_world()
+	_draw_overlay()
+
+
+## Fight world (BK-space): shadows, 3D fighters, sprites, effects. Draws on `_ci` so the
+## offscreen screencap viewport can replay it without touching the on-screen frame.
+func _draw_world() -> void:
 	for o: SimObject in sim.objects:
 		if o.cast_shadow:
 			_draw_object(o, true)
 	# HARs in list order, projectiles/effects on top
 	if view_mode != VIEW_SPRITES and view3d != null:
 		var vis: Rect2 = _world_rect()
-		view3d.set_view(vis)
-		draw_texture_rect(view3d.viewport.get_texture(), vis, false)
+		if _ci == self: # capture replays the frame's 3D texture at its world rect
+			view3d.set_view(vis)
+		_ci.draw_texture_rect(view3d.viewport.get_texture(), vis, false)
 	for o: SimObject in sim.objects:
 		if o is Har:
 			var hp: int = (o as Har).player_id
@@ -651,14 +753,16 @@ func _draw_fight() -> void:
 	var fx: int = int(Settings.get_value("graphics/particles")) # 0 off, 1 low, 2 high
 	for s: Array in sparks if fx > 0 else []:
 		var rr: float = 2.0 + (8 - s[2]) * 0.8
-		draw_circle(Vector2(s[0], s[1]), rr, Color(s[3], s[2] / 8.0))
+		_ci.draw_circle(Vector2(s[0], s[1]), rr, Color(s[3], s[2] / 8.0))
 		if fx == 2: # high: outer glow ring + four streaks
-			draw_arc(Vector2(s[0], s[1]), rr * 1.8, 0.0, TAU, 16, Color(s[3], s[2] / 16.0), 1.0)
+			_ci.draw_arc(Vector2(s[0], s[1]), rr * 1.8, 0.0, TAU, 16, Color(s[3], s[2] / 16.0), 1.0)
 			for k: int in 4:
 				var d: Vector2 = Vector2.from_angle(k * PI * 0.5 + PI * 0.25) * rr
-				draw_line(Vector2(s[0], s[1]) + d, Vector2(s[0], s[1]) + d * 2.2, Color(s[3], s[2] / 8.0), 1.0)
-	if _cap_hide:
-		return # screencap frame: no HUD / announcements (gs->hide_ui)
+				_ci.draw_line(Vector2(s[0], s[1]) + d, Vector2(s[0], s[1]) + d * 2.2, Color(s[3], s[2] / 8.0), 1.0)
+
+
+## Screen-fixed layer: pillarbox, announcements, HUD, debug.
+func _draw_overlay() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _world_xf() != Transform2D.IDENTITY: # zoomed world spills past the 320x200 box: keep the pillarbox clean
 		var o: Vector2 = _origin()

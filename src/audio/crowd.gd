@@ -12,6 +12,8 @@ var st = CrowdState.new()
 var verbose: bool = false
 var _players: Array[AudioStreamPlayer] = []
 var _last_state: int = -1
+var paused: bool = false # pause menu: crowd fades down (state frozen) and back
+var _pause_mul: float = 1.0
 
 
 func _ready() -> void:
@@ -31,12 +33,14 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	st.step(delta)
+	_pause_mul = move_toward(_pause_mul, 0.15 if paused else 1.0, delta * 1.5)
+	if not paused:
+		st.step(delta)
 	if verbose and st.state != _last_state:
 		print("[crowd] state=%s bed=%.2f chant=%.2f" % [CrowdState.STATE_NAMES[st.state], st.target_bed(), st.target_chant()])
 	_last_state = st.state
-	_players[0].volume_db = linear_to_db(st.bed) if st.bed > 0.001 else MIN_DB
-	_players[1].volume_db = linear_to_db(st.chant) if st.chant > 0.001 else MIN_DB
+	_players[0].volume_db = linear_to_db(st.bed * _pause_mul) if st.bed * _pause_mul > 0.001 else MIN_DB
+	_players[1].volume_db = linear_to_db(st.chant * _pause_mul) if st.chant * _pause_mul > 0.001 else MIN_DB
 
 
 func hit(damage: int, health_max: int) -> void:
