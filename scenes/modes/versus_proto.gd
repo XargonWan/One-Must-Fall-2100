@@ -10,6 +10,8 @@
 extends Control
 
 const A = preload("res://src/simulation/arena_const.gd")
+const DynCamera = preload("res://src/presentation/dyn_camera.gd")
+const Crowd = preload("res://src/audio/crowd.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
@@ -50,6 +52,8 @@ var sparks: Array = [] # [x, y, ttl, color]
 var end_timer: float = -1.0
 var _t: float = 0.0
 var announce_hd: AnnouncementHd # HD announcement layer; null with --announce-original
+var crowd: Node = null # crowd cheering (gameplay/crowd_cheering), presentation only
+var dyncam = DynCamera.new() # presentation-only zoom/pan of the fight view (gameplay/dynamic_camera)
 
 
 func _ready() -> void:
@@ -71,6 +75,9 @@ func _ready() -> void:
 		elif a.begins_with("--versus-hars="):
 			var hs: PackedStringArray = a.get_slice("=", 1).split(",")
 			MatchSetup.har_ids = [clampi(hs[0].to_int(), 0, 10), clampi(hs[hs.size() - 1].to_int(), 0, 10)]
+		elif a.begins_with("--versus-pilots="): # dev: pilot ids, e.g. HUD portrait checks
+			var ps: PackedStringArray = a.get_slice("=", 1).split(",")
+			MatchSetup.pilot_ids = [ps[0].to_int(), ps[ps.size() - 1].to_int()]
 		elif a.begins_with("--versus-arena="):
 			MatchSetup.arena = clampi(a.get_slice("=", 1).to_int(), 0, 4)
 		elif a == "--versus-debug":
@@ -135,7 +142,20 @@ func _start_fight() -> void:
 	if afs[0] == null or afs[1] == null:
 		phase = PHASE_NO_DATA
 		return
-	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF, MatchSetup.settings)
+	# CONFIGURATION > GAMEPLAY (settings.c gameplay.*) outside tournaments, which bring their own
+	var ms: Dictionary = MatchSetup.settings
+	if not TournamentRun.active and ms.is_empty():
+		ms = Settings.match_settings()
+		MatchSetup.ai_difficulty = int(Settings.get_value("gameplay/difficulty"))
+	sim = MatchSim.new(afs, har_ids, pilots, int(Time.get_unix_time_from_system()) & 0x7FFFFFFF, ms)
+	if not TournamentRun.active:
+		sim.speed = int(Settings.get_value("gameplay/speed")) + 5 # game_state_create: settings speed + 5
+		sim.speed_slowdown_previous = sim.speed
+	dyncam.reset()
+	if crowd == null and bool(Settings.get_value("gameplay/crowd_cheering")):
+		crowd = Crowd.new()
+		crowd.verbose = verbose_sound
+		add_child(crowd)
 	if bk != null:
 		sim.attach_bk(bk.anims, bk.sound_table)
 	sim.player_is_ai = [mode == 2, mode != 1]
@@ -199,6 +219,12 @@ func _process(delta: float) -> void:
 				_screencap(SCREENCAP_POSE, sim.winner, -1)
 			if end_timer <= 0.0:
 				_leave_arena()
+		if crowd != null:
+			crowd.st.on_health(float(sim.hars[0].health) / maxf(1.0, sim.hars[0].health_max),
+				float(sim.hars[1].health) / maxf(1.0, sim.hars[1].health_max))
+		var won: int = sim.winner if sim.over and sim.winner >= 0 and sim.winner < 2 else -1
+		dyncam.step(delta, Vector2(sim.hars[0].px(), sim.hars[0].py()), Vector2(sim.hars[1].px(), sim.hars[1].py()),
+			won, bool(Settings.get_value("gameplay/dynamic_camera")), int(Settings.get_value("gameplay/camera_speed")))
 		if view_mode != VIEW_SPRITES:
 			_update_3d()
 	view_banner -= delta
@@ -254,9 +280,21 @@ func _screencap(id: int, a: int, b: int) -> void:
 	MatchSetup.screencaps[id] = ImageTexture.create_from_image(cap)
 
 
+## Crowd fades out over the scene change: the player moves to the root and frees itself.
+func _crowd_fade_out() -> void:
+	if crowd == null:
+		return
+	var c: Node = crowd
+	crowd = null
+	c.st.stop()
+	c.reparent(get_tree().root)
+	get_tree().create_timer(1.0).timeout.connect(c.queue_free)
+
+
 ## arena.c: back to the melee HAR page after a 1P/2P match, menu after the demo.
 func _leave_arena() -> void:
 	Sfx.stop_all()
+	_crowd_fade_out()
 	if TournamentRun.active and TournamentRun.sim_fight:
 		TournamentRun.sim_fight = false
 		get_tree().change_scene_to_file("res://scenes/tournament/mechlab.tscn")
@@ -298,6 +336,8 @@ func _handle_events() -> void:
 				if verbose_sound:
 					print("[announce] tick=%d kind=%d bk_anim=%d" % [sim.tick, e.kind, e.bk_anim])
 			"round_start":
+				if crowd != null:
+					crowd.st.on_round_start()
 				if sim.has_announcements():
 					continue # BK READY / ROUND n animations replace the text fallback
 				banner = "READY" if e.rounds == 1 else "ROUND %d" % (e.round + 1)
@@ -309,9 +349,13 @@ func _handle_events() -> void:
 				banner_ticks = 40
 			"hit":
 				sparks.append([e.x, e.y, 8, Color(1, 0.85, 0.3)])
+				if crowd != null:
+					crowd.hit(int(e.damage), sim.hars[clampi(int(e.player), 0, 1)].health_max)
 			"block":
 				sparks.append([e.x, e.y, 8, Color(0.5, 0.8, 1)])
 			"ko":
+				if crowd != null:
+					crowd.st.on_ko()
 				if sim.has_announcements():
 					continue
 				banner = "K.O."
@@ -429,6 +473,20 @@ func _exit_tree() -> void:
 
 # ---- drawing ------------------------------------------------------------------
 
+## Dynamic camera transform of the world layer (logical -> logical); identity outside fights
+## and on newsroom screencap frames, so captures keep the unzoomed framing.
+func _world_xf() -> Transform2D:
+	if phase != PHASE_FIGHT or _cap_hide:
+		return Transform2D.IDENTITY
+	return dyncam.transform()
+
+
+func _world_rect() -> Rect2:
+	if phase != PHASE_FIGHT or _cap_hide:
+		return Rect2(Vector2.ZERO, BASE)
+	return DynCamera.visible_rect(DynCamera.clamp_center(dyncam.center, dyncam.zoom), dyncam.zoom)
+
+
 func _scale() -> float:
 	return minf(size.x / BASE.x, size.y / BASE.y)
 
@@ -457,7 +515,8 @@ func _draw() -> void:
 	if sim != null and Settings.get_value("graphics/screen_shake") and (sim.screen_shake_horizontal > 0 or sim.screen_shake_vertical > 0):
 		shake = Vector2(sin(sim.screen_shake_horizontal) * 5.0 * sim.screen_shake_horizontal / 15.0,
 				sin(sim.screen_shake_vertical) * 5.0 * sim.screen_shake_vertical / 15.0)
-	draw_set_transform(_origin() + shake * _scale(), 0.0, Vector2(_scale(), _scale()))
+	var base_xf: Transform2D = Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale())
+	draw_set_transform_matrix(base_xf * _world_xf())
 	if announce_hd != null:
 		announce_hd.begin(Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale()))
 		announce_hd.queue_redraw()
@@ -577,7 +636,9 @@ func _draw_fight() -> void:
 			_draw_object(o, true)
 	# HARs in list order, projectiles/effects on top
 	if view_mode != VIEW_SPRITES and view3d != null:
-		draw_texture_rect(view3d.viewport.get_texture(), Rect2(Vector2.ZERO, BASE), false)
+		var vis: Rect2 = _world_rect()
+		view3d.set_view(vis)
+		draw_texture_rect(view3d.viewport.get_texture(), vis, false)
 	for o: SimObject in sim.objects:
 		if o is Har:
 			var hp: int = (o as Har).player_id
@@ -598,6 +659,15 @@ func _draw_fight() -> void:
 				draw_line(Vector2(s[0], s[1]) + d, Vector2(s[0], s[1]) + d * 2.2, Color(s[3], s[2] / 8.0), 1.0)
 	if _cap_hide:
 		return # screencap frame: no HUD / announcements (gs->hide_ui)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if _world_xf() != Transform2D.IDENTITY: # zoomed world spills past the 320x200 box: keep the pillarbox clean
+		var o: Vector2 = _origin()
+		var e: Vector2 = o + BASE * _scale()
+		draw_rect(Rect2(0, 0, o.x, size.y), Color.BLACK)
+		draw_rect(Rect2(e.x, 0, size.x - e.x, size.y), Color.BLACK)
+		draw_rect(Rect2(0, 0, size.x, o.y), Color.BLACK)
+		draw_rect(Rect2(0, e.y, size.x, size.y - e.y), Color.BLACK)
+	draw_set_transform(_origin(), 0.0, Vector2(_scale(), _scale())) # announcements + HUD stay fixed on screen
 	for o: SimObject in sim.objects:
 		if o is Announcement:
 			_draw_object(o, false) # RENDER_LAYER_TOP
@@ -670,10 +740,27 @@ func _draw_hud() -> void:
 		draw_colored_polygon(fr, MenuHud.PANEL)
 		var por: Texture2D = _hud_portrait(i)
 		if por != null:
+			# fill the frame from the portrait standard head box (owner): `vs` crops put the head
+			# (hair top -> chin) at 70% of the crop height, hair top 7% from the top, centred
+			# (tools/conversion/build_pilot_portraits.py KIND_BOX). Zoom so the whole head + a small
+			# margin fits; only background/shoulders/hair ends are cropped, cut corners clip the rest.
+			var tsz: Vector2 = por.get_size()
+			var asp: float = prect.size.x / prect.size.y
+			var head_h: float = HUD_HEAD_SHARE * tsz.y
+			var sh: float = maxf(head_h * 1.12, head_h * 0.8 * 1.2 / asp)
+			var sw: float = sh * asp
+			if sw > tsz.x:
+				sw = tsz.x
+				sh = sw / asp
+			sh = minf(sh, tsz.y)
+			var src_top: float = clampf(HUD_HEAD_TOP * tsz.y - head_h * 0.06, 0.0, tsz.y - sh)
+			var src: Rect2 = Rect2((tsz.x - sw) * 0.5, src_top, sw, sh)
 			var uvs: PackedVector2Array = PackedVector2Array()
 			for v: Vector2 in fr:
 				var uv: Vector2 = (v - prect.position) / prect.size
-				uvs.append(Vector2(1.0 - uv.x, uv.y) if right else uv)
+				if right:
+					uv.x = 1.0 - uv.x
+				uvs.append((src.position + uv * src.size) / tsz)
 			draw_colored_polygon(fr, Color(0.8, 1.0, 0.88, 0.95), uvs, por)
 		for y: int in range(int(prect.position.y), int(prect.end.y), 2):
 			var xa: float = prect.position.x
@@ -701,6 +788,8 @@ func _draw_hud() -> void:
 ## Portrait frame: cut outer top corner, oblique cut at the inner bottom corner for the timer.
 ## Inner edge goes from (CUT_X0, CUT_Y0) down to (CUT_X1, bottom) on P1, mirrored on P2.
 const CUT_Y0: float = 22.0
+const HUD_HEAD_SHARE: float = 0.70 # portrait standard: head share of a `vs` crop's height
+const HUD_HEAD_TOP: float = 0.07 # hair top below the crop top
 const CUT_X0: float = 156.0
 const CUT_X1: float = 144.0
 
