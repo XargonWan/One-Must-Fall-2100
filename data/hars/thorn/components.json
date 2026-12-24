@@ -53,7 +53,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 26,
-    "secondary": 12,
+    "secondary": 20,
     "primary": 6
    },
    "material": "thorn_head_paint",

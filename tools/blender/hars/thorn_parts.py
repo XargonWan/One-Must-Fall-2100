@@ -94,8 +94,11 @@ add("head", "head", loft("z", [
     (FT(1), rect(XF(8), XB(18), YL(67), YR(80), 2.0)),
     (Z_TOP, rect(XF(11), XB(16), YL(70), YR(78), 1.0)),
 ], T))
-add("eye", "head", prism("x", XF(7) - 0.7, XF(7) + 0.5, [(YL(69), FT(3.5)), (YR(72), FT(3.5)), (YR(72), FB(7)),
-                                                          (YL(69), FB(7))], S), both=True)
+# HD detail: big ROUND eyes (octagons, r 2.7) proud of the face, centred on the S clusters cols 68-72
+_ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2
+add("eye", "head", prism("x", XF(7) - 0.7, XF(7) + 0.9,
+                         [(_ey + 2.7 * math.cos(math.radians(22.5 + 45 * _k)),
+                           _ez + 2.7 * math.sin(math.radians(22.5 + 45 * _k))) for _k in range(8)], S), both=True)
 add("mouth", "head", prism("x", XF(7) - 0.7, XF(7) + 0.6, [(YL(73), FT(3)), (YR(74), FT(3)), (YR(74.5), FB(10)),
                                                             (YL(72.5), FB(10))], P))
 
