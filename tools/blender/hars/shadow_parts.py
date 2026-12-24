@@ -114,11 +114,40 @@ add("smile", "chest", prism("x", XF(6.5) - 0.6, XF(5) + 0.4, _U, P))
 # shoulder spikes S: rows 9-11 at cols 44-50 / 83-89, pointing up
 add("sho_spike", "chest", prism("x", -1.5, 1.5, [(YL(44), FB(11.5)), (YR(50), FB(11.5)), (YL(47) + 0.5, FT(9))], S),
     both=True)
-# stud crosses on the yoke (S), front rows 13-19
-for _c, _r in ((48, 14), (51, 19), (61, 18), (58, 23)):
-    add(f"stud{_c}", "chest", prism("x", XF(5) - 0.6, XF(5) + 0.6,
-                                     [(YL(_c), FT(_r)), (YR(_c + 2), FT(_r)), (YR(_c + 2), FB(_r + 1)), (YL(_c), FB(_r + 1))],
-                                     S), both=True)
+# owner close-up: bolts/rivets = small protruding cream crosses, positions read from the S clusters of the MECHLAB
+# front (f00) and back (f10, frame (90, 4): y mirrored, front row = back row - 1) views
+FRONT_STUDS = [(8.7, 63.0), (8.7, 70.0), (14.2, 48.2), (14.2, 84.8), (19.0, 52.5), (19.0, 80.5), (24.0, 57.5),
+               (24.0, 75.5), (27.6, 53.5), (27.8, 79.3), (28.6, 62.0), (28.6, 71.0), (33.3, 55.7), (33.3, 77.3)]
+BACK_STUDS = [(15.0, 47.5), (15.0, 83.5), (19.8, 51.8), (19.8, 79.2), (24.3, 56.4), (24.3, 74.6), (29.0, 61.5),
+              (29.0, 69.5), (30.0, 53.5), (30.0, 78.2), (33.8, 55.0), (33.6, 65.7), (33.5, 76.5), (44.3, 54.7),
+              (44.3, 77.3)]
+
+
+def _xf(r):  # chest front surface (authored) at front row r
+    return XF(5) if r <= 26 else XF(5) + (XF(6.5) - XF(5)) * min(1.0, (r - 26) / 12.5)
+
+
+def _cross(y, z, h=1.7, w=0.6):
+    return [(y - w, z + h), (y + w, z + h), (y + w, z + w), (y + h, z + w), (y + h, z - w), (y + w, z - w),
+            (y + w, z - h), (y - w, z - h), (y - w, z - w), (y - h, z - w), (y - h, z + w), (y - w, z + w)]
+
+
+for _k, (_r, _c) in enumerate(FRONT_STUDS):
+    if _r < 10:  # neck bolts
+        add(f"rivetf{_k}", "neck", prism("x", XF(9) - 0.5, XF(9) + 0.7, _cross(_c + 89.5 - AX, FR(_r), 1.0, 0.4), S))
+        continue
+    _x = _xf(_r)
+    add(f"rivetf{_k}", "chest", prism("x", _x - 0.5, _x + 1.3, _cross(_c + 89.5 - AX, FR(_r)), S))
+for _k, (_r, _c) in enumerate(BACK_STUDS):
+    _rf = _r - 1
+    _x = XB(18) if _rf <= 26 else XB(18) + (XB(17) - XB(18)) * min(1.0, (_rf - 26) / 12.5)
+    _bone = "chest" if _rf < 39 else "spine"
+    add(f"rivetb{_k}", _bone, prism("x", _x - 1.3, _x + 0.5, _cross(-(_c + 90.5 - AX), FR(_rf)), S))
+# studs along the torso outline (front view cols 52-57 / 76-81, rows 21-44): small cream blocks on the flanks
+for _k, _r in enumerate(range(21, 45, 3)):
+    _yh = 14.5 if _r <= 26 else (14.5 - 4.5 * (_r - 26) / 12.5 if _r <= 38 else 11.5)
+    add(f"edge{_k}", "chest" if _r < 39 else "spine", box((-1.0, -_yh - 0.9, FR(_r) - 0.7), (1.0, -_yh + 1.0, FR(_r) + 0.7), S),
+        both=True)
 
 # ---------------------------------------------------------------- belt (S) rows 39-44, pelvis (T) rows 45-52
 add("belt", "spine", loft("z", [
@@ -196,5 +225,5 @@ add("prong_dn", "hand", prism("x", -0.8, 0.8, [(YL(6), FB(19)), (YR(8), FB(19)),
                               T), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'smile': 'chest', 'stud48': 'chest', 'stud51': 'chest', 'stud61': 'chest', 'stud58': 'chest', 'sho_spike': 'chest', 'thigh_stripe': 'thigh', 'thigh_back': 'thigh', 'shin_strip': 'shin', 'claw0': 'ankle', 'claw1': 'ankle', 'heel': 'ankle', 'elbow': 'forearm', 'knee': 'shin'}
+CARRIER = {'smile': 'chest', 'sho_spike': 'chest', 'thigh_stripe': 'thigh', 'thigh_back': 'thigh', 'shin_strip': 'shin', 'claw0': 'ankle', 'claw1': 'ankle', 'heel': 'ankle', 'elbow': 'forearm', 'knee': 'shin', 'rivetf0': 'neck', 'rivetf1': 'neck', 'rivetf2': 'chest', 'rivetf3': 'chest', 'rivetf4': 'chest', 'rivetf5': 'chest', 'rivetf6': 'chest', 'rivetf7': 'chest', 'rivetf8': 'chest', 'rivetf9': 'chest', 'rivetf10': 'chest', 'rivetf11': 'chest', 'rivetf12': 'chest', 'rivetf13': 'chest', 'rivetb0': 'chest', 'rivetb1': 'chest', 'rivetb2': 'chest', 'rivetb3': 'chest', 'rivetb4': 'chest', 'rivetb5': 'chest', 'rivetb6': 'chest', 'rivetb7': 'chest', 'rivetb8': 'chest', 'rivetb9': 'chest', 'rivetb10': 'chest', 'rivetb11': 'chest', 'rivetb12': 'chest', 'rivetb13': 'hipband', 'rivetb14': 'hipband', 'edge0': 'chest', 'edge1': 'chest', 'edge2': 'chest', 'edge3': 'chest', 'edge4': 'chest', 'edge5': 'chest', 'edge6': 'hipband', 'edge7': 'hipband'}
 PARTS = apply_tune(PARTS, load_tune("shadow"), CARRIER)

@@ -48,7 +48,8 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 60
+    "tertiary": 60,
+    "secondary": 28
    },
    "material": "shadow_head_paint",
    "stats": {}
@@ -68,7 +69,7 @@
    "faces_per_channel": {
     "tertiary": 52,
     "primary": 14,
-    "secondary": 68
+    "secondary": 494
    },
    "material": "shadow_torso_paint",
    "stats": {}
