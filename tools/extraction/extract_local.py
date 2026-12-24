@@ -56,7 +56,7 @@ def convert_music(out: Path) -> list[str]:
     out.mkdir(parents=True, exist_ok=True)
     for psm in sorted(RAW.glob("*.PSM")):
         dst = out / f"{psm.stem.lower()}.ogg"
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(psm), "-c:a", "libvorbis", "-q:a", "0", "-ac", "1", str(dst)],
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(psm), "-c:a", "libvorbis", "-q:a", "0", "-ac", "1", "-ar", "32000", str(dst)],
                            capture_output=True, text=True)
         if r.returncode == 0 and dst.exists():
             done.append(dst.name)
