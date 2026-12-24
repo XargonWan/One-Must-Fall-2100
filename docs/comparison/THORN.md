@@ -64,3 +64,26 @@ spikes and stance that read as width in the sprite are built as depth; the turnt
 compact, wider body with bent arms and a frog stance, while the model looks thin and leaning in the
 3/4 views (f06/f07 0.38). Punch/kick IoU dropped. Thorn needs a true-3D rebuild with an in-game 3/4
 camera yaw to get both views right. In-game: ~/.hermes/cache/scratch/refine_thorn.png.
+
+## Clean authoring pass (feat/three-quarter, tools/blender/hars/thorn_parts.py)
+
+Measured on the MECHLAB front (f00) and side (f05) views like blueprints, then a per-group translation/scale fit
+(`parts_fit.py thorn` -> thorn_tune.json; decals follow their carrier via CARRIER). The MECHLAB pose is the rest
+pose: upper arms horizontal, forearms hanging straight down. 61 parts, 600 faces, GLB 0.19 MB.
+Parts: dome head with cream eyes and red mouth; deep blue shoulder yoke; red chest V between two blue struts;
+four cream rib spikes per side (front and back); thin splayed thighs, red knee blocks, thin shins, red bird feet
+with three cream claws and a back spur; red upper arms with a blue band, thin blue forearms with a red stripe,
+red hands with cream claws; long cream elbow horns curving down to the tip.
+
+Truthful same-scale overlay (Blender MECHLAB render, `parts_overlay.py --render`): 0/54/90/180/270 deg
+0.77/0.70/0.73/0.75/0.75. Zoomed (Blender render): head 0.82, chest 0.79, horns 0.84; legs 0.65 before the
+bird-foot rework (pure-python overlay after it 0.71).
+
+Animation: `fit_pose_library_3d.py thorn --yaw 45` (299 poses, mean 0.46), then `TRACE_NO_BLOBS=1
+trace_pose_3d.py` (Thorn's red paint is chest/arms/knees/feet, not joint balls). Fight overlay sheets
+(~/.hermes/cache/scratch/har3q_thorn_m*.png): idle 0.66, walk 0.65, m1 0.64, punch 0.57, kick 0.60.
+In game (after `godot --headless --import`): 0 sprite fallbacks in 2 CPU matches; pose strips show the crouched
+stance, horns and arms on the sprite lines; models intact for both colour schemes.
+
+Still differs: horns end short of the sprite's sweep in the 54-deg view; rib spikes only approximate the radiating
+ring; legs/feet coincide only roughly per frame; punch/kick reach is short (no manual targets yet).
