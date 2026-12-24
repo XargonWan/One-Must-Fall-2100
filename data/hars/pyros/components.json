@@ -114,7 +114,7 @@
    ],
    "faces_per_channel": {
     "secondary": 20,
-    "primary": 26
+    "primary": 144
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -137,7 +137,7 @@
    ],
    "faces_per_channel": {
     "secondary": 20,
-    "primary": 26
+    "primary": 144
    },
    "material": "pyros_arm_l_paint",
    "stats": {}
@@ -208,8 +208,8 @@
     "jet_l"
    ],
    "faces_per_channel": {
-    "tertiary": 66,
-    "primary": 48
+    "tertiary": 101,
+    "primary": 94
    },
    "material": "pyros_leg_l_paint",
    "stats": {}

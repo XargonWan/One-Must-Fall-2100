@@ -85,15 +85,29 @@ add = adder(PARTS)
 
 # ---------------------------------------------------------------- head: rounded, front rows 3-13 (cols 52-70),
 # side rows 3-13 cols 3-15; crest S cols 60-61 rows 0-7 (side cols 4-8); fins S swept back (side cols 12-20)
+# owner close-up: round dome head (front rows 3-13 cols 51-70, widest rows 5-10), not fitted (the group fit shrank it)
 add("head", "head", loft("z", [
-    (FB(13), rect(XF(5), XB(13), YL(56), YR(66), 1.5)),
-    (FT(10), rect(XF(3), XB(15), YL(51), YR(70), 2.5)),
-    (FT(5), rect(XF(3), XB(15), YL(52), YR(70), 2.5)),
-    (FT(3), rect(XF(5), XB(12), YL(56), YR(65), 2.0)),
+    (FB(13), rect(XF(5), XB(14), YL(55), YR(66), 2.0)),
+    (FB(11), rect(XF(3), XB(15), YL(52), YR(69), 3.0)),
+    (FT(6), rect(XF(3), XB(15), YL(51), YR(70), 3.5)),
+    (FT(4), rect(XF(4), XB(14), YL(53), YR(68), 3.0)),
+    (FT(3), rect(XF(6), XB(12), YL(56), YR(65), 2.0)),
 ], T))
-add("crest", "head", prism("y", YL(60), YR(61), [(FT(0), XF(6)), (FT(0), XB(8)), (FT(4), XB(10)), (FT(4), XF(4))], S))
-add("fin", "head", prism("y", YL(57), YL(59), [(FT(3), XB(11)), (FT(4), XB(20)), (FT(6), XB(20)), (FB(12), XB(14)),
-                                               (FB(9), XB(11))], S), both=True)
+# crest S: ONE thin central blade (cols 60-61) running over the dome like a mohawk: a forward spike at the top
+# front (side rows 0-6 cols 4-8), down the face to row 7, over the top and a big swept-back fin behind the head
+# (side rows 3-12 to col 20, lower lobe to row 17 col 17)
+_CZ = 2.0  # the head group is fitted 2 px down (head tune dz -2); the crest rides on it as a decal
+# side view: three separate cream pieces on the centre line (cols 60-61): a front spike (rows 0-3, cols 4-8),
+# a swept-back fin (rows 3-8, back to col 20) and a lower lobe curling down-back (rows 9-16, cols 15-18);
+# front/back views show them as one 2-px stripe down the middle of the head
+_cy = (YL(60) - 0.3, YR(61) + 0.3)
+for _n, _poly in (("crest", ((FB(8), XF(3) + 0.5), (FT(3), XF(3) + 0.5), (FT(0), XF(5.5)), (FT(3), XF(8.5)),
+                             (FB(8), XF(5)))),
+                  ("crest_fin", ((FT(4.5), XB(10)), (FT(3), XB(13)), (FT(3.5), XB(20)), (FB(4.5), XB(20.5)),
+                                 (FB(8), XB(13.5)), (FB(8), XB(10)))),
+                  ("crest_lobe", ((FT(9), XB(12)), (FT(9), XB(15.5)), (FB(13), XB(18.5)), (FB(16), XB(18)),
+                                  (FB(14), XB(16)), (FB(11), XB(12))))):
+    add(_n, "head", prism("y", _cy[0], _cy[1], [(z + _CZ, x) for z, x in _poly], S))
 add("eye", "head", prism("x", XF(3) - 0.7, XF(3) + 0.4, [(YL(53), FT(8)), (YR(56), FT(9)), (YR(56), FB(12)),
                                                          (YL(53), FB(11))], P), both=True)
 
@@ -169,5 +183,5 @@ for _k, (r0, r1) in enumerate(((16, 17.5), (19.5, 21), (23.5, 25))):  # three cl
                                    S), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'eye': 'head', 'chest_p': 'chest', 'abd_p': 'abdomen', 'thigh_p': 'thigh', 'shin_p': 'shin', 'arm_stripe': 'upperarm', 'fore_stripe': 'forearm', 'toe0': 'foot', 'toe1': 'foot', 'claw1': 'claw0'}
+CARRIER = {'eye': 'head', 'crest': 'head', 'crest_fin': 'head', 'crest_lobe': 'head', 'chest_p': 'chest', 'abd_p': 'abdomen', 'thigh_p': 'thigh', 'shin_p': 'shin', 'arm_stripe': 'upperarm', 'fore_stripe': 'forearm', 'toe0': 'foot', 'toe1': 'foot', 'claw1': 'claw0'}
 PARTS = apply_tune(PARTS, load_tune("shredder"), CARRIER)

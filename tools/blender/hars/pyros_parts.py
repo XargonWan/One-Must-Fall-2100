@@ -129,15 +129,23 @@ add("robe", "pelvis", loft("z", [(FB(83), rect(XF(6), XB(15), YL(70), YR(79), 2.
                                   (FB(80.5), rect(XF(1), XB(21), YL(61), YR(87), 3.0))] +
                         [(FT(r), rect(XF(sf), XB(sb), YL(c0), YR(c1), 2.0)) for r, c0, c1, sf, sb in reversed(_robe)],
                         T))
-# red flames up from the hem (P shell over the lower robe, rows 64-80, flame tongues up to row 57 at the sides)
+# owner close-up: the lower robe is red flames: a red shell from the rounded bottom up to row 66, blue drips hanging
+# down into it (rows 66-76) and red tongues licking up into the blue (to rows 55-60), all round the robe
 add("hem", "pelvis", loft("z", [
-    (FB(80.8), rect(XF(0.6), XB(21.6), YL(60.6), YR(87.4), 3.0)),
+    (FB(83.2), rect(XF(5.6), XB(15.6), YL(69.6), YR(79.4), 2.0)),
+    (FB(80.5), rect(XF(0.6), XB(21.4), YL(60.6), YR(87.4), 3.0)),
     (FT(78), rect(XF(-0.4), XB(22.4), YL(57.6), YR(91.4), 2.0)),
-    (FT(70), rect(XF(2.6), XB(19.4), YL(61.6), YR(86.4), 2.0)),
+    (FT(74), rect(XF(1.6), XB(20.4), YL(59.6), YR(89.4), 2.0)),
+    (FT(69), rect(XF(3.0), XB(19.0), YL(62.6), YR(85.4), 2.0)),
 ], P))
-for _c, _r in ((64, 61), (67, 64), (71, 63), (77, 64), (81, 63), (84, 62)):  # flame tongues on the front
-    add(f"flame{_c}", "pelvis", prism("x", XF(4) - 0.5, XF(2) + 0.6, [(YL(_c) - 0.5, FT(71)), (YR(_c + 1) + 0.5, FT(71)),
-                                                                      (YL(_c) + 0.5, FT(_r))], P))
+_X0, _X1 = XF(1) + 0.4, XB(21) - 0.4   # through-depth slices: proud of the front and the back surface
+for _c, _rb in ((64, 71), (67, 75), (70, 72), (73, 76), (76, 70), (79, 74), (82, 72)):  # blue drips down
+    add(f"drip{_c}", "pelvis", prism("x", _X1, _X0, [(YL(_c) - 0.5, FT(68)), (YR(_c + 1) + 0.5, FT(68)), (YL(_c) + 1.0, FB(_rb + 1))], T))
+for _c, _rt in ((62, 58), (65, 61), (69, 59), (72, 62), (75, 57), (78, 60), (81, 58), (85, 59)):  # red tongues up
+    add(f"flame{_c}", "pelvis", prism("x", _X1, _X0, [(YL(_c) - 0.3, FB(70)), (YR(_c + 1) + 0.3, FB(70)), (YL(_c) + 1.0, FT(_rt))], P))
+for _x, _rt in ((4.0, 58), (0.0, 60), (-4.0, 57), (-8.0, 61)):  # tongues on the sides (through-width slices)
+    add(f"flame_s{int(_x)}", "pelvis", prism("y", YL(62) - 0.4, YR(86) + 0.4,
+                                             [(FB(67), _x - 1.2), (FB(67), _x + 1.2), (FT(_rt), _x)], P))
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
 # upper rods S rows 16-22 cols 29-52 (forward of the body: side rows 22-27 cols 5-10)
@@ -150,12 +158,21 @@ add("fore_rod", "forearm", loft("y", [
     (YL(28), rect(FB(20.5), FT(17.5), X_ARM - 2.0, X_ARM + 2.0, 0.7)),
 ], S), both=True)
 # flame hand P rows 14-24 cols 0-28: widest at the tips (rows 14-24), narrow at the wrist (rows 16-22)
-add("flame_hand", "hand", loft("y", [
+# owner close-up: the flame hand is a bundle of parallel red streamers (rows 14-24) of different lengths with
+# ragged tips (cols 0-4), spread a little in depth, not one smooth spindle
+add("flame_core", "hand", loft("y", [
     (YL(29), rect(FB(21.5), FT(16.5), X_ARM - 2.5, X_ARM + 2.5, 0.8)),
-    (YL(24), rect(FB(23.5), FT(14.5), X_ARM - 3.5, X_ARM + 3.5, 1.0)),
-    (YL(8), rect(FB(24), FT(14), X_ARM - 4.0, X_ARM + 4.0, 1.2)),
-    (YL(0), rect(FB(22.5), FT(16), X_ARM - 3.0, X_ARM + 3.0, 1.2)),
+    (YL(24), rect(FB(22.5), FT(15.5), X_ARM - 3.0, X_ARM + 3.0, 1.0)),
+    (YL(10), rect(FB(22), FT(16), X_ARM - 2.5, X_ARM + 2.5, 1.0)),
 ], P), both=True)
+for _k, (_r, _dx, _tip) in enumerate(((14.5, 0.0, 2), (16.0, 2.0, 0), (17.5, -2.0, 1), (19.0, 0.5, 0), (20.5, 2.2, 3),
+                                      (22.0, -1.8, 1), (23.5, 0.0, 4))):
+    _z = FR(_r)
+    add(f"streamer{_k}", "hand", loft("y", [
+        (YL(26), rect(_z - 0.8, _z + 0.8, X_ARM + _dx * 0.5 - 1.0, X_ARM + _dx * 0.5 + 1.0, 0.3)),
+        (YL(10), rect(_z - 0.9, _z + 0.9, X_ARM + _dx - 1.1, X_ARM + _dx + 1.1, 0.3)),
+        (YL(_tip), rect(_z - 0.3, _z + 0.3, X_ARM + _dx - 0.3, X_ARM + _dx + 0.3, 0.1)),
+    ], P), both=True)
 # lower rods S rows 35-38 cols 42-65, red end caps P rows 33-40 cols 37-41
 add("lower_rod", "x_pyros_lowerarm", loft("y", [
     (YR(65), rect(FB(38), FT(35), X_LOW - 1.8, X_LOW + 1.8, 0.6)),
@@ -167,5 +184,5 @@ add("lower_cap", "x_pyros_lowerhand", loft("y", [
 ], P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'ear': 'head', 'brow': 'head', 'flame64': 'robe', 'flame67': 'robe', 'flame71': 'robe', 'flame77': 'robe', 'flame81': 'robe', 'flame84': 'robe'}
+CARRIER = {'ear': 'head', 'brow': 'head', 'hem': 'robe', 'drip64': 'robe', 'drip67': 'robe', 'drip70': 'robe', 'drip73': 'robe', 'drip76': 'robe', 'drip79': 'robe', 'drip82': 'robe', 'flame62': 'robe', 'flame65': 'robe', 'flame69': 'robe', 'flame72': 'robe', 'flame75': 'robe', 'flame78': 'robe', 'flame81': 'robe', 'flame85': 'robe', 'flame_s4': 'robe', 'flame_s0': 'robe', 'flame_s-4': 'robe', 'flame_s-8': 'robe'}
 PARTS = apply_tune(PARTS, load_tune("pyros"), CARRIER)

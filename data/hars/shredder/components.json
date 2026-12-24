@@ -50,8 +50,8 @@
     "crest_l"
    ],
    "faces_per_channel": {
-    "tertiary": 26,
-    "secondary": 20,
+    "tertiary": 34,
+    "secondary": 23,
     "primary": 12
    },
    "material": "shredder_head_paint",

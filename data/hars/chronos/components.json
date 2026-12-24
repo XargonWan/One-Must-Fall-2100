@@ -67,8 +67,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 44,
-    "secondary": 5,
+    "tertiary": 56,
+    "secondary": 14,
     "primary": 26
    },
    "material": "chronos_torso_paint",

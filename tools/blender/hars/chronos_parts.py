@@ -97,15 +97,27 @@ add("eye", "head", prism("x", XF(2) - 0.6, XF(2) + 0.5, [(YL(54), FT(4)), (YR(56
 
 # ---------------------------------------------------------------- torso: rows 11-31 (row 11 cols 50-68, rows 13-19
 # cols 43-75, row 22 cols 45-72, row 26 cols 48-70, row 31 cols 52-66); cream chest triangle rows 18-31
-add("chest", "chest", loft("z", [
-    (FB(31), rect(XF(3), XB(11), YL(52), YR(66), 1.0)),
-    (FT(26), rect(XF(2), XB(12), YL(48), YR(70), 1.0)),
-    (FT(20), rect(XF(1.5), XB(12), YL(44), YR(73), 1.2)),
-    (FT(12.5), rect(XF(2), XB(12), YL(43), YR(75), 1.2)),
-    (FT(11), rect(XF(3), XB(11), YL(50), YR(68), 1.0)),
+# owner close-up: the torso is an open FRAME, not a solid block: a shoulder bar (rows 12-19 cols 43-75), two
+# struts running from the bar's outer ends (row 20 cols 44-51) down-in to the abdomen (row 31 cols 52-57), and a
+# faceted grey crystal (S) hanging inside as an inverted pyramid (row 19 cols 52-64 -> point at row 31 col 59),
+# with see-through gaps between crystal and struts (visible from the front AND the back)
+add("bar", "chest", loft("z", [
+    (FB(18.5), rect(XF(2), XB(11), YL(43), YR(75), 1.5)),
+    (FT(14), rect(XF(2), XB(11), YL(43), YR(75), 1.5)),
+    (FT(12.5), rect(XF(2.5), XB(10.5), YL(49), YR(69), 1.2)),
+    (FT(11), rect(XF(3), XB(10), YL(50), YR(68), 1.0)),
 ], T))
-add("emblem", "chest", prism("x", XF(1.5) - 0.5, XF(1.5) + 0.6, [(YL(53), FT(19)), (YR(65), FT(19)),
-                                                                 (YR(59), FB(31))], S))
+add("strut", "chest", loft("z", [
+    (FB(32), rect(XF(3), XB(10), YL(53), YR(57), 0.8)),
+    (FT(18), rect(XF(2.5), XB(10.5), YL(45), YR(49), 0.8)),
+], T), both=True)
+_xc = (XF(2) + XB(11)) / 2
+add("crystal", "chest", loft("z", [
+    (FB(31), [(_xc + 0.4, 0.0), (_xc, 0.4), (_xc - 0.4, 0.0), (_xc, -0.4)]),
+    (FT(24), [(_xc + 3.0, 0.0), (_xc, YR(63)), (_xc - 3.0, 0.0), (_xc, YL(55))]),
+    (FT(19.5), [(_xc + 3.5, 0.0), (_xc, YR(65)), (_xc - 3.5, 0.0), (_xc, YL(52))]),
+    (FT(18.5), [(_xc + 2.0, 0.0), (_xc, YR(63)), (_xc - 2.0, 0.0), (_xc, YL(54))]),
+], S))
 # abdomen rows 32-40 cols 48-70, belt P rows 41-45, pelvis rows 46-50 cols 50-68; side cols 1-11
 add("abdomen", "spine", loft("z", [
     (FB(40), rect(XF(1), XB(10), YL(49), YR(69), 1.0)),
@@ -144,6 +156,6 @@ add("hand", "hand", loft("y", [(YL(6), rect(_az0 - 0.3, _az1 + 0.3, XB(10) - 0.3
                                (YL(0), rect(_az0 + 0.5, _az1 - 0.5, XB(9), XF(3), 0.8))], P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {"eye": "head", "emblem": "chest", "belt": "abdomen", "knee": "shin", "ankle": "shin",
+CARRIER = {"eye": "head", "belt": "abdomen", "knee": "shin", "ankle": "shin",
            "sho_band": "upperarm", "elbow": "forearm", "hand": "forearm"}
 PARTS = apply_tune(PARTS, load_tune("chronos"), CARRIER)

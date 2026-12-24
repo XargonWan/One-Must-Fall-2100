@@ -57,7 +57,7 @@ Z_HIPJ = FR(37.0)
 Z_KNEE = FR(48.5)
 Z_ANKLE = FR(71.5)
 Z_SOLE = FB(75)
-Y_SHO = 22.0
+Y_SHO = 16.5  # owner: shoulder pivot under the yoke plate (was 22 = yoke edge: lowered arms hung off its corner)
 Y_ELB = 40.0
 Z_WRI = FR(37.0)
 Z_HAND = FR(44.0)
@@ -169,7 +169,10 @@ add("spur", "foot", loft("x", [  # back claw (side rows 72-75 behind the heel)
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
 # upper arm P rows 14-22 cols 31-52, T band cols 38-44 rows 17-21
+# shoulder ball (P) where the arm leaves the yoke; the upper arm starts inside the yoke at the pivot
+add("sho_ball", "upperarm", joint((0.0, -21.5, Z_SHO), 4.0, "y", P, hl=2.5), both=True)
 add("upperarm", "upperarm", loft("y", [
+    (-Y_SHO, rect(FB(21.5), FT(15), -3.5, 3.5, 1.0)),
     (YR(52), rect(FB(22), FT(14.5), -4.0, 4.0, 1.0)),
     (YL(31), rect(FB(22.5), FT(15), -3.5, 3.5, 1.0)),
 ], P), both=True)
@@ -201,5 +204,5 @@ add("horn", "upperarm", loft("y", [
     S), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
+CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
 PARTS = apply_tune(PARTS, load_tune("thorn"), CARRIER)
