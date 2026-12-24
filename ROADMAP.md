@@ -42,3 +42,6 @@ After Jaguar, implement all original HARs: movesets first (from original AF data
 
 ## Next: HAR materials (owner, after the model rebuild)
 Robots must not look like plain plastic: per-part materials inside the recolour shader (src/presentation/har_recolor.gdshader). Painted armour = metallic paint (medium metallic, low-medium roughness, clear-coat sheen); joints, pistons and bolts = bare steel/chrome; dark parts = rubber/carbon; eyes and lights = emissive; subtle edge wear, scratches and panel lines via small tiling detail normal/roughness maps; baked AO for depth. The recolour channels keep driving the paint colour. Apply after every HAR is rebuilt and approved.
+
+## Later: location-based HAR damage (owner, after materials)
+Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, cracked/chipped paint exposing bare metal, sparks/smoke from heavily damaged parts. Hit location from the sim hit point mapped to the nearest bone/part; per-part damage accumulates during the match (presentation only, sim untouched) via shader damage masks (dent normal + scorch/scratch decals) per part. In tournament mode it can persist between fights and be cleared by the Mechlab repair (links with the HAR damage value).
