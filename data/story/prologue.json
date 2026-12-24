@@ -1,0 +1,622 @@
+{
+ "id": "prologue",
+ "title": "ONE MUST FALL 2100",
+ "pages": [
+  {
+   "scene": 1,
+   "chapter": "Chapter ZERO",
+   "title": "The Origins of One Must Fall",
+   "image": "res://assets/ui/story/prologue_01.webp",
+   "text": "Long before giant machines entered the arenas, One Must Fall was a competition between human fighters."
+  },
+  {
+   "scene": 1,
+   "chapter": "Chapter ZERO",
+   "title": "The Origins of One Must Fall",
+   "image": "res://assets/ui/story/prologue_01.webp",
+   "text": "Advances in psychokinetic training allowed athletes to develop extraordinary physical abilities."
+  },
+  {
+   "scene": 1,
+   "chapter": "Chapter ZERO",
+   "title": "The Origins of One Must Fall",
+   "image": "res://assets/ui/story/prologue_01.webp",
+   "text": "As competitions grew increasingly dangerous, contact sports were outlawed in 2064. But humanity’s desire for competition never disappeared."
+  },
+  {
+   "scene": 2,
+   "chapter": "Chapter ZERO",
+   "title": "Reaching Beyond Earth",
+   "image": "res://assets/ui/story/prologue_02.webp",
+   "text": "The World Aeronautics and Robotics Corporation, better known as WAR, pioneered the development of Human Assisted Robots."
+  },
+  {
+   "scene": 2,
+   "chapter": "Chapter ZERO",
+   "title": "Reaching Beyond Earth",
+   "image": "res://assets/ui/story/prologue_02.webp",
+   "text": "Originally designed for space exploration and hazardous environments, these machines opened new frontiers for humanity."
+  },
+  {
+   "scene": 2,
+   "chapter": "Chapter ZERO",
+   "title": "Reaching Beyond Earth",
+   "image": "res://assets/ui/story/prologue_02.webp",
+   "text": "As mankind reached beyond Earth, WAR’s influence grew far beyond science and engineering."
+  },
+  {
+   "scene": 3,
+   "chapter": "Chapter ZERO",
+   "title": "Corporate Dominion",
+   "image": "res://assets/ui/story/prologue_03.webp",
+   "text": "By the late twenty-first century, multinational corporations had accumulated unprecedented wealth and political influence."
+  },
+  {
+   "scene": 3,
+   "chapter": "Chapter ZERO",
+   "title": "Corporate Dominion",
+   "image": "res://assets/ui/story/prologue_03.webp",
+   "text": "Governments became increasingly dependent on corporate technology, infrastructure and resources."
+  },
+  {
+   "scene": 3,
+   "chapter": "Chapter ZERO",
+   "title": "Corporate Dominion",
+   "image": "res://assets/ui/story/prologue_03.webp",
+   "text": "Among these corporations, few wielded greater influence than WAR."
+  },
+  {
+   "scene": 4,
+   "chapter": "Chapter ZERO",
+   "title": "The Human Cost",
+   "image": "res://assets/ui/story/prologue_04.webp",
+   "text": "Following the prohibition of contact sports, a new form of competition emerged: The Arena."
+  },
+  {
+   "scene": 4,
+   "chapter": "Chapter ZERO",
+   "title": "The Human Cost",
+   "image": "res://assets/ui/story/prologue_04.webp",
+   "text": "Human pilots operated powerful robotic frames from within."
+  },
+  {
+   "scene": 4,
+   "chapter": "Chapter ZERO",
+   "title": "The Human Cost",
+   "image": "res://assets/ui/story/prologue_04.webp",
+   "text": "Around 2082, a tragic accident left professional fighter Cosette Akira paralyzed."
+  },
+  {
+   "scene": 4,
+   "chapter": "Chapter ZERO",
+   "title": "The Human Cost",
+   "image": "res://assets/ui/story/prologue_04.webp",
+   "text": "Her accident became a symbol of the dangers of placing human pilots inside fighting machines."
+  },
+  {
+   "scene": 4,
+   "chapter": "Chapter ZERO",
+   "title": "The Human Cost",
+   "image": "res://assets/ui/story/prologue_04.webp",
+   "text": "Neural interface technology offered an alternative, allowing pilots to control robotic bodies without physically entering them."
+  },
+  {
+   "scene": 4,
+   "chapter": "Chapter ZERO",
+   "title": "The Human Cost",
+   "image": "res://assets/ui/story/prologue_04.webp",
+   "text": "For Cosette, it meant more than a safer way to fight. Through an HAR, she could experience the freedom of movement once again."
+  },
+  {
+   "scene": 5,
+   "chapter": "Chapter 2097",
+   "title": "The Major",
+   "image": "",
+   "text": "Under the leadership of Hans Kreissack, also known as the Major, WAR became one of the most powerful organizations in human history."
+  },
+  {
+   "scene": 5,
+   "chapter": "Chapter 2097",
+   "title": "The Major",
+   "image": "",
+   "text": "Once dedicated to scientific progress, the corporation increasingly pursued military supremacy and political control."
+  },
+  {
+   "scene": 5,
+   "chapter": "Chapter 2097",
+   "title": "The Major",
+   "image": "",
+   "text": "Those who opposed Kreissack’s ambitions soon discovered the price of defiance."
+  },
+  {
+   "scene": 6,
+   "chapter": "Chapter 2097",
+   "title": "The Devroe Dispute",
+   "image": "",
+   "text": "Among WAR’s most ambitious research programs was a project intended to overcome the biological limitations of the human body."
+  },
+  {
+   "scene": 6,
+   "chapter": "Chapter 2097",
+   "title": "The Devroe Dispute",
+   "image": "",
+   "text": "Dr. Devroe discovered that Kreissack’s intentions extended far beyond medical research."
+  },
+  {
+   "scene": 6,
+   "chapter": "Chapter 2097",
+   "title": "The Devroe Dispute",
+   "image": "",
+   "text": "Unwilling to support the Major’s ambitions, Devroe withdrew from the project."
+  },
+  {
+   "scene": 7,
+   "chapter": "Chapter 2097",
+   "title": "The Devroe Incident",
+   "image": "",
+   "text": "In 2092, Dr. Devroe and his wife were returning to Earth when their shuttle was destroyed."
+  },
+  {
+   "scene": 7,
+   "chapter": "Chapter 2097",
+   "title": "The Devroe Incident",
+   "image": "",
+   "text": "Neither survived."
+  },
+  {
+   "scene": 8,
+   "chapter": "Chapter 2097",
+   "title": "The Orphans",
+   "image": "",
+   "text": "Their children, Crystal and Christian Devroe, were left searching for answers."
+  },
+  {
+   "scene": 8,
+   "chapter": "Chapter 2097",
+   "title": "The Orphans",
+   "image": "",
+   "text": "Five years later, both would enter a competition that brought them face to face with WAR."
+  },
+  {
+   "scene": 9,
+   "chapter": "Chapter 2097",
+   "title": "The Ganymede Project",
+   "image": "",
+   "text": "In 2097, WAR prepared to establish a new colony on Ganymede, one of Jupiter’s largest moons."
+  },
+  {
+   "scene": 9,
+   "chapter": "Chapter 2097",
+   "title": "The Ganymede Project",
+   "image": "",
+   "text": "Control of the colony represented an extraordinary opportunity for humanity’s expanding presence in the solar system."
+  },
+  {
+   "scene": 9,
+   "chapter": "Chapter 2097",
+   "title": "The Ganymede Project",
+   "image": "",
+   "text": "The question of who would govern Ganymede soon became a matter of international interest."
+  },
+  {
+   "scene": 10,
+   "chapter": "Chapter 2097",
+   "title": "A Calculated Spectacle",
+   "image": "",
+   "text": "In 2097, WAR needed to appoint a representative to oversee the colonization of Ganymede."
+  },
+  {
+   "scene": 10,
+   "chapter": "Chapter 2097",
+   "title": "A Calculated Spectacle",
+   "image": "",
+   "text": "Shirro, WAR’s head of public relations, proposed turning the selection process into a worldwide entertainment event."
+  },
+  {
+   "scene": 10,
+   "chapter": "Chapter 2097",
+   "title": "A Calculated Spectacle",
+   "image": "",
+   "text": "Ten candidates would compete in a tournament, with control of the colony awarded to the winner."
+  },
+  {
+   "scene": 10,
+   "chapter": "Chapter 2097",
+   "title": "A Calculated Spectacle",
+   "image": "",
+   "text": "But the competition was more than a publicity stunt. WAR was secretly developing a machine specifically designed for combat."
+  },
+  {
+   "scene": 10,
+   "chapter": "Chapter 2097",
+   "title": "A Calculated Spectacle",
+   "image": "",
+   "text": "With such a technological advantage, the corporation believed it had nothing to lose."
+  },
+  {
+   "scene": 11,
+   "chapter": "Chapter 2097",
+   "title": "Project NOVA",
+   "image": "",
+   "text": "For two years, Major Kreissack had overseen the development of a revolutionary fighting machine: NOVA."
+  },
+  {
+   "scene": 11,
+   "chapter": "Chapter 2097",
+   "title": "Project NOVA",
+   "image": "",
+   "text": "Unlike conventional HARs, NOVA had been designed from the ground up for combat."
+  },
+  {
+   "scene": 11,
+   "chapter": "Chapter 2097",
+   "title": "Project NOVA",
+   "image": "",
+   "text": "Yet even within WAR, few understood the true nature of the project."
+  },
+  {
+   "scene": 11,
+   "chapter": "Chapter 2097",
+   "title": "Project NOVA",
+   "image": "",
+   "text": "Kreissack sought to eliminate the separation between man and machine by transferring the human brain into an artificial body."
+  },
+  {
+   "scene": 11,
+   "chapter": "Chapter 2097",
+   "title": "Project NOVA",
+   "image": "",
+   "text": "The competition for Ganymede would become the ultimate demonstration of his creation."
+  },
+  {
+   "scene": 12,
+   "chapter": "Chapter 2097",
+   "title": "One Must Fall",
+   "image": "",
+   "text": "Everything had been calculated. The publicity, the profits, the technological superiority."
+  },
+  {
+   "scene": 12,
+   "chapter": "Chapter 2097",
+   "title": "One Must Fall",
+   "image": "",
+   "text": "Victory was considered inevitable."
+  },
+  {
+   "scene": 12,
+   "chapter": "Chapter 2097",
+   "title": "One Must Fall",
+   "image": "",
+   "text": "But the competition did not end as WAR had intended."
+  },
+  {
+   "scene": 12,
+   "chapter": "Chapter 2097",
+   "title": "One Must Fall",
+   "image": "",
+   "text": "Against all expectations, NOVA fell."
+  },
+  {
+   "scene": 12,
+   "chapter": "Chapter 2097",
+   "title": "One Must Fall",
+   "image": "",
+   "text": "And with it, Kreissack’s ambitions."
+  },
+  {
+   "scene": 13,
+   "chapter": "Chapter 2097",
+   "title": "The Death of the Major",
+   "image": "",
+   "text": "Following the competition, the body of Hans Kreissack was discovered outside the NOVA laboratories."
+  },
+  {
+   "scene": 13,
+   "chapter": "Chapter 2097",
+   "title": "The Death of the Major",
+   "image": "",
+   "text": "His death marked the end of an era."
+  },
+  {
+   "scene": 13,
+   "chapter": "Chapter 2097",
+   "title": "The Death of the Major",
+   "image": "",
+   "text": "But the corporation he had built remained."
+  },
+  {
+   "scene": 14,
+   "chapter": "Chapter 2098",
+   "title": "A New Leadership",
+   "image": "",
+   "text": "In 2098, Jean-Paul was appointed president of WAR."
+  },
+  {
+   "scene": 14,
+   "chapter": "Chapter 2098",
+   "title": "A New Leadership",
+   "image": "",
+   "text": "The new administration promised transparency, reform and a return to the principles upon which the corporation had been founded."
+  },
+  {
+   "scene": 14,
+   "chapter": "Chapter 2098",
+   "title": "A New Leadership",
+   "image": "",
+   "text": "For the first time in years, many believed that WAR could become a force for progress once again."
+  },
+  {
+   "scene": 15,
+   "chapter": "Chapter 2098",
+   "title": "A Worldwide Phenomenon",
+   "image": "",
+   "text": "Despite the scandals surrounding the previous administration, public enthusiasm for HAR combat continued to grow."
+  },
+  {
+   "scene": 15,
+   "chapter": "Chapter 2098",
+   "title": "A Worldwide Phenomenon",
+   "image": "",
+   "text": "Professional competitions expanded across the world, attracting new pilots, sponsors and millions of spectators."
+  },
+  {
+   "scene": 15,
+   "chapter": "Chapter 2098",
+   "title": "A Worldwide Phenomenon",
+   "image": "",
+   "text": "Even NOVA was eventually introduced into professional competition as a conventional, pilot-controlled HAR."
+  },
+  {
+   "scene": 15,
+   "chapter": "Chapter 2098",
+   "title": "A Worldwide Phenomenon",
+   "image": "",
+   "text": "A new era of competitive robotic combat had begun."
+  },
+  {
+   "scene": 16,
+   "chapter": "Chapter 2099",
+   "title": "The International Circuit",
+   "image": "",
+   "text": "By 2099, professional HAR combat had developed into an international tournament circuit."
+  },
+  {
+   "scene": 16,
+   "chapter": "Chapter 2099",
+   "title": "The International Circuit",
+   "image": "",
+   "text": "Pilots traveled across the world, competing for prize money, sponsorships and recognition."
+  },
+  {
+   "scene": 16,
+   "chapter": "Chapter 2099",
+   "title": "The International Circuit",
+   "image": "",
+   "text": "For the greatest fighters, every tournament represented another step toward the World Championship."
+  },
+  {
+   "scene": 17,
+   "chapter": "Chapter 2099",
+   "title": "The World Champion",
+   "image": "",
+   "text": "The 2099 World Championship brought together some of the greatest HAR pilots in history."
+  },
+  {
+   "scene": 17,
+   "chapter": "Chapter 2099",
+   "title": "The World Champion",
+   "image": "",
+   "text": "After an extraordinary tournament season, Ian Tavares emerged victorious, claiming the title of World Champion."
+  },
+  {
+   "scene": 17,
+   "chapter": "Chapter 2099",
+   "title": "The World Champion",
+   "image": "",
+   "text": "A new generation of fighters was already preparing to challenge him."
+  },
+  {
+   "scene": 18,
+   "chapter": "Chapter 2099",
+   "title": "Behind Bars",
+   "image": "",
+   "text": "Meanwhile, investigations into the activities of WAR’s former administration continued."
+  },
+  {
+   "scene": 18,
+   "chapter": "Chapter 2099",
+   "title": "Behind Bars",
+   "image": "",
+   "text": "Raven, once one of the corporation’s most influential figures and a celebrated HAR pilot, was taken into custody."
+  },
+  {
+   "scene": 18,
+   "chapter": "Chapter 2099",
+   "title": "Behind Bars",
+   "image": "",
+   "text": "His future in professional competition remained uncertain."
+  },
+  {
+   "scene": 19,
+   "chapter": "Chapter 2099",
+   "title": "Passing the Torch",
+   "image": "",
+   "text": "As HAR technology continued to evolve, the expertise required to maintain these machines became increasingly sophisticated."
+  },
+  {
+   "scene": 19,
+   "chapter": "Chapter 2099",
+   "title": "Passing the Torch",
+   "image": "",
+   "text": "Veteran mechanic Plug McEllis began working alongside Dr. Lynn Yarr, whose expertise bridged the fields of medicine and advanced HAR technology."
+  },
+  {
+   "scene": 19,
+   "chapter": "Chapter 2099",
+   "title": "Passing the Torch",
+   "image": "",
+   "text": "Together, they prepared for the challenges of the upcoming tournament season."
+  },
+  {
+   "scene": 20,
+   "chapter": "Chapter 2099",
+   "title": "A New Form of Life",
+   "image": "",
+   "text": "In 2099, humanity witnessed another technological breakthrough."
+  },
+  {
+   "scene": 20,
+   "chapter": "Chapter 2099",
+   "title": "A New Form of Life",
+   "image": "",
+   "text": "A new form of artificial life was introduced to the world: the SyntH."
+  },
+  {
+   "scene": 20,
+   "chapter": "Chapter 2099",
+   "title": "A New Form of Life",
+   "image": "",
+   "text": "Capable of independent thought, learning and emotional development, SyntH challenged the traditional distinction between artificial intelligence and living beings."
+  },
+  {
+   "scene": 20,
+   "chapter": "Chapter 2099",
+   "title": "A New Form of Life",
+   "image": "",
+   "text": "Among them was Rekku, who would soon become the first SyntH to enter the world of professional HAR combat."
+  },
+  {
+   "scene": 21,
+   "chapter": "Chapter 2100",
+   "title": "A Corporate Coup",
+   "image": "",
+   "text": "Despite its apparent recovery, tensions within WAR’s leadership continued to grow."
+  },
+  {
+   "scene": 21,
+   "chapter": "Chapter 2100",
+   "title": "A Corporate Coup",
+   "image": "",
+   "text": "At the beginning of 2100, an internal power struggle brought Jean-Paul’s presidency to an abrupt end."
+  },
+  {
+   "scene": 21,
+   "chapter": "Chapter 2100",
+   "title": "A Corporate Coup",
+   "image": "",
+   "text": "Backed by influential members of the corporation, Nicoli assumed control of WAR."
+  },
+  {
+   "scene": 21,
+   "chapter": "Chapter 2100",
+   "title": "A Corporate Coup",
+   "image": "",
+   "text": "The corporation was once again under new management."
+  },
+  {
+   "scene": 22,
+   "chapter": "Chapter 2100",
+   "title": "The Return of Raven",
+   "image": "",
+   "text": "One of the first controversial decisions of the new administration concerned a familiar figure."
+  },
+  {
+   "scene": 22,
+   "chapter": "Chapter 2100",
+   "title": "The Return of Raven",
+   "image": "",
+   "text": "Following an intervention by WAR, former world champion Raven was released from custody."
+  },
+  {
+   "scene": 22,
+   "chapter": "Chapter 2100",
+   "title": "The Return of Raven",
+   "image": "",
+   "text": "Despite his involvement with Kreissack’s former administration, Raven was granted permission to return to professional HAR competition."
+  },
+  {
+   "scene": 22,
+   "chapter": "Chapter 2100",
+   "title": "The Return of Raven",
+   "image": "",
+   "text": "His return was met with both excitement and controversy."
+  },
+  {
+   "scene": 23,
+   "chapter": "Chapter 2100",
+   "title": "The Next Generation",
+   "image": "",
+   "text": "As the year 2100 approached, a new generation of Human Assisted Robots was unveiled."
+  },
+  {
+   "scene": 23,
+   "chapter": "Chapter 2100",
+   "title": "The Next Generation",
+   "image": "",
+   "text": "Advances in robotics, neural interfaces and combat systems promised to redefine professional HAR competition."
+  },
+  {
+   "scene": 23,
+   "chapter": "Chapter 2100",
+   "title": "The Next Generation",
+   "image": "",
+   "text": "Experienced champions and ambitious newcomers alike prepared to enter the arena."
+  },
+  {
+   "scene": 24,
+   "chapter": "Chapter 2100",
+   "title": "One Must Fall 2100",
+   "image": "",
+   "text": "The 2100 international championship was officially announced."
+  },
+  {
+   "scene": 24,
+   "chapter": "Chapter 2100",
+   "title": "One Must Fall 2100",
+   "image": "",
+   "text": "New machines, new contenders and new arenas awaited those willing to challenge the world’s greatest fighters."
+  },
+  {
+   "scene": 24,
+   "chapter": "Chapter 2100",
+   "title": "One Must Fall 2100",
+   "image": "",
+   "text": "The first destination of the tournament season would be Japan."
+  },
+  {
+   "scene": 25,
+   "chapter": "Chapter 2100",
+   "title": "Welcome to Nara",
+   "image": "",
+   "text": "In the historic city of Nara, preparations for the opening tournament were finally complete."
+  },
+  {
+   "scene": 25,
+   "chapter": "Chapter 2100",
+   "title": "Welcome to Nara",
+   "image": "",
+   "text": "Pilots from across the world gathered to compete, each carrying their own ambitions, dreams and reasons to fight."
+  },
+  {
+   "scene": 25,
+   "chapter": "Chapter 2100",
+   "title": "Welcome to Nara",
+   "image": "",
+   "text": "The year is 2100."
+  },
+  {
+   "scene": 25,
+   "chapter": "Chapter 2100",
+   "title": "Welcome to Nara",
+   "image": "",
+   "text": "A new tournament is about to begin."
+  },
+  {
+   "scene": 25,
+   "chapter": "Chapter 2100",
+   "title": "Welcome to Nara",
+   "image": "",
+   "text": "ONE MUST FALL"
+  }
+ ]
+}

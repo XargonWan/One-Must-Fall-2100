@@ -26,6 +26,7 @@ var items: Array[Array] = [
 	["ONE PLAYER GAME", true, "arcade"],
 	["TWO PLAYER GAME", true, "two_players"],
 	["TOURNAMENT PLAY", true, "tournament"],
+	["THE STORY SO FAR", true, "story"],
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", true, "config"],
 	["GAMEPLAY", true, "gameplay"],
@@ -72,6 +73,12 @@ func _ready() -> void:
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
 			_open_config(a.get_slice("=", 1) if "=" in a else "video")
+		elif a.begins_with("--story="): # dev: play a story directly (--story-page=N, 1-based)
+			var pg: int = 0
+			for b: String in OS.get_cmdline_user_args():
+				if b.begins_with("--story-page="):
+					pg = maxi(0, b.get_slice("=", 1).to_int() - 1)
+			StoryPlayer.play(self, a.get_slice("=", 1), Callable(), pg)
 
 
 var _config: ConfigMenu
@@ -203,6 +210,9 @@ func _activate() -> void:
 		return
 	if action == "versus":
 		_open_submenu(VERSUS_ITEMS)
+		return
+	if action == "story": # THE STORY SO FAR: prologue slideshow over the menu, menu music keeps playing
+		StoryPlayer.play(self, "prologue")
 		return
 	if action == "back":
 		items = main_items
