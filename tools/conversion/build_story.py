@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "art_source/story"
 SOURCES = {"prologue": "OMF2100_Historical_Prologue.odt"}
-MAX_W = 1920
+MAX_W = 1600  # keeps the AppImage under the 50 MB chat limit
 
 
 def paragraphs(odt: Path):
