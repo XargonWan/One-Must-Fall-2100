@@ -1,0 +1,593 @@
+{
+  "_doc": "VS screen pre-fight exchange (OMF:2100 lines, own text). Selection in src/modes/prefight_lines.gd: exact pair > wildcard pair ('*') > taunt of P1 + reply of P2 > generic. Set in 2100 (owner canon, data/story/prologue.json): original-roster pilots get NEW lines in their 2097 voice; the 2097 ENGLISH.DAT insults are only a voice reference (they assume a living Kreissack, Raven as WAR champion, Jean-Paul as president). Keys are pilot slugs (MatchSetup.portrait_slug). Mixed case prose, short.",
+  "generic": [
+    [
+      "Let's see what that HAR can really do.",
+      "More than you'll be able to handle."
+    ],
+    [
+      "No hard feelings when this is over.",
+      "Save the speech for the medics."
+    ],
+    [
+      "The crowd came for a show. Let's give them one.",
+      "They'll get one. You just won't enjoy it."
+    ],
+    [
+      "I hope your technician is on call tonight.",
+      "Worry about your own repair bill."
+    ]
+  ],
+  "pilots": {
+    "crystal": {
+      "taunts": [
+        "I've fought for answers before. I'm still fighting.",
+        "Every match brings me closer to the truth."
+      ],
+      "replies": [
+        "You're in the way of something bigger than this match.",
+        "I didn't come back to lose to you."
+      ]
+    },
+    "steffan": {
+      "taunts": [
+        "Try to keep up. I won't slow down for you.",
+        "I've studied your moves. They're slow."
+      ],
+      "replies": [
+        "Brave words. Let's test them.",
+        "I'll be quick about this."
+      ]
+    },
+    "milano": {
+      "taunts": [
+        "The ring is my home. You're just visiting.",
+        "Let me show you real technique."
+      ],
+      "replies": [
+        "You fight with your mouth. I fight with my hands.",
+        "Feet planted. Let's go."
+      ]
+    },
+    "christian": {
+      "taunts": [
+        "I don't need luck. I have a plan.",
+        "Our family paid for this sport. I'm collecting."
+      ],
+      "replies": [
+        "Every move you make, I've already seen.",
+        "Then let's settle it in the arena."
+      ]
+    },
+    "shirro": {
+      "taunts": [
+        "I have outlasted two WAR presidents. I will outlast you.",
+        "Patience, youngster. The lesson begins."
+      ],
+      "replies": [
+        "Age teaches. Today you are the student.",
+        "Hmph. Show me respect in the ring."
+      ]
+    },
+    "jean_paul": {
+      "taunts": [
+        "I ran WAR once. I can still run this ring.",
+        "Presidents come and go. Pilots remain."
+      ],
+      "replies": [
+        "You're looking at a man with nothing left to lose.",
+        "Office politics never hit this hard."
+      ]
+    },
+    "ibrahim": {
+      "taunts": [
+        "Every machine has a weak point. I built most of them.",
+        "I know exactly how your HAR was welded."
+      ],
+      "replies": [
+        "Steady hands, steady mind. Begin.",
+        "Let the better engineering win."
+      ]
+    },
+    "angel": {
+      "taunts": [
+        "You won't see me coming.",
+        "Heaven or hell, I'll send you somewhere."
+      ],
+      "replies": [
+        "Pray it's quick.",
+        "You talk too much for someone about to fall."
+      ]
+    },
+    "cossette": {
+      "taunts": [
+        "My body stayed in 2082. My will didn't.",
+        "In this HAR I can run again. Try to catch me."
+      ],
+      "replies": [
+        "I've lost more than a match before. I'm not afraid of you.",
+        "Every step this machine takes is mine. Watch it."
+      ]
+    },
+    "raven": {
+      "taunts": [
+        "A cell teaches you patience. And spite.",
+        "They let me out for a reason. Want to find out why?"
+      ],
+      "replies": [
+        "I've had a long time to think about fights like this.",
+        "Freedom suits me. Losing doesn't."
+      ]
+    },
+    "kreissack": {
+      "taunts": [
+        "They found a body outside NOVA. Are you sure it was mine?",
+        "Death is a rumour. WAR is forever."
+      ],
+      "replies": [
+        "You fight a ghost, and you are losing.",
+        "Insect. Some legacies do not stay buried."
+      ]
+    },
+    "p1": {
+      "taunts": [
+        "Let's get this done.",
+        "I've had worse days than you."
+      ],
+      "replies": [
+        "Fine. Talk later.",
+        "We'll see."
+      ]
+    },
+    "p2": {
+      "taunts": [
+        "Cute HAR. Did your mom pick the paint?",
+        "Blink and you'll miss the whole fight."
+      ],
+      "replies": [
+        "Oh, you're actually serious. Adorable.",
+        "Try not to cry on the live feed."
+      ]
+    },
+    "p3": {
+      "taunts": [
+        "Hope you ate breakfast. You'll need it.",
+        "Heavy hands, light heart. Let's dance."
+      ],
+      "replies": [
+        "Ha! I like you. I'll still flatten you.",
+        "Bring it, friend."
+      ]
+    },
+    "p4": {
+      "taunts": [
+        "Calm minds win fights. Is yours calm?",
+        "I've already counted your mistakes."
+      ],
+      "replies": [
+        "Breathe. It'll be over soon.",
+        "Precision beats noise. Every time."
+      ]
+    },
+    "p5": {
+      "taunts": [
+        "Your rhythm is predictable. Ninety-two percent.",
+        "Analysis complete. You will lose."
+      ],
+      "replies": [
+        "Recalculating. The outcome stays the same.",
+        "Your heart rate betrays you."
+      ]
+    },
+    "p6": {
+      "taunts": [
+        "I don't do waiting. Let's go!",
+        "Bet I hit you before you finish thinking."
+      ],
+      "replies": [
+        "Finally, someone worth the trouble!",
+        "Prove it. Right now."
+      ]
+    },
+    "nick": {
+      "taunts": [
+        "You don't know who I am. Keep it that way.",
+        "Don't ask about my past. Ask about your future."
+      ],
+      "replies": [
+        "...",
+        "You won't remember this fight either."
+      ]
+    },
+    "annabelle": {
+      "taunts": [
+        "Smile, the cameras love a knockout.",
+        "I work in front of millions. You don't scare me."
+      ],
+      "replies": [
+        "Careful, darling. Don't scratch my paint.",
+        "This will look great on the highlight reel."
+      ]
+    },
+    "marcus": {
+      "taunts": [
+        "No stunt doubles in here. Just me.",
+        "I've played this scene a hundred times. I win."
+      ],
+      "replies": [
+        "Cut! Let's take it from the top.",
+        "Nice line. Mine's better: you lose."
+      ]
+    },
+    "maya": {
+      "taunts": [
+        "Back in my day, HARs had real hydraulics.",
+        "New machines, old tricks. Mine still work."
+      ],
+      "replies": [
+        "Kids these days trust the software too much.",
+        "Mind the old lady. She hits hard."
+      ]
+    },
+    "imani": {
+      "taunts": [
+        "The desert taught me to fight in the heat.",
+        "My people are watching. I won't disappoint them."
+      ],
+      "replies": [
+        "Composure first. Then victory.",
+        "You picked the wrong champion to challenge."
+      ]
+    },
+    "rekku": {
+      "taunts": [
+        "Ooh, a new opponent! What does losing feel like for you?",
+        "I want to know my limits. Help me find them!"
+      ],
+      "replies": [
+        "This body is so much fun. Let's play!",
+        "Curious. You seem nervous. Is that normal?"
+      ]
+    },
+    "zero": {
+      "taunts": [
+        "Recording.",
+        "Your data will be useful."
+      ],
+      "replies": [
+        "Noted.",
+        "Proceed."
+      ]
+    },
+    "rei": {
+      "taunts": [
+        "Is this what humans call excitement?",
+        "Today's experiment: you."
+      ],
+      "replies": [
+        "Fascinating. Please continue.",
+        "I would like to understand you. By fighting you."
+      ]
+    },
+    "ian_tavares": {
+      "taunts": [
+        "I lost the title once. I won't lose it again to you.",
+        "I'm looking for the one who beat me. You'll do for practice."
+      ],
+      "replies": [
+        "Former champion. Still more than enough for you.",
+        "Whoever took my title, I'll find them. You're just in the way."
+      ]
+    },
+    "nicoli": {
+      "taunts": [
+        "WAR is under new management. So is this arena.",
+        "I don't lose. Not in the boardroom, not here."
+      ],
+      "replies": [
+        "You're fighting in my company's ring.",
+        "Ambition is admirable. Yours ends today."
+      ]
+    }
+  },
+  "pairs": [
+    {
+      "a": "crystal",
+      "b": "raven",
+      "lines": [
+        [
+          "They let you out? After everything with Kreissack?",
+          "WAR needed me. Maybe you'll understand someday."
+        ]
+      ]
+    },
+    {
+      "a": "raven",
+      "b": "crystal",
+      "lines": [
+        [
+          "Still chasing ghosts, Crystal?",
+          "Still serving them, Raven?"
+        ]
+      ]
+    },
+    {
+      "a": "crystal",
+      "b": "nicoli",
+      "lines": [
+        [
+          "Another man buying WAR. I've seen how that ends.",
+          "Then you know who wins, Ms. Devroe."
+        ]
+      ]
+    },
+    {
+      "a": "nicoli",
+      "b": "crystal",
+      "lines": [
+        [
+          "A Devroe in my arena. How sentimental.",
+          "Your arena? Let's see you keep it."
+        ]
+      ]
+    },
+    {
+      "a": "jean_paul",
+      "b": "nicoli",
+      "lines": [
+        [
+          "You stole my presidency behind closed doors.",
+          "I took it in the open. You just weren't looking."
+        ]
+      ]
+    },
+    {
+      "a": "nicoli",
+      "b": "jean_paul",
+      "lines": [
+        [
+          "Retirement doesn't suit you, Jean-Paul.",
+          "Neither does my chair suit you."
+        ]
+      ]
+    },
+    {
+      "a": "raven",
+      "b": "nicoli",
+      "lines": [
+        [
+          "You opened my cell. What do you want for it?",
+          "Loyalty. Starting with a win tonight."
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "rekku",
+      "lines": [
+        [
+          "A SyntH in a HAR? Is that even legal?",
+          "The rules say pilot. They never said human!"
+        ],
+        [
+          "Do you even feel pain, SyntH?",
+          "Not sure yet! Let's find out together."
+        ]
+      ]
+    },
+    {
+      "a": "rekku",
+      "b": "*",
+      "lines": [
+        [
+          "First SyntH in the ring! Want to make history with me?",
+          "History won't remember the toaster."
+        ],
+        [
+          "Humans always look so worried before a fight. Why?",
+          "Because some of us can't be rebooted."
+        ]
+      ]
+    },
+    {
+      "a": "rekku",
+      "b": "zero",
+      "lines": [
+        [
+          "Zero! Smile a little, it's a fight!",
+          "Smiling is inefficient."
+        ]
+      ]
+    },
+    {
+      "a": "rekku",
+      "b": "rei",
+      "lines": [
+        [
+          "Rei! Let's see who learns faster!",
+          "I already took notes on you, Rekku."
+        ]
+      ]
+    },
+    {
+      "a": "rekku",
+      "b": "cossette",
+      "lines": [
+        [
+          "You fight through a HAR too? We're the same!",
+          "Not the same. I remember what legs felt like."
+        ]
+      ]
+    },
+    {
+      "a": "cossette",
+      "b": "rekku",
+      "lines": [
+        [
+          "You were born in a machine. I had to learn to live in one.",
+          "Then you can teach me! After I win."
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "cossette",
+      "lines": [
+        [
+          "Cossette Akira. I watched your accident on the news.",
+          "Then watch closely now. I'm still standing."
+        ]
+      ]
+    },
+    {
+      "a": "cossette",
+      "b": "*",
+      "lines": [
+        [
+          "I can't walk out there. In here, I'll run you down.",
+          "The machine is fast. Is the pilot?"
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "raven",
+      "lines": [
+        [
+          "Fresh out of custody and straight to the ring?",
+          "Prison was quiet. You'll be even quieter."
+        ]
+      ]
+    },
+    {
+      "a": "jean_paul",
+      "b": "raven",
+      "lines": [
+        [
+          "They released you over my objection, Raven.",
+          "Your objections stopped mattering in January."
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "jean_paul",
+      "lines": [
+        [
+          "How's it feel, former president?",
+          "Lighter. I can finally fight back."
+        ]
+      ]
+    },
+    {
+      "a": "zero",
+      "b": "*",
+      "lines": [
+        [
+          "Scanning SyntH registry. You are not on it.",
+          "Good. I'm the one with a pulse."
+        ]
+      ]
+    },
+    {
+      "a": "p5",
+      "b": "rekku",
+      "lines": [
+        [
+          "Rekku. The first of us. I studied your matches.",
+          "Then you know I never do the same thing twice!"
+        ]
+      ]
+    },
+    {
+      "a": "p6",
+      "b": "rekku",
+      "lines": [
+        [
+          "Move over, Rekku. There's a new SyntH in town.",
+          "The more the merrier! Now fight me!"
+        ]
+      ]
+    },
+    {
+      "a": "crystal",
+      "b": "christian",
+      "lines": [
+        [
+          "Brother. Mother would hate to see us fight.",
+          "Then let's make it worth watching, sis."
+        ]
+      ]
+    },
+    {
+      "a": "christian",
+      "b": "crystal",
+      "lines": [
+        [
+          "Ready to lose to your little brother again?",
+          "By three minutes, Christian. Three minutes."
+        ]
+      ]
+    },
+    {
+      "a": "jean_paul",
+      "b": "*",
+      "lines": [
+        [
+          "They took WAR from me. They won't take this ring.",
+          "A president without a company. How sad."
+        ]
+      ]
+    },
+    {
+      "a": "raven",
+      "b": "jean_paul",
+      "lines": [
+        [
+          "Jean-Paul. They threw you out the week I walked out.",
+          "Enjoy the irony while you still have a HAR."
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "kreissack",
+      "lines": [
+        [
+          "Kreissack is dead. Who's in that HAR?",
+          "Someone who remembers everything you did."
+        ]
+      ]
+    },
+    {
+      "a": "raven",
+      "b": "*",
+      "lines": [
+        [
+          "First fight since custody. Don't make it boring.",
+          "You should have stayed inside, Raven."
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "ian_tavares",
+      "lines": [
+        [
+          "The 2099 champion. Heard somebody knocked you off the top.",
+          "They did. And I've been training ever since."
+        ]
+      ]
+    },
+    {
+      "a": "ian_tavares",
+      "b": "*",
+      "lines": [
+        [
+          "Someone took the belt from me. You won't take my pride.",
+          "An ex-champion with something to prove. Dangerous."
+        ]
+      ]
+    }
+  ]
+}

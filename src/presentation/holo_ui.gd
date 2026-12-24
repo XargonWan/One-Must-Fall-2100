@@ -27,7 +27,8 @@ static func is_hd() -> bool:
 
 ## True when the event is the F4 2D/HD toggle (handled; caller redraws / rebuilds).
 static func toggle_event(event: InputEvent) -> bool:
-	if event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F4:
+	# F4 2D fallback is a dev tool only (owner: OMF:2100 exposes no 2D option)
+	if OS.is_debug_build() and event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_F4:
 		is_hd()
 		hd = not hd
 		return true

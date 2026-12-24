@@ -811,7 +811,7 @@ func _draw_hd() -> void:
 		_draw_hd_pilot_page(s, t)
 	else:
 		_draw_hd_har_page(s, t)
-	HoloUi.hint_bar(self, size, s, [["ARROWS", "MOVE"], ["PUNCH", "SELECT"], ["P+K", "UNDO"], ["ESC", "BACK"], ["F4", "2D"]])
+	HoloUi.hint_bar(self, size, s, [["ARROWS", "MOVE"], ["PUNCH", "SELECT"], ["P+K", "UNDO"], ["ESC", "BACK"]] + ([["F4", "2D"]] if OS.is_debug_build() else []))
 	if fade_time > 0:
 		var level: int
 		if fade_time < FADE_TIME / 2:

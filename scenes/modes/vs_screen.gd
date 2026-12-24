@@ -13,6 +13,8 @@ const ARENA_SCENE: String = "res://scenes/modes/versus_proto.tscn"
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
 const COLOR_YELLOW: int = 0xCF
 const COLOR_GREEN: int = 0xA7
+const Prefight = preload("res://src/modes/prefight_lines.gd")
+const TYPE_CPS: float = 45.0 # pre-fight text typing speed (chars/s), like the newsroom
 
 var bk: BkFile
 var pal: PackedColorArray
@@ -22,6 +24,8 @@ var two_players: bool = false
 static var _cpu_arena: int = 0
 var photo_tex: Array = [null, null]
 var photo_sprite: Array = [{}, {}]
+var _lines: Array = ["", ""] # pre-fight exchange: P1 taunt, P2 reply
+var _lines_t0: float = 0.0
 
 
 func _ready() -> void:
@@ -66,7 +70,38 @@ func _ready() -> void:
 		_cpu_arena = (_cpu_arena + 1) % 5
 		if MatchSetup.pilot_ids[1] == MatchSetup.PILOT_KREISSACK:
 			MatchSetup.arena = 0
+	_pick_lines()
 	_set_hd(HoloUi.is_hd())
+
+
+func _pick_lines() -> void:
+	var a: int = int(MatchSetup.pilot(0).get("pilot_id", MatchSetup.pilot_ids[0]))
+	var b: int = int(MatchSetup.pilot(1).get("pilot_id", MatchSetup.pilot_ids[1]))
+	var seed_value: int = int(Time.get_ticks_usec())
+	if TournamentRun.active:
+		# player is a custom pilot (generic taunt); opponent by name (2097 TRN quotes don't fit 2100)
+		_lines = Prefight.pick("", Prefight.slug_of(_hd_name(1)), seed_value)
+	else:
+		_lines = Prefight.for_pilots(a, b, seed_value)
+	_lines_t0 = Time.get_ticks_msec() / 1000.0
+
+
+## Typed-out exchange: P1 line (left, P1 colour) then the reply (right, P2 colour).
+func _draw_exchange(r: Rect2, s: float, t: float) -> void:
+	var px: int = int(15 * s)
+	var n: float = (t - _lines_t0) * TYPE_CPS
+	var l0: String = String(_lines[0])
+	var l1: String = String(_lines[1])
+	var c0: int = clampi(int(n), 0, l0.length())
+	var c1: int = clampi(int(n - l0.length() - TYPE_CPS * 0.4), 0, l1.length())
+	var half: float = r.size.y * 0.5
+	var lab: int = int(12 * s)
+	HoloUi.text(self, Vector2(r.position.x, r.position.y + lab), _hd_name(0).to_upper(), lab, HoloUi.P1)
+	HoloUi.paragraph(self, Rect2(r.position.x, r.position.y + lab + 2 * s, r.size.x * 0.8, half - lab), l0.substr(0, c0), px, HoloUi.P1)
+	if c1 > 0 or c0 >= l0.length():
+		var y1: float = r.position.y + half
+		HoloUi.text(self, Vector2(r.position.x, y1 + lab), _hd_name(1).to_upper(), lab, HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x)
+		HoloUi.paragraph(self, Rect2(r.position.x + r.size.x * 0.2, y1 + lab + 2 * s, r.size.x * 0.8, half - lab), l1.substr(0, c1), px, HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -328,11 +363,10 @@ func _draw_hd() -> void:
 	var br: Rect2 = Rect2(40 * s, bottom - 120 * s, size.x - 80 * s, 110 * s)
 	var p1: Dictionary = MatchSetup.pilot(0)
 	var p2: Dictionary = MatchSetup.pilot(1)
+	var inner: Rect2 = Rect2(br.position.x + 24 * s, br.position.y + 14 * s, br.size.x - 48 * s, br.size.y - 20 * s)
 	if TournamentRun.active:
-		HoloUi.panel(self, br, s, "TRANSMISSION", HoloUi.P2)
-		var q: Array = p2.get("quotes", [])
-		if not q.is_empty():
-			HoloUi.paragraph(self, Rect2(br.position.x + 24 * s, br.position.y + 20 * s, br.size.x - 48 * s, br.size.y - 28 * s), "\"%s\"" % String(q[0]).strip_edges(), int(16 * s), HoloUi.AMBER)
+		HoloUi.panel(self, br, s, "PRE-FIGHT", HoloUi.P2)
+		_draw_exchange(inner, s, t)
 	elif two_players:
 		HoloUi.panel(self, br, s, "ARENA")
 		var a: int = MatchSetup.arena
@@ -358,15 +392,19 @@ func _draw_hd() -> void:
 		HoloUi.paragraph(self, Rect2(tx2, br.position.y + 42 * s, next.position.x - tx2 - 20 * s, br.size.y - 48 * s), OmfLanguage.get_text(66 + a), int(13 * s), HoloUi.GREEN)
 	else:
 		HoloUi.panel(self, br, s, "PRE-FIGHT")
-		HoloUi.paragraph(self, Rect2(br.position.x + 24 * s, br.position.y + 18 * s, br.size.x * 0.5 - 36 * s, br.size.y - 24 * s),
-				MatchSetup.vs_quote(749, int(p1.pilot_id), int(p2.pilot_id)), int(14 * s), HoloUi.P1)
-		HoloUi.paragraph(self, Rect2(br.position.x + br.size.x * 0.5 + 12 * s, br.position.y + 18 * s, br.size.x * 0.5 - 36 * s, br.size.y - 24 * s),
-				MatchSetup.vs_quote(870, int(p2.pilot_id), int(p1.pilot_id)), int(14 * s), HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT)
+		_draw_exchange(inner, s, t)
 	var fb: Rect2 = Rect2(size.x * 0.5 - 110 * s, top + 250 * s, 220 * s, 44 * s)
 	HoloUi.highlight(self, fb, s, t)
 	HoloUi.text(self, Vector2(fb.position.x, fb.position.y + 30 * s), "FIGHT", int(22 * s), HoloUi.TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER, fb.size.x)
 	_btn["fight"] = fb
-	var hints: Array = [["PUNCH", "FIGHT"], ["ESC", "BACK"], ["F4", "2D"]]
+	if two_players and not TournamentRun.active:
+		# the bottom panel holds the arena choice: exchange goes under the FIGHT button
+		var er: Rect2 = Rect2(mid_x - 40 * s, fb.end.y + 12 * s, mid_w + 80 * s, br.position.y - fb.end.y - 20 * s)
+		if er.size.y > 60 * s:
+			_draw_exchange(er, s, t)
+	var hints: Array = [["PUNCH", "FIGHT"], ["ESC", "BACK"]]
+	if OS.is_debug_build():
+		hints.append(["F4", "2D"]) # dev only: OMF:2100 exposes no 2D option
 	if two_players and not TournamentRun.active:
 		hints.push_front(["\u2190\u2192", "ARENA"])
 	HoloUi.hint_bar(self, size, s, hints)

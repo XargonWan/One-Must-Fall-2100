@@ -119,7 +119,9 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 	var bar: Rect2 = Rect2(24 * s, size.y - 56 * s, size.x - 48 * s, 34 * s)
 	ci.draw_colored_polygon(cut_rect(bar, 10 * s), PANEL)
 	glow_line(ci, cut_rect(bar, 10 * s), GREEN, lw)
-	var hints: Array = [["ENTER", "SELECT"], ["ESC", "BACK" if not top_level else "—"], ["↑↓", "MOVE"], ["F4", "2D MENU"]]
+	var hints: Array = [["ENTER", "SELECT"], ["ESC", "BACK" if not top_level else "—"], ["↑↓", "MOVE"]]
+	if OS.is_debug_build():
+		hints.append(["F4", "2D MENU"]) # dev only
 	var hx: float = bar.end.x - 16 * s
 	var hpx: int = int(13 * s)
 	for k: int in range(hints.size() - 1, -1, -1):
