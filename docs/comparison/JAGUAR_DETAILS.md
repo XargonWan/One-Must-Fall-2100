@@ -15,15 +15,46 @@ Turntable mean IoU 0.815 -> 0.812 (native silhouettes); same-scale overlay 0/54/
 | Eyes | wide slanted red diamonds, outer end high, recessed in the visor | 1-px slits, mostly buried | FIXED: wide slanted slabs, proud of the visor |
 | Neck | wide gold ring (cylinder) | small red block | FIXED: 8-sided ring r 3.8 |
 | Helmet back | faceted point (triangle facet, apex down) | flat | FIXED: low pyramid wedge |
-| Helmet shape | straight-sided inverted pyramid, flared top rim | rounded lower prow | OPEN (prow profile was owner-tuned on the native sprite; needs a decision) |
+| Helmet shape | straight-sided inverted pyramid, flared top rim | rounded lower prow | FIXED (pass 2): straight sides + flared rim |
 | Chest emblem | cat mask ends in a chin point | 1-px stem down to the belt | FIXED: chin point |
 | Chest back | V facet (triangle apex down) | flat back plate | FIXED: low pyramid wedge |
-| Chest side | stepped plates (upper box + two horizontal bands) | single block | OPEN |
+| Chest side | stepped plates (upper box + two horizontal bands) | single block | FIXED (pass 2): 3 bevelled flank plates |
 | Waist / hip joints | vertical metal drums | hex balls across y | FIXED: vertical 8-sided drums |
-| Knee | metal cylinder across the leg in the thigh/shin gap, shin top has a small lip | flat pad | FIXED: cylinder (lip OPEN) |
+| Knee | metal cylinder across the leg in the thigh/shin gap, shin top has a small lip | flat pad | FIXED: cylinder; lip FIXED (pass 2) |
 | Ankle | flared metal ring round the leg | flat band | FIXED: 8-sided ring |
-| Heel spur | small cone under the ankle ring (back view) | none | OPEN (hidden inside the heel when tried) |
+| Heel spur | small cone under the ankle ring (back view) | none | FIXED (pass 2): spur behind the heel block, visible from back/side |
 | Abdomen / pelvis | trapezoid blocks with chamfer facets | similar | OK |
 | Arms, claws, shoulder spikes | match at this scale | | OK |
 
 In game (melee HAR page, pilots Crystal and Shirro): both colour schemes clean, no shards or floating parts.
+
+## Pass 2 (owner: "same treatment as Katana/Shadow/Thorn, it isn't finished")
+
+Close-ups (HD | Blender model | blend, local only): `~/.hermes/cache/scratch/jaguar_cl_{before,v3}_{head,chest,waist,legs,arms,flank,back}.png`;
+native-turntable head overlays `jaguar_native_head_{before,after}.png`. Bones unchanged, so no full re-trace.
+
+- Helmet: front outline is now a straight line from the rim (row 0.9, hw 9.3) to the chin (row 8.5, hw 4.5) under a
+  flared rim (rows -0.5..0.9, hw 10); side profile box-like (front x 5.0, back -5.5, chamfered top corners), prow
+  flattened (x 4.9 - 0.3|y|). Checked on the native turntable too (per-row masks: at most 1 px off at rows 1/4/9).
+- Chest flank: three bevelled plates (rows 12.4-20, 20.6-23.4, 24-26.8) following the slanted flank, carried by the
+  chest's full fit (`FULL` in jaguar_parts.py).
+- Knee: drum narrowed (hl 1.9) with a flared lip on top of the shin (rows 59.7-60.7). Heel spur: P cone under the
+  ankle ring, 1.1 px behind the heel block.
+- Eyes: owner wants white, not grey: new fixed-white paint channel W=5 (vertex colour 1,1,1; har_recolor.gdshader
+  draws it white, shaded 0.78-1.0; Blender preview too). Checked in game for both colour schemes.
+- Arms, claws, shoulders, spikes, emblem regions, back V facets: match at this scale, unchanged (arm size unchanged).
+
+Same-scale native turntable IoU (views 0/54/90/180, region mean), before -> after:
+full 0.875 -> 0.871, head 0.830 -> 0.824, chest 0.889 -> 0.890, waist 0.899 -> 0.899, legs 0.861 -> 0.849.
+The small drops are the HD details (heel spur, shin lip, rim) that the 1-px native silhouette does not draw.
+
+Poses (hand-authored overrides, `pose_overrides.json`, new tracer key `lock` keeps prerotated bones fixed while
+the limbs are re-traced):
+- crouch punch m30, all frames: torso turned to profile (prerot spine z 20, chest z 25, locked), arm targets for
+  f2; f1/f3 skip the continuity solve (`start: none`), which otherwise pulled them back to the frontal basin.
+  Sheet IoU 0.63/0.60/0.55/0.55 -> 0.61/0.51/0.56/0.56; the torso now shows its side like the sprite (emblem hidden)
+  and the punching arm reaches the sprite's fist. Sheet `~/.hermes/cache/scratch/jaguar_pose_m30_{before,after}.png`.
+- hard punch m32 f1: torso to profile (spine z 20 + lean 10, chest z 25, locked): IoU 0.46 -> 0.58.
+  Sheet `jaguar_pose_m32_{before,after}.png`.
+In game: pose strips m10/11/30/32/41/42/48/49 clean, 0 sprite fallbacks in 2 CPU matches (228/255 flipped frames
+drawn in 3D), melee HAR page clean for Crystal and Jean-Paul colours.
