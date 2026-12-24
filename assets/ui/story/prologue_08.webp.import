@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/prologue_08.webp-980e7002c1422219154a1c75e57d
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.8
+compress/lossy_quality=0.6
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

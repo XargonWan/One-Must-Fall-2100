@@ -94,10 +94,10 @@ def main():
             # Import as LOSSY: lossless .ctex of full-screen art bloats the AppImage (~1 MB per image).
             imp = dst.with_name(dst.name + ".import")
             if imp.exists():
-                imp.write_text(imp.read_text().replace("compress/mode=0", "compress/mode=1"))
+                imp.write_text(imp.read_text().replace("compress/mode=0", "compress/mode=1").replace("compress/lossy_quality=0.7", "compress/lossy_quality=0.6"))
             else:
                 imp.write_text('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]\n\n'
-                               'compress/mode=1\ncompress/lossy_quality=0.8\nmipmaps/generate=false\n')
+                               'compress/mode=1\ncompress/lossy_quality=0.6\nmipmaps/generate=false\n')
             img = "res://" + dst.relative_to(ROOT).as_posix()
             print(f"scene {sc['num']:02d}: {src.name} -> {dst.name} {dst.stat().st_size // 1024} KB")
         for i, t in enumerate(sc["texts"]):
