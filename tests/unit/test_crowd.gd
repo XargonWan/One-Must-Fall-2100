@@ -25,7 +25,7 @@ func test_flow() -> void:
 	c.on_health(0.8, 0.5)
 	assert_eq(c.state, CS.ENGAGED, "no chant at 50%")
 	c.on_health(0.8, 0.2)
-	assert_eq(c.state, CS.LOW_HEALTH_CHANT, "chant under 25%")
+	assert_eq(c.state, CS.LOW_HEALTH_CHANT, "chant under 45%")
 	_run(c, 3.0)
 	assert_eq(c.chant > 0.5, true, "chant crossfaded in")
 	c.on_ko()

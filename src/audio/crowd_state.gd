@@ -12,7 +12,7 @@ const CHANT: Array[float] = [0.0, 0.0, 0.65, 0.9, 0.0]
 const SURGE: float = 0.3 # extra bed level during a surge
 const SURGE_TIME: float = 1.2
 const BIG_HIT: float = 0.10 # damage >= 10% of max health = big hit
-const LOW_HEALTH: float = 0.25
+const LOW_HEALTH: float = 0.45 # owner: chant starts earlier so it lasts; it stays until the round ends
 const RAMP: float = 0.5 # level units per second
 const RAMP_OUT: float = 1.5
 
