@@ -78,12 +78,12 @@ func _advance(dt: float) -> void:
 	while _stage < STAGES.size() and _t >= STAGES[_stage]:
 		_t -= STAGES[_stage]
 		_stage += 1
+		_strikes.clear()
 	if _stage >= STAGES.size():
 		_finish()
 		return
-	if _stage < 2 and _t >= 0.0 and not _fired.has("s%d" % _stage):
-		_fired["s%d" % _stage] = true # owner: thunder before each text, like the original intro
-		_play(THUNDER)
+	if _stage < 2:
+		_credit_events()
 	if _stage == 2:
 		_logo_events()
 
@@ -102,6 +102,7 @@ func _input(event: InputEvent) -> void:
 	# skip to the next screen (the logo screen goes straight to the menu)
 	_t = 0.0
 	_stage += 1
+	_strikes.clear()
 	if _stage >= STAGES.size():
 		_finish()
 
@@ -126,9 +127,35 @@ func _logo_events() -> void:
 			_play(ev[4])
 
 
-func _strike(t0: float, n: int, w: float) -> void:
+## Owner: credit screens get the same lightning as the logo: thunder + white flash + bolts on the text
+## as each screen opens, a smaller strike mid-screen, and a white flash on the transition out.
+func _credit_events() -> void:
+	var k: String = "c%d_" % _stage
+	for ev: Array in [[0.0, "a", 2, 1.4, THUNDER], [1.2, "b", 1, 0.8, ZAP]]:
+		if _t >= ev[0] and not _fired.has(k + ev[1]):
+			_fired[k + ev[1]] = true
+			_strike(ev[0], ev[2], ev[3], _credit_rect())
+			_play(ev[4])
+
+
+func _credit_rect() -> Rect2:
 	var sz: Vector2 = _view.size
-	var lr: Rect2 = _logo_rect()
+	var s: float = minf(sz.y / 720.0, sz.x / 1280.0)
+	return Rect2(Vector2((sz.x - 560.0 * s) * 0.5, sz.y * 0.46 - 70 * s), Vector2(560.0 * s, 130 * s))
+
+
+## White flash at the start of each screen and on the way out (transitions), 0..1.
+func _transition_flash() -> float:
+	var d: float = STAGES[_stage]
+	var f: float = clampf(1.0 - _t / 0.22, 0.0, 1.0) # opening flash
+	if _stage < 2:
+		f = maxf(f, clampf(1.0 - (d - _t) / 0.18, 0.0, 1.0) * 0.8) # flash into the next screen
+	return f
+
+
+func _strike(t0: float, n: int, w: float, target: Rect2 = Rect2()) -> void:
+	var sz: Vector2 = _view.size
+	var lr: Rect2 = target if target.size != Vector2.ZERO else _logo_rect()
 	var bolts: Array = []
 	for i: int in n:
 		var a: Vector2 = Vector2(_rng.randf_range(sz.x * 0.1, sz.x * 0.9), -10.0)
@@ -179,6 +206,14 @@ func _draw_view() -> void:
 					["Original game \u00a9 1994 Diversions Entertainment / Epic MegaGames", "Built on OpenOMF"])
 		2:
 			_logo_screen(sz, s, a)
+	if _stage < 2:
+		for st: Dictionary in _strikes:
+			var f: float = LightningFx.flicker(_t - st["t0"], 0.5)
+			for b: Dictionary in st["bolts"]:
+				LightningFx.draw_bolt(_view, b, f, st["w"] * 2.2 * s)
+	var wf: float = _transition_flash()
+	if wf > 0.0:
+		_view.draw_rect(Rect2(Vector2.ZERO, sz), Color(0.95, 1.0, 0.97, wf * 0.85))
 
 
 func _credit(sz: Vector2, s: float, a: float, small: String, big: String, notes: Array) -> void:
