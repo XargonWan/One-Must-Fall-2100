@@ -7,6 +7,7 @@ class_name IntroOverlay
 extends CanvasLayer
 
 signal finished
+signal logo_struck ## owner: the OMF theme starts on the first strike on the logo
 
 const LOGO_PATH: String = "res://assets/ui/logo/omf2100_logo.png"
 const THUNDER: String = "res://assets/audio/sfx/thunder_strike.wav"
@@ -125,6 +126,8 @@ func _logo_events() -> void:
 			_fired[ev[1]] = true
 			_strike(ev[0], ev[2], ev[3])
 			_play(ev[4])
+			if ev[1] == "a":
+				logo_struck.emit()
 
 
 ## Owner: credit screens get the same lightning as the logo: thunder + white flash + bolts on the text

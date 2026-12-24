@@ -66,7 +66,8 @@ func _ready() -> void:
 	_set_3d(use_3d)
 	if IntroOverlay.should_show():
 		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
-		intro.finished.connect(_play_music) # owner: music starts with the main menu, as in the original
+		intro.logo_struck.connect(_play_music) # owner: the theme starts with the first lightning on the logo
+		intro.finished.connect(_play_music) # skipped intro: start it with the menu (no restart if playing)
 		add_child(intro)
 	else:
 		_play_music()
