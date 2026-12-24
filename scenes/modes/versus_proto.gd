@@ -384,6 +384,21 @@ func _update_3d() -> void:
 			_note_3d_fallback(i, h)
 		elif flip_v or h.y_percent != 100:
 			flipped_3d_total += 1 # frames that used to fall back to sprites (thrown/held/squashed)
+			if flip_v:
+				flip_shot_n += 1
+				if flip_shot_n == 6:
+					_shot_flip()
+
+
+var flip_shot_n: int = 0
+
+## Dev: `--shot-flip=/abs.png` saves the viewport on the first vertically flipped (thrown) 3D frame.
+func _shot_flip() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--shot-flip="):
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(a.get_slice("=", 1))
+			print("SHOT_FLIP saved")
 
 
 ## Dev counter of frames drawn as 2D sprites because the 3D view could not pose them (missing pose).

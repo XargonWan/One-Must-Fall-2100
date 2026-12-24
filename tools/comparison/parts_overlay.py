@@ -23,6 +23,11 @@ if "--render" in sys.argv:
     i = sys.argv.index("--render")
     RENDER = Path(sys.argv[i + 1])
     del sys.argv[i:i + 2]
+ZOOM = None  # --zoom r0,r1[,c0,c1]: crop every view to absolute MECHLAB rows (and columns), for close-ups
+if "--zoom" in sys.argv:
+    i = sys.argv.index("--zoom")
+    ZOOM = [int(v) for v in sys.argv[i + 1].split(",")]
+    del sys.argv[i:i + 2]
 har, out = sys.argv[1], sys.argv[2]
 views = list(range(20)) if len(sys.argv) <= 3 or sys.argv[3] == "all" else [int(v) for v in sys.argv[3].split(",")]
 S = int(sys.argv[4]) if len(sys.argv) > 4 else 3
@@ -78,6 +83,15 @@ for k in views:
     md = full.crop((x0, y0, x0 + W, y0 + H))
     sa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     sa.alpha_composite(sp, (30, 6))
+    if ZOOM:  # region close-up: absolute MECHLAB rows [r0, r1), columns = union bbox of that band + 3 px
+        r0, r1 = ZOOM[0] - y0, ZOOM[1] - y0
+        band = (np.asarray(sa)[r0:r1, :, 3] > 40) | (np.asarray(md)[r0:r1, :, 3] > 127)
+        cs = np.nonzero(band.any(0))[0]
+        c0, c1 = (max(int(cs.min()) - 3, 0), min(int(cs.max()) + 4, W)) if len(cs) else (0, W)
+        if len(ZOOM) > 2:  # optional absolute column window (left/right leg, etc.)
+            c0, c1 = max(c0, ZOOM[2] - x0), min(c1, ZOOM[3] - x0)
+        sa, md = sa.crop((c0, r0, c1, r1)), md.crop((c0, r0, c1, r1))
+        W, H = sa.size
     ms = np.asarray(sa)[:, :, 3] > 40
     mm = np.asarray(md)[:, :, 3] > 127
     iou = (ms & mm).sum() / max((ms | mm).sum(), 1)

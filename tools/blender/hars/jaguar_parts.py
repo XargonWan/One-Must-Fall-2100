@@ -79,17 +79,30 @@ def add(name, bone, part, both=False):
 # side: rows 2-8 cols 6-16 (x 4.7..-5.3), row 1 cols 8-16, row 0 cols 8-15: the top is a rounded crest
 # front-to-back (arched profile), not a flat lid. Built as a loft across the width (y): every slice is the
 # side profile below, squeezed between the trapezoid's lower edge zb(y) and the crest zt(y).
-_Z0, _Z1 = Z_CHIN - 0.6, Z_HEAD_TOP + 0.4
+_Z0, _Z1 = Z_CHIN - 0.6, Z_HEAD_TOP - 0.6
 _PROF = [  # side profile (z, x) at y = 0, convex, front = +x
     (_Z0, 3.6), (FR(7.0), 5.0), (FR(4.0), 5.0), (FR(1.8), 4.7), (FR(0.6), 3.7), (_Z1 - 0.2, 2.0),
     (_Z1, -0.4), (_Z1 - 0.3, -2.8), (FR(0.4), -4.5), (FR(1.8), -5.4), (FR(5.0), -5.6), (_Z0, -3.6)]
 
 
 def _head_slice(y):
-    a = abs(y)
-    zb = float(_interp(a, [0.0, 4.0, 7.0, 9.5, 10.0], [_Z0, _Z0, FR(5.2), FR(1.8), FR(0.7)]))
-    zt = float(_interp(a, [0.0, 8.0, 10.0], [_Z1, _Z1 - 0.1, _Z1 - 0.8]))
-    return [(zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x) for z, x in _PROF]
+    """Slice at lateral offset y (sprite-centred): bottom edge from the front-view half-widths, front face a
+    shallow prow (the side view sees the eye slits 2 px behind the front silhouette: x 4.7 at y 0, ~2.7 at
+    |y| 4.3), back flat at x -5.3 (side cols 6-16)."""
+    a = abs(y - HEAD_YC)
+    # front half-widths per row: r0 10, r2 9, r3 8, r4 7, r5 6.5, r6/7 5.5, r8 4.5
+    zb = float(_interp(a, [0.0, 4.5, 5.5, 6.5, 7.0, 8.0, 9.0, 10.0],
+                       [_Z0, FR(8.6), FR(7.5), FR(5.6), FR(4.6), FR(3.5), FR(2.5), FR(0.2)]))
+    zt = float(_interp(a, [0.0, 8.0, 10.0], [_Z1, _Z1 - 0.1, _Z1 - 0.6]))
+    xf = 4.9 - 0.47 * min(a, 6.0)
+    out = []
+    for z, x in _PROF:
+        x = x * xf / 5.0 if x > 0 else x * 5.3 / 5.6
+        out.append((zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x))
+    return out
+
+
+HEAD_YC = FC(59.0)  # the sprite head is centred on col 59 (y -0.7), not on the turntable axis
 
 
 def _interp(v, xs, ys):
@@ -99,12 +112,20 @@ def _interp(v, xs, ys):
     return ys[-1]
 
 
-add("helmet", "head", loft("y", [(y, _head_slice(y)) for y in (-10.0, -9.5, -7.0, -4.0, 4.0, 7.0, 9.5, 10.0)], T))
-# eyes: 1-px slanted S slits flush with the vertical face plane (x 5.0): inner ends low (rows 5-6, cols 57/62),
-# outer ends high (row 3, cols 55.5/64), an angry V like the sprite; 0.08 proud of the face
+_HY = (0.0, 4.5, 5.5, 6.5, 7.0, 8.0, 9.0, 10.0)
+add("helmet", "head", loft("y", [(HEAD_YC + s * a, _head_slice(HEAD_YC + s * a))
+                                 for s, a in [(-1, v) for v in _HY[:0:-1]] + [(1, v) for v in _HY]], T))
+# eyes: 1-px S slits on the prow's slanted cheek planes (front rows 3-6: image-left eye col 56 row 4 -> col 57
+# row 6, right eye col 64 row 3 -> col 62 row 6: outer ends high); the side view sees them at x ~2.7
 for _g in (-1, 1):
-    _eye = [(_g * 2.1, FR(6.9)), (_g * 3.0, FR(6.9)), (_g * 4.7, FR(3.4)), (_g * 3.8, FR(3.4))]
-    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", 4.4, 5.08, _eye, S))
+    _o, _i = (FC(55.6), FR(3.6)), (FC(57.6), FR(6.9))
+    if _g > 0:
+        _o, _i = (FC(64.6), FR(2.8)), (FC(62.4), FR(6.9))
+    _w = 0.55 * _g
+    _eye = [(_o[0] - _w, _o[1]), (_o[0] + _w, _o[1]), (_i[0] + _w, _i[1]), (_i[0] - _w, _i[1])]
+    _ax = abs(0.5 * (_o[0] + _i[0]) - HEAD_YC)
+    _xf = 4.9 - 0.47 * min(_ax, 6.0)
+    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", _xf - 1.2, _xf + 0.12, _eye, S))
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
 add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (3.6, 2.8, Z_CHIN), P, chamfer=0.8))
 
@@ -124,11 +145,14 @@ _emb = [(FC(53) + 0.5, FR(15)), (FC(56), FR(18)), (FC(63.5), FR(18)), (FC(66.5) 
 # a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
 add("emblem", "chest", prism("x", 7.9, 8.3, [(a, b) for a, b in _emb], S))
 # emblem eyes (body colour slits inside the cat face, front rows 20-22)
+# cat-face cutouts traced from the f00 pixel rows: image-left eye = row 20 col 55, row 21 cols 56-57,
+# row 22 cols 56-58 (slanting down toward the centre), mirrored about col 59.5
+_eye_r = [(FC(54.5), FR(19.5)), (FC(55.6), FR(19.5)), (FC(58.6), FR(22.0)), (FC(58.6), FR(22.6)),
+          (FC(55.5), FR(22.6)), (FC(54.6), FR(20.6))]
 for _g in (-1, 1):
-    _c = 0.3 + _g * 2.2
-    add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest",
-        prism("x", 8.0, 8.38, [(_c - 1.2, FR(22.3)), (_c + 1.2, FR(22.3)), (_c + _g * 1.6, FR(20.3)),
-                              (_c - _g * 0.4, FR(21.0))], T))
+    _pts = _eye_r if _g < 0 else [(2 * FC(59.5) - a, b) for a, b in reversed(_eye_r)]
+    add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest", prism("x", 8.0, 8.4, _pts, T))
+# the dark notch between the ears (rows 15-17 cols 57-62 are body colour) is the polygon dip above
 # shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81)
 add("spike", "chest", prism("x", -1.0, 1.0, [(-13.8, FR(12.0)), (-17.5, FR(12.0)), (-22.0, FR(5.6)),
                                              (-20.6, FR(5.6))], T))
