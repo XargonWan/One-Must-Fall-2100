@@ -221,9 +221,12 @@ for _g in (-1, 1):  # hip joints: vertical drums (HD) (front rows 41-42, cols 54
     add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", drum((0.8, _g * 4.2, Z_HIPJ), 2.5, "z", 1.4))
 # pelvis: one solid block rows 42-51 (hw 8.5 -> 6.5) down to where the thighs split at row 52; no separate
 # crotch wedge (it read as extra pieces between the thigh tops). Side rows 42-53 cols 7-15.
+# Owner: the old block down to row 51.6 overlapped the thigh tops by 10 rows and, once the thighs swung apart
+# (walk, kicks, guard stance), showed as a useless plate hanging between the legs. The thighs already cover
+# rows 42-52 in the turntable, so the pelvis now ends just under the hip drums with a chamfered underside.
 add("pelvis", "pelvis", loft("z", [
-    (FR(51.6), rect(-4.6, 4.2, -6.6, 6.6, 1.0)),
-    (FR(46.5), rect(-5.2, 4.6, -7.6, 7.6, 1.0)),
+    (FR(45.6), rect(-3.6, 3.2, -4.0, 4.0, 1.0)),
+    (FR(44.8), rect(-5.0, 4.4, -7.4, 7.4, 1.0)),
     (FR(42.3), rect(-5.0, 4.4, -8.0, 8.0, 1.0)),
 ], T))
 

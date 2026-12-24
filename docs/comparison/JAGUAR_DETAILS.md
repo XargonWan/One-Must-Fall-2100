@@ -58,3 +58,9 @@ the limbs are re-traced):
   Sheet `jaguar_pose_m32_{before,after}.png`.
 In game: pose strips m10/11/30/32/41/42/48/49 clean, 0 sprite fallbacks in 2 CPU matches (228/255 flipped frames
 drawn in 3D), melee HAR page clean for Crystal and Jean-Paul colours.
+
+## Crotch artifact (owner: "a useless artifact between its legs")
+The pelvis block ran down to row 51.6, overlapping the thigh tops by ~10 rows; in the guard stance, walk and
+kicks the thighs swing apart and its lower half showed as a dark plate hanging between the legs. The pelvis now
+ends just under the hip drums (row 45.6, chamfered underside); the thighs alone fill rows 42-52 like the sprite.
+Turntable mean IoU 0.812 -> 0.810; pose strips m4/10/11/41/42/48/49 clean, 0 sprite fallbacks in a CPU match.
