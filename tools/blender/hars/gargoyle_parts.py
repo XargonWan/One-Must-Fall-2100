@@ -89,7 +89,7 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"upperarm_{_s}": ((0, _g * Y_SHO, Z_SHO), (0, _g * Y_ELB, Z_SHO)),
         f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_WRI, Z_SHO)),
         f"hand_{_s}": ((0, _g * Y_WRI, Z_SHO), (0, _g * Y_HAND, Z_SHO)),
-        f"x_gargoyle_wing_{_s}": ((-3.0, _g * 14.0, FT(30)), (-30.0, _g * 40.0, FT(18))),
+        f"x_gargoyle_wing_{_s}": ((2.0, _g * 3.0, 31.0), (-43.0, _g * 57.0, 26.0)),
         f"thigh_{_s}": ((0, _g * 3.0, Z_HIPJ), (0, _g * 5.5, Z_KNEE)),
         f"shin_{_s}": ((0, _g * 5.5, Z_KNEE), (0, _g * 7.5, Z_ANKLE)),
         f"foot_{_s}": ((0, _g * 7.5, Z_ANKLE), (6.0, _g * 7.5, Z_SOLE + 1.0)),
@@ -134,11 +134,11 @@ add("abdomen", "spine", loft("z", [
 # ---------------------------------------------------------------- wings (x_gargoyle_wing): big swept panels
 # front: root at the shoulder (col ~46 row 30), inner edge up-out to the claw (cols 23-35 rows 0-8), outer edge
 # col 11 rows 12-25, lower edge back to row 31; side: x -4..-42, the panel hangs behind the body to row 56
-_A = (-3.0, -14.0, FT(30))     # root at the shoulder
-_B = (-14.0, -27.0, FT(8))     # inner top (claw)
-_C = (-30.0, -50.0, FT(12))    # outer top
-_D = (-42.0, -50.0, FB(31))    # outer bottom
-_E = (-42.0, -12.0, FB(55))    # inner bottom, behind the body
+_A = (2.0, -3.0, 31.0)       # root on the back (wingfit.py: corners fitted on all 20 views)
+_B = (-18.0, -27.0, 49.8)    # inner top (claw)
+_C = (-29.0, -37.0, 44.7)    # outer top
+_D = (-43.0, -57.0, 26.0)    # tip, swept back and drooping (front view high, back view low)
+_E = (-22.0, -22.0, 22.1)    # inner bottom behind the body
 _W = [_A, _B, _C, _D, _E]
 _B = _B
 add("wing", "x_gargoyle_wing", slab(_W, 1.4, T), both=True)
