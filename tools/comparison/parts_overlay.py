@@ -33,6 +33,9 @@ views = list(range(20)) if len(sys.argv) <= 3 or sys.argv[3] == "all" else [int(
 S = int(sys.argv[4]) if len(sys.argv) > 4 else 3
 SS = 4  # supersampling of the model raster
 AX, PHI, Y0, SIGN = 155.21, math.radians(15.0), 60.0, -1.0
+_hull = ROOT / f"tools/blender/hars/{har}_hull.npz"  # per-HAR turntable axis column (jaguar 155.21, katana 155.50)
+if _hull.exists():
+    AX = float(np.load(_hull)["ax"])
 src = ROOT / f"reference/local/turntable/{har}"
 D = runpy.run_path(str(ROOT / f"tools/blender/hars/{har}_parts.py"))
 COL = {1: (200, 50, 40), 2: (230, 200, 60), 3: (60, 90, 200), 4: (150, 150, 150)}

@@ -126,17 +126,19 @@ add("skirt_p", "pelvis", prism("x", 4.6, 5.6, [(-8.0, FR(46.0)), (8.0, FR(46.0))
 # ---------------------------------------------------------------- legs (right authored, mirrored)
 # thigh T: rows 54-66 cols 56-67 (y -12..-1); side cols 5-16 (x 5..-6)
 _yc = -Y_LEG
+# owner: stance legs were off. Traced per leg on f00 (y = col - 68): thighs bulge to col 55 (y -13.5) at rows
+# 56-61 and keep a 1-px gap at col 68 from row 54; cream greaves rows 67-81 with a 2-px gap (cols 68-69):
+# row 69 cols 59-66, row 75 cols 60-67, row 81 cols 62-67. No tune for thigh/shin: traced.
 add("thigh", "thigh", loft("z", [
-    (FR(66.8), rect(-5.0, 4.0, _yc - 5.5, _yc + 4.5, 1.2)),
-    (FR(60.0), rect(-6.0, 5.0, _yc - 6.0, _yc + 5.0, 1.2)),
-    (FR(53.5), rect(-6.0, 5.0, _yc - 5.5, _yc + 5.0, 1.2)),
+    (FR(66.8), rect(-5.0, 4.0, -11.0, -0.7, 1.2)),
+    (FR(60.0), rect(-6.0, 5.0, -13.6, -0.6, 1.2)),
+    (FR(53.5), rect(-6.0, 5.0, -12.5, -0.6, 1.2)),
 ], T), both=True)
 add("knee", "shin", joint((0.0, _yc, Z_KNEE), 2.4, "y", T, hl=3.5), both=True)
-# shin S: rows 67-81 cols 59-67 (y -9..-1); side cols 7-14 (x 3..-4.5)
 add("shin", "shin", loft("z", [
-    (FR(81.8), rect(-4.5, 3.0, _yc - 3.5, _yc + 3.5, 0.8)),
-    (FR(73.0), rect(-4.5, 3.0, _yc - 3.8, _yc + 3.8, 0.9)),
-    (FR(67.0), rect(-4.5, 3.5, _yc - 4.2, _yc + 4.0, 0.9)),
+    (FR(81.8), rect(-4.5, 3.0, -7.0, -1.0, 0.8)),
+    (FR(75.0), rect(-4.5, 3.0, -9.0, -1.0, 0.9)),
+    (FR(67.0), rect(-4.5, 3.5, -10.0, -1.4, 0.9)),
 ], S), both=True)
 # foot T: rows 82-88, front cols 60-68 (hw 4.5), side cols 5-16 (x 5..-6.5)
 add("foot", "foot", loft("x", [
@@ -161,9 +163,20 @@ add("forearm", "forearm", loft("y", [
 add("hand", "hand", box((-2.8, -Y_HAND, FR(21.8)), (2.8, -Y_WRI + 0.5, FR(17.0)), S, chamfer=0.8), both=True)
 # sword guard/pommel point S: outward horizontal prong at the fist, rows 17-22 to col 0 (y -68)
 add("prong", "hand", prism("x", -1.5, 1.5, [(-61.0, FR(22.0)), (-61.0, FR(16.5)), (-68.0, FR(19.0))], S), both=True)
-# sword blade S: vertical through the fist, row 0 col 7 to row 42 col 14 (y -61 -> -54), thin in depth
-add("blade", "hand", prism("x", -1.2, 1.2, [(-61.5, FR(-0.5)), (-59.0, FR(-0.5)), (-52.8, FR(42.5)),
-                                            (-55.5, FR(42.5))], S), both=True)
+# sword blade S (owner: was too short/thin): a long kite traced row by row on f00 (front col -> y = col - 68)
+# and f05 (side col -> x = 10 - col): tip row 0 cols 7-8, widest rows 11-21 (cols 3-9, 6 px), tapering to the
+# point at row 42 col 14; the side view shows it 6 px deep at rows 4-7 and ~3 px lower down. No tune: traced.
+_BL = [  # (front row, y0, y1, x0, x1)
+    (-0.5, -61.5, -59.5, -2.0, 1.0),
+    (6.0, -62.5, -59.5, -3.0, 3.5),
+    (15.0, -64.5, -58.5, -2.5, 2.5),
+    (21.0, -65.0, -59.0, -2.2, 2.2),
+    (25.0, -63.5, -57.5, -2.0, 2.0),
+    (31.0, -60.5, -55.5, -1.8, 1.8),
+    (37.0, -57.5, -54.5, -1.4, 1.4),
+    (42.5, -54.6, -53.6, -0.7, 0.7),
+]
+add("blade", "hand", loft("z", [(FR(r), rect(x0, x1, y0, y1)) for r, y0, y1, x0, x1 in _BL], S), both=True)
 # ---------------------------------------------------------------- blueprint fit (per part group)
 # katana_tune.json: {group: [dx, dy, dz, sx, sy, sz]} measured against all 20 MECHLAB views by
 # tools/comparison/parts_fit.py (translation in px, scale about the group centroid; mirrored for *_l parts).
