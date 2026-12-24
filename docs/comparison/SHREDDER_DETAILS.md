@@ -1,13 +1,42 @@
-# Shredder: HD-reference detail pass
+# Shredder: rebuilt to match the sprites (owner: "mostly garbage, redo like the Jaguar")
 
-Method as in JAGUAR_DETAILS.md (`hd_detail.py shredder build/shredder/mech out.png 0,3,5,10`; HD art is local
-reference only). Bones unchanged. Same-scale overlay IoU 0/54/90/180/270: 0.82 / 0.78 / 0.82 / 0.80 / 0.78.
+Reference: native MECHLAB turntable (anim 21, `reference/local/turntable/shredder`) = shape authority; HD
+remaster (local only) read for detail. Parts: `tools/blender/hars/shredder_parts.py`, rebuilt from scratch,
+every number measured on the channel rows (no `shredder_tune.json` group fit any more). Bones unchanged, so the
+previous traced pose library stays valid and was re-traced on the new mesh.
 
-| Part | HD reference | Model before | Status |
+Acceptance sheet per view (orig colourised with the default scheme | model recoloured the same way | 50% blend |
+channel diff: grey = same channel, red = sprite only, green = model only, magenta = wrong colour), views
+f00/f03/f05/f10/f15: `~/.hermes/cache/scratch/shredder_final_sheet.png` (local, contains original art).
+Same-scale silhouette IoU / channel agreement: f00 0.84/0.78, f03 0.79/0.61, f05 0.85/0.69, f10 0.81/0.77,
+f15 0.81/0.69 (old model: 0.81/0.70, 0.78/0.62, 0.82/0.65, 0.80/0.59, 0.79/0.61). IoU is a guide only.
+
+Default scheme: T = blue, P = gold, S = red (crest, claws, feet).
+
+| View | Feature (sprite) | Model part | Matches by eye |
 |---|---|---|---|
-| Chest triangle | ONE big inverted triangle from the shoulders to row 34 | top trapezoid, sunk in the middle, separate lower tip | FIXED: continuous, proud by 1.1 px, apex at row 34 |
-| Crest | red mohawk blade with swept fins | crest + fin + lobe (owner pass) | OK |
-| Head, eye patches | round dome, eye lenses | | OK |
-| Arms | blue tubes with gold rod inlays, red claw hands | blue + P stripe, claws | OK (inlay simplified) |
-| Abdomen V, legs with stripes, claw feet | match | | OK |
-| Chest triangle width | reaches the shoulder spike roots | ~2 px narrower each side (group fit) | OPEN |
+| front/back | round, wide dome head (rows 3-13, hw 10), not a box | `head` ellipsoid 14x8 facets | yes |
+| front | gold round eye patches on the lower outer face (rows 8-12) | `eye` flat ellipsoids | yes (slightly lower/larger than the sprite's) |
+| side | red mohawk: forward spike, swept-back top fin, lower back lobe | `crest`, `crest_base`, `crest_fin`, `crest_lobe` | yes |
+| front/back | 2-4 px red stripe up the head centre | `crest_base` (4 px wide over the dome) | yes |
+| all | short gold neck drum | `neck` | yes |
+| front | ONE big gold inverted triangle, shoulders to row 33 | `chest_tri` (hw 13.4, proud 1 px) | yes |
+| back | same big gold triangle on the back | `chest_tri_b` | yes |
+| side | small gold triangle on each chest flank | `flank_tri` | yes |
+| front | gold shoulder caps under blue up-out cone spikes | `sho_cap`, `sho_spike` (8-sided cones rooted in the caps) | mostly: caps read a bit taller than the sprite's thin collar |
+| 54/270 | chest rounded at the corners (no box corners) | chest loft, chamfer 4 | mostly: chest still ~3 px deeper at the back corner in f03 |
+| front/back | abdomen: tapering blue block, gold inverted triangle front and back, gold lugs at the waist sides | `abdomen`, `abd_tri(_b)`, `waist_lug` | yes |
+| front | gold hip bar across the crotch top (rows 45-48) | `hip_bar` | yes |
+| all | arms: two blue rods with a flat gold bar between, gold elbow bracket | `upper/fore_rod0/1`, `*_bar`, `elbow`, `wrist_brk` | yes (front/back); arm end-on in f05 reads as the sprite's gold "yoke" |
+| front | red claw hand: prongs curl up (row 16) and down (row 25) | `claw0`, `claw1` | yes |
+| side f05/f15 | "red 4-point star" at the hip | = the NEAR claw hand seen end-on, drawn ~15 rows lower by the 15 deg camera tilt: hand has four prongs in a cross (`claw2/3` forward/back) | yes (the HD remaster misreads it as a hip star; no hip part added) |
+| all | legs: solid blue with a tapering gold V down every face; gold knee block | `thigh/shin` + `_vf/_vb/_vi/_vo` plates, `knee` | yes (the HD's open rods are not in the original) |
+| all | red clawed feet, three toes + heel spur | `foot`, `toe0-2`, `spur` | mostly: toes slightly more comb-like than the sprite's outward-curling claws |
+
+Still different (honest list): chest/abdomen a little too deep at the 54/270 corners (f03 green edge), shoulder
+caps a bit tall, feet toes straighter than the sprite's curled claws, head ~1 px wide at row 5. In the fight view the
+pose library is the previous trace re-solved on this mesh (same bones); see the strips in the scratch dir.
+
+Pitfall found: `sculpt_clean.rect(a0, a1, ...)` assumes a0 < a1; the old parts files passed `rect(XF(..), XB(..))`
+(front first, larger x) so every chamfer went OUTWARD and the chest/abdomen corners stuck out ~3 px at the 54 deg
+views. `shredder_parts.py` wraps `rect` order-free. (Other HARs' parts files written the same way have the same bug.)

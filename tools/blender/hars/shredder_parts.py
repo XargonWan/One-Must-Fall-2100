@@ -1,25 +1,38 @@
-"""Shredder (FIGHTR6) clean low-poly parts, measured on the MECHLAB turntable (anim 21) like blueprints.
+"""Shredder (FIGHTR6) clean low-poly parts, rebuilt from the MECHLAB turntable (anim 21) like blueprints.
 
 Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up).
-Front view f00 at frame (94, 2), side view f05 at frame (148, 2) (same rows), turntable axis column 155.85
-(shredder_hull.npz).
-Shredder: round head with a cream crest spike and swept-back cream fins, red eye patches; a big red inverted
-triangle chest with blue flanks and blue up-out shoulder spikes; long straight arms (blue with a red stripe)
-ending in cream claw hands; tapering abdomen, thick legs (blue with red stripes) and cream clawed feet.
-Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
+Front view f00 at frame (94, 2), side view f05 at frame (148, 2) (same rows), turntable axis column 155.85.
+Channels (default scheme): T = blue armour, P = gold (chest/abdomen triangles, neck, hip bar, eye patches, arm
+rods, leg cores, shoulder caps), S = red (crest fins, claw hands, clawed feet, hip stars).
+
+Shredder from the sprite (checklist in docs/comparison/SHREDDER_DETAILS.md):
+- head: a wide round dome (ellipsoid, front cols 51-71 rows 3-13, side cols 3-15), red mohawk crest (front spike,
+  swept-back top fin, lower back lobe), round gold eye patches on the lower outer face, short gold neck drum;
+- chest: blue block with ONE big gold inverted triangle in front (rows 15-33) and one behind, a small gold
+  triangle on each flank, gold shoulder caps with blue cones pointing up-out;
+- abdomen: tapering blue block with a gold inverted triangle front and back, a red 4-point star on each hip side;
+- arms: round blue tubes with a gold rod along them and gold elbow collars, red three-prong claw hands;
+- legs: skeletal: four thin blue rods round a tapering gold core (thigh, gold knee, shin), red clawed feet.
+No tune file: every number is measured, nothing is group-fitted. Right-side parts are authored (y < 0) and
+mirrored.
 """
 import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+from sculpt_clean import P, S, T, _orient, adder, box, joint, loft, prism  # noqa: E402,F401
+from sculpt_clean import rect as _rect  # noqa: E402
+
+
+def rect(a0, a1, b0, b1, ch_a=0.0, ch_b=None):  # order-free: XF (front) may come before XB (back)
+    return _rect(min(a0, a1), max(a0, a1), min(b0, b1), max(b0, b1), ch_a, ch_b)
 
 AX = 155.85
 COS = math.cos(math.radians(15))
 
 
-def YL(c):
+def YL(c):  # front view: left edge of column c -> y
     return c + 94 - AX
 
 
@@ -27,8 +40,12 @@ def YR(c):
     return c + 95 - AX
 
 
-def FT(r):
-    return (60 - (2 + r)) / COS
+def YC(c):
+    return c + 94.5 - AX
+
+
+def FT(r):  # row top edge -> z
+    return (58 - r) / COS
 
 
 def FB(r):
@@ -39,12 +56,59 @@ def FR(r):
     return FT(r + 0.5)
 
 
-def XF(c):
+def XF(c):  # side view: front edge of column c -> x
     return AX - (148 + c)
 
 
 def XB(c):
-    return AX - (148 + c + 1)
+    return AX - (149 + c)
+
+
+def XC(c):
+    return AX - (148.5 + c)
+
+
+def ell(ca, cb, ra, rb, n=12, rot=0.5):
+    return [(ca + ra * math.cos(2 * math.pi * (k + rot) / n), cb + rb * math.sin(2 * math.pi * (k + rot) / n))
+            for k in range(n)]
+
+
+def ellipsoid(c, r, ch=T, n=12, m=8, squash_bottom=1.0):
+    """Low-poly ellipsoid (loft of m+1 elliptic rings along z)."""
+    secs = []
+    for k in range(m + 1):
+        th = math.pi * (0.06 + 0.88 * k / m)
+        rz = r[2] * (squash_bottom if math.cos(th) < 0 else 1.0)
+        z = c[2] - rz * math.cos(th)
+        s = math.sin(th)
+        secs.append((z, ell(c[0], c[1], r[0] * s, r[1] * s, n)))
+    secs.sort(key=lambda t: t[0])
+    return loft("z", secs, ch)
+
+
+def tube(p0, p1, r0, r1, ch=T, n=8):
+    """Straight frustum/cone between two points (any direction); r1 ~ 0 gives a cone."""
+    import numpy as np
+    a, b = np.asarray(p0, float), np.asarray(p1, float)
+    d = (b - a) / np.linalg.norm(b - a)
+    u = np.cross(d, [0, 0, 1] if abs(d[2]) < 0.9 else [1, 0, 0])
+    u /= np.linalg.norm(u)
+    v = np.cross(d, u)
+    V = []
+    for c, r in ((a, r0), (b, max(r1, 0.05))):
+        for k in range(n):
+            t = 2 * math.pi * (k + 0.5) / n
+            V.append((c + r * (math.cos(t) * u + math.sin(t) * v)).tolist())
+    F = [[k, (k + 1) % n, n + (k + 1) % n, n + k] for k in range(n)]
+    F += [list(range(n))[::-1], [n + k for k in range(n)]]
+    return _orient(V, F, [ch] * len(F))
+
+
+def wedge_z(z_top, z_bot, x_face, depth, hw_top, y_c=0.0, ch=P, tip=0.4):
+    """Inverted-triangle plate on a face normal to x (depth > 0: proud toward +x, < 0 toward -x)."""
+    x0, x1 = sorted((x_face, x_face + depth))
+    poly = [(y_c - hw_top, z_top), (y_c + hw_top, z_top), (y_c + tip, z_bot), (y_c - tip, z_bot)]
+    return prism("x", x0, x1, poly, ch)
 
 
 Z_TOP = FT(0)
@@ -83,106 +147,139 @@ for _s, _g in (("r", -1), ("l", 1)):
 PARTS = []
 add = adder(PARTS)
 
-# ---------------------------------------------------------------- head: rounded, front rows 3-13 (cols 52-70),
-# side rows 3-13 cols 3-15; crest S cols 60-61 rows 0-7 (side cols 4-8); fins S swept back (side cols 12-20)
-# owner close-up: round dome head (front rows 3-13 cols 51-70, widest rows 5-10), not fitted (the group fit shrank it)
-add("head", "head", loft("z", [
-    (FB(13), rect(XF(5), XB(14), YL(55), YR(66), 2.0)),
-    (FB(11), rect(XF(3), XB(15), YL(52), YR(69), 3.0)),
-    (FT(6), rect(XF(3), XB(15), YL(51), YR(70), 3.5)),
-    (FT(4), rect(XF(4), XB(14), YL(53), YR(68), 3.0)),
-    (FT(3), rect(XF(6), XB(12), YL(56), YR(65), 2.0)),
-], T))
-# crest S: ONE thin central blade (cols 60-61) running over the dome like a mohawk: a forward spike at the top
-# front (side rows 0-6 cols 4-8), down the face to row 7, over the top and a big swept-back fin behind the head
-# (side rows 3-12 to col 20, lower lobe to row 17 col 17)
-_CZ = 2.0  # the head group is fitted 2 px down (head tune dz -2); the crest rides on it as a decal
-# side view: three separate cream pieces on the centre line (cols 60-61): a front spike (rows 0-3, cols 4-8),
-# a swept-back fin (rows 3-8, back to col 20) and a lower lobe curling down-back (rows 9-16, cols 15-18);
-# front/back views show them as one 2-px stripe down the middle of the head
-_cy = (YL(60) - 0.3, YR(61) + 0.3)
-for _n, _poly in (("crest", ((FB(8), XF(3) + 0.5), (FT(3), XF(3) + 0.5), (FT(0), XF(5.5)), (FT(3), XF(8.5)),
-                             (FB(8), XF(5)))),
-                  ("crest_fin", ((FT(4.5), XB(10)), (FT(3), XB(13)), (FT(3.5), XB(20)), (FB(4.5), XB(20.5)),
-                                 (FB(8), XB(13.5)), (FB(8), XB(10)))),
-                  ("crest_lobe", ((FT(9), XB(12)), (FT(9), XB(15.5)), (FB(13), XB(18.5)), (FB(16), XB(18)),
-                                  (FB(14), XB(16)), (FB(11), XB(12))))):
-    add(_n, "head", prism("y", _cy[0], _cy[1], [(z + _CZ, x) for z, x in _poly], S))
-add("eye", "head", prism("x", XF(3) - 0.7, XF(3) + 0.4, [(YL(53), FT(8)), (YR(56), FT(9)), (YR(56), FB(12)),
-                                                         (YL(53), FB(11))], P), both=True)
+# ---------------------------------------------------------------- head: round dome
+# front rows 3-13, widest row 9 (cols 51-70, hw ~10), side cols 3-15 (x 4.35..-7.65)
+HX, HY, HZ = XC(9.0), 0.0, FR(8.3)
+add("head", "head", ellipsoid((HX, HY, HZ), (6.3, 10.1, 5.7), T, n=14, m=8))
+# eye patches P: front rows 8-12, cols 54-56 (right) / 65-68: round gold lenses on the lower outer face
+add("eye", "head", ellipsoid((HX + 4.6, YC(55.6), FR(9.6) + 1.2), (1.3, 1.9, 2.3), P, n=8, m=4), both=True)  # +1.2: front
+# features at x ~ +4.5 are drawn ~1 row lower by the 15 deg camera tilt
+# crest S: one thin central blade, three pieces in the side view (front spike rows 0-7 cols 3-8, swept-back top
+# fin rows 3-6 to col 20, lower back lobe rows 9-17 cols 14-18); front/back views: 2-4 px stripe on the centre
+_cy = (YL(60) - 0.2, YR(61) + 0.2)
+for _n, _poly in (("crest", ((FB(7.5), XF(3) + 0.3), (FT(2), XF(4)), (FT(0), XF(7)), (FB(1), XB(8.5)),
+                             (FB(5), XB(9)), (FB(7.5), XB(6)))),
+                  ("crest_fin", ((FT(4), XB(9)), (FT(3), XB(13)), (FT(4), XB(20.3)), (FB(5), XB(19)),
+                                 (FB(6.5), XB(13)), (FB(7), XB(9)))),
+                  ("crest_lobe", ((FT(8), XB(12)), (FT(9), XB(16.5)), (FB(13), XB(18.5)), (FB(17), XB(17.5)),
+                                  (FB(15), XB(15)), (FB(11), XB(12))))):
+    add(_n, "head", prism("y", _cy[0], _cy[1], [(z, x) for z, x in _poly], S))
+add("crest_base", "head", prism("y", YL(59) - 0.2, YR(62) + 0.2, [(FT(2.5), XF(4.5)), (FT(2.5), XB(9.5)), (FB(7.5), XB(9.5)),
+                                                                  (FB(7.5), XF(3.6))], S))
+add("neck", "neck", loft("z", [(FB(15.5), ell(XC(8.5), 0.0, 3.6, 3.4, 8)), (FT(12.5), ell(XC(8.5), 0.0, 3.3, 3.1, 8))],
+                         P))
 
-# ---------------------------------------------------------------- chest: blue frame with the red triangle
-# front rows 14-33: rows 17-24 cols 45-79, rows 25-33 cols 48-74; side cols 0-16
+# ---------------------------------------------------------------- chest
+# front rows 15-33 cols 47-75 (narrower 49-73 at rows 27-31), side cols 1-15 (x 6.35..-7.65)
+CX0, CX1 = XF(1.6), XB(14.6)
 add("chest", "chest", loft("z", [
-    (FB(33), rect(XF(2), XB(14), YL(49), YR(73), 1.5)),
-    (FT(25), rect(XF(1), XB(15), YL(48), YR(75), 2.0)),
-    (FB(23), rect(XF(0.5), XB(16), YL(45), YR(79), 2.0)),
-    (FT(15), rect(XF(2), XB(15), YL(42), YR(82), 2.0)),
-    (FT(13.5), rect(XF(5), XB(13), YL(52), YR(70), 1.5)),
+    (FB(33.2), rect(XF(2.8), XB(13.6), YL(49.5), YR(72.5), 3.8)),
+    (FT(30), rect(CX0 - 0.6, CX1 + 0.4, YL(50.5), YR(71.5), 4.3)),
+    (FT(25), rect(CX0, CX1, YL(48), YR(74), 4.5)),
+    (FT(19), rect(CX0, CX1, YL(45.5), YR(76.5), 4.5)),
+    (FT(15.2), rect(CX0 - 0.8, CX1 + 0.8, YL(47), YR(75), 4.0)),
+    (FT(14.2), rect(XF(4.5), XB(11.5), YL(53), YR(69), 1.5)),
 ], T))
-add("chest_p", "chest", loft("z", [  # red triangle rows 15-31, cols 50-75 -> 58-66
-    (FB(33.5), rect(XF(2) + 1.1, XF(2) - 1.5, YL(59.5), YR(63.5), 0.4)),  # HD: one big triangle to row 34
-    (FT(25), rect(XF(1) + 1.1, XF(1) - 1.5, YL(53), YR(70), 0.5)),
-    (FT(22), rect(XF(0.5) + 1.1, XF(0.5) - 1.5, YL(52), YR(71), 0.5)),
-    (FT(15.5), rect(XF(1.5) + 1.1, XF(1.5) - 1.5, YL(49), YR(75), 0.5)),
-], P))
-# shoulder spikes T: rows 9-14 from the chest corner (cols 45-48, row 15) up-out to col 37-38 row 9
-add("sho_spike", "chest", prism("x", -3.0, 3.0, [(YL(37), FT(9)), (YR(39), FT(9.5)), (YR(48), FB(15)), (YL(43), FB(15))],
-                                T), both=True)
+# ONE big gold inverted triangle (front rows 15-33: cols 49-73 -> apex 60-62), proud by ~1 px; same at the back
+add("chest_tri", "chest", wedge_z(FT(15.1), FB(33.4), CX0 - 0.4, 1.4, 13.4, YC(61.0), P, tip=0.9))
+add("chest_tri_b", "chest", wedge_z(FT(15.1), FB(32.4), CX1 + 0.4, -1.4, 12.2, YC(61.0), P, tip=0.9))
+# small gold triangle on each flank (side rows 22-30, cols 6-10 -> apex col 8)
+add("flank_tri", "chest", prism("y", YL(45.4) - 0.6, YL(45.4) + 0.4,
+                                [(FT(21.5), XF(5.5)), (FT(21.5), XB(10.5)), (FB(30.5), XC(8.0) - 0.4),
+                                 (FB(30.5), XC(8.0) + 0.4)], P), both=True)
+# gold shoulder caps (front rows 14-17 cols 41-46, side rows 14-17 cols 4-14) and the blue cones rooted in them,
+# pointing up-out (tip front col 37.5 row 9, base col 43.5 row 13)
+add("sho_cap", "chest", box((XF(4.6), YL(42.0), FB(16.6)), (XB(12.4), YR(47.0), FT(13.8)), P, chamfer=1.2), both=True)
+add("sho_spike", "chest", tube((XC(8.5), YC(44.6), FR(14.0)), (XC(8.5), YC(37.3), FR(8.8)), 2.6, 0.05, T, n=8),
+    both=True)
 
-# ---------------------------------------------------------------- abdomen (spine) and pelvis
+# ---------------------------------------------------------------- abdomen (spine)
+# gold lugs at the waist sides (front rows 35-38, cols 49-53 -> 51-52)
+add("waist_lug", "spine", prism("x", XF(4.0), XB(12.0), [(YL(48.8), FT(34.8)), (YR(53.6), FT(34.8)), (YR(53.0), FB(36.5)),
+                                                         (YR(52.4), FB(38.6)), (YL(50.6), FB(38.6))], P), both=True)
+# front rows 34-46: cols 49-73 -> 54-69; side rows 34-46 cols 1-14 -> 4-12; gold triangle rows 36-46 (56-66 -> 61)
 add("abdomen", "spine", loft("z", [
-    (FB(46), rect(XF(4), XB(12), YL(54), YR(68), 1.5)),
-    (FT(40), rect(XF(3), XB(13), YL(52), YR(70), 1.5)),
-    (FT(34), rect(XF(2), XB(14), YL(49), YR(73), 1.5)),
+    (FB(46.3), rect(XF(4.3), XB(12.3), YL(54), YR(68.5), 2.8)),
+    (FT(39), rect(XF(3.2), XB(13.2), YL(52), YR(70.5), 3.4)),
+    (FT(33.6), rect(XF(2.2), XB(13.8), YL(49), YR(73), 3.8)),
 ], T))
-add("abd_p", "spine", loft("z", [  # red V on the abdomen front rows 35-45
-    (FB(45), rect(XF(4) + 0.5, XF(4) - 1.5, YL(60), YR(63), 0.4)),
-    (FT(35), rect(XF(2) + 0.5, XF(2) - 1.5, YL(56), YR(67), 0.5)),
-], P))
-add("pelvis", "pelvis", box((XF(4), YL(54), FB(50)), (XB(13), YR(69), FT(46)), P, chamfer=1.2))
+add("abd_tri", "spine", wedge_z(FT(35.8), FB(46.0), XF(3.0) - 0.9, 1.3, 5.4, YC(61.0), P, tip=0.5))
+add("abd_tri_b", "spine", wedge_z(FT(35.8), FB(45.5), XB(13.0) + 0.9, -1.3, 5.0, YC(61.0), P, tip=0.5))
+# (the 'red star' at the hip in the side views is the near claw hand seen end-on, drawn ~15 rows lower by
+# the camera's 15 deg tilt; the HD remaster paints it as a hip star: not a part)
+# gold hip bar across the crotch top (front rows 45-48 cols 55-67, side cols 4-13)
+add("hip_bar", "pelvis", box((XF(4.4), YL(55.5), FB(48.2)), (XB(12.6), YR(66.5), FT(46.4)), P, chamfer=0.6))
 
-# ---------------------------------------------------------------- legs (right authored, mirrored): rows 47-76,
-# thigh cols 54-61, shin cols 55-60; side cols 4-13; red stripe cols 57-59
-add("thigh", "thigh", loft("z", [
-    (FB(63), rect(XF(4.5), XB(12.5), YL(55), YR(61) - 0.4, 1.2)),
-    (FT(47), rect(XF(4), XB(13), YL(54), YR(61) - 0.4, 1.2)),
-], T), both=True)
-add("thigh_p", "thigh", prism("x", XF(4.5) - 0.6, XF(4) + 0.5, [(YL(56), FT(47)), (YR(59), FT(47)), (YR(58), FB(62)),
-                                                                (YL(57), FB(62))], P), both=True)
-add("shin", "shin", loft("z", [
-    (FB(76.5), rect(XF(5), XB(12), YL(55), YR(60), 1.0)),
-    (FT(64), rect(XF(5), XB(12), YL(55), YR(61) - 0.4, 1.0)),
-], T), both=True)
-add("shin_p", "shin", prism("x", XF(5) - 0.6, XF(5) + 0.5, [(YL(56), FT(64)), (YR(59), FT(64)), (YR(58), FB(76)),
-                                                            (YL(57), FB(76))], P), both=True)
-add("knee", "shin", joint((0.0, -Y_LEG, Z_KNEE), 2.6, "y", P, hl=3.5), both=True)
-_yc = -Y_LEG
-add("foot", "foot", loft("z", [  # cream rows 77-81 cols 53-62, side cols 5-15
-    (Z_SOLE, rect(XF(5), XB(15), _yc - 4.8, _yc + 4.0, 1.0)),
-    (FT(77), rect(XF(6), XB(13), _yc - 3.5, _yc + 3.0, 1.0)),
+# ---------------------------------------------------------------- legs (right authored, mirrored)
+# front: right leg cols 54-60 (centre ~57.4), side cols 4-13. The sprite draws each segment as a solid blue leg
+# with a tapering gold V down the middle of EVERY face (front, back, both sides): blue chamfered loft + thin gold
+# wedge plates (paint decals, 0.4 proud). The HD remaster's open rods are not in the original.
+LY, LX = YC(57.4), XC(8.6)
+
+
+def leg_seg(name, bone, z0, z1, hy0, hx0, hy1, hx1, vy, vx):
+    """Blue segment z0 (top) -> z1 (bottom) with half widths (hy, hx) top/bottom, gold V plates of top half
+    width vy (front/back faces) / vx (side faces) tapering to a point at z1."""
+    add(name, bone, loft("z", [(z1, rect(LX - hx1, LX + hx1, LY - hy1, LY + hy1, 0.9)),
+                               (z0, rect(LX - hx0, LX + hx0, LY - hy0, LY + hy0, 1.1))], T), both=True)
+    zt, zb = z0 - 0.3, z1 + 0.6
+    for g in (1, -1):  # front / back faces (proud along x)
+        xf0, xf1 = LX + g * (hx0 - 0.25), LX + g * (hx1 - 0.25)
+        V = [(xf0, LY - vy, zt), (xf0, LY + vy, zt), (xf1, LY + 0.35, zb), (xf1, LY - 0.35, zb)]
+        add(f"{name}_v{'fb'[g < 0]}", bone, _plate(V, g * 0.65, 0), both=True)
+        yf0, yf1 = LY + g * (hy0 - 0.25), LY + g * (hy1 - 0.25)
+        V = [(LX - vx, yf0, zt), (LX + vx, yf0, zt), (LX + 0.35, yf1, zb), (LX - 0.35, yf1, zb)]
+        add(f"{name}_v{'io'[g < 0]}", bone, _plate(V, g * 0.65, 1), both=True)
+
+
+def _plate(quad, d, axis):
+    """Thin plate: quad pushed outward by d along x (axis 0) or y (axis 1)."""
+    V = [list(v) for v in quad] + [[v[0] + (d if axis == 0 else 0), v[1] + (d if axis == 1 else 0), v[2]] for v in quad]
+    F = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]
+    return _orient(V, F, [P] * 6)
+
+
+# thigh rows 47-63 (front hw 3.5 -> 3.2, side hw 4.7 -> 4.2), gold V 4 px wide at the top
+leg_seg("thigh", "thigh", FT(46.8), FB(63.3), 3.5, 4.7, 3.2, 4.2, 2.1, 2.6)
+# gold knee (front rows 64-67 cols 56-60, side cols 6-11)
+add("knee", "shin", box((XF(5.6), LY - 2.7, FB(67.4)), (XB(11.6), LY + 2.7, FT(63.6)), P, chamfer=0.8), both=True)
+# shin rows 68-77: front cols 55-60, side cols 5-12; gold V 3 px
+leg_seg("shin", "shin", FT(67.4), FB(77.4), 3.1, 3.9, 2.9, 3.6, 1.6, 1.7)
+# red clawed feet: block rows 78-82 (front cols 53-61, side cols 5-15), claws front/outer/inner/back spur
+_fy = LY - 0.4
+add("foot", "foot", loft("z", [
+    (Z_SOLE, rect(XF(5.2), XB(14.8), _fy - 4.4, _fy + 4.3, 1.2)),
+    (FT(79), rect(XF(5.5), XB(14.5), _fy - 4.3, _fy + 4.2, 1.2)),
+    (FT(77.8), rect(XF(6.8), XB(11.8), _fy - 2.8, _fy + 2.8, 0.8)),
 ], S), both=True)
-for _k, _dy in enumerate((-3.0, 1.5)):  # toe claws rows 81-83
-    add(f"toe{_k}", "foot", prism("y", _yc + _dy - 0.8, _yc + _dy + 0.8,
-                                  [(Z_SOLE, XF(5)), (Z_SOLE, XF(8)), (FB(83), XF(6.5))], S), both=True)
+for _k, (_dy, _x0, _x1) in enumerate(((0.0, XF(4.6), XF(7.5)), (-3.6, XF(5.4), XF(8.0)), (3.3, XF(5.4), XF(8.0)))):
+    add(f"toe{_k}", "foot", prism("y", _fy + _dy - 0.8, _fy + _dy + 0.8,
+                                  [(Z_SOLE + 0.4, _x0), (Z_SOLE + 0.4, _x1), (FB(83.0), _x0 - 0.6)], S), both=True)
+add("spur", "foot", prism("y", _fy - 0.8, _fy + 0.8, [(Z_SOLE + 0.4, XB(12.5)), (Z_SOLE + 0.4, XB(15.2)),
+                                                      (FB(82.8), XB(15.6))], S), both=True)
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
-# arm rows 17-23 from the shoulder (col 45) to the wrist (col 9); red stripe rows 20-21; claws cols 0-8 rows 16-25
-add("upperarm", "upperarm", loft("y", [
-    (YR(45), rect(FB(23.5), FT(16.5), -3.5, 3.5, 0.8)),
-    (-Y_ELB, rect(FB(23), FT(17), -3.2, 3.2, 0.8)),
-], T), both=True)
-add("forearm", "forearm", loft("y", [
-    (-Y_ELB, rect(FB(23), FT(17), -3.2, 3.2, 0.8)),
-    (YL(9), rect(FB(22.5), FT(17.5), -3.0, 3.0, 0.8)),
-], T), both=True)
-add("arm_stripe", "upperarm", box((-3.7, YL(25), FT(21)), (3.7, YR(45), FT(19.5)), P), both=True)
-add("fore_stripe", "forearm", box((-3.4, YL(10), FT(21)), (3.4, YR(25), FT(19.5)), P), both=True)
-add("hand", "hand", box((-2.8, YL(5), FB(23)), (2.8, YR(9), FT(17)), S, chamfer=0.7), both=True)
-for _k, (r0, r1) in enumerate(((16, 17.5), (19.5, 21), (23.5, 25))):  # three claw prongs out to col 0
-    add(f"claw{_k}", "hand", prism("x", -1.0, 1.0, [(YL(5), FT(r0) - 0.3), (YL(5), FB(r1) + 0.3), (YL(0), FR((r0 + r1) / 2))],
-                                   S), both=True)
-
-# ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'eye': 'head', 'crest': 'head', 'crest_fin': 'head', 'crest_lobe': 'head', 'chest_p': 'chest', 'abd_p': 'abdomen', 'thigh_p': 'thigh', 'shin_p': 'shin', 'arm_stripe': 'upperarm', 'fore_stripe': 'forearm', 'toe0': 'foot', 'toe1': 'foot', 'claw1': 'claw0'}
-PARTS = apply_tune(PARTS, load_tune("shredder"), CARRIER)
+# arm rows 17-24 (round tube r ~3.7) from the shoulder cap (col 46) to the wrist (col 9); gold rod along the
+# middle (row 21 on front and back), gold top rod at row 18 (front), gold elbow collar cols 21-26
+AZ, AXC = FR(20.6), XC(8.5)
+# HD: each arm segment = two blue rods (top rows 17-19, bottom rows 22-24) with a flat gold bar between them
+# (rows 19-22), gold brackets at the shoulder, elbow (cols 21-26) and wrist; round blue wrist cap
+for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(41.5), YC(23.5)), ("fore", "forearm", YC(25.5), YL(8.6))):
+    for _k, (_zc, _r) in enumerate(((FR(18.2), 1.55), (FR(22.9), 1.65))):
+        add(f"{_n}_rod{_k}", _b, loft("y", [(_y0, ell(_zc, AXC, _r, _r * 1.15, 8)), (_y1, ell(_zc, AXC, _r, _r * 1.15, 8))],
+                                      T), both=True)
+    add(f"{_n}_bar", _b, loft("y", [(_y0, rect(FB(22.0), FT(19.2), AXC - 1.2, AXC + 1.2, 0.3)),
+                                    (_y1, rect(FB(22.0), FT(19.2), AXC - 1.2, AXC + 1.2, 0.3))], P), both=True)
+for _n, _b, _c0, _c1 in (("elbow", "forearm", 21.0, 26.5), ("wrist_brk", "forearm", 9.0, 11.5)):
+    add(_n, _b, box((AXC - 2.0, YL(_c0), FB(23.2)), (AXC + 2.0, YR(_c1), FT(17.8)), P, chamfer=0.7), both=True)
+# red claw hand: palm cols 5-8 rows 17-24 and FOUR prongs in a cross, curling out to col 0: up (to row 16) and
+# down (to row 25) in the front view, forward and backward (side cols 1 / 14) in the end-on side view, where the
+# near hand reads as a red 4-point star at rows 31-42
+add("hand", "hand", box((AXC - 1.8, YL(4.6), FB(23.6)), (AXC + 1.8, YR(9.0), FT(17.4)), S, chamfer=0.7), both=True)
+for _k, _poly in enumerate((((YL(4.8), FT(17.6)), (YL(4.8), FB(19.4)), (YL(2.0), FT(17.8)), (YL(0.0), FT(16.0))),
+                            ((YL(4.8), FT(22.8)), (YL(4.8), FB(24.4)), (YL(1.0), FB(25.2)), (YL(2.4), FB(23.4))))):
+    add(f"claw{_k}", "hand", prism("x", AXC - 0.8, AXC + 0.8, list(_poly), S), both=True)
+for _k, _g in ((2, 1), (3, -1)):  # forward / backward prongs (prism along z, poly in (x, y))
+    add(f"claw{_k}", "hand", prism("z", FB(21.9), FT(20.3), [(AXC + _g * 1.0, YL(4.8)), (AXC + _g * 2.6, YL(4.8)),
+                                                           (AXC + _g * 7.2, YL(0.3)), (AXC + _g * 4.4, YL(1.6))], S),
+        both=True)

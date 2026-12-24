@@ -50,9 +50,9 @@
     "crest_l"
    ],
    "faces_per_channel": {
-    "tertiary": 34,
-    "secondary": 23,
-    "primary": 12
+    "tertiary": 114,
+    "primary": 78,
+    "secondary": 30
    },
    "material": "shredder_head_paint",
    "stats": {}
@@ -70,8 +70,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 64,
-    "primary": 36
+    "tertiary": 80,
+    "primary": 102
    },
    "material": "shredder_torso_paint",
    "stats": {}
@@ -110,9 +110,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 20,
-    "primary": 12,
-    "secondary": 41
+    "tertiary": 40,
+    "primary": 72,
+    "secondary": 50
    },
    "material": "shredder_arm_r_paint",
    "stats": {}
@@ -135,8 +135,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 20,
-    "primary": 32,
-    "secondary": 20
+    "primary": 74,
+    "secondary": 38
    },
    "material": "shredder_leg_r_paint",
    "stats": {}
@@ -158,9 +158,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 20,
-    "primary": 12,
-    "secondary": 41
+    "tertiary": 40,
+    "primary": 72,
+    "secondary": 50
    },
    "material": "shredder_arm_l_paint",
    "stats": {}
@@ -183,8 +183,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 20,
-    "primary": 32,
-    "secondary": 20
+    "primary": 74,
+    "secondary": 38
    },
    "material": "shredder_leg_l_paint",
    "stats": {}
