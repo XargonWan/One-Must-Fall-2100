@@ -165,7 +165,16 @@ func _strike(t0: float, n: int, w: float, target: Rect2 = Rect2()) -> void:
 	_strikes.append({"t0": t0, "bolts": bolts, "w": w})
 
 
+## Owner: use the ORIGINAL intro lightning sounds for now: INTRO.BK sound table [1]=15, [2]=17
+## (object.c plays table value - 1 -> SOUNDS.DAT 14 big strike, 16 smaller crackle). Own procedural
+## wavs stay as the no-data fallback.
+const ORIGINAL_SOUND: Dictionary = {THUNDER: 14, ZAP: 16}
+
+
 func _play(path: String) -> void:
+	if ORIGINAL_SOUND.has(path) and Sfx.available():
+		Sfx.play(ORIGINAL_SOUND[path], {"volume": 127})
+		return
 	if not ResourceLoader.exists(path):
 		return
 	_player.stream = load(path)
