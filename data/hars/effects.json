@@ -2,137 +2,1728 @@
  "_doc": "HAR effect presets (src/presentation/har_fx.gd). objects: har -> AF anim id of a spawned effect object -> preset (original sprite hidden unless hide_sprite=false). body: har -> HAR move anim id -> preset drawn over the HAR's sprite rect while the move plays (effects painted into the original body sprites). stasis: preset on a HAR in Chronos stasis. Colours '#rrggbb' or 'p1'..'p3' = the owning player's HAR colour channel. Sizes in original sprite px; region = [x0,y0,x1,y1] fractions of the sprite rect, x measured from the front. Inventory: docs/design/HAR_EFFECTS.md.",
  "presets": {
   "electric_ball": {
-   "glow": [{"color": "#7fd6ff", "scale": 2.2, "alpha": 0.55, "pulse": 0.25, "rate": 3.0},
-            {"color": "#e8fbff", "scale": 0.8, "alpha": 0.95}],
-   "arcs": {"count": 4, "mode": "radial", "color": "#6fd0ff", "core": "#f4feff", "width": 1.1, "jitter": 0.35, "refresh": 0.07, "grow": 4},
-   "particles": {"amount": 24, "lifetime": 0.45, "size": 2.2, "speed": 30, "spread": 180, "dir": [-1, 0], "color": "#dff8ff", "color_end": "#2f8cff", "damping": 30}
+   "glow": [
+    {
+     "color": "#7fd6ff",
+     "scale": 2.2,
+     "alpha": 0.55,
+     "pulse": 0.25,
+     "rate": 3.0
+    },
+    {
+     "color": "#e8fbff",
+     "scale": 0.8,
+     "alpha": 0.95
+    }
+   ],
+   "arcs": {
+    "count": 4,
+    "mode": "radial",
+    "color": "#6fd0ff",
+    "core": "#f4feff",
+    "width": 1.1,
+    "jitter": 0.35,
+    "refresh": 0.07,
+    "grow": 4
+   },
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.45,
+    "size": 2.2,
+    "speed": 30,
+    "spread": 180,
+    "dir": [
+     -1,
+     0
+    ],
+    "color": "#dff8ff",
+    "color_end": "#2f8cff",
+    "damping": 30
+   }
   },
   "electric_shock": {
-   "glow": [{"color": "#5fc8ff", "scale": 1.8, "alpha": 0.5, "pulse": 0.3, "rate": 4.0}],
-   "arcs": {"count": 3, "mode": "span", "color": "#5fc8ff", "core": "#eafcff", "width": 1.0, "jitter": 0.45, "refresh": 0.06, "grow": 3},
-   "particles": {"amount": 20, "lifetime": 0.4, "size": 1.8, "speed": 35, "spread": 60, "dir": [0, -1], "gravity": 60, "color": "#ffffff", "color_end": "#3aa0ff"}
+   "glow": [
+    {
+     "color": "#5fc8ff",
+     "scale": 1.8,
+     "alpha": 0.5,
+     "pulse": 0.3,
+     "rate": 4.0
+    }
+   ],
+   "arcs": {
+    "count": 3,
+    "mode": "span",
+    "color": "#5fc8ff",
+    "core": "#eafcff",
+    "width": 1.0,
+    "jitter": 0.45,
+    "refresh": 0.06,
+    "grow": 3
+   },
+   "particles": {
+    "amount": 20,
+    "lifetime": 0.4,
+    "size": 1.8,
+    "speed": 35,
+    "spread": 60,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 60,
+    "color": "#ffffff",
+    "color_end": "#3aa0ff"
+   }
   },
   "electric_storm": {
-   "glow": [{"color": "#5fc8ff", "scale": 1.1, "alpha": 0.25, "pulse": 0.2}],
-   "arcs": {"count": 6, "mode": "body", "color": "#6fd0ff", "core": "#f4feff", "width": 1.4, "jitter": 0.3, "refresh": 0.08},
-   "particles": {"amount": 40, "lifetime": 0.5, "size": 2.0, "speed": 40, "spread": 180, "color": "#ffffff", "color_end": "#3aa0ff", "damping": 40}
+   "glow": [
+    {
+     "color": "#5fc8ff",
+     "scale": 1.1,
+     "alpha": 0.25,
+     "pulse": 0.2
+    }
+   ],
+   "arcs": {
+    "count": 6,
+    "mode": "body",
+    "color": "#6fd0ff",
+    "core": "#f4feff",
+    "width": 1.4,
+    "jitter": 0.3,
+    "refresh": 0.08
+   },
+   "particles": {
+    "amount": 40,
+    "lifetime": 0.5,
+    "size": 2.0,
+    "speed": 40,
+    "spread": 180,
+    "color": "#ffffff",
+    "color_end": "#3aa0ff",
+    "damping": 40
+   }
   },
   "electric_body": {
-   "glow": [{"color": "#4fb8ff", "scale": 1.15, "alpha": 0.22, "pulse": 0.3, "rate": 2.5}],
-   "arcs": {"count": 3, "mode": "body", "color": "#6fd0ff", "core": "#f4feff", "width": 0.9, "jitter": 0.3, "refresh": 0.09},
-   "particles": {"amount": 14, "lifetime": 0.35, "size": 1.6, "speed": 25, "spread": 180, "color": "#ffffff", "color_end": "#3aa0ff", "damping": 30, "region": [0.4, 0.1, 1.0, 0.7]}
+   "glow": [
+    {
+     "color": "#4fb8ff",
+     "scale": 1.15,
+     "alpha": 0.22,
+     "pulse": 0.3,
+     "rate": 2.5
+    }
+   ],
+   "arcs": {
+    "count": 3,
+    "mode": "body",
+    "color": "#6fd0ff",
+    "core": "#f4feff",
+    "width": 0.9,
+    "jitter": 0.3,
+    "refresh": 0.09
+   },
+   "particles": {
+    "amount": 14,
+    "lifetime": 0.35,
+    "size": 1.6,
+    "speed": 25,
+    "spread": 180,
+    "color": "#ffffff",
+    "color_end": "#3aa0ff",
+    "damping": 30,
+    "region": [
+     0.4,
+     0.1,
+     1.0,
+     0.7
+    ]
+   }
   },
   "electric_hand": {
-   "arcs": {"count": 3, "mode": "radial", "color": "#6fd0ff", "core": "#f4feff", "width": 0.8, "jitter": 0.35, "refresh": 0.08, "grow": 3, "region": [0.75, 0.2, 1.0, 0.5]},
-   "particles": {"amount": 10, "lifetime": 0.3, "size": 1.5, "speed": 20, "spread": 180, "color": "#ffffff", "color_end": "#3aa0ff", "region": [0.7, 0.25, 1.0, 0.5]}
+   "arcs": {
+    "count": 3,
+    "mode": "radial",
+    "color": "#6fd0ff",
+    "core": "#f4feff",
+    "width": 0.8,
+    "jitter": 0.35,
+    "refresh": 0.08,
+    "grow": 3,
+    "region": [
+     0.75,
+     0.2,
+     1.0,
+     0.5
+    ]
+   },
+   "particles": {
+    "amount": 10,
+    "lifetime": 0.3,
+    "size": 1.5,
+    "speed": 20,
+    "spread": 180,
+    "color": "#ffffff",
+    "color_end": "#3aa0ff",
+    "region": [
+     0.7,
+     0.25,
+     1.0,
+     0.5
+    ]
+   }
   },
   "flame_body": {
-   "glow": [{"color": "#ff7a1a", "scale": 1.1, "alpha": 0.28, "pulse": 0.15, "rate": 1.5}],
-   "particles": {"amount": 56, "lifetime": 0.6, "size": 13, "grow": 0.25, "speed": 30, "spread": 25, "dir": [0, -1], "gravity": -50, "color": "#fff3a0", "color_mid": "#ff7a12", "color_end": "#a01800", "alpha_end": 0.1, "cover": 0.85, "region": [0.1, 0.25, 0.9, 1.0]},
-   "particles2": {"amount": 14, "lifetime": 1.0, "size": 6, "grow": 2.2, "speed": 15, "spread": 20, "dir": [0, -1], "gravity": -25, "color": "#4a3a34", "color_end": "#201814", "alpha": 0.45, "cover": 0.7, "region": [0.2, 0.0, 0.8, 0.4]}
+   "glow": [
+    {
+     "color": "#ff7a1a",
+     "scale": 1.1,
+     "alpha": 0.28,
+     "pulse": 0.15,
+     "rate": 1.5
+    }
+   ],
+   "particles": {
+    "amount": 56,
+    "lifetime": 0.6,
+    "size": 13,
+    "grow": 0.25,
+    "speed": 30,
+    "spread": 25,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -50,
+    "color": "#fff3a0",
+    "color_mid": "#ff7a12",
+    "color_end": "#a01800",
+    "alpha_end": 0.1,
+    "cover": 0.85,
+    "region": [
+     0.1,
+     0.25,
+     0.9,
+     1.0
+    ]
+   },
+   "particles2": {
+    "amount": 14,
+    "lifetime": 1.0,
+    "size": 6,
+    "grow": 2.2,
+    "speed": 15,
+    "spread": 20,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -25,
+    "color": "#4a3a34",
+    "color_end": "#201814",
+    "alpha": 0.45,
+    "cover": 0.7,
+    "region": [
+     0.2,
+     0.0,
+     0.8,
+     0.4
+    ]
+   }
   },
   "flame_jet": {
-   "glow": [{"color": "#ff8a24", "scale": 1.0, "alpha": 0.3, "pulse": 0.15, "rate": 2.0}],
-   "particles": {"amount": 72, "lifetime": 0.45, "size": 13, "grow": 0.3, "speed": 70, "spread": 12, "dir": [-1, 0], "gravity": -20, "color": "#fff6b0", "color_mid": "#ff7a12", "color_end": "#901400", "alpha_end": 0.1, "cover": 0.85, "region": [0.0, 0.25, 0.55, 0.85]},
-   "particles2": {"amount": 18, "lifetime": 1.1, "size": 6, "grow": 2.5, "speed": 25, "spread": 25, "dir": [-1, -0.4], "gravity": -20, "color": "#4a3a34", "color_end": "#1c1410", "alpha": 0.4, "cover": 0.7, "region": [0.0, 0.2, 0.3, 0.6]}
+   "glow": [
+    {
+     "color": "#ff8a24",
+     "scale": 1.0,
+     "alpha": 0.3,
+     "pulse": 0.15,
+     "rate": 2.0
+    }
+   ],
+   "particles": {
+    "amount": 72,
+    "lifetime": 0.45,
+    "size": 13,
+    "grow": 0.3,
+    "speed": 70,
+    "spread": 12,
+    "dir": [
+     -1,
+     0
+    ],
+    "gravity": -20,
+    "color": "#fff6b0",
+    "color_mid": "#ff7a12",
+    "color_end": "#901400",
+    "alpha_end": 0.1,
+    "cover": 0.85,
+    "region": [
+     0.0,
+     0.25,
+     0.55,
+     0.85
+    ]
+   },
+   "particles2": {
+    "amount": 18,
+    "lifetime": 1.1,
+    "size": 6,
+    "grow": 2.5,
+    "speed": 25,
+    "spread": 25,
+    "dir": [
+     -1,
+     -0.4
+    ],
+    "gravity": -20,
+    "color": "#4a3a34",
+    "color_end": "#1c1410",
+    "alpha": 0.4,
+    "cover": 0.7,
+    "region": [
+     0.0,
+     0.2,
+     0.3,
+     0.6
+    ]
+   }
   },
   "laser_beam": {
-   "glow": [{"color": "#5ff4ff", "scale": 1.8, "alpha": 0.75, "pulse": 0.15, "rate": 6.0, "cover": 0.7},
-            {"color": "#ffffff", "scale": 1.0, "alpha": 1.0, "cover": 0.8}],
-   "arcs": {"count": 2, "mode": "span", "color": "#5ff4ff", "core": "#ffffff", "width": 0.7, "jitter": 0.15, "refresh": 0.07, "grow": 1},
-   "particles": {"amount": 28, "lifetime": 0.35, "size": 1.8, "speed": 25, "spread": 180, "color": "#ffffff", "color_end": "#20c8ff", "damping": 20}
+   "glow": [
+    {
+     "color": "#5ff4ff",
+     "scale": 1.8,
+     "alpha": 0.75,
+     "pulse": 0.15,
+     "rate": 6.0,
+     "cover": 0.7
+    },
+    {
+     "color": "#ffffff",
+     "scale": 1.0,
+     "alpha": 1.0,
+     "cover": 0.8
+    }
+   ],
+   "arcs": {
+    "count": 2,
+    "mode": "span",
+    "color": "#5ff4ff",
+    "core": "#ffffff",
+    "width": 0.7,
+    "jitter": 0.15,
+    "refresh": 0.07,
+    "grow": 1
+   },
+   "particles": {
+    "amount": 28,
+    "lifetime": 0.35,
+    "size": 1.8,
+    "speed": 25,
+    "spread": 180,
+    "color": "#ffffff",
+    "color_end": "#20c8ff",
+    "damping": 20
+   }
   },
   "energy_charge": {
-   "glow": [{"color": "#5ff4ff", "fit": "size", "size": 22, "alpha": 0.4, "pulse": 0.4, "rate": 3.0, "offset": [0.4, -0.15]}],
-   "particles": {"amount": 16, "lifetime": 0.35, "size": 1.6, "speed": 30, "spread": 180, "color": "#ffffff", "color_end": "#20c8ff", "region": [0.75, 0.25, 1.0, 0.45]}
+   "glow": [
+    {
+     "color": "#5ff4ff",
+     "fit": "size",
+     "size": 22,
+     "alpha": 0.4,
+     "pulse": 0.4,
+     "rate": 3.0,
+     "offset": [
+      0.4,
+      -0.15
+     ]
+    }
+   ],
+   "particles": {
+    "amount": 16,
+    "lifetime": 0.35,
+    "size": 1.6,
+    "speed": 30,
+    "spread": 180,
+    "color": "#ffffff",
+    "color_end": "#20c8ff",
+    "region": [
+     0.75,
+     0.25,
+     1.0,
+     0.45
+    ]
+   }
   },
   "leap_trail": {
-   "particles": {"amount": 40, "lifetime": 0.35, "size": 9, "stretch": 1.6, "grow": 0.4, "speed": 0, "spread": 0, "color": "p1", "color_end": "p1", "alpha": 0.35, "rotate": false, "region": [0.1, 0.1, 0.9, 0.9]}
+   "ghosts": {
+    "color": "p1",
+    "alpha": 0.3,
+    "interval": 0.07,
+    "life": 0.3
+   },
+   "trail": {
+    "bones": [
+     "hand",
+     "foot"
+    ],
+    "length": 10,
+    "width": 7,
+    "color": "p1",
+    "alpha": 0.75,
+    "cover": 0.75
+   }
   },
   "stasis_orb": {
-   "glow": [{"color": "#ffd860", "scale": 2.0, "alpha": 0.5, "pulse": 0.3, "rate": 2.0},
-            {"color": "#fff6d8", "scale": 0.7, "alpha": 0.9}],
-   "rings": {"count": 2, "period": 0.8, "from": 0.4, "to": 1.6, "flat": 1.0, "color": "#c07cff", "width": 1.2, "alpha": 0.6},
-   "particles": {"amount": 18, "lifetime": 0.6, "size": 2.0, "speed": 12, "spread": 180, "dir": [-1, 0], "color": "#ffe9a0", "color_end": "#8a3cff"}
+   "glow": [
+    {
+     "color": "#ffd860",
+     "scale": 2.0,
+     "alpha": 0.5,
+     "pulse": 0.3,
+     "rate": 2.0
+    },
+    {
+     "color": "#fff6d8",
+     "scale": 0.7,
+     "alpha": 0.9
+    }
+   ],
+   "rings": {
+    "count": 2,
+    "period": 0.8,
+    "from": 0.4,
+    "to": 1.6,
+    "flat": 1.0,
+    "color": "#c07cff",
+    "width": 1.2,
+    "alpha": 0.6
+   },
+   "particles": {
+    "amount": 18,
+    "lifetime": 0.6,
+    "size": 2.0,
+    "speed": 12,
+    "spread": 180,
+    "dir": [
+     -1,
+     0
+    ],
+    "color": "#ffe9a0",
+    "color_end": "#8a3cff"
+   }
   },
   "teleport_shimmer": {
-   "glow": [{"color": "#b88cff", "scale": 1.1, "alpha": 0.3, "pulse": 0.4, "rate": 2.0}],
-   "streak": {"count": 10, "color": "#e6d6ff", "length": 0.3, "rate": 1.4, "width": 1.2, "alpha": 0.55},
-   "rings": {"count": 2, "period": 1.0, "from": 0.6, "to": 1.0, "flat": 0.25, "rise": 1.0, "color": "#ffd860", "width": 1.2, "alpha": 0.55},
-   "particles": {"amount": 24, "lifetime": 0.7, "size": 1.8, "speed": 20, "spread": 10, "dir": [0, -1], "color": "#ffffff", "color_end": "#8a3cff"}
+   "glow": [
+    {
+     "color": "#b88cff",
+     "scale": 1.1,
+     "alpha": 0.3,
+     "pulse": 0.4,
+     "rate": 2.0
+    }
+   ],
+   "streak": {
+    "count": 10,
+    "color": "#e6d6ff",
+    "length": 0.3,
+    "rate": 1.4,
+    "width": 1.2,
+    "alpha": 0.55
+   },
+   "rings": {
+    "count": 2,
+    "period": 1.0,
+    "from": 0.6,
+    "to": 1.0,
+    "flat": 0.25,
+    "rise": 1.0,
+    "color": "#ffd860",
+    "width": 1.2,
+    "alpha": 0.55
+   },
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.7,
+    "size": 1.8,
+    "speed": 20,
+    "spread": 10,
+    "dir": [
+     0,
+     -1
+    ],
+    "color": "#ffffff",
+    "color_end": "#8a3cff"
+   }
   },
   "stasis_field": {
-   "glow": [{"color": "#9a6cff", "scale": 1.15, "alpha": 0.22}],
-   "rings": {"count": 3, "period": 1.6, "from": 0.9, "to": 1.05, "flat": 0.22, "rise": 0.9, "color": "#ffd860", "width": 1.3, "alpha": 0.6},
-   "particles": {"amount": 12, "lifetime": 1.2, "size": 1.6, "speed": 4, "spread": 180, "color": "#fff1b8", "color_end": "#8a3cff"}
+   "glow": [
+    {
+     "color": "#9a6cff",
+     "scale": 1.15,
+     "alpha": 0.22
+    }
+   ],
+   "rings": {
+    "count": 3,
+    "period": 1.6,
+    "from": 0.9,
+    "to": 1.05,
+    "flat": 0.22,
+    "rise": 0.9,
+    "color": "#ffd860",
+    "width": 1.3,
+    "alpha": 0.6
+   },
+   "particles": {
+    "amount": 12,
+    "lifetime": 1.2,
+    "size": 1.6,
+    "speed": 4,
+    "spread": 180,
+    "color": "#fff1b8",
+    "color_end": "#8a3cff"
+   }
   },
   "stasis_burst": {
-   "glow": [{"color": "#c07cff", "scale": 1.0, "alpha": 0.35, "pulse": 0.3, "rate": 2.0}],
-   "rings": {"count": 2, "period": 0.9, "from": 0.2, "to": 1.0, "flat": 0.9, "color": "#ffd860", "width": 1.2, "alpha": 0.55},
-   "particles": {"amount": 24, "lifetime": 0.7, "size": 2.2, "speed": 25, "spread": 180, "damping": 20, "color": "#fff1b8", "color_end": "#8a3cff"}
+   "glow": [
+    {
+     "color": "#c07cff",
+     "scale": 1.0,
+     "alpha": 0.35,
+     "pulse": 0.3,
+     "rate": 2.0
+    }
+   ],
+   "rings": {
+    "count": 2,
+    "period": 0.9,
+    "from": 0.2,
+    "to": 1.0,
+    "flat": 0.9,
+    "color": "#ffd860",
+    "width": 1.2,
+    "alpha": 0.55
+   },
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.7,
+    "size": 2.2,
+    "speed": 25,
+    "spread": 180,
+    "damping": 20,
+    "color": "#fff1b8",
+    "color_end": "#8a3cff"
+   }
   },
   "missile_trail": {
-   "glow": [{"color": "#ffb050", "fit": "size", "size": 10, "alpha": 0.7, "pulse": 0.2, "rate": 8.0, "offset": [-0.45, 0]}],
-   "particles": {"amount": 30, "lifetime": 0.25, "size": 4, "grow": 0.2, "speed": 25, "spread": 15, "dir": [-1, 0], "color": "#fff0a0", "color_end": "#ff4a00", "region": [0.0, 0.3, 0.12, 0.7]},
-   "particles2": {"amount": 30, "lifetime": 1.2, "size": 5, "grow": 3.0, "speed": 6, "spread": 30, "dir": [-1, -0.2], "gravity": -8, "color": "#b8b4ae", "color_end": "#5a5652", "alpha": 0.5, "cover": 0.7, "region": [0.0, 0.3, 0.1, 0.7]},
+   "glow": [
+    {
+     "color": "#ffb050",
+     "fit": "size",
+     "size": 10,
+     "alpha": 0.7,
+     "pulse": 0.2,
+     "rate": 8.0,
+     "offset": [
+      -0.45,
+      0
+     ]
+    }
+   ],
+   "particles": {
+    "amount": 30,
+    "lifetime": 0.25,
+    "size": 4,
+    "grow": 0.2,
+    "speed": 25,
+    "spread": 15,
+    "dir": [
+     -1,
+     0
+    ],
+    "color": "#fff0a0",
+    "color_end": "#ff4a00",
+    "region": [
+     0.0,
+     0.3,
+     0.12,
+     0.7
+    ]
+   },
+   "particles2": {
+    "amount": 30,
+    "lifetime": 1.2,
+    "size": 5,
+    "grow": 3.0,
+    "speed": 6,
+    "spread": 30,
+    "dir": [
+     -1,
+     -0.2
+    ],
+    "gravity": -8,
+    "color": "#b8b4ae",
+    "color_end": "#5a5652",
+    "alpha": 0.5,
+    "cover": 0.7,
+    "region": [
+     0.0,
+     0.3,
+     0.1,
+     0.7
+    ]
+   },
    "hide_sprite": false
   },
   "grenade": {
-   "glow": [{"color": "#ff9a40", "fit": "size", "size": 12, "alpha": 0.5, "pulse": 0.4, "rate": 3.0}],
-   "particles": {"amount": 14, "lifetime": 0.8, "size": 3, "grow": 2.0, "speed": 5, "spread": 180, "color": "#a8a4a0", "color_end": "#4a4644", "alpha": 0.45, "cover": 0.7},
+   "glow": [
+    {
+     "color": "#ff9a40",
+     "fit": "size",
+     "size": 12,
+     "alpha": 0.5,
+     "pulse": 0.4,
+     "rate": 3.0
+    }
+   ],
+   "particles": {
+    "amount": 14,
+    "lifetime": 0.8,
+    "size": 3,
+    "grow": 2.0,
+    "speed": 5,
+    "spread": 180,
+    "color": "#a8a4a0",
+    "color_end": "#4a4644",
+    "alpha": 0.45,
+    "cover": 0.7
+   },
    "hide_sprite": false
   },
   "explosion": {
-   "glow": [{"color": "#ff9a30", "scale": 1.6, "alpha": 0.5, "pulse": 0.3, "rate": 3.0}],
-   "particles": {"amount": 40, "lifetime": 0.5, "size": 6, "grow": 0.3, "speed": 50, "spread": 180, "explosiveness": 0.3, "damping": 60, "color": "#fff3a0", "color_mid": "#ff7a10", "color_end": "#801000"},
-   "particles2": {"amount": 16, "lifetime": 1.2, "size": 7, "grow": 2.5, "speed": 15, "spread": 60, "dir": [0, -1], "gravity": -15, "color": "#4a3a34", "color_end": "#1c1410", "alpha": 0.45, "cover": 0.7}
+   "glow": [
+    {
+     "color": "#ff9a30",
+     "scale": 1.6,
+     "alpha": 0.5,
+     "pulse": 0.3,
+     "rate": 3.0
+    }
+   ],
+   "particles": {
+    "amount": 40,
+    "lifetime": 0.5,
+    "size": 6,
+    "grow": 0.3,
+    "speed": 50,
+    "spread": 180,
+    "explosiveness": 0.3,
+    "damping": 60,
+    "color": "#fff3a0",
+    "color_mid": "#ff7a10",
+    "color_end": "#801000"
+   },
+   "particles2": {
+    "amount": 16,
+    "lifetime": 1.2,
+    "size": 7,
+    "grow": 2.5,
+    "speed": 15,
+    "spread": 60,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -15,
+    "color": "#4a3a34",
+    "color_end": "#1c1410",
+    "alpha": 0.45,
+    "cover": 0.7
+   }
   },
   "shadow_wisps": {
-   "particles": {"amount": 28, "lifetime": 0.7, "size": 8, "grow": 1.8, "speed": 10, "spread": 180, "color": "p1", "color_end": "#100820", "alpha": 0.35, "cover": 0.6, "region": [0.1, 0.1, 0.9, 0.9]},
+   "particles": {
+    "amount": 28,
+    "lifetime": 0.7,
+    "size": 8,
+    "grow": 1.8,
+    "speed": 10,
+    "spread": 180,
+    "color": "p1",
+    "color_end": "#100820",
+    "alpha": 0.35,
+    "cover": 0.6,
+    "region": [
+     0.1,
+     0.1,
+     0.9,
+     0.9
+    ]
+   },
    "hide_sprite": false
   },
   "spin_trail": {
-   "particles": {"amount": 20, "lifetime": 0.3, "size": 4, "grow": 0.5, "speed": 0, "spread": 0, "color": "p1", "color_end": "p2", "alpha": 0.4},
-   "hide_sprite": false
+   "trail": {
+    "bones": [
+     "head"
+    ],
+    "along": 4,
+    "length": 12,
+    "width": 8,
+    "color": "#bfe4ff",
+    "alpha": 0.75,
+    "cover": 0.75
+   },
+   "particles": {
+    "bones": [
+     "head"
+    ],
+    "amount": 14,
+    "lifetime": 0.3,
+    "size": 1.6,
+    "speed": 45,
+    "spread": 180,
+    "extent": 2,
+    "color": "#fff6c0",
+    "color_end": "#ff7a00"
+   },
+   "hide_sprite": false,
+   "ghosts": {
+    "color": "p2",
+    "alpha": 0.3,
+    "interval": 0.07,
+    "life": 0.3
+   }
   },
   "blade_rise": {
-   "streak": {"count": 6, "color": "#e8f4ff", "length": 0.45, "rate": 3.0, "width": 1.2, "alpha": 0.5},
-   "particles": {"amount": 20, "lifetime": 0.3, "size": 1.8, "speed": 40, "spread": 60, "dir": [0.5, 1], "gravity": 80, "color": "#ffffff", "color_end": "#ffb040", "region": [0.6, 0.0, 1.0, 0.4]}
+   "trail": {
+    "bones": [
+     "x_katana_blade"
+    ],
+    "along": 12,
+    "length": 10,
+    "width": 7,
+    "color": "#bfe4ff",
+    "alpha": 0.75,
+    "cover": 0.75
+   },
+   "streak": {
+    "count": 6,
+    "color": "#e8f4ff",
+    "length": 0.45,
+    "rate": 3.0,
+    "width": 1.6,
+    "alpha": 0.75
+   },
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.35,
+    "size": 2.2,
+    "speed": 45,
+    "spread": 60,
+    "dir": [
+     0.5,
+     1
+    ],
+    "gravity": 80,
+    "color": "#ffffff",
+    "color_end": "#ffb040",
+    "region": [
+     0.6,
+     0.0,
+     1.0,
+     0.4
+    ]
+   },
+   "ghosts": {
+    "color": "p2",
+    "alpha": 0.3,
+    "interval": 0.07,
+    "life": 0.3
+   }
   },
   "spike_dash": {
-   "particles": {"amount": 24, "lifetime": 0.3, "size": 5, "stretch": 3.0, "rotate": false, "speed": 60, "spread": 4, "dir": [-1, 0], "color": "#e8eef8", "color_end": "#808890", "alpha": 0.4, "region": [0.0, 0.1, 0.6, 0.9]},
-   "particles2": {"amount": 12, "lifetime": 0.6, "size": 5, "grow": 2.0, "speed": 12, "spread": 40, "dir": [-1, -1], "color": "#9a8a70", "color_end": "#5a5040", "alpha": 0.35, "cover": 0.7, "region": [0.0, 0.9, 0.5, 1.0]}
+   "trail": {
+    "bones": [
+     "x_thorn_spike",
+     "x_thorn_spike_l",
+     "head"
+    ],
+    "length": 10,
+    "width": 7,
+    "color": "#ffd890",
+    "alpha": 0.75,
+    "cover": 0.75,
+    "along": 14
+   },
+   "particles": {
+    "amount": 30,
+    "lifetime": 0.3,
+    "size": 6,
+    "stretch": 3.0,
+    "rotate": false,
+    "speed": 60,
+    "spread": 4,
+    "dir": [
+     -1,
+     0
+    ],
+    "color": "#f4f8ff",
+    "color_end": "#a0a8b0",
+    "alpha": 0.65,
+    "region": [
+     0.0,
+     0.1,
+     0.6,
+     0.9
+    ]
+   },
+   "particles2": {
+    "amount": 12,
+    "lifetime": 0.6,
+    "size": 6,
+    "grow": 2.0,
+    "speed": 12,
+    "spread": 40,
+    "dir": [
+     -1,
+     -1
+    ],
+    "color": "#b0a080",
+    "color_end": "#5a5040",
+    "alpha": 0.5,
+    "cover": 0.7,
+    "region": [
+     0.0,
+     0.9,
+     0.5,
+     1.0
+    ]
+   },
+   "ghosts": {
+    "color": "p2",
+    "alpha": 0.3,
+    "interval": 0.07,
+    "life": 0.3
+   }
   },
   "air_rush": {
-   "particles": {"amount": 18, "lifetime": 0.3, "size": 5, "stretch": 3.0, "rotate": false, "speed": 60, "spread": 6, "dir": [-1, 0], "color": "#e8eef8", "color_end": "#808890", "alpha": 0.35, "region": [0.0, 0.1, 0.5, 0.9]}
+   "trail": {
+    "bones": [
+     "x_gargoyle_wing"
+    ],
+    "along": 14,
+    "length": 9,
+    "width": 7,
+    "color": "#c8dcff",
+    "alpha": 0.75,
+    "cover": 0.75
+   },
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.35,
+    "size": 6,
+    "stretch": 3.0,
+    "rotate": false,
+    "speed": 60,
+    "spread": 6,
+    "dir": [
+     -1,
+     0
+    ],
+    "color": "#f0f6ff",
+    "color_end": "#909aa8",
+    "alpha": 0.6,
+    "region": [
+     0.0,
+     0.1,
+     0.5,
+     0.9
+    ]
+   },
+   "ghosts": {
+    "color": "p2",
+    "alpha": 0.3,
+    "interval": 0.07,
+    "life": 0.3
+   }
   },
   "metal_sparks": {
-   "particles": {"amount": 18, "lifetime": 0.4, "size": 1.6, "speed": 50, "spread": 70, "dir": [0, -1], "gravity": 120, "color": "#fff6c0", "color_end": "#ff7a00", "region": [0.75, 0.3, 1.0, 0.6]}
+   "trail": {
+    "bones": [
+     "x_flail_chain",
+     "hand"
+    ],
+    "length": 10,
+    "width": 7,
+    "color": "#ffc070",
+    "alpha": 0.75,
+    "cover": 0.75,
+    "along": 8
+   },
+   "particles": {
+    "bones": [
+     "hand"
+    ],
+    "amount": 20,
+    "lifetime": 0.4,
+    "size": 1.8,
+    "speed": 55,
+    "spread": 70,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 120,
+    "extent": 2,
+    "color": "#fff6c0",
+    "color_end": "#ff7a00"
+   },
+   "ghosts": {
+    "color": "p2",
+    "alpha": 0.3,
+    "interval": 0.07,
+    "life": 0.3
+   }
+  },
+  "pyros_jets": {
+   "note": "the lower tube nozzles fire down and outwards (AF move 35/40 frames)",
+   "particles": {
+    "shape": "flame",
+    "rotate": false,
+    "cover": 0.85,
+    "bones": [
+     "x_pyros_lowerhand"
+    ],
+    "along": 3,
+    "amount": 64,
+    "lifetime": 0.26,
+    "size": 7,
+    "length": 26,
+    "grow": 0.55,
+    "speed": 95,
+    "spread": 6,
+    "extent": 0.6,
+    "color": "#fffbe0",
+    "color_mid": "#ffb020",
+    "color_end": "#c02800",
+    "alpha_end": 0.0,
+    "dir_out": [
+     0.55,
+     1.0
+    ]
+   },
+   "particles2": {
+    "bones": [
+     "x_pyros_lowerhand"
+    ],
+    "along": 3,
+    "amount": 12,
+    "lifetime": 0.8,
+    "size": 5,
+    "grow": 2.4,
+    "speed": 40,
+    "spread": 18,
+    "damping": 40,
+    "gravity": -20,
+    "color": "#5a463c",
+    "color_end": "#1e1612",
+    "alpha": 0.35,
+    "cover": 0.7,
+    "dir_out": [
+     0.55,
+     1.0
+    ]
+   }
+  },
+  "burn_victim": {
+   "note": "victim of a Pyros fire hit: short tongues licking up from the body",
+   "particles": {
+    "shape": "flame",
+    "rotate": false,
+    "cover": 0.85,
+    "bones": [
+     "chest",
+     "upperarm",
+     "thigh",
+     "head"
+    ],
+    "amount": 12,
+    "lifetime": 0.4,
+    "size": 6,
+    "length": 15,
+    "grow": 0.5,
+    "speed": 45,
+    "spread": 15,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -30,
+    "extent": 2.0,
+    "color": "#fff2b0",
+    "color_mid": "#ff8a18",
+    "color_end": "#a01800",
+    "alpha_end": 0.0
+   },
+   "particles2": {
+    "bones": [
+     "chest",
+     "head"
+    ],
+    "amount": 8,
+    "lifetime": 1.0,
+    "size": 6,
+    "grow": 2.2,
+    "speed": 18,
+    "spread": 20,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -20,
+    "extent": 2.0,
+    "color": "#4a3a34",
+    "color_end": "#1c1410",
+    "alpha": 0.35,
+    "cover": 0.7
+   }
+  },
+  "shock_victim": {
+   "note": "victim of an Electra electric hit: arcs crawl between its bones while it recoils",
+   "bone_arcs": {
+    "count": 4,
+    "color": "#6fd0ff",
+    "core": "#f4feff",
+    "width": 1.1,
+    "jitter": 0.35,
+    "refresh": 0.07
+   },
+   "particles": {
+    "bones": [
+     "hand",
+     "head",
+     "foot",
+     "chest"
+    ],
+    "amount": 5,
+    "lifetime": 0.3,
+    "size": 1.8,
+    "speed": 35,
+    "spread": 180,
+    "extent": 2.0,
+    "color": "#ffffff",
+    "color_end": "#3aa0ff",
+    "damping": 30
+   }
+  },
+  "electra_sparks": {
+   "note": "Electra's hands crackle during her electric moves",
+   "bone_arcs": {
+    "bones": [
+     "hand",
+     "forearm"
+    ],
+    "count": 2,
+    "color": "#6fd0ff",
+    "core": "#f4feff",
+    "width": 0.9,
+    "jitter": 0.45,
+    "refresh": 0.08
+   },
+   "particles": {
+    "bones": [
+     "hand"
+    ],
+    "amount": 8,
+    "lifetime": 0.3,
+    "size": 1.6,
+    "speed": 25,
+    "spread": 180,
+    "extent": 1.5,
+    "color": "#ffffff",
+    "color_end": "#3aa0ff",
+    "damping": 30
+   }
+  },
+  "shadow_clone": {
+   "note": "Shadow's image = his own ground shadow peeling off: model copy posed like the object's frame, dark translucent",
+   "clone": {
+    "color": "#05050a",
+    "rim": "#3050e0",
+    "alpha": 0.72,
+    "rise": 0.3
+   }
+  },
+  "shadow_afterimage": {
+   "ghosts": {
+    "color": "#141432",
+    "alpha": 0.4,
+    "interval": 0.08,
+    "life": 0.4
+   }
+  },
+  "spin_head_object": {
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.3,
+    "size": 5,
+    "grow": 0.5,
+    "speed": 0,
+    "spread": 0,
+    "color": "#e8f0ff",
+    "color_end": "p1",
+    "alpha": 0.6
+   },
+   "hide_sprite": false
+  },
+  "ko_wreck": {
+   "note": "losing HAR at KO: sparks spitting and smoke rising from the torso and head",
+   "particles": {
+    "bones": [
+     "chest",
+     "head"
+    ],
+    "amount": 10,
+    "lifetime": 0.5,
+    "size": 1.8,
+    "speed": 45,
+    "spread": 70,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 110,
+    "extent": 2,
+    "color": "#fff6c0",
+    "color_end": "#ff6a00"
+   },
+   "particles2": {
+    "bones": [
+     "chest",
+     "pelvis"
+    ],
+    "amount": 10,
+    "lifetime": 1.6,
+    "size": 7,
+    "grow": 2.5,
+    "speed": 14,
+    "spread": 20,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -12,
+    "extent": 3,
+    "color": "#3a3430",
+    "color_end": "#141210",
+    "alpha": 0.45,
+    "cover": 0.7
+   }
+  },
+  "burning_oil": {
+   "particles": {
+    "shape": "flame",
+    "rotate": false,
+    "cover": 0.85,
+    "amount": 10,
+    "lifetime": 0.35,
+    "size": 5,
+    "length": 12,
+    "grow": 0.5,
+    "speed": 35,
+    "spread": 15,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": -30,
+    "color": "#fff2b0",
+    "color_mid": "#ff8a18",
+    "color_end": "#a01800",
+    "alpha_end": 0.0
+   },
+   "hide_sprite": false
+  },
+  "pyros_thrust": {
+   "note": "thrust: the rear tube nozzle fires backwards (AF move 20/34 frames)",
+   "particles": {
+    "shape": "flame",
+    "rotate": false,
+    "cover": 0.85,
+    "bones": [
+     "x_pyros_lowerhand"
+    ],
+    "along": 3,
+    "amount": 64,
+    "lifetime": 0.26,
+    "size": 7,
+    "length": 26,
+    "grow": 0.55,
+    "speed": 95,
+    "spread": 6,
+    "extent": 0.6,
+    "color": "#fffbe0",
+    "color_mid": "#ffb020",
+    "color_end": "#c02800",
+    "alpha_end": 0.0,
+    "dir_out": [
+     1.0,
+     0.1
+    ],
+    "pick": "rear"
+   },
+   "particles2": {
+    "bones": [
+     "x_pyros_lowerhand"
+    ],
+    "along": 3,
+    "amount": 12,
+    "lifetime": 0.8,
+    "size": 5,
+    "grow": 2.4,
+    "speed": 40,
+    "spread": 18,
+    "damping": 40,
+    "gravity": -20,
+    "color": "#5a463c",
+    "color_end": "#1e1612",
+    "alpha": 0.35,
+    "cover": 0.7,
+    "dir_out": [
+     1.0,
+     0.1
+    ],
+    "pick": "rear"
+   }
+  },
+  "impact_hit": {
+   "note": "metal-on-metal hit: hot orange-white streak sparks + tiny glowing shards + brief flash at the contact point, scaled by damage",
+   "glow": [
+    {
+     "color": "#fff2c0",
+     "fit": "size",
+     "size": 20,
+     "alpha": 0.9,
+     "cover": 0.5
+    },
+    {
+     "color": "#ff9a30",
+     "fit": "size",
+     "size": 36,
+     "alpha": 0.4
+    }
+   ],
+   "particles": {
+    "one_shot": true,
+    "amount": 28,
+    "lifetime": 0.4,
+    "size": 1.3,
+    "length": 8,
+    "speed": 150,
+    "spread": 180,
+    "gravity": 600,
+    "damping": 30,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_mid": "#ffd060",
+    "color_end": "#ff4a00",
+    "cover": 0.65
+   },
+   "particles2": {
+    "one_shot": true,
+    "amount": 5,
+    "lifetime": 0.6,
+    "size": 5,
+    "grow": 2.0,
+    "speed": 15,
+    "spread": 180,
+    "gravity": -10,
+    "color": "#8a8078",
+    "color_end": "#2a2622",
+    "alpha": 0.3,
+    "cover": 0.6
+   },
+   "particles3": {
+    "one_shot": true,
+    "amount": 8,
+    "lifetime": 0.7,
+    "size": 1.0,
+    "speed": 110,
+    "spread": 180,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 500,
+    "rotate": true,
+    "color": "#fff0c0",
+    "color_end": "#ff5a00",
+    "alpha_end": 0.0,
+    "cover": 0.7
+   }
+  },
+  "impact_block": {
+   "note": "blocked hit: sharp short metallic scrape, bluish-white",
+   "glow": [
+    {
+     "color": "#d8eeff",
+     "fit": "size",
+     "size": 12,
+     "alpha": 0.8,
+     "cover": 0.5
+    }
+   ],
+   "particles": {
+    "one_shot": true,
+    "amount": 18,
+    "lifetime": 0.22,
+    "size": 1.0,
+    "length": 5,
+    "speed": 160,
+    "spread": 70,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 500,
+    "damping": 60,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_end": "#7ab8ff",
+    "cover": 0.65
+   },
+   "particles3": {
+    "one_shot": true,
+    "amount": 4,
+    "lifetime": 0.7,
+    "size": 1.0,
+    "speed": 110,
+    "spread": 180,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 500,
+    "rotate": true,
+    "color": "#eef6ff",
+    "color_end": "#5a8cff",
+    "alpha_end": 0.0,
+    "cover": 0.7
+   }
+  },
+  "block_scrape": {
+   "particles": {
+    "amount": 14,
+    "lifetime": 0.3,
+    "size": 1.2,
+    "length": 5,
+    "speed": 70,
+    "spread": 60,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 200,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_end": "#6ab4ff"
+   }
+  },
+  "scrap_sparks": {
+   "particles": {
+    "amount": 10,
+    "lifetime": 0.35,
+    "size": 1.2,
+    "length": 4,
+    "speed": 20,
+    "spread": 180,
+    "gravity": 150,
+    "rotate": false,
+    "color": "#fff6c0",
+    "color_end": "#ff6a00"
+   },
+   "hide_sprite": false
+  },
+  "stun_tears": {
+   "note": "stunned HAR: (a) tiny brief sparks popping on random body parts; (b) 'tears': sparks spurting from the head and arcing down to both sides, reproducing the original spark object (AF anim 7: 7px blob shrinking to 1px over 25 ticks, debris velocity |vx|<=8 |vy|<=6 px/tick, gravity 0.4-0.7 px/tick^2, har.c har_spawn_oil)",
+   "particles": {
+    "bones": [
+     "head"
+    ],
+    "along": 3,
+    "amount": 18,
+    "lifetime": 0.7,
+    "size": 8.0,
+    "grow": 0.25,
+    "speed": 240,
+    "spread": 85,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 700,
+    "extent": 1.0,
+    "rotate": false,
+    "color": "#fff6c0",
+    "color_mid": "#ffb030",
+    "color_end": "#e04000",
+    "alpha_end": 0.8,
+    "cover": 0.95
+   },
+   "particles2": {
+    "bones": [
+     "chest",
+     "upperarm",
+     "forearm",
+     "thigh",
+     "shin",
+     "pelvis"
+    ],
+    "amount": 2,
+    "lifetime": 0.14,
+    "size": 1.6,
+    "grow": 0.2,
+    "speed": 12,
+    "spread": 180,
+    "extent": 3.0,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_end": "#ffb040",
+    "cover": 0.6
+   }
+  },
+  "impact_slash": {
+   "note": "blade/claw hits: longer slicing streaks",
+   "glow": [
+    {
+     "color": "#fff2c0",
+     "fit": "size",
+     "size": 20,
+     "alpha": 0.9,
+     "cover": 0.5
+    },
+    {
+     "color": "#ff9a30",
+     "fit": "size",
+     "size": 36,
+     "alpha": 0.4
+    }
+   ],
+   "particles": {
+    "one_shot": true,
+    "amount": 28,
+    "lifetime": 0.4,
+    "size": 1.1,
+    "length": 16,
+    "speed": 200,
+    "spread": 120,
+    "gravity": 600,
+    "damping": 30,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_mid": "#ffd060",
+    "color_end": "#ff4a00",
+    "cover": 0.65,
+    "dir": [
+     1,
+     -0.3
+    ]
+   },
+   "particles2": {
+    "one_shot": true,
+    "amount": 5,
+    "lifetime": 0.6,
+    "size": 5,
+    "grow": 2.0,
+    "speed": 15,
+    "spread": 180,
+    "gravity": -10,
+    "color": "#8a8078",
+    "color_end": "#2a2622",
+    "alpha": 0.3,
+    "cover": 0.6
+   },
+   "particles3": {
+    "one_shot": true,
+    "amount": 8,
+    "lifetime": 0.7,
+    "size": 1.0,
+    "speed": 110,
+    "spread": 180,
+    "dir": [
+     0,
+     -1
+    ],
+    "gravity": 500,
+    "rotate": true,
+    "color": "#fff0c0",
+    "color_end": "#ff5a00",
+    "alpha_end": 0.0,
+    "cover": 0.7
+   }
+  },
+  "laser_hit": {
+   "glow": [
+    {
+     "color": "#5ff4ff",
+     "scale": 1.4,
+     "alpha": 0.6,
+     "pulse": 0.2,
+     "rate": 5.0
+    }
+   ],
+   "particles": {
+    "amount": 24,
+    "lifetime": 0.35,
+    "size": 1.2,
+    "length": 6,
+    "speed": 90,
+    "spread": 180,
+    "gravity": 300,
+    "rotate": false,
+    "color": "#ffffff",
+    "color_end": "#20c8ff"
+   }
   }
  },
  "objects": {
-  "jaguar": {"38": "laser_beam", "55": "explosion"},
-  "shadow": {"22": "shadow_wisps", "25": "shadow_wisps", "34": "shadow_wisps", "37": "shadow_wisps", "62": "shadow_wisps", "55": "explosion"},
-  "pyros": {"55": "explosion"},
-  "electra": {"33": "electric_ball", "38": "electric_shock", "29": "electric_storm", "58": "electric_storm", "55": "explosion"},
-  "katana": {"55": "explosion"},
-  "shredder": {"38": "spin_trail", "55": "explosion"},
-  "flail": {"55": "explosion"},
-  "gargoyle": {"55": "explosion"},
-  "chronos": {"37": "stasis_burst", "38": "stasis_orb", "39": "stasis_orb", "55": "explosion"},
-  "nova": {"35": "missile_trail", "36": "missile_trail", "38": "grenade", "55": "explosion"}
+  "jaguar": {
+   "38": "laser_beam",
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion",
+   "37": "laser_hit"
+  },
+  "shadow": {
+   "22": "shadow_clone",
+   "25": "shadow_clone",
+   "34": "shadow_clone",
+   "37": "shadow_clone",
+   "62": "shadow_clone",
+   "63": "shadow_clone",
+   "65": "shadow_clone",
+   "67": "shadow_clone",
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "pyros": {
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "electra": {
+   "33": "electric_ball",
+   "38": "electric_shock",
+   "29": "electric_storm",
+   "58": "electric_storm",
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion",
+   "32": "electric_ball",
+   "39": "electric_shock"
+  },
+  "katana": {
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "shredder": {
+   "38": "spin_head_object",
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "flail": {
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "gargoyle": {
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "chronos": {
+   "37": "stasis_burst",
+   "38": "stasis_orb",
+   "39": "stasis_orb",
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion"
+  },
+  "nova": {
+   "35": "missile_trail",
+   "36": "missile_trail",
+   "38": "grenade",
+   "55": "explosion",
+   "7": "burning_oil",
+   "8": "block_scrape",
+   "12": "scrap_sparks",
+   "13": "scrap_sparks",
+   "14": "scrap_sparks",
+   "56": "explosion",
+   "37": "explosion"
+  }
  },
  "body": {
-  "jaguar": {"21": "energy_charge", "39": "leap_trail"},
-  "electra": {"22": "electric_hand", "23": "electric_hand", "34": "electric_body", "35": "electric_body", "36": "electric_body", "37": "electric_body", "40": "electric_body"},
-  "pyros": {"20": "flame_jet", "22": "flame_body", "23": "flame_jet", "25": "flame_jet", "34": "flame_body", "35": "flame_body", "37": "flame_body", "38": "flame_body", "39": "flame_body", "40": "flame_body"},
-  "chronos": {"18": "energy_charge", "20": "teleport_shimmer", "23": "energy_charge", "25": "teleport_shimmer"},
-  "thorn": {"34": "spike_dash", "39": "spike_dash"},
-  "katana": {"22": "blade_rise", "23": "blade_rise", "24": "blade_rise"},
-  "gargoyle": {"22": "air_rush", "24": "air_rush", "35": "air_rush"},
-  "flail": {"26": "metal_sparks", "27": "metal_sparks", "31": "metal_sparks", "39": "metal_sparks"},
-  "shredder": {"22": "spin_trail"},
-  "shadow": {"21": "shadow_wisps", "24": "shadow_wisps", "44": "shadow_wisps"}
+  "jaguar": {
+   "21": "energy_charge",
+   "39": "leap_trail"
+  },
+  "electra": {
+   "34": "electric_body",
+   "35": "electric_body",
+   "36": "electric_body",
+   "37": "electric_body",
+   "40": "electric_body",
+   "22": "electra_sparks",
+   "23": "electra_sparks",
+   "28": "electra_sparks",
+   "30": "electra_sparks"
+  },
+  "pyros": {
+   "20": "pyros_thrust",
+   "22": "pyros_thrust",
+   "23": "pyros_thrust",
+   "25": "pyros_thrust",
+   "34": "pyros_thrust",
+   "35": "pyros_jets",
+   "37": "pyros_thrust",
+   "38": "pyros_thrust",
+   "39": "pyros_thrust",
+   "40": "pyros_jets"
+  },
+  "chronos": {
+   "18": "energy_charge",
+   "20": "teleport_shimmer",
+   "23": "energy_charge",
+   "25": "teleport_shimmer"
+  },
+  "thorn": {
+   "34": "spike_dash",
+   "39": "spike_dash"
+  },
+  "katana": {
+   "22": "blade_rise",
+   "23": "blade_rise",
+   "24": "blade_rise"
+  },
+  "gargoyle": {
+   "22": "air_rush",
+   "24": "air_rush",
+   "35": "air_rush"
+  },
+  "flail": {
+   "26": "metal_sparks",
+   "27": "metal_sparks",
+   "31": "metal_sparks",
+   "39": "metal_sparks"
+  },
+  "shredder": {
+   "22": "spin_trail"
+  },
+  "shadow": {
+   "21": "shadow_afterimage",
+   "24": "shadow_afterimage",
+   "44": "shadow_afterimage",
+   "61": "shadow_afterimage",
+   "64": "shadow_afterimage"
+  }
  },
- "stasis": "stasis_field"
+ "stasis": "stasis_field",
+ "ko": "ko_wreck",
+ "victim": {
+  "electra": {
+   "preset": "shock_victim",
+   "anims": [
+    22,
+    23,
+    28,
+    30,
+    34,
+    35,
+    36,
+    37,
+    40,
+    57
+   ],
+   "objects": [
+    33,
+    38,
+    29,
+    58
+   ]
+  },
+  "pyros": {
+   "preset": "burn_victim",
+   "anims": [
+    20,
+    22,
+    23,
+    25,
+    34,
+    35,
+    37,
+    38,
+    39,
+    40
+   ]
+  }
+ },
+ "impact": {
+  "hit": "impact_hit",
+  "block": "impact_block",
+  "slash": "impact_slash",
+  "slash_hars": [
+   "katana",
+   "thorn",
+   "gargoyle",
+   "shredder",
+   "pyros"
+  ]
+ },
+ "stun": "stun_tears"
 }

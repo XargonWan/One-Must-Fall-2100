@@ -11,7 +11,12 @@ extends RefCounted
 const PX: float = 0.05
 const DATA_PATH: String = "res://data/hars/effects.json"
 const SHADER: Shader = preload("res://src/presentation/har_fx.gdshader")
-const COMPONENTS: Array[String] = ["glow", "particles", "particles2", "arcs", "rings", "streak"]
+const SHADOW_SHADER: Shader = preload("res://src/presentation/har_shadow.gdshader")
+const COMPONENTS: Array[String] = [
+	"glow", "particles", "particles2", "particles3", "arcs", "rings", "streak", "trail", "ghosts", "bone_arcs", "clone"]
+const PART_KEYS: Array[String] = ["particles", "particles2", "particles3"]
+const VICTIM_MIN_S: float = 0.7 # a marked hit shows its victim state at least this long
+const VICTIM_MAX_S: float = 2.5
 
 var data: Dictionary = {}
 var root: Node3D
@@ -22,6 +27,10 @@ var _live: Dictionary = {} # key -> Emitter
 var _dying: Array = [] # [Emitter, seconds left]
 var log_unmapped: bool = "--fx-log" in OS.get_cmdline_user_args() # dev: print sprite-fallback effect objects
 var _logged: Dictionary = {}
+var view: Object # HarView3D (skeletons/models of both fighters) for bone-attached components
+var _pending_scale: float = 0.0 # burst scale handed to the next Emitter (read in its _init)
+var _prev_health: Array[int] = [-1, -1]
+var _victim: Array = [["", 0.0], ["", 0.0]] # per fighter: [preset, seconds left]
 static var _soft_tex: Texture2D
 
 
@@ -64,7 +73,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 	for pn: String in presets:
 		var p: Dictionary = presets[pn]
 		for k: String in p:
-			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note"]):
+			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note", "on"]):
 				errs.append("%s: unknown key %s" % [pn, k])
 	for section: String in ["objects", "body"]:
 		for har: String in d.get(section, {}):
@@ -75,7 +84,14 @@ static func validate(d: Dictionary) -> PackedStringArray:
 				var name: String = str((v as Dictionary).get("preset", "")) if v is Dictionary else str(v)
 				if not presets.has(name):
 					errs.append("%s/%s/%s: unknown preset %s" % [section, har, a, name])
-	for k: String in ["stasis"]:
+	for har: String in d.get("victim", {}):
+		var vc: Dictionary = d.victim[har]
+		if not presets.has(str(vc.get("preset", ""))):
+			errs.append("victim/%s: unknown preset %s" % [har, vc.get("preset", "")])
+	for k: String in (d.get("impact", {}) as Dictionary):
+		if d.impact[k] is String and not presets.has(str(d.impact[k])):
+			errs.append("impact/%s: unknown preset %s" % [k, d.impact[k]])
+	for k: String in ["stasis", "ko", "stun"]:
 		if d.has(k) and not presets.has(str(d[k])):
 			errs.append("%s: unknown preset %s" % [k, d[k]])
 	return errs
@@ -111,10 +127,14 @@ func update_list(objs: Array, dt: float) -> void:
 		if em == null or em.preset != e[1]:
 			if em != null:
 				_retire(em)
-			em = Emitter.new(self, e[1], data.presets[e[1]], int(e[2]))
+			em = Emitter.new(self, e[1], data.presets[e[1]], int(e[2]), int(e[6]) if e.size() > 6 else -1)
 			root.add_child(em)
 			_live[key] = em
+			if log_unmapped:
+				print("FX_SPAWN %s %s target=%d bone_emitters=%d" % [key, e[1], em.target, em.bone_parts.size()])
 		em.place(e[3], e[4], float(e[5]))
+		if e.size() > 7:
+			em.pose_clone(e[7])
 		em.tick(dt)
 	for key: String in _live.keys():
 		if not seen.has(key):
@@ -151,17 +171,127 @@ func update(sim: MatchSim, rect_of: Callable, owner_of: Callable, har_z: Array, 
 				var h: Har = o as Har
 				var bp: String = body_preset(data, har_names[p], h.anim_id)
 				if bp != "":
-					objs.append(["b%d" % p, bp, p, r, fr, zz])
+					objs.append(["b%d" % p, bp, p, r, fr, zz, p])
 				if h.in_stasis_ticks > 0 and data.has("stasis"):
-					objs.append(["s%d" % p, str(data.stasis), 1 - p, r, fr, zz])
+					objs.append(["s%d" % p, str(data.stasis), 1 - p, r, fr, zz, p])
+				var vp: String = _victim_state(sim, h, p, dt)
+				if vp != "":
+					objs.append(["v%d" % p, vp, 1 - p, r, fr, zz, p])
+				if (h.state == Har.STATE_STUNNED or h.anim_id == Har.ANIM_STUNNED) and data.has("stun"):
+					objs.append(["d%d" % p, str(data.stun), p, r, fr, zz, p])
+				if h.state >= Har.STATE_DEFEAT and h.state != Har.STATE_WALLDAMAGE and h.health <= 0 and data.has("ko"):
+					objs.append(["k%d" % p, str(data.ko), p, r, fr, zz, p])
 			else:
 				var op: String = object_preset(data, har_names[p], o.anim_id)
 				if op == "" and log_unmapped and not _logged.has("%d:%d" % [p, o.anim_id]):
 					_logged["%d:%d" % [p, o.anim_id]] = true
 					print("FX_UNMAPPED %s object anim %d (%s)" % [har_names[p], o.anim_id, o.get_class()])
 				if op != "":
-					objs.append(["o%d" % o.get_instance_id(), op, p, r, fr, zz + 0.5])
+					objs.append(["o%d" % o.get_instance_id(), op, p, r, fr, zz + 0.5, p,
+							[o.px(), o.py(), o.anim_id, o.cur_sprite_id]])
 	update_list(objs, dt)
+	_update_ground_shadows(dt)
+
+
+## Shadow's images are his own ground shadow peeling off: while any clone emitter of fighter i lives,
+## his blob shadow fades out; it fades back in after the last one has gone.
+func _update_ground_shadows(dt: float) -> void:
+	if view == null or not "blob_hide" in view:
+		return
+	for i: int in 2:
+		var want: float = 0.0
+		for em: Emitter in _live.values():
+			if em.target == i and em.cfg.has("clone"):
+				want = 1.0
+		for d: Array in _dying:
+			var de: Emitter = d[0]
+			if de.target == i and de.cfg.has("clone"):
+				want = maxf(want, de.fade)
+		var cur: float = view.blob_hide[i]
+		view.blob_hide[i] = move_toward(cur, want, dt * (6.0 if want > cur else 3.0))
+
+
+## Victim state (shocked/burning...) of fighter p: starts when p loses health while the opponent plays a
+## move or owns an effect object listed in data.victim[<opponent har>]; lasts while p recoils.
+func _victim_state(sim: MatchSim, h: Har, p: int, dt: float) -> String:
+	var v: Array = _victim[p]
+	var hit: bool = _prev_health[p] >= 0 and h.health < _prev_health[p]
+	_prev_health[p] = h.health
+	var vc: Dictionary = (data.get("victim", {}) as Dictionary).get(har_names[1 - p], {})
+	if hit and not vc.is_empty():
+		var att: Har = sim.hars[1 - p]
+		var from_move: bool = att.anim_id in (vc.get("anims", []) as Array).map(func(x: Variant) -> int: return int(x))
+		var objs: Array = (vc.get("objects", []) as Array).map(func(x: Variant) -> int: return int(x))
+		if not from_move and not objs.is_empty():
+			for o: SimObject in sim.objects:
+				if not o is Har and o.anim_id in objs and o is Projectile:
+					from_move = true
+					break
+		if from_move:
+			v[0] = str(vc.preset)
+			v[1] = VICTIM_MAX_S
+	if v[1] > 0.0:
+		v[1] -= dt
+		var held: bool = h.state in [Har.STATE_RECOIL, Har.STATE_STUNNED] or h.anim_id == Har.ANIM_DAMAGE
+		if not held and v[1] < VICTIM_MAX_S - VICTIM_MIN_S:
+			v[1] = 0.0
+	return str(v[0]) if v[1] > 0.0 else ""
+
+
+## World positions of the named bones of fighter i ("" names skipped; a name without _l/_r also
+## matches both sides). Empty when the model has no skeleton or is hidden.
+func bone_ids(i: int, names: Array) -> Array[int]:
+	var out: Array[int] = []
+	var sk: Skeleton3D = skeleton(i)
+	if sk == null:
+		return out
+	for n: Variant in names:
+		for cand: String in [str(n), str(n) + "_l", str(n) + "_r"]:
+			var b: int = sk.find_bone(cand)
+			if b >= 0 and not b in out:
+				out.append(b)
+	return out
+
+
+func skeleton(i: int) -> Skeleton3D:
+	if view == null or i < 0 or i >= (view.skeletons as Array).size():
+		return null
+	var sk: Skeleton3D = view.skeletons[i]
+	if sk == null or not sk.is_inside_tree() or not (view.models[i] as Node3D).visible:
+		return null
+	return sk
+
+
+## Bone transform in world space (origin = bone head, basis.y = along the bone).
+func bone_xf(i: int, b: int) -> Transform3D:
+	var sk: Skeleton3D = skeleton(i)
+	if sk == null:
+		return Transform3D()
+	return sk.global_transform * sk.get_bone_global_pose(b)
+
+
+## One-shot 3D impact burst at a hit/block point (logical px), scaled by damage (data.impact).
+## Returns false when no preset applies (caller then draws its 2D sparks).
+func burst(x: float, y: float, damage: int, blocked: bool, z: float, attacker: String = "") -> bool:
+	var ic: Dictionary = data.get("impact", {})
+	var pn: String = str(ic.get("block" if blocked else "hit", ""))
+	if not blocked and attacker in (ic.get("slash_hars", []) as Array): # blade/claw HARs: longer slicing streaks
+		pn = str(ic.get("slash", pn))
+	if root == null or quality <= 0 or not (data.get("presets", {}) as Dictionary).has(pn):
+		return false
+	var k: float = 0.6 if blocked else clampf(0.6 + float(damage) / 12.0, 0.6, 1.8)
+	_pending_scale = k
+	var em: Emitter = Emitter.new(self, pn, data.presets[pn], 0, -1)
+	_pending_scale = 0.0
+	root.add_child(em)
+	var sz: float = 10.0 * k
+	em.place(Rect2(x - sz * 0.5, y - sz * 0.5, sz, sz), true, z)
+	em.stopping = true # flash fades at once; one-shot particles live out their lifetime
+	var life: float = 0.3
+	for pp: Array in em.parts:
+		life = maxf(life, (pp[0] as CPUParticles3D).lifetime)
+	_dying.append([em, life + 0.1])
+	return true
 
 
 func clear() -> void:
@@ -237,13 +367,27 @@ class Emitter:
 	var arc_mi: MeshInstance3D
 	var arc_next: float = 0.0
 	var ring_mesh: ImmediateMesh
+	var burst_scale: float = 0.0 # > 0: one-shot impact burst, particle count/size scaled
+	var target: int = -1 # fighter whose skeleton bone-attached components follow
+	var bone_parts: Array = [] # [CPUParticles3D, cfg, bone id]
+	var trail_mesh: ImmediateMesh
+	var trail_hist: Dictionary = {} # bone id -> Array[Vector3] (newest last)
+	var bone_arc_mesh: ImmediateMesh
+	var ghosts: Array = [] # [Node3D copy, age]
+	var ghost_next: float = 0.0
+	var clone: Node3D # 3D shadow copy of the owner's model posed like the object's frame (Shadow images)
+	var clone_sk: Skeleton3D
+	var clone_mat: ShaderMaterial
+	var clone_key: String = ""
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-	func _init(p_fx: RefCounted, p_preset: String, p_cfg: Dictionary, p_player: int) -> void:
+	func _init(p_fx: RefCounted, p_preset: String, p_cfg: Dictionary, p_player: int, p_target: int = -1) -> void:
 		fx = p_fx
 		preset = p_preset
 		cfg = p_cfg
 		player = p_player
+		target = p_target
+		burst_scale = float(fx._pending_scale)
 		rng.seed = hash(p_preset) ^ p_player
 		var q: int = fx.quality
 		for g: Variant in _list(cfg.get("glow")):
@@ -255,12 +399,31 @@ class Emitter:
 			mi.material_override = fx.material(fx.color(gc.get("color", "#ffffff"), player), true, float(gc.get("cover", 0.45)))
 			add_child(mi)
 			glows.append([mi, gc])
-		for key: String in ["particles", "particles2"]:
+		for key: String in fx.PART_KEYS:
 			if cfg.has(key):
 				var pc: Dictionary = cfg[key]
+				if pc.has("bones"): # one emitter per bone of the target's 3D model
+					for b: int in fx.bone_ids(target, pc.bones):
+						var bcp: CPUParticles3D = _make_particles(pc, q)
+						add_child(bcp)
+						bone_parts.append([bcp, pc, b])
+						parts.append([bcp, pc, true])
+					continue
 				var cp: CPUParticles3D = _make_particles(pc, q)
 				add_child(cp)
 				parts.append([cp, pc])
+		if cfg.has("trail"):
+			trail_mesh = ImmediateMesh.new()
+			var tm: MeshInstance3D = MeshInstance3D.new()
+			tm.mesh = trail_mesh
+			tm.material_override = fx.material(Color.WHITE, false, float((cfg.trail as Dictionary).get("cover", 0.4)))
+			add_child(tm)
+		if cfg.has("bone_arcs"):
+			bone_arc_mesh = ImmediateMesh.new()
+			var bm: MeshInstance3D = MeshInstance3D.new()
+			bm.mesh = bone_arc_mesh
+			bm.material_override = fx.material(Color.WHITE, false, float((cfg.bone_arcs as Dictionary).get("cover", 0.6)))
+			add_child(bm)
 		if cfg.has("arcs"):
 			arc_mesh = ImmediateMesh.new()
 			arc_mi = MeshInstance3D.new()
@@ -287,13 +450,25 @@ class Emitter:
 		cp.randomness = 0.5
 		cp.local_coords = bool(pc.get("local", false))
 		cp.fixed_fps = 0
+		if bool(pc.get("one_shot", false)):
+			cp.one_shot = true
+			cp.explosiveness = 1.0
+			var bs: float = maxf(burst_scale, 0.3)
+			cp.amount = maxi(1, int(cp.amount * bs))
+			cp.initial_velocity_max *= sqrt(bs)
 		var qm: QuadMesh = QuadMesh.new()
 		qm.size = Vector2.ONE * float(pc.get("size", 3.0)) * PX
 		var stretch: float = float(pc.get("stretch", 1.0))
 		if stretch != 1.0:
 			qm.size.x *= stretch
 		cp.mesh = qm
+		var length: float = float(pc.get("length", 0.0))
+		if length > 0.0: # tongue flame / streak: quad stretched along the velocity
+			qm.size.y = length * PX
+			cp.particle_flag_align_y = true
 		cp.material_override = fx.material(Color.WHITE, true, float(pc.get("cover", 0.4)))
+		if str(pc.get("shape", "")) == "flame":
+			(cp.material_override as ShaderMaterial).set_shader_parameter("shape", 1.0)
 		cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
 		cp.emission_box_extents = Vector3(0.05, 0.05, 0.05)
 		cp.spread = float(pc.get("spread", 30.0))
@@ -346,6 +521,8 @@ class Emitter:
 			mi.position = Vector3(p3.x, p3.y, float(gc.get("z", 0.0)))
 			mi.scale = Vector3(sz.x * PX, sz.y * PX, 1.0)
 		for pp: Array in parts:
+			if pp.size() > 2:
+				continue
 			var cp: CPUParticles3D = pp[0]
 			var pc: Dictionary = pp[1]
 			var rr: Rect2 = _region(r, pc)
@@ -387,6 +564,231 @@ class Emitter:
 				_build_arcs()
 		if ring_mesh != null:
 			_build_rings()
+		_tick_bones(dt)
+		if clone_mat != null:
+			clone_mat.set_shader_parameter("alpha", float((cfg.clone as Dictionary).get("alpha", 0.7)) * fade)
+
+	## Bone-attached components: particles at bones (optionally aimed along the bone), motion trails,
+	## arcs crawling over the skeleton, translucent ghost copies of the model.
+	func _tick_bones(dt: float) -> void:
+		var sk: Skeleton3D = fx.skeleton(target)
+		var zf: float = float(cfg.get("z", 0.6)) # in front of the model so it is not buried in armour
+		for bp: Array in bone_parts:
+			var cp: CPUParticles3D = bp[0]
+			var pc: Dictionary = bp[1]
+			if sk == null:
+				cp.emitting = false
+				continue
+			var xf: Transform3D = fx.bone_xf(target, int(bp[2]))
+			var ax: Vector3 = xf.basis.y.normalized()
+			var par: int = sk.get_bone_parent(int(bp[2]))
+			if str(pc.get("axis_from", "")) == "parent" and par >= 0: # nozzle points away from the parent joint
+				var pd: Vector3 = xf.origin - fx.bone_xf(target, par).origin
+				if pd.length() > 0.01:
+					ax = pd.normalized()
+			var gp: Vector3 = xf.origin + ax * float(pc.get("along", 0.0)) * PX
+			cp.global_position = Vector3(gp.x, gp.y, gp.z + zf)
+			if bool(pc.get("axis", false)):
+				var dv: Vector3 = Vector3(ax.x, ax.y, 0.0) * float(pc.get("axis_sign", 1.0))
+				cp.direction = dv.normalized() if dv.length() > 0.01 else Vector3.DOWN
+			elif pc.has("dir_out"): # sprite-given direction, x pointing away from the body centre
+				var dout: Array = pc.dir_out
+				var mx: float = (fx.view.models[target] as Node3D).global_position.x
+				var side: float = signf(gp.x - mx) if absf(gp.x - mx) > 0.05 else (-1.0 if face_right else 1.0)
+				cp.direction = Vector3(absf(float(dout[0])) * side, -float(dout[1]), 0.0).normalized()
+			elif pc.has("dir"):
+				var d: Array = pc.dir
+				cp.direction = Vector3(float(d[0]) * (1.0 if face_right else -1.0), -float(d[1]), 0.0)
+			cp.emission_box_extents = Vector3.ONE * float(pc.get("extent", 1.0)) * PX
+			var on: bool = not stopping
+			if on and str(pc.get("pick", "")) == "rear": # only the nozzle furthest behind the HAR fires
+				for ob: Array in bone_parts:
+					if ob[1] == pc and ob[0] != cp:
+						var ox: float = fx.bone_xf(target, int(ob[2])).origin.x
+						if (ox - gp.x) * (1.0 if face_right else -1.0) < 0.0:
+							on = false
+			cp.emitting = on
+		if trail_mesh != null:
+			_build_trail(sk, zf)
+		if bone_arc_mesh != null:
+			arc_next -= 0.0
+			_build_bone_arcs(sk, zf, dt)
+		if cfg.has("ghosts"):
+			_tick_ghosts(dt)
+
+	func _build_trail(sk: Skeleton3D, zf: float) -> void:
+		var tc: Dictionary = cfg.trail
+		var n: int = int(tc.get("length", 10))
+		trail_mesh.clear_surfaces()
+		if sk != null and not stopping:
+			for b: int in fx.bone_ids(target, tc.get("bones", [])):
+				var xf: Transform3D = fx.bone_xf(target, b)
+				var h: Array = trail_hist.get(b, [])
+				h.append(xf.origin + xf.basis.y.normalized() * float(tc.get("along", 0.0)) * PX + Vector3(0, 0, zf))
+				while h.size() > n:
+					h.pop_front()
+				trail_hist[b] = h
+		elif not trail_hist.is_empty():
+			for b: int in trail_hist:
+				if not (trail_hist[b] as Array).is_empty():
+					(trail_hist[b] as Array).pop_front()
+		var col: Color = fx.color(tc.get("color", "#ffffff"), player)
+		var w: float = float(tc.get("width", 3.0)) * PX
+		var a0: float = float(tc.get("alpha", 0.5)) * fade
+		var any: bool = false
+		trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for b: int in trail_hist:
+			var h2: Array = trail_hist[b]
+			for i: int in h2.size() - 1:
+				var p0: Vector3 = h2[i]
+				var p1: Vector3 = h2[i + 1]
+				if p0.distance_to(p1) < 0.002 or p0.distance_to(p1) > 2.0:
+					continue
+				var u0: float = float(i) / h2.size()
+				var u1: float = float(i + 1) / h2.size()
+				var d: Vector3 = p1 - p0
+				var nrm: Vector3 = Vector3(-d.y, d.x, 0).normalized() * 0.5
+				var c0: Color = Color(col, a0 * u0)
+				var c1: Color = Color(col, a0 * u1)
+				var v: Array = [p0 - nrm * w * u0, p0 + nrm * w * u0, p1 + nrm * w * u1, p0 - nrm * w * u0, p1 + nrm * w * u1, p1 - nrm * w * u1]
+				var cs: Array = [c0, c0, c1, c0, c1, c1]
+				for k: int in 6:
+					trail_mesh.surface_set_color(cs[k])
+					trail_mesh.surface_add_vertex(v[k])
+				any = true
+		if any:
+			trail_mesh.surface_end()
+
+	# electric arcs jumping between bones of the target (victim crackling with current)
+	var _barc_next: float = 0.0
+	func _build_bone_arcs(sk: Skeleton3D, zf: float, dt: float) -> void:
+		var ac: Dictionary = cfg.bone_arcs
+		_barc_next -= dt
+		if sk == null or stopping:
+			bone_arc_mesh.clear_surfaces()
+			return
+		if _barc_next > 0.0:
+			return
+		_barc_next = float(ac.get("refresh", 0.08))
+		bone_arc_mesh.clear_surfaces()
+		var ids: Array[int] = fx.bone_ids(target, ac.get("bones", ["head", "chest", "spine", "pelvis", "forearm", "hand", "shin", "upperarm", "thigh"]))
+		if ids.size() < 2:
+			return
+		var n: int = int(ac.get("count", 4))
+		if fx.quality < 2:
+			n = maxi(1, n / 2)
+		var col: Color = fx.color(ac.get("color", "#6fd0ff"), player)
+		var core: Color = fx.color(ac.get("core", "#ffffff"), player)
+		var w: float = float(ac.get("width", 1.0)) * PX
+		bone_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k: int in n:
+			var b0: int = ids[rng.randi() % ids.size()]
+			var b1: int = sk.get_bone_parent(b0)
+			if b1 < 0 or rng.randf() < 0.5:
+				b1 = ids[rng.randi() % ids.size()]
+			var a3: Vector3 = fx.bone_xf(target, b0).origin
+			var b3: Vector3 = fx.bone_xf(target, b1).origin
+			if a3.distance_to(b3) < 0.1:
+				b3 = a3 + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), 0).normalized() * 0.6
+			var pts: Array[Vector3] = [a3, b3]
+			var jit: float = float(ac.get("jitter", 0.3)) * a3.distance_to(b3)
+			for lvl: int in 3:
+				var nxt: Array[Vector3] = []
+				for i: int in pts.size() - 1:
+					var m: Vector3 = (pts[i] + pts[i + 1]) * 0.5
+					var d: Vector3 = pts[i + 1] - pts[i]
+					var nrm: Vector3 = Vector3(-d.y, d.x, 0).normalized()
+					nxt.append(pts[i])
+					nxt.append(m + nrm * rng.randf_range(-jit, jit))
+				nxt.append(pts[-1])
+				pts = nxt
+				jit *= 0.5
+			for pair: Array in [[w * 2.6, Color(col, 0.55 * fade), zf], [w, Color(core, 0.95 * fade), zf + 0.01]]:
+				for i: int in pts.size() - 1:
+					var p0: Vector3 = pts[i] + Vector3(0, 0, pair[2])
+					var p1: Vector3 = pts[i + 1] + Vector3(0, 0, pair[2])
+					var dd: Vector3 = p1 - p0
+					var nn: Vector3 = Vector3(-dd.y, dd.x, 0).normalized() * float(pair[0]) * 0.5
+					for vv: Vector3 in [p0 - nn, p0 + nn, p1 + nn, p0 - nn, p1 + nn, p1 - nn]:
+						bone_arc_mesh.surface_set_color(pair[1])
+						bone_arc_mesh.surface_add_vertex(vv)
+		bone_arc_mesh.surface_end()
+
+	## Poses the clone like the sim object's frame: info = [x, y, anim id, sprite id] (pose library of the
+	## owner's HAR, same placement/mirroring as HarView3D.update).
+	func pose_clone(info: Array) -> void:
+		if not cfg.has("clone") or fx.view == null or target < 0:
+			return
+		var lib: Dictionary = fx.view.poses[target]
+		var mv: Variant = lib.get(str(info[2]))
+		var pose: Variant = (mv as Dictionary).get(str(info[3])) if mv is Dictionary else null
+		if clone == null:
+			clone = (fx.view.models[target] as Node3D).duplicate() as Node3D
+			clone_mat = ShaderMaterial.new()
+			clone_mat.shader = fx.SHADOW_SHADER
+			var cc: Dictionary = cfg.clone
+			clone_mat.set_shader_parameter("body", fx.color(cc.get("color", "#06060c"), player))
+			clone_mat.set_shader_parameter("rim", fx.color(cc.get("rim", "#3a5cff"), player))
+			for mi: Node in clone.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = clone_mat
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(clone)
+			clone_sk = clone.find_child("Skeleton3D", true, false) as Skeleton3D
+		clone.visible = pose is Dictionary
+		if not clone.visible:
+			return
+		# peels off the owner's ground shadow: starts flat at his feet, rises into the pose while it travels
+		var rise: float = clampf(t / float((cfg.clone as Dictionary).get("rise", 0.3)), 0.0, 1.0)
+		var e: float = rise * rise * (3.0 - 2.0 * rise)
+		var at: Vector3 = Vector3((float(info[0]) - 160.0) * PX, (200.0 - float(info[1])) * PX, global_position.z - 0.4)
+		var feet: Vector3 = (fx.view.models[target] as Node3D).global_position
+		feet.y = (200.0 - ArenaConst.FLOOR) * PX
+		feet.z = at.z
+		clone.global_position = feet.lerp(at, e) if e < 1.0 else at
+		clone.basis = Basis.from_scale(Vector3(1, maxf(0.04, e), 1)) * HarView3D.view_basis(float(fx.view.yaws[target]), face_right)
+		var key: String = "%d:%d" % [info[2], info[3]]
+		if key != clone_key and clone_sk != null:
+			clone_key = key
+			var rest: Array = HarView3D.rest_of(clone_sk)
+			HarView3D.apply_pose(clone_sk, rest, pose)
+		clone_mat.set_shader_parameter("alpha", float((cfg.clone as Dictionary).get("alpha", 0.7)) * fade)
+
+	# translucent copies of the target model frozen in its pose, fading out behind it (Shadow images)
+	func _tick_ghosts(dt: float) -> void:
+		var gc: Dictionary = cfg.ghosts
+		var life: float = float(gc.get("life", 0.45))
+		for g: Array in ghosts:
+			g[1] += dt
+			var gm: Node3D = g[0]
+			var a: float = clampf(1.0 - float(g[1]) / life, 0.0, 1.0) * float(gc.get("alpha", 0.35)) * fade
+			(gm.get_meta("mat") as StandardMaterial3D).albedo_color.a = a
+		for g: Array in ghosts.filter(func(x: Array) -> bool: return float(x[1]) >= life):
+			(g[0] as Node).queue_free()
+		ghosts = ghosts.filter(func(x: Array) -> bool: return float(x[1]) < life)
+		ghost_next -= dt
+		var sk: Skeleton3D = fx.skeleton(target)
+		if sk == null or stopping or ghost_next > 0.0 or fx.quality <= 0:
+			return
+		ghost_next = float(gc.get("interval", 0.09))
+		var src: Node3D = fx.view.models[target]
+		var copy: Node3D = src.duplicate() as Node3D
+		var mat: StandardMaterial3D = StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mat.albedo_color = Color(fx.color(gc.get("color", "p1"), player), float(gc.get("alpha", 0.35)))
+		copy.set_meta("mat", mat)
+		for mi: Node in copy.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = mat
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(copy)
+		copy.global_transform = src.global_transform
+		copy.global_position.z -= 0.6 # behind the fighter
+		var csk: Skeleton3D = copy.find_child("Skeleton3D", true, false) as Skeleton3D
+		if csk != null:
+			for b: int in sk.get_bone_count():
+				csk.set_bone_pose(b, sk.get_bone_pose(b))
+		ghosts.append([copy, 0.0])
 
 	## Stops emitting; returns how long the emitter needs to fade out.
 	func stop() -> float:

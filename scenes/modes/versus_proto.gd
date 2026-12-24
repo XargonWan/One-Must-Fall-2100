@@ -412,11 +412,13 @@ func _handle_events() -> void:
 				banner = "FIGHT!"
 				banner_ticks = 40
 			"hit":
-				sparks.append([e.x, e.y, 8, Color(1, 0.85, 0.3)])
+				if not _fx_burst(e, false):
+					sparks.append([e.x, e.y, 8, Color(1, 0.85, 0.3)])
 				if crowd != null:
 					crowd.hit(int(e.damage), sim.hars[clampi(int(e.player), 0, 1)].health_max)
 			"block":
-				sparks.append([e.x, e.y, 8, Color(0.5, 0.8, 1)])
+				if not _fx_burst(e, true):
+					sparks.append([e.x, e.y, 8, Color(0.5, 0.8, 1)])
 			"ko":
 				if crowd != null:
 					crowd.st.on_ko()
@@ -511,6 +513,7 @@ func _ensure_3d() -> void:
 	har_fx = HarFx.new()
 	har_fx.setup(view3d.viewport, [HAR_NAMES[har_ids[0]].to_lower(), HAR_NAMES[har_ids[1]].to_lower()], cache.base_palette,
 			int(Settings.get_value("graphics/particles")))
+	har_fx.view = view3d
 
 
 func _update_3d() -> void:
@@ -545,6 +548,14 @@ func _update_3d() -> void:
 
 	if har_fx != null:
 		har_fx.update(sim, _fx_rect, _owner_player, [0.0, -2.0], get_process_delta_time())
+
+
+## 3D impact sparks at the sim's hit point (replaces the 2D spark circles when 3D effects are on).
+func _fx_burst(e: Dictionary, blocked: bool) -> bool:
+	if view_mode != VIEW_3D or har_fx == null or view3d == null:
+		return false
+	var att: int = 1 - clampi(int(e.get("player", 0)), 0, 1)
+	return har_fx.burst(float(e.x), float(e.y), int(e.get("damage", 0)), blocked, 1.5, HAR_NAMES[har_ids[att]].to_lower())
 
 
 ## Logical sprite rect of a sim object for HarFx (Rect2() without a sprite).

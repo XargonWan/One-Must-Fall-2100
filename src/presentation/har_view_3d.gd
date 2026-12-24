@@ -25,6 +25,7 @@ var materials: Array[ShaderMaterial] = []
 var poses: Array[Dictionary] = []
 var yaws: Array[float] = []
 var blobs: Array = [] # per fighter MeshInstance3D or null (shadows OFF)
+var blob_hide: Array[float] = [0.0, 0.0] # 0..1: ground shadow lifted off (HarFx: Shadow's shadow images)
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
 var _last_key: Array[String] = ["", ""]
 ## Presentation-only pose blending: when the sim moves to the next sprite of the SAME animation, the
@@ -228,7 +229,7 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		blob.visible = true
 		blob.position = Vector3(m.position.x, (200.0 - ArenaConst.FLOOR) * PX, -6.0)
 		blob.scale = Vector3.ONE * lerpf(1.0, 0.55, air)
-		blob.transparency = air * 0.6
+		blob.transparency = 1.0 - (1.0 - air * 0.6) * (1.0 - blob_hide[i])
 	# models face +X; mirror (not rotate) for the left-facing side so near/far limbs stay as the sprites draw them
 	# and turn it by the library's yaw toward the camera (three-quarter view of the original sprites);
 	# the pivot is the ground point, so feet stay on the ground line

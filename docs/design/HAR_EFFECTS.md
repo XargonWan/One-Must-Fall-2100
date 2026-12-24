@@ -69,6 +69,31 @@ Components (all optional, combined per preset): `glow` (soft quads fitted to the
 
 Rendering: HarFx lives in HarView3D's SubViewport (ortho side camera), effects sit 1 unit in front of their owner's model depth so they sort with the 3D fighters; shader `src/presentation/har_fx.gdshader` (premultiplied alpha, unshaded) so the glow survives compositing the transparent viewport over the BK arena. Presentation only: reads sim positions/anim ids, never writes sim state. Calm by design: arcs refresh at ~12 Hz, pulses <= 4 Hz at low amplitude, no full-screen flashes.
 
+## Second pass: bone-attached, victim, impact and KO effects
+
+New components (all presentation only, read from the 3D skeletons of HarView3D via `HarFx.view`):
+
+- `particles*.bones`: one emitter per named bone of the target model (`name` matches `name`, `name_l`, `name_r`), `along` px along the bone, `dir`, or `dir_out` (x pointing away from the body centre), `pick: rear` (only the nozzle furthest behind fires). `shape: flame` + `length` = tongue flames: quads stretched along the particle velocity, narrow flickering tip, hot core (har_fx.gdshader shape 1).
+- `trail`: fading ribbon following bone tips (blades, spikes, wings, chains, Shredder's head).
+- `ghosts`: translucent unshaded copies of the model in its current pose, dropped every `interval` s.
+- `bone_arcs`: jagged lightning between bones of the target (victim crackling).
+- `clone`: Shadow's shadow images. The spawned object (anims 22/25/34/37/62/63/65/67) is drawn as a copy of Shadow's own model posed from his pose library at the object's (anim, frame), mirrored by facing, with a near-black see-through fresnel shader with a faint blue rim (har_shadow.gdshader). It peels off his ground shadow: starts flat at his feet and rises into the pose in 0.3 s while moving to the object's position; while any clone lives his blob shadow fades out (`HarView3D.blob_hide`) and returns after the last one ends. Sprite hidden.
+
+| Effect | Trigger | Preset |
+|---|---|---|
+| Pyros tube flames | body anims 20/22/23/25/34/37/38/39 (rear nozzle fires backwards), 35/40 (both lower nozzles fire down/out), from the AF frames (fire only out of the lower staff tube ends `x_pyros_lowerhand_l/r`) | pyros_thrust, pyros_jets. No always-on body flames (owner). |
+| Electra shock on the victim | victim loses health while Electra plays 22/23/28/30/34-37/40/57 or her bolt/storm objects (33/38/29/58) live; lasts while the victim recoils (0.7-2.5 s) | shock_victim (arcs over the victim's bones + sparks) |
+| Electra hands | 22/23/28/30 | electra_sparks |
+| Burning victim | same rule for Pyros' fire moves | burn_victim |
+| Stunned HAR | `STATE_STUNNED` | stun_tears (spark fountain from the head dripping down, small crackle) |
+| KO | loser in DEFEAT/SCRAP/DESTRUCTION with 0 health | ko_wreck (sparks + smoke from chest/head) |
+| Impact sparks | sim `hit`/`block` events at the hit point | impact_hit (scaled by damage), impact_block (smaller, bluish); replaces the 2D spark circles in 3D view |
+| Block scrape (anim 8), scrap metal/bolt/screw (12-14), burning oil (7) | spawned objects | block_scrape (sprite hidden), scrap_sparks, burning_oil (sprites kept) |
+| Shadow afterimages | 21/24/44/61/64 | shadow_afterimage (dark ghosts) |
+| Thorn / Katana / Gargoyle / Flail / Shredder / Jaguar leap | existing body anims | trails + p2 ghosts added (spike_dash, blade_rise, air_rush, metal_sparks, spin_trail, leap_trail) |
+
+Low-health damage smoke: the original has none, so none was added.
+
 ## Status
 
 - Done (screenshotted): Electra ball lightning/shock/body arcs, Pyros flame jets + burning body, Jaguar concussion beam + charge glow, Chronos stasis bolt/burst/field + teleport shimmer, Nova missile flame + smoke trail.
