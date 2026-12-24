@@ -29,7 +29,6 @@ var items: Array[Array] = [
 	["THE STORY SO FAR", true, "story"],
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", true, "config"],
-	["GAMEPLAY", true, "gameplay"],
 	["HELP", false, ""],
 	["DEMO", true, "vs_demo"],
 	["SCOREBOARD", false, ""],
