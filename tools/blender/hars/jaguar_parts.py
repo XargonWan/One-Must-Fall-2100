@@ -98,7 +98,12 @@ def _head_slice(y):
     out = []
     for z, x in _PROF:
         x = x * xf / 5.0 if x > 0 else x * 5.3 / 5.6
-        out.append((zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb), x))
+        zz = zb + (z - _Z0) / (_Z1 - _Z0) * (zt - zb)
+        if x < -3.0 and z < FR(4.0):  # back jaw: f10 rows 8-9 are 12 px wide (front row 8 is 9 px)
+            zz -= 1.0
+        if x < -2.0 and z > FR(1.0) and a < 3.5:  # back top dip between the ear corners (f10 row 0 cols 58-63)
+            zz -= 1.0 * (1.0 - a / 3.5)
+        out.append((zz, x))
     return out
 
 
@@ -118,14 +123,16 @@ add("helmet", "head", loft("y", [(HEAD_YC + s * a, _head_slice(HEAD_YC + s * a))
 # eyes: 1-px S slits on the prow's slanted cheek planes (front rows 3-6: image-left eye col 56 row 4 -> col 57
 # row 6, right eye col 64 row 3 -> col 62 row 6: outer ends high); the side view sees them at x ~2.7
 for _g in (-1, 1):
-    _o, _i = (FC(55.6), FR(3.6)), (FC(57.6), FR(6.9))
+    _o, _i = (FC(55.8), FR(3.9)), (FC(57.3), FR(6.4))
     if _g > 0:
-        _o, _i = (FC(64.6), FR(2.8)), (FC(62.4), FR(6.9))
-    _w = 0.55 * _g
-    _eye = [(_o[0] - _w, _o[1]), (_o[0] + _w, _o[1]), (_i[0] + _w, _i[1]), (_i[0] - _w, _i[1])]
-    _ax = abs(0.5 * (_o[0] + _i[0]) - HEAD_YC)
-    _xf = 4.9 - 0.47 * min(_ax, 6.0)
-    add(f"eye_{'l' if _g > 0 else 'r'}", "head", prism("x", _xf - 1.2, _xf + 0.12, _eye, S))
+        _o, _i = (FC(64.3), FR(3.2)), (FC(62.2), FR(6.4))
+    # slab following the slanted prow: at each slit end the visor surface sits at x = 4.9 - 0.47*|y - HEAD_YC|
+    # (the helmet slice front); the slit is 1.1 px tall, 0.15 proud of the surface and 1 px deep
+    def _ring(y, z):
+        xs = 4.9 - 0.47 * min(abs(y - HEAD_YC), 6.0)
+        return rect(z - 0.6, z + 0.6, xs - 1.0, xs + 0.15)
+    _a, _b = sorted([_o, _i])
+    add(f"eye_{'l' if _g > 0 else 'r'}", "head", loft("y", [(_a[0], _ring(*_a)), (_b[0], _ring(*_b))], S))
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
 add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (3.6, 2.8, Z_CHIN), P, chamfer=0.8))
 
