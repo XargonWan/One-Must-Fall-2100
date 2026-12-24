@@ -52,9 +52,9 @@
     "horn_l"
    ],
    "faces_per_channel": {
-    "tertiary": 26,
-    "secondary": 10,
-    "primary": 38
+    "tertiary": 52,
+    "primary": 36,
+    "secondary": 30
    },
    "material": "katana_head_paint",
    "stats": {}
@@ -72,9 +72,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "primary": 58,
-    "tertiary": 24,
-    "secondary": 24
+    "tertiary": 36,
+    "secondary": 28,
+    "primary": 104
    },
    "material": "katana_torso_paint",
    "stats": {}
@@ -91,8 +91,8 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "primary": 45,
-    "tertiary": 18
+    "tertiary": 10,
+    "primary": 24
    },
    "material": "katana_pelvis_paint",
    "stats": {}
@@ -116,8 +116,8 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "tertiary": 70,
-    "secondary": 71
+    "secondary": 76,
+    "tertiary": 76
    },
    "material": "katana_arm_r_paint",
    "stats": {}
@@ -139,7 +139,7 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 48,
+    "tertiary": 44,
     "secondary": 18
    },
    "material": "katana_leg_r_paint",
@@ -164,8 +164,8 @@
     "blade_l"
    ],
    "faces_per_channel": {
-    "tertiary": 70,
-    "secondary": 71
+    "secondary": 76,
+    "tertiary": 76
    },
    "material": "katana_arm_l_paint",
    "stats": {}
@@ -187,7 +187,7 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 48,
+    "tertiary": 44,
     "secondary": 18
    },
    "material": "katana_leg_l_paint",

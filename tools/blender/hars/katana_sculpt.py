@@ -1,7 +1,7 @@
 """Katana (FIGHTR5) true-3D build hook, exec'd into build_har.py globals.
 
 CLEAN BUILD: hand-authored low-poly parts in hars/katana_parts.py (sculpt_clean.writer), measured on the
-MECHLAB.BK turntable (anim 20) and fitted per part on all 20 views (katana_tune.json via parts_fit.py).
+MECHLAB.BK turntable (anim 20) (rebuilt on the native rows/columns, no silhouette tune).
 The hull (hars/katana_hull.npz, `sculpt_hull.py carve katana auto 15 1`) only gives the hull->model scale/offset.
 The older sculpt_kit lofts (crown/spike hooks) are superseded by the parts file.
 """
