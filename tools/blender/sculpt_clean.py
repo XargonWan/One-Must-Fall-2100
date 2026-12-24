@@ -141,20 +141,23 @@ def group_of(name):
     return name
 
 
-def apply_tune(parts, tune):
+def apply_tune(parts, tune, carrier=None):
     """<har>_tune.json {group: [dx, dy, dz, sx, sy, sz]} from parts_fit.py (scale about the group centre,
-    authored right-side frame, mirrored for *_l)."""
+    authored right-side frame, mirrored for *_l). carrier {decal_group: carrier_group}: decals (emblems, stripes)
+    move/scale with their carrier, about the carrier's centre, so they stay on its surface."""
+    carrier = carrier or {}
     groups = {}
     for n, _b, (V, _F, _C) in parts:
         groups.setdefault(group_of(n), []).append((n, V))
     out = []
     for n, b, (V, F, C) in parts:
-        t = tune.get(group_of(n))
-        if t:
+        g0 = carrier.get(group_of(n), group_of(n))
+        t = tune.get(g0)
+        if t and g0 in groups:
             g = -1.0 if n.endswith("_l") else 1.0
             Vr = np.asarray(V, float) * [1, g, 1]
             allv = np.concatenate([np.asarray(v, float) * [1, -1.0 if m.endswith("_l") else 1.0, 1]
-                                   for m, v in groups[group_of(n)]])
+                                   for m, v in groups[g0]])
             c = (allv.min(0) + allv.max(0)) / 2
             Vr = (Vr - c) * t[3:6] + c + t[0:3]
             V = (Vr * [1, g, 1]).tolist()

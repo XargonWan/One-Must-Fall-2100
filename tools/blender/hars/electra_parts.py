@@ -165,4 +165,5 @@ for _k, (dx, dy) in enumerate(((7.0, -1.0), (-5.0, -0.5), (0.5, -3.0), (0.5, 3.5
     ], P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-PARTS = apply_tune(PARTS, load_tune("electra"))
+CARRIER = {'toe0': 'shin', 'toe1': 'shin', 'toe2': 'shin', 'toe3': 'shin'}
+PARTS = apply_tune(PARTS, load_tune("electra"), CARRIER)

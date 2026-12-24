@@ -201,4 +201,5 @@ add("horn", "upperarm", loft("y", [
     S), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-PARTS = apply_tune(PARTS, load_tune("thorn"))
+CARRIER = {'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
+PARTS = apply_tune(PARTS, load_tune("thorn"), CARRIER)

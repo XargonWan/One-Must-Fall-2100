@@ -167,4 +167,5 @@ add("lower_cap", "x_pyros_lowerhand", loft("y", [
 ], P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-PARTS = apply_tune(PARTS, load_tune("pyros"))
+CARRIER = {'ear': 'head', 'brow': 'head', 'flame64': 'robe', 'flame67': 'robe', 'flame71': 'robe', 'flame77': 'robe', 'flame81': 'robe', 'flame84': 'robe'}
+PARTS = apply_tune(PARTS, load_tune("pyros"), CARRIER)

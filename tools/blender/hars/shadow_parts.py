@@ -196,4 +196,5 @@ add("prong_dn", "hand", prism("x", -0.8, 0.8, [(YL(6), FB(19)), (YR(8), FB(19)),
                               T), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-PARTS = apply_tune(PARTS, load_tune("shadow"))
+CARRIER = {'smile': 'chest', 'stud48': 'chest', 'stud51': 'chest', 'stud61': 'chest', 'stud58': 'chest', 'sho_spike': 'chest', 'thigh_stripe': 'thigh', 'thigh_back': 'thigh', 'shin_strip': 'shin', 'claw0': 'ankle', 'claw1': 'ankle', 'heel': 'ankle', 'elbow': 'forearm', 'knee': 'shin'}
+PARTS = apply_tune(PARTS, load_tune("shadow"), CARRIER)
