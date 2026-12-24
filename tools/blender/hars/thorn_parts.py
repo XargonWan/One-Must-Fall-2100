@@ -1,0 +1,211 @@
+"""Thorn (FIGHTR2) clean low-poly parts, measured on the MECHLAB turntable (anim 17) like blueprints.
+
+Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up).
+Front view f00 at frame (81, 8), side view f05 at frame (143, 8), turntable axis column 155.50 (thorn_hull.npz).
+Edges: YL(c)/YR(c) = left/right edge of front column c, FT(r)/FB(r) = top/bottom edge of front row r (side rows
+are the same rows: both frames start at y 8), XF(c)/XB(c) = front/back edge of side column c.
+MECHLAB pose: upper arms horizontal, forearms hanging straight down, long horns from the elbows out to the sides.
+Paint follows the sprite: blue head/yoke/struts/forearms/thin legs T, red chest V/upper arms/hands/knee blocks/
+feet P, cream eyes/horns/rib spikes/claws S.
+Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+
+AX = 155.50
+COS = math.cos(math.radians(15))
+
+
+def YL(c):
+    return c + 81 - AX
+
+
+def YR(c):
+    return c + 82 - AX
+
+
+def FT(r):
+    return (60 - (8 + r)) / COS
+
+
+def FB(r):
+    return FT(r + 1)
+
+
+def FR(r):
+    return FT(r + 0.5)
+
+
+def XF(c):
+    return AX - (143 + c)
+
+
+def XB(c):
+    return AX - (143 + c + 1)
+
+
+Z_TOP = FT(0)
+Z_CHIN = FR(10.0)
+Z_NECK = FR(11.0)
+Z_SHO = FR(18.0)
+Z_WAIST = FR(30.0)
+Z_HIPJ = FR(37.0)
+Z_KNEE = FR(48.5)
+Z_ANKLE = FR(71.5)
+Z_SOLE = FB(75)
+Y_SHO = 16.5  # owner: shoulder pivot under the yoke plate (was 22 = yoke edge: lowered arms hung off its corner)
+Y_ELB = 40.0
+Z_WRI = FR(37.0)
+Z_HAND = FR(44.0)
+Y_HIP = 3.5
+Y_KNEE = 11.5
+Y_ANK = 11.0
+
+BONES = {
+    "pelvis": ((0, 0, FR(39.0)), (0, 0, Z_HIPJ)),
+    "spine": ((0, 0, Z_HIPJ), (0, 0, Z_WAIST)),
+    "chest": ((0, 0, Z_WAIST), (0, 0, Z_NECK)),
+    "neck": ((0, 0, Z_NECK), (0, 0, Z_CHIN)),
+    "head": ((0, 0, Z_CHIN), (0, 0, Z_TOP)),
+}
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES.update({
+        f"shoulder_{_s}": ((0, _g * 8.0, Z_SHO + 1.0), (0, _g * Y_SHO, Z_SHO)),
+        f"upperarm_{_s}": ((0, _g * Y_SHO, Z_SHO), (0, _g * Y_ELB, Z_SHO)),
+        f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_ELB, Z_WRI)),
+        f"hand_{_s}": ((0, _g * Y_ELB, Z_WRI), (0, _g * (Y_ELB - 1.0), Z_HAND)),
+        f"thigh_{_s}": ((0, _g * Y_HIP, Z_HIPJ), (0, _g * Y_KNEE, Z_KNEE)),
+        f"shin_{_s}": ((0, _g * Y_KNEE, Z_KNEE), (0, _g * Y_ANK, Z_ANKLE)),
+        f"foot_{_s}": ((0, _g * Y_ANK, Z_ANKLE), (7.0, _g * Y_ANK, Z_SOLE + 1.0)),
+    })
+
+PARTS = []
+add = adder(PARTS)
+
+# ---------------------------------------------------------------- head: dome, front rows 0-10 cols 64-83,
+# side rows 0-7 cols 7-19; cream eyes rows 3-7, red nose/mouth between them
+add("head", "head", loft("z", [
+    (FB(10.5), rect(XF(6), XB(20), YL(65), YR(82), 2.0)),
+    (FT(2), rect(XF(7), XB(19), YL(65), YR(82), 2.0)),
+    (FT(1), rect(XF(8), XB(18), YL(67), YR(80), 2.0)),
+    (Z_TOP, rect(XF(11), XB(16), YL(70), YR(78), 1.0)),
+], T))
+# HD detail: big ROUND eyes (octagons, r 2.7) proud of the face, centred on the S clusters cols 68-72
+_ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2
+add("eye", "head", prism("x", XF(7) - 0.7, XF(7) + 0.9,
+                         [(_ey + 2.7 * math.cos(math.radians(22.5 + 45 * _k)),
+                           _ez + 2.7 * math.sin(math.radians(22.5 + 45 * _k))) for _k in range(8)], S), both=True)
+add("mouth", "head", prism("x", XF(7) - 0.7, XF(7) + 0.6, [(YL(73), FT(3)), (YR(74), FT(3)), (YR(74.5), FB(10)),
+                                                            (YL(72.5), FB(10))], P))
+
+# ---------------------------------------------------------------- shoulder yoke (T): rows 11-22 cols 52-95,
+# side rows 8-17 cols 4-23 (deep plate)
+add("yoke", "chest", loft("z", [
+    (FB(22), rect(XF(5), XB(21), YL(55), YR(92), 2.0)),
+    (FB(17.5), rect(XF(4), XB(23), YL(52), YR(96), 2.0)),
+    (FT(11), rect(XF(5), XB(22), YL(53), YR(95), 2.0)),
+], T))
+# chest V (P): inverted triangle rows 13-33 on the front (row 22 cols 61-86, row 28 cols 69-78, row 33 cols 73-75)
+add("chest_v", "chest", loft("z", [
+    (FB(33.5), rect(XF(7), XB(12), -1.5, 1.5, 0.5)),
+    (FT(28), rect(XF(6), XB(14), YL(69), YR(78), 1.0)),
+    (FT(22), rect(XF(5), XB(17), YL(61), YR(86), 1.5)),
+    (FT(14), rect(XF(4.5), XB(18), YL(58), YR(89), 1.5)),
+], P))
+# side struts (T) of the V torso: row 23 cols 55-68 -> row 33 cols 66-72, joining at the waist (rows 34-36)
+add("strut", "chest", loft("z", [
+    (FB(36), rect(XF(10), XB(14), YL(68), -1.0, 0.6)),
+    (FT(28), rect(XF(8), XB(15), YL(62), YL(70), 0.8)),
+    (FB(22), rect(XF(6), XB(17), YL(55), YL(63), 1.0)),
+], T), both=True)
+# rib spikes (S): four per side, from the torso edge out-down (rows 22-37), plus a back pair (side cols 19-21)
+for _k, (c0, r0, c1, r1) in enumerate(((57, 23, 51, 25.5), (60, 26, 55, 29.5), (64, 30, 59, 33), (67, 34, 64, 37.5))):
+    add(f"rib{_k}", "chest", prism("x", XF(9), XF(9) + 1.4, [(YL(c0), FT(r0)), (YL(c0), FB(r0 + 1.5)),
+                                                             (YL(c1), FB(r1))], S), both=True)
+    add(f"ribb{_k}", "chest", prism("x", XB(18) - 1.4, XB(18), [(YL(c0), FT(r0)), (YL(c0), FB(r0 + 1.5)),
+                                                                (YL(c1), FB(r1))], S), both=True)
+
+# ---------------------------------------------------------------- waist + pelvis (T): rows 34-38 cols 68-79
+add("waist", "spine", box((XF(10), YL(68), FB(38)), (XB(15), YR(79), FB(33)), T, chamfer=1.0))
+
+# ---------------------------------------------------------------- legs: thin splayed struts, red knee blocks,
+# thin shins, wide red feet with three cream claws
+_hip, _kn = (0.0, -Y_HIP, FB(37.5)), (0.0, -Y_KNEE, FT(48))
+add("thigh", "thigh", loft("z", [
+    (FT(48), rect(XF(11), XB(14), YL(62), YR(65), 0.6)),
+    (FT(37), rect(XF(11), XB(14), YL(67), YR(70), 0.6)),
+], T), both=True)
+add("knee", "shin", loft("z", [  # rows 48-59 cols 58-67, side x 4.5..-6.5
+    (FB(59.5), rect(XF(9), XB(17), YL(59), YR(67), 1.5)),
+    (FT(50), rect(XF(7.5), XB(18), YL(58), YR(67), 1.5)),
+    (FT(48), rect(XF(8), XB(17), YL(59), YR(66), 1.2)),
+], P), both=True)
+add("knee_t", "shin", prism("x", XF(9) - 0.6, XF(7.5) + 0.5, [(YL(61), FT(53)), (YR(64), FT(53)), (YR(64), FB(59)),
+                                                              (YL(61), FB(59))], T), both=True)
+add("shin", "shin", loft("z", [  # rows 60-70 cols 61-64, side cols 8-15
+    (FB(71), rect(XF(9), XB(14), YL(62), YR(64), 0.6)),
+    (FT(59), rect(XF(8.5), XB(15), YL(61), YR(64), 0.6)),
+], T), both=True)
+_yc = -Y_ANK
+# owner zoom: bird foot. Front: red wedge row 71 cols 59-66 widening to row 74 cols 53-73; side: cols 1-14
+add("foot", "foot", loft("z", [
+    (FB(75), rect(XF(3), XB(13), _yc - 9.5, _yc + 9.5, 1.5)),
+    (FT(73), rect(XF(5), XB(13), _yc - 7.5, _yc + 7.5, 1.5)),
+    (FT(71), rect(XF(8), XB(13), _yc - 3.5, _yc + 3.5, 1.0)),
+], P), both=True)
+# three cream claws per foot: outer (col 54 -> 52 row 79), centre (col 63 -> row 81), inner (col 72 -> 75 row 78),
+# all reaching forward to side col 0-1 and down
+for _k, (dy0, dy1, zb) in enumerate(((-8.0, -10.5, FB(79)), (0.0, 0.0, FB(81)), (8.0, 11.0, FB(78)))):
+    add(f"claw{_k}", "foot", loft("x", [
+        (XF(6), [(_yc + dy0 - 1.2, FB(75) + 0.3), (_yc + dy0 + 1.2, FB(75) + 0.3), (_yc + dy0 + 1.2, FB(74)),
+                 (_yc + dy0 - 1.2, FB(74))]),
+        (XF(1), [(_yc + dy1 - 0.3, zb), (_yc + dy1 + 0.3, zb), (_yc + dy1 + 0.3, zb + 0.6), (_yc + dy1 - 0.3, zb + 0.6)]),
+    ], S), both=True)
+add("spur", "foot", loft("x", [  # back claw (side rows 72-75 behind the heel)
+    (XB(12), [(_yc - 1.0, FB(75)), (_yc + 1.0, FB(75)), (_yc + 1.0, FB(73.5)), (_yc - 1.0, FB(73.5))]),
+    (XB(17), [(_yc - 0.3, FB(76.5)), (_yc + 0.3, FB(76.5)), (_yc + 0.3, FB(76)), (_yc - 0.3, FB(76))]),
+], S), both=True)
+
+# ---------------------------------------------------------------- arms (right authored, mirrored)
+# upper arm P rows 14-22 cols 31-52, T band cols 38-44 rows 17-21
+# shoulder ball (P) where the arm leaves the yoke; the upper arm starts inside the yoke at the pivot
+add("sho_ball", "upperarm", joint((0.0, -21.5, Z_SHO), 4.0, "y", P, hl=2.5), both=True)
+add("upperarm", "upperarm", loft("y", [
+    (-Y_SHO, rect(FB(21.5), FT(15), -3.5, 3.5, 1.0)),
+    (YR(52), rect(FB(22), FT(14.5), -4.0, 4.0, 1.0)),
+    (YL(31), rect(FB(22.5), FT(15), -3.5, 3.5, 1.0)),
+], P), both=True)
+add("arm_band", "upperarm", loft("y", [
+    (YR(44), rect(FB(21.3), FT(16.7), -4.3, 4.3, 0.8)),
+    (YL(38), rect(FB(21.3), FT(16.7), -4.3, 4.3, 0.8)),
+], T), both=True)
+# forearm T rows 23-36 cols 31-37 (P stripe cols 33-35)
+add("forearm", "forearm", loft("z", [
+    (FB(36.5), rect(-2.0, 2.0, YL(32), YR(36), 0.6)),
+    (FT(22.5), rect(-2.5, 2.5, YL(31), YR(37), 0.8)),
+], T), both=True)
+add("fore_stripe", "forearm", prism("x", 1.8, 2.8, [(YL(33), FT(23)), (YR(34), FT(23)), (YR(34), FB(33)),
+                                                    (YL(33), FB(33))], P), both=True)
+# hand P rows 37-45 cols 32-39; claws S rows 39-45 cols 37-44 pointing in-down
+add("hand", "hand", box((-3.0, YL(32), FB(42)), (3.0, YR(38), FT(37)), P, chamfer=0.8), both=True)
+for _k, (r0, r1, c1) in enumerate(((39, 41, 44), (42, 45, 44))):
+    add(f"finger{_k}", "hand", prism("x", -0.9 + _k * 1.2, 0.3 + _k * 1.2,
+                                     [(YR(38), FT(r0)), (YR(38), FB(r0 + 1)), (YR(c1), FB(r1))], S), both=True)
+add("thumb", "hand", prism("x", -0.9, 0.5, [(YL(33), FB(41)), (YR(35), FB(41)), (YL(34), FB(45.5))], P), both=True)
+# elbow horn S: from the elbow (col 31, rows 16-22) out to the tip at col 0 row 22, curving down; the 54-deg view
+# shows it swept back (far horn ends low behind the body), so the tip sits HORN_BACK px behind the elbow
+HORN_BACK = 3.0
+_HS = [(31, 16, 22), (23, 16, 21.5), (16, 17, 21), (8, 19, 21), (2, 20.5, 22)]  # (col, top row, bottom row)
+add("horn", "upperarm", loft("y", [
+    (YL(c) if c < 31 else YR(30), rect(FB(rb), FT(rt), -1.6 * (1 - k / 5) - 0.3 - HORN_BACK * (k / 4) ** 1.5,
+                                       1.6 * (1 - k / 5) + 0.3 - HORN_BACK * (k / 4) ** 1.5))
+    for k, (c, rt, rb) in enumerate(_HS)] + [(YL(0), rect(FB(22) + 0.4, FB(22) - 0.4, -HORN_BACK - 0.2, -HORN_BACK + 0.2))],
+    S), both=True)
+
+# ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
+CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
+PARTS = apply_tune(PARTS, load_tune("thorn"), CARRIER)
