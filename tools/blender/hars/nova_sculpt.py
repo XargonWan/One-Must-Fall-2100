@@ -1,20 +1,21 @@
-# Nova sculpt hook, exec'd into build_har.py globals (see the hook at the end of build_har.py).
-# MECHLAB.BK turntable (anim 25): antenna head, two long blade fins rising up and out of the shoulders
-# (front rows 3-13: from +-20 to +-45 px), a massive arm bar, small chest over a wide flared hip guard
-# and close-set legs. The fight sprite (3/4 view) draws the far fin as a long backward sweep, so the 3D
-# fins keep part of that sweep and add the lateral span.
-from sculpt_kit import Kit  # noqa: E402
+"""Nova (FIGHTR10) true-3D build hook, exec'd into build_har.py globals.
 
-_K = Kit(HAR)
-SKIP = {"fin_l", "fin_r"}
+CLEAN BUILD: hand-authored low-poly parts in hars/nova_parts.py (sculpt_clean.writer), measured on the
+MECHLAB.BK turntable (anim 25). The hull (hars/nova_hull.npz, `sculpt_hull.py carve nova auto 15 1`) only
+gives the hull->model scale/offset. The older sculpt_kit hook is superseded.
+"""
+import sys as _sys
+from pathlib import Path as _Path
+
+_sys.path.insert(0, str(_Path(__file__).resolve().parent if "__file__" in globals() else "tools/blender"))
+import sculpt_hull  # noqa: E402
+import sculpt_clean  # noqa: E402
 
 
-def sculpt_component(bm, comp, add):
-    if comp != "torso":
-        return
-    ch = _K.j("chest")
-    for sd, sg in (("l", 1), ("r", -1)):
-        root = Vector((ch.x, 12.0 * sg, ch.z + 9.0))
-        tip = Vector((ch.x - 18.0, 45.0 * sg, ch.z + 21.0))
-        add(_K.loft(bm, root, tip, [(0, 6.0, 2.4, 0, 0, 1.3), (0.6, 4.5, 1.8, 0, 0, 1.3), (1, 0.6, 0.6)],
-                    segs=4, phase=0.0), f"x_nova_fin_{sd}", "P")
+# the torso-derived default scale came out ~0.5x (old json joints): standing height in fight px, idle sprite 92-94 px
+HEIGHT_PX = 90.0
+
+
+def post_build(rig, info, spec):
+    spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
+    sculpt_hull.hull_build_tpose(rig, info, spec, height_px=HEIGHT_PX, writer=sculpt_clean.writer(HAR))  # noqa: F821
