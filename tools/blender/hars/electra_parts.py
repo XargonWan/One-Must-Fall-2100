@@ -113,11 +113,11 @@ add("pelvis_v", "pelvis", loft("z", [
 ], S))
 # blue chest triangle T (rows 14-45, apex row 45 col 71) proud of the cream body
 add("chest_t", "chest", loft("z", [
-    (FB(45), rect(XF(6), XB(13.6), -0.6, 0.6, 0.2)),
-    (FT(40), rect(XF(5.5), XB(13.6), YL(67), YR(75), 0.8)),
-    (FT(30), rect(XF(4.6), XB(13.6), YL(59), YR(82), 1.0)),
-    (FT(19), rect(XF(4.0), XB(13.6), YL(55), YR(86), 1.0)),
-    (FT(14), rect(XF(6.5), XB(13.6), YL(64), YR(77), 1.0)),
+    (FB(45), rect(XF(3.4), XB(13.6), -0.6, 0.6, 0.2)),
+    (FT(40), rect(XF(3.4), XB(13.6), YL(67), YR(75), 0.8)),
+    (FT(30), rect(XF(3.4), XB(13.6), YL(59), YR(82), 1.0)),
+    (FT(19), rect(XF(3.4), XB(13.6), YL(55), YR(86), 1.0)),
+    (FT(14), rect(XF(3.4), XB(13.6), YL(64), YR(77), 1.0)),
 ], T))
 # shoulder fins T: rows 11-16 from the shoulder (cols 55-58) up-out to the tip at col 49 row 11
 add("fin", "chest", prism("x", XB(12), XF(8), [(YL(49), FT(11)), (YR(50), FT(11)), (YR(58), FT(16)), (YR(58), FB(18)),
@@ -165,5 +165,5 @@ for _k, (dx, dy) in enumerate(((7.0, -1.0), (-5.0, -0.5), (0.5, -3.0), (0.5, 3.5
     ], P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'toe0': 'shin', 'toe1': 'shin', 'toe2': 'shin', 'toe3': 'shin'}
+CARRIER = {'toe0': 'shin', 'toe1': 'shin', 'toe2': 'shin', 'toe3': 'shin', 'chest_t': 'body', 'face': 'crown'}
 PARTS = apply_tune(PARTS, load_tune("electra"), CARRIER)

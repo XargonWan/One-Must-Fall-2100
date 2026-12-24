@@ -117,7 +117,7 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "primary": 47,
+    "primary": 75,
     "tertiary": 20,
     "secondary": 32
    },
@@ -166,7 +166,7 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 47,
+    "primary": 75,
     "tertiary": 20,
     "secondary": 32
    },
