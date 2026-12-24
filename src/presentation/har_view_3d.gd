@@ -181,7 +181,7 @@ func _step_blend(i: int) -> void:
 	var a: float = 1.0
 	if _from_g[i] != to:
 		a = clampf(float(Time.get_ticks_usec() - _blend_t0[i]) / (BLEND_S * 1e6), 0.0, 1.0)
-	var g: Array = to if a >= 1.0 else blend_globals(_from_g[i], to, a)
+	var g: Array = to if a >= 1.0 else blend_globals(_from_g[i], to, a, skeletons[i])
 	if a >= 1.0:
 		_from_g[i] = to
 		if _cur_g[i] == to:
@@ -190,12 +190,36 @@ func _step_blend(i: int) -> void:
 	set_globals(skeletons[i], g)
 
 
-## Per-bone global transforms interpolated (rotation slerp, translation lerp).
-static func blend_globals(a: Array, b: Array, t: float) -> Array:
+## Pose blend. With a skeleton the bones are interpolated in PARENT space (local rotation slerp, then
+## recomposed down the hierarchy): slerping every global transform on its own shortest path let a child whose
+## global rotation turns > 180 deg (victory anim 48: arm raised overhead) swing the other way and fold across
+## the head. Without a skeleton: per-bone global interpolation (old behaviour).
+static func blend_globals(a: Array, b: Array, t: float, sk: Skeleton3D = null) -> Array:
 	var out: Array[Transform3D] = []
+	if sk == null or sk.get_bone_count() != b.size():
+		for k: int in b.size():
+			out.append((a[k] as Transform3D).interpolate_with(b[k] as Transform3D, t))
+		return out
+	out.resize(b.size())
+	var done: Array[bool] = []
+	done.resize(b.size())
 	for k: int in b.size():
-		out.append((a[k] as Transform3D).interpolate_with(b[k] as Transform3D, t))
+		_blend_bone(sk, a, b, t, k, out, done)
 	return out
+
+
+static func _blend_bone(sk: Skeleton3D, a: Array, b: Array, t: float, k: int, out: Array, done: Array) -> void:
+	if done[k]:
+		return
+	var p: int = sk.get_bone_parent(k)
+	if p < 0:
+		out[k] = (a[k] as Transform3D).interpolate_with(b[k] as Transform3D, t)
+	else:
+		_blend_bone(sk, a, b, t, p, out, done)
+		var la: Transform3D = (a[p] as Transform3D).affine_inverse() * (a[k] as Transform3D)
+		var lb: Transform3D = (b[p] as Transform3D).affine_inverse() * (b[k] as Transform3D)
+		out[k] = (out[p] as Transform3D) * la.interpolate_with(lb, t)
+	done[k] = true
 
 
 ## Recolour material for player slot `player` of `palette` (also used by the 3D main menu).

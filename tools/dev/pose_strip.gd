@@ -57,7 +57,7 @@ func _run() -> void:
 		for k: int in fr.size():
 			rows[0].append(await _shot(0, 160.0, true, g[k]))
 			var nxt: Array = g[(k + 1) % fr.size()]
-			rows[1].append(await _shot(0, 160.0, true, HarView3D.blend_globals(g[k], nxt, 0.5)))
+			rows[1].append(await _shot(0, 160.0, true, HarView3D.blend_globals(g[k], nxt, 0.5, sk)))
 			rows[2].append(await _shot(0, 160.0, false, g[k]))
 		var tw: int = (rows[0][0] as Image).get_width()
 		var th: int = (rows[0][0] as Image).get_height()
