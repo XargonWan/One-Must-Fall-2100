@@ -52,9 +52,9 @@
     "beak"
    ],
    "faces_per_channel": {
-    "tertiary": 26,
+    "tertiary": 34,
     "secondary": 20,
-    "primary": 6
+    "primary": 10
    },
    "material": "thorn_head_paint",
    "stats": {}
@@ -74,9 +74,9 @@
     "spike"
    ],
    "faces_per_channel": {
-    "tertiary": 80,
-    "primary": 26,
-    "secondary": 80
+    "tertiary": 96,
+    "primary": 42,
+    "secondary": 40
    },
    "material": "thorn_torso_paint",
    "stats": {}
@@ -144,7 +144,7 @@
    "faces_per_channel": {
     "tertiary": 26,
     "primary": 36,
-    "secondary": 24
+    "secondary": 36
    },
    "material": "thorn_leg_r_paint",
    "stats": {}
@@ -193,7 +193,7 @@
    "faces_per_channel": {
     "tertiary": 26,
     "primary": 36,
-    "secondary": 24
+    "secondary": 36
    },
    "material": "thorn_leg_l_paint",
    "stats": {}

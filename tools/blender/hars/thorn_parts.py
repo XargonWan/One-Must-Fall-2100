@@ -40,6 +40,12 @@ def FR(r):
     return FT(r + 0.5)
 
 
+def FTX(r, x):
+    """z of an edge at depth x that the 15-deg MECHLAB camera shows at front row r (front edges project
+    x*tan15 rows lower than FT assumes, back edges higher)."""
+    return FT(r) + x * math.tan(math.radians(15))
+
+
 def XF(c):
     return AX - (143 + c)
 
@@ -88,49 +94,60 @@ add = adder(PARTS)
 
 # ---------------------------------------------------------------- head: dome, front rows 0-10 cols 64-83,
 # side rows 0-7 cols 7-19; cream eyes rows 3-7, red nose/mouth between them
-add("head", "head", loft("z", [
-    (FB(10.5), rect(XF(6), XB(20), YL(65), YR(82), 2.0)),
-    (FT(2), rect(XF(7), XB(19), YL(65), YR(82), 2.0)),
-    (FT(1), rect(XF(8), XB(18), YL(67), YR(80), 2.0)),
-    (Z_TOP, rect(XF(11), XB(16), YL(70), YR(78), 1.0)),
+add("head", "head", loft("z", [  # rounded dome: front rows 0/1/2 are 9/14/18 cols wide, side 6/11/13 deep
+    (FB(10.5), rect(XF(6.5), XB(19.5), YL(65), YR(82), 2.0)),
+    (FT(4), rect(XF(7), XB(19), YL(65), YR(82), 2.0)),
+    (FT(2.5), rect(XF(8), XB(18), YL(66.5), YR(80.5), 2.0)),
+    (FT(1.2), rect(XF(10), XB(15.5), YL(69), YR(78), 1.5)),
+    (Z_TOP, rect(XF(12), XB(14), YL(71), YR(76), 1.0)),
 ], T))
 # HD detail: big ROUND eyes (octagons, r 2.7) proud of the face, centred on the S clusters cols 68-72
-_ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2
+_ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # +1: the front face projects 1 row low
 add("eye", "head", prism("x", XF(7) - 0.7, XF(7) + 0.9,
                          [(_ey + 2.7 * math.cos(math.radians(22.5 + 45 * _k)),
                            _ez + 2.7 * math.sin(math.radians(22.5 + 45 * _k))) for _k in range(8)], S), both=True)
-add("mouth", "head", prism("x", XF(7) - 0.7, XF(7) + 0.6, [(YL(73), FT(3)), (YR(74), FT(3)), (YR(74.5), FB(10)),
-                                                            (YL(72.5), FB(10))], P))
+# red face strip: 2 cols between the eyes (rows 3-7), widening to cols 72-77 at the chin (rows 8-12)
+add("mouth", "head", prism("x", XF(7) - 0.7, XF(7) + 0.6, [(y, z + 1.0) for y, z in [(YL(73), FT(3)), (YR(74), FT(3)), (YR(74), FT(7.5)),
+                                                            (YR(77), FT(8.5)), (YR(77), FB(10.5)), (YL(72), FB(10.5)),
+                                                            (YL(72), FT(8.5)), (YL(73), FT(7.5))]], P))
 
 # ---------------------------------------------------------------- shoulder yoke (T): rows 11-22 cols 52-95,
 # side rows 8-17 cols 4-23 (deep plate)
 add("yoke", "chest", loft("z", [
-    (FB(22), rect(XF(5), XB(21), YL(55), YR(92), 2.0)),
-    (FB(17.5), rect(XF(4), XB(23), YL(52), YR(96), 2.0)),
-    (FT(11), rect(XF(5), XB(22), YL(53), YR(95), 2.0)),
+    # owner fix: the yoke's FRONT face ends at row 17.5 (sprite: red V corners show under it at rows 18-22), then
+    # slopes back; its BACK keeps the full plate down to row 21 like the back view f10. The top edge is a THIN
+    # ridge: the 15-deg MECHLAB camera shows no yoke top face above row 11 in front or back view.
+    (FTX(21.5, -XB(21)), rect(XB(13), XB(21), YL(55), YR(92), 1.5)),  # back face: seen from behind
+    (FTX(17.5, XF(4)), rect(XF(4), XB(22), YL(52), YR(96), 2.0)),
+    (FB(13), rect(XF(5.5), XB(20), YL(52.5), YR(95.5), 1.5)),
+    (FT(11), rect(XF(9), XB(15), YL(53), YR(95), 1.0)),
 ], T))
+# blue V tip of the yoke on the front (rows 18-21: cols 60-86, 67-81, 70-78, 72-75)
+add("yoke_tip", "chest", prism("x", XF(5.8) - 2.0, XF(3.2), [(y, z + XF(3.2) * math.tan(math.radians(15))) for y, z in [
+    (YL(60), FT(17.5)), (YR(86), FT(17.5)), (YR(81), FB(19)), (YR(75), FB(21)), (YL(72), FB(21)), (YL(67), FB(19))]], T))
 # chest V (P): inverted triangle rows 13-33 on the front (row 22 cols 61-86, row 28 cols 69-78, row 33 cols 73-75)
-add("chest_v", "chest", loft("z", [
-    (FB(33.5), rect(XF(7), XB(12), -1.5, 1.5, 0.5)),
-    (FT(28), rect(XF(6), XB(14), YL(69), YR(78), 1.0)),
-    (FT(22), rect(XF(5), XB(17), YL(61), YR(86), 1.5)),
-    (FT(14), rect(XF(4.5), XB(18), YL(58), YR(89), 1.5)),
+add("chest_v", "chest", loft("z", [  # front rows (FTX: measured on the front face)
+    (FTX(33.5, XF(7)), rect(XF(7), XB(12), -1.5, 1.5, 0.5)),
+    (FTX(28, XF(6)), rect(XF(6), XB(14), YL(69), YR(78), 1.0)),
+    (FTX(22, XF(4.5)), rect(XF(4.5), XB(17), YL(60), YR(88), 1.5)),
+    (FTX(18, XF(3.6)), rect(XF(3.6), XB(18), YL(53), YR(95), 1.5)),
+    (FTX(17.5, XF(6.5)), rect(XF(6.5), XB(18), YL(54), YR(94), 1.5)),  # stays behind the yoke front above
+    (FT(14), rect(XF(6.5), XB(18), YL(56), YR(92), 1.5)),
 ], P))
 # side struts (T) of the V torso: row 23 cols 55-68 -> row 33 cols 66-72, joining at the waist (rows 34-36)
-add("strut", "chest", loft("z", [
-    (FB(36), rect(XF(10), XB(14), YL(68), -1.0, 0.6)),
-    (FT(28), rect(XF(8), XB(15), YL(62), YL(70), 0.8)),
-    (FB(22), rect(XF(6), XB(17), YL(55), YL(63), 1.0)),
+add("strut", "chest", loft("z", [  # back faces kept in front of the V's back (f10 shows red between them)
+    (FB(36), rect(XF(10), XB(13), YL(68), -1.0, 0.6)),
+    (FT(28), rect(XF(8), XB(13), YL(62), YL(70), 0.8)),
+    (FB(22), rect(XF(6), XB(14), YL(55), YL(63), 1.0)),
 ], T), both=True)
-# rib spikes (S): four per side, from the torso edge out-down (rows 22-37), plus a back pair (side cols 19-21)
+# rib spikes (S): four per side, from the torso edge out-down (rows 22-37); one row only (a back row doubled them
+# in every view through the 15-deg camera)
 for _k, (c0, r0, c1, r1) in enumerate(((57, 23, 51, 25.5), (60, 26, 55, 29.5), (64, 30, 59, 33), (67, 34, 64, 37.5))):
     add(f"rib{_k}", "chest", prism("x", XF(9), XF(9) + 1.4, [(YL(c0), FT(r0)), (YL(c0), FB(r0 + 1.5)),
                                                              (YL(c1), FB(r1))], S), both=True)
-    add(f"ribb{_k}", "chest", prism("x", XB(18) - 1.4, XB(18), [(YL(c0), FT(r0)), (YL(c0), FB(r0 + 1.5)),
-                                                                (YL(c1), FB(r1))], S), both=True)
 
 # ---------------------------------------------------------------- waist + pelvis (T): rows 34-38 cols 68-79
-add("waist", "spine", box((XF(10), YL(68), FB(38)), (XB(15), YR(79), FB(33)), T, chamfer=1.0))
+add("waist", "spine", box((XF(10), YL(68.5), FB(37)), (XB(13), YR(78.5), FTX(33, XF(10))), T, chamfer=1.0))
 
 # ---------------------------------------------------------------- legs: thin splayed struts, red knee blocks,
 # thin shins, wide red feet with three cream claws
@@ -146,6 +163,14 @@ add("knee", "shin", loft("z", [  # rows 48-59 cols 58-67, side x 4.5..-6.5
 ], P), both=True)
 add("knee_t", "shin", prism("x", XF(9) - 0.6, XF(7.5) + 0.5, [(YL(61), FT(53)), (YR(64), FT(53)), (YR(64), FB(59)),
                                                               (YL(61), FB(59))], T), both=True)
+# knee spikes (S): the side view f05 shows cream points out of the knee block to the front (cols 4-5) and back
+# (cols 20-22) at rows 52-54
+_ky, _kz = (YL(59) + YR(66)) / 2, FR(53)
+for _nm, _x0, _x1 in (("kspike_f", XF(8), XF(3.5)), ("kspike_b", XB(16), XB(21.5))):
+    add(_nm, "shin", loft("x", [
+        (_x0, [(_ky - 1.2, _kz - 1.2), (_ky + 1.2, _kz - 1.2), (_ky + 1.2, _kz + 1.2), (_ky - 1.2, _kz + 1.2)]),
+        (_x1, [(_ky - 0.25, _kz - 0.25), (_ky + 0.25, _kz - 0.25), (_ky + 0.25, _kz + 0.25), (_ky - 0.25, _kz + 0.25)]),
+    ], S), both=True)
 add("shin", "shin", loft("z", [  # rows 60-70 cols 61-64, side cols 8-15
     (FB(71), rect(XF(9), XB(14), YL(62), YR(64), 0.6)),
     (FT(59), rect(XF(8.5), XB(15), YL(61), YR(64), 0.6)),
@@ -159,7 +184,7 @@ add("foot", "foot", loft("z", [
 ], P), both=True)
 # three cream claws per foot: outer (col 54 -> 52 row 79), centre (col 63 -> row 81), inner (col 72 -> 75 row 78),
 # all reaching forward to side col 0-1 and down
-for _k, (dy0, dy1, zb) in enumerate(((-8.0, -10.5, FB(79)), (0.0, 0.0, FB(81)), (8.0, 11.0, FB(78)))):
+for _k, (dy0, dy1, zb) in enumerate(((-8.0, -10.5, FB(78)), (0.0, 0.0, FB(79.5)), (8.0, 11.0, FB(77)))):
     add(f"claw{_k}", "foot", loft("x", [
         (XF(6), [(_yc + dy0 - 1.2, FB(75) + 0.3), (_yc + dy0 + 1.2, FB(75) + 0.3), (_yc + dy0 + 1.2, FB(74)),
                  (_yc + dy0 - 1.2, FB(74))]),
