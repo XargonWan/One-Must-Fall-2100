@@ -30,19 +30,19 @@ static func current() -> Dictionary:
 
 
 static func _latest_tournament_har() -> Dictionary:
-	var dir: DirAccess = DirAccess.open(TournamentRun.SAVE_DIR)
+	var dir: DirAccess = DirAccess.open(TournamentRun.save_dir)
 	if dir == null:
 		return {}
 	var best: String = ""
 	var best_t: int = -1
 	for f: String in dir.get_files():
-		var t: int = FileAccess.get_modified_time(TournamentRun.SAVE_DIR + f)
+		var t: int = FileAccess.get_modified_time(TournamentRun.save_dir + f)
 		if t > best_t:
 			best_t = t
 			best = f
 	if best.is_empty():
 		return {}
-	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(TournamentRun.SAVE_DIR + best))
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(TournamentRun.save_dir + best))
 	if not d is Dictionary:
 		return {}
 	var p: Dictionary = (d as Dictionary).get("pilot", d)

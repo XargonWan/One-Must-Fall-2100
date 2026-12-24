@@ -10,6 +10,10 @@ class_name TournamentRun
 extends RefCounted
 
 const SAVE_DIR: String = "user://saves/"
+## Tests point this at a scratch dir so they never touch the player's real saves.
+static var save_dir: String = SAVE_DIR
+## docs/design/SAVES.md: 2 = slim (player + tournament id + per-enemy progress); none = old fat CHR dict.
+const SAVE_VERSION: int = 2
 const SETTINGS_PATH: String = "user://tournament.cfg"
 ## Tests point this elsewhere so they never overwrite the player's last-pilot setting.
 static var settings_path: String = SETTINGS_PATH
@@ -186,28 +190,19 @@ static func start_tournament(pilot: Dictionary, trn: Dictionary) -> void:
 	var total: int = HarEconomy.calculate_upgrades_value(p) + int(p.money)
 	var enemies: Array = []
 	var ranked: int = 0
-	var photos: Array = pic(p.trn_image)
-	for i: int in int(trn.enemy_count):
-		var e: Dictionary = (trn.enemies[i] as Dictionary).duplicate(true)
+	for e: Dictionary in static_enemies(trn):
 		e.money = int(e.money) + total / 2
 		if int(e.har_id) == 255:
 			HarEconomy.purchase_random_har(e)
-		e.trn_index = i
 		if int(e.secret) == 0:
 			ranked += 1
-			e.rank = ranked
-		else:
-			e.rank = 0
-		var pid: int = int(e.photo_id)
-		e.female = pid < photos.size() and int(photos[pid].sex) != 0
 		enemies.append(e)
 	p.enemies_inc_unranked = trn.enemy_count
 	p.enemies_ex_unranked = ranked
 	p.rank = ranked + 1
-	chr = {"pilot": p, "enemies": enemies, "bk_name": String(trn.bk_name).to_upper(),
-		"tournament_id": trn.tournament_id, "winnings_multiplier": float(trn.winnings_multiplier),
-		"cutscene_text": (trn.end_texts[int(p.har_id)] if trn.end_texts.size() > int(p.har_id) else []),
-		"end_texts": trn.end_texts}
+	chr = _static_chr(trn, int(p.har_id))
+	chr.pilot = p
+	chr.enemies = enemies
 	_rebuild_rank_index()
 	var surplus: int = (total - int(trn.assumed_initial_value)) / 320
 	var sim_rounds: int = clampi((surplus * 5) / 3, 0, 1500)
@@ -221,6 +216,55 @@ static func start_tournament(pilot: Dictionary, trn: Dictionary) -> void:
 	p.trn_rank_money = (ranked + 10) * 0.5 + (sim_rounds / 15)
 	active = true
 	save()
+
+
+## Enemy records exactly as the tournament definition gives them at registration (before the
+## money / random HAR / pre-simulation steps): the base slim saves diff against.
+static func static_enemies(trn: Dictionary) -> Array:
+	var out: Array = []
+	var photos: Array = pic(String(trn.pic_file).to_upper())
+	var ranked: int = 0
+	for i: int in int(trn.enemy_count):
+		var e: Dictionary = (trn.enemies[i] as Dictionary).duplicate(true)
+		e.trn_index = i
+		if int(e.secret) == 0:
+			ranked += 1
+			e.rank = ranked
+		else:
+			e.rank = 0
+		var pid: int = int(e.photo_id)
+		e.female = pid < photos.size() and int(photos[pid].sex) != 0
+		out.append(e)
+	return out
+
+
+## The static (definition-derived) part of a running tournament; cutscene_har = player's HAR at registration.
+static func _static_chr(trn: Dictionary, cutscene_har: int) -> Dictionary:
+	return {"tournament": String(trn.filename), "cutscene_har": cutscene_har,
+		"bk_name": String(trn.bk_name).to_upper(),
+		"tournament_id": trn.tournament_id, "winnings_multiplier": float(trn.winnings_multiplier),
+		"cutscene_text": (trn.end_texts[cutscene_har] if trn.end_texts.size() > cutscene_har else []),
+		"end_texts": trn.end_texts}
+
+
+static var _def_cache: Dictionary = {}
+
+
+## Tournament definition by filename (circuit id like NARA_OPEN, or an original TRN like NORTH_AM.TRN).
+static func tournament_def(fname: String) -> Dictionary:
+	var key: String = fname.to_upper()
+	if key.is_empty():
+		return {}
+	if not _def_cache.has(key):
+		var found: Dictionary = {}
+		for t: Dictionary in list_tournaments():
+			if String(t.filename) == key:
+				found = t
+				break
+		if found.is_empty():
+			found = TrnFormats.load_trn(OriginalData.find(key))
+		_def_cache[key] = found
+	return _def_cache[key]
 
 
 static func pilot() -> Dictionary:
@@ -496,10 +540,10 @@ static func save() -> void:
 	if chr.is_empty():
 		return
 	HarEconomy.sync_active(pilot()) # OMF:2100 hangar: the active HAR's entry follows the pilot fields
-	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
-	var f: FileAccess = FileAccess.open(SAVE_DIR + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
+	DirAccess.make_dir_recursive_absolute(save_dir)
+	var f: FileAccess = FileAccess.open(save_dir + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
 	if f != null:
-		f.store_string(JSON.stringify(chr))
+		f.store_string(JSON.stringify(to_slim(chr), "\t"))
 	var pn: String = String(pilot().name)
 	if pn == "DEV PILOT" or ((pn.begins_with("TEST ") or pn == "TESTPILOT") and settings_path == SETTINGS_PATH):
 		return # dev/unit-test saves never become the player's "last pilot" (the owner's TEST pilot does)
@@ -508,14 +552,105 @@ static func save() -> void:
 	cfg.save(settings_path)
 
 
+## Pilot keys always written (player state the owner reads); others are dropped when equal to the
+## TrnFormats.new_pilot() default. Static/derivable strings never go into a save.
+const PILOT_KEEP: PackedStringArray = ["name", "wins", "losses", "rank", "har_id", "money", "power", "agility",
+	"endurance_level", "arm_power", "leg_power", "arm_speed", "leg_speed", "armor", "stun_resistance",
+	"color_1", "color_2", "color_3", "difficulty", "photo_id", "enhancements", "trn_name", "hangar", "hangar_active"]
+const PILOT_DERIVED: PackedStringArray = ["trn_desc", "trn_image", "quotes"]
+
+
+## In-memory chr -> slim save dict (docs/design/SAVES.md).
+static func to_slim(c: Dictionary) -> Dictionary:
+	var tname: String = String(c.get("tournament", c.get("pilot", {}).get("trn_name", "")))
+	var trn: Dictionary = tournament_def(tname)
+	var def: Dictionary = TrnFormats.new_pilot()
+	var sp: Dictionary = {}
+	for k: String in (c.pilot as Dictionary).keys():
+		var v: Variant = c.pilot[k]
+		if k in PILOT_DERIVED:
+			continue
+		if not (k in PILOT_KEEP) and def.has(k) and typeof(def[k]) == typeof(v) and def[k] == v:
+			continue
+		sp[k] = v
+	var out: Dictionary = {"version": SAVE_VERSION, "tournament": tname,
+		"cutscene_har": int(c.get("cutscene_har", c.pilot.get("har_id", 0))), "pilot": sp}
+	var en: Array = c.get("enemies", [])
+	var base: Array = static_enemies(trn) if not trn.is_empty() else []
+	if base.size() != en.size():
+		# definition unavailable (no original data): keep the full records so nothing is lost
+		out.enemies_embedded = true
+		out.enemies = en.duplicate(true)
+		for k: String in ["bk_name", "tournament_id", "winnings_multiplier", "cutscene_text", "end_texts"]:
+			if c.has(k):
+				out[k] = c[k]
+		return out
+	var prog: Array = []
+	for i: int in en.size():
+		var d: Dictionary = {}
+		var e: Dictionary = en[i]
+		for k: String in e.keys():
+			if k == "quotes":
+				continue
+			var b: Variant = (base[i] as Dictionary).get(k)
+			if b is float and e[k] is float and is_equal_approx(float(b), float(e[k])):
+				continue # f32 TRN values lose digits through JSON: the definition's value is exact
+			if b == null or typeof(b) != typeof(e[k]) or b != e[k]:
+				d[k] = e[k]
+		prog.append(d)
+	out.enemies = prog
+	return out
+
+
+## Slim save dict -> full in-memory chr: static parts rebuilt from the definition, progress applied.
+static func from_slim(s: Dictionary) -> Dictionary:
+	var p: Dictionary = TrnFormats.new_pilot()
+	p.merge(s.pilot, true)
+	var tname: String = String(s.get("tournament", p.trn_name))
+	var trn: Dictionary = tournament_def(tname)
+	if bool(s.get("enemies_embedded", false)) or trn.is_empty():
+		var c: Dictionary = s.duplicate(true)
+		c.erase("version")
+		c.erase("enemies_embedded")
+		c.pilot = p
+		return c
+	var c2: Dictionary = _static_chr(trn, int(s.get("cutscene_har", 0)))
+	p.trn_desc = String(trn.title)
+	p.trn_image = String(trn.pic_file).to_upper()
+	c2.pilot = p
+	var en: Array = static_enemies(trn)
+	var prog: Array = s.get("enemies", [])
+	for i: int in mini(en.size(), prog.size()):
+		(en[i] as Dictionary).merge(prog[i], true)
+	c2.enemies = en
+	return c2
+
+
+## Old fat saves (no version): the full CHR-like dict. Keep only player + progress, rebuild the rest.
+static func migrate(c: Dictionary) -> Dictionary:
+	var tname: String = String(c.pilot.get("trn_name", ""))
+	var trn: Dictionary = tournament_def(tname)
+	if trn.is_empty() or (c.get("enemies", []) as Array).size() != int(trn.enemy_count):
+		return c # cannot rebuild: keep as is (saved embedded next time)
+	var m: Dictionary = c.duplicate(true)
+	m.tournament = tname
+	var ct: Array = c.get("cutscene_text", [])
+	m.cutscene_har = int(c.pilot.get("har_id", 0))
+	for h: int in (trn.end_texts as Array).size():
+		if trn.end_texts[h] == ct:
+			m.cutscene_har = h
+			break
+	return from_slim(to_slim(m))
+
+
 static func list_saves() -> Array:
 	var out: Array = []
-	var d: DirAccess = DirAccess.open(SAVE_DIR)
+	var d: DirAccess = DirAccess.open(save_dir)
 	if d == null:
 		return out
 	for fn: String in d.get_files():
 		if fn.ends_with(".json"):
-			var c: Dictionary = _read(SAVE_DIR + fn)
+			var c: Dictionary = _read(save_dir + fn)
 			if not c.is_empty():
 				out.append(c)
 	return out
@@ -530,14 +665,21 @@ static func _read(path: String) -> Dictionary:
 	var c: Dictionary = v
 	# JSON numbers come back as floats: keep integer fields integral
 	for p: Dictionary in [c.pilot] + Array(c.get("enemies", [])):
-		for k: String in p.keys():
-			if p[k] is float and not (k in ["trn_rank_money", "trn_winnings_mult", "learning", "forget"]):
-				p[k] = int(p[k])
-		if p.has("enhancements"):
-			p.enhancements = (p.enhancements as Array).map(func(x: Variant) -> int: return int(x))
+		_fix_ints(p)
+	if c.has("cutscene_har"):
+		c.cutscene_har = int(c.cutscene_har)
+	c = from_slim(c) if c.has("version") else migrate(c)
 	PaintJob.ensure(c.pilot) # OMF:2100 paint job: unlock/owned sets + preset slots
 	HarEconomy.ensure_hangar(c.pilot) # migrates pre-hangar saves: the current HAR becomes the first owned
 	return c
+
+
+static func _fix_ints(p: Dictionary) -> void:
+	for k: String in p.keys():
+		if p[k] is float and not (k in ["trn_rank_money", "trn_winnings_mult", "learning", "forget"]):
+			p[k] = int(p[k])
+	if p.has("enhancements"):
+		p.enhancements = (p.enhancements as Array).map(func(x: Variant) -> int: return int(x))
 
 
 static func load_chr(c: Dictionary) -> void:
@@ -554,22 +696,22 @@ static func load_last() -> bool:
 		return true
 	var cfg: ConfigFile = ConfigFile.new()
 	var last: String = String(cfg.get_value("tournament", "last_name", "")) if cfg.load(settings_path) == OK else ""
-	var c: Dictionary = _read(SAVE_DIR + sanitized(last) + ".json") if not last.is_empty() else {}
+	var c: Dictionary = _read(save_dir + sanitized(last) + ".json") if not last.is_empty() else {}
 	if c.is_empty():
 		# owner: always preload the last used pilot -> fall back to the most recently saved one
 		var best: String = ""
 		var best_t: int = -1
-		var d: DirAccess = DirAccess.open(SAVE_DIR)
+		var d: DirAccess = DirAccess.open(save_dir)
 		if d != null:
 			for fn: String in d.get_files():
 				if fn.ends_with(".json") and not fn.begins_with("DEV_PILOT") and not fn.begins_with("TEST"):
-					var t: int = FileAccess.get_modified_time(SAVE_DIR + fn)
+					var t: int = FileAccess.get_modified_time(save_dir + fn)
 					if t > best_t:
 						best_t = t
 						best = fn
 		if best.is_empty():
 			return false
-		c = _read(SAVE_DIR + best)
+		c = _read(save_dir + best)
 	if c.is_empty():
 		return false
 	load_chr(c)
@@ -577,7 +719,7 @@ static func load_last() -> bool:
 
 
 static func delete_save(pname: String) -> void:
-	DirAccess.remove_absolute(SAVE_DIR + sanitized(pname) + ".json")
+	DirAccess.remove_absolute(save_dir + sanitized(pname) + ".json")
 
 
 static func leave() -> void:

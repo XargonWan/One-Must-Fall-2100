@@ -7,6 +7,7 @@ var _count: int = 0
 
 
 func _init() -> void:
+	TournamentRun.save_dir = "user://test_runner_saves/" # tests never touch the player's real saves
 	var dir: DirAccess = DirAccess.open("res://tests/unit")
 	var files: PackedStringArray = []
 	for f: String in dir.get_files():
