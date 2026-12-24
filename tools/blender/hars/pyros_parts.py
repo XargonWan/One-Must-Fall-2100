@@ -1,34 +1,36 @@
-"""Pyros (FIGHTR3) clean low-poly parts, measured on the MECHLAB turntable (anim 18) like blueprints.
+"""Pyros (FIGHTR3) clean low-poly parts, rebuilt on the MECHLAB turntable (anim 18) like blueprints.
 
-Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up).
-Front view f00 at frame (81, 6), side view f05 at frame (143, 5) (side row s = front row s - 1), turntable axis
-column 155.31 (pyros_hull.npz).
-Pyros: hooded head with two ear points and cream V brows, wide shoulder yoke, torso tapering to a narrow waist,
-ONE flared robe/jet column instead of legs (blue, red flames licking up from the hem), cream upper-arm rods
-ending in big red flame hands, and a lower pair of cream rods with red end caps (bones x_pyros_lowerarm/hand).
-The leg bones carry no geometry (the robe is rigid on the pelvis).
+Owner rules: rounded parts are rounded (superellipse lofts, cylinders), painted markings (the gold flames on the
+yoke, waist and robe, the red eyes) are colour regions painted from the sprites (sculpt_paint), not geometry;
+the flame hands are shaped (gold claw bundles). Units = MECHLAB px, hull frame (x front, y = HAR's left = image
+right in the front view, z up). Front view f00 frame (81, 6), side f05 frame (143, 5) (front row = side row - 1),
+turntable axis column 155.31 (pyros_hull.npz). The camera looks down 15 deg, so silhouette rows are read at x=0
+(the robe hem is a flat ellipse at row 79; rows 80-83 are only its near rim seen from above).
+Skeleton (BONES) unchanged from the previous model, so the traced pose library stays valid.
 Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
+Checklist: docs/comparison/PYROS_DETAILS.md.
 """
 import math
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+from sculpt_clean import P, S, T, adder  # noqa: E402
+from sculpt_paint import ering, paint, ploft  # noqa: E402
 
 AX = 155.31
 COS = math.cos(math.radians(15))
 
 
-def YL(c):
+def YL(c):  # left edge of front col c
     return c + 81 - AX
 
 
-def YR(c):
+def YR(c):  # right edge of front col c
     return c + 82 - AX
 
 
-def FT(r):
+def FT(r):  # top of front row r (at x = 0)
     return (60 - (6 + r)) / COS
 
 
@@ -40,26 +42,18 @@ def FR(r):
     return FT(r + 0.5)
 
 
-def XF(c):
-    return AX - (143 + c)
-
-
-def XB(c):
-    return AX - (143 + c + 1)
-
-
 Z_TOP = FT(0)
 Z_CHIN = FR(10.0)
 Z_NECK = FR(12.0)
 Z_SHO = FR(19.0)
 Z_WAIST = FR(38.0)
 Z_HIPJ = FR(46.0)
-Z_LOW = FR(37.0)        # lower rods
+Z_LOW = FR(37.0)
 Y_SHO = 22.0
 Y_ELB = 34.0
 Y_WRI = 46.0
 Y_HAND = 74.0
-X_ARM = 3.5             # upper rods sit forward of the body axis (side view)
+X_ARM = 3.5
 X_LOW = 1.0
 
 BONES = {
@@ -84,134 +78,112 @@ for _s, _g in (("r", -1), ("l", 1)):
 
 PARTS = []
 add = adder(PARTS)
-
-# ---------------------------------------------------------------- head: hood, front rows 0-11 cols 65-82 (ears at
-# row 0 cols 67-68 / 81-82), side rows 0-10 cols 5-16
-add("head", "head", loft("z", [
-    (FB(11.5), rect(XF(7), XB(15), YL(68), YR(79), 1.5)),
-    (FT(8), rect(XF(6), XB(16), YL(67), YR(81), 2.0)),
-    (FT(3), rect(XF(5), XB(17), YL(65), YR(82), 2.0)),
-    (FT(1.5), rect(XF(6), XB(14), YL(66), YR(81), 1.5)),
-], T))
-add("ear", "head", prism("x", XF(9), XB(12), [(YL(66), FT(1.6)), (YR(71), FT(1.6)), (YL(67) + 0.3, FT(0))], T),
-    both=True)
-add("brow", "head", prism("x", XF(6) - 0.6, XF(6) + 0.5, [(YL(68), FT(6)), (YL(70), FT(6)), (YR(72), FT(7.5)),
-                                                           (YR(72), FB(8)), (YL(70), FB(7))], S), both=True)
-
-# ---------------------------------------------------------------- yoke + torso (T, red flames P on the front)
-add("chest", "chest", loft("z", [
-    (FB(38), rect(XF(2), XB(17), YL(66), YR(82), 2.0)),
-    (FT(33), rect(XF(2), XB(17), YL(64), YR(84), 2.0)),
-    (FT(28), rect(XF(2), XB(18), YL(61), YR(87), 2.0)),
-    (FT(23), rect(XF(2), XB(19), YL(57), YR(88), 2.0)),
-    (FB(17), rect(XF(3), XB(19), YL(53), YR(94), 2.0)),
-    (FT(13), rect(XF(4), XB(18), YL(52), YR(96), 2.0)),
-    (FT(12), rect(XF(6), XB(15), YL(62), YR(85), 1.5)),
-], T))
-# red chest bulge on the front (side rows 28-50 reach col 1): rows 25-38 cols 62-84
-add("chest_p", "chest", loft("z", [
-    (FB(38.5), rect(XF(1), XF(4), YL(67), YR(81), 1.0)),
-    (FT(29), rect(XF(1), XF(4), YL(63), YR(84), 1.2)),
-    (FT(25), rect(XF(2), XF(4), YL(61), YR(85), 1.0)),
-], P))
-# waist (P with T plates) rows 39-46 cols 65-84
-add("waist", "spine", loft("z", [
-    (FB(46), rect(XF(2), XB(17), YL(65), YR(84), 1.5)),
-    (FT(39), rect(XF(1.5), XB(17), YL(66), YR(83), 1.5)),
-], P))
-
-# ---------------------------------------------------------------- robe / jet column on the pelvis
-# front: row 47 cols 67-82, row 50 65-83, row 57 63-85, row 64 64-84, row 70 62-86, row 74 60-89, row 78 58-91,
-# row 80 62-86, row 83 cols 70-79; side (front row = side row - 1): rows 52-61 cols 4-18, rows 69-79 cols 0-23
-_robe = [(47, 67, 82, 5, 17), (50, 65, 83, 5, 18), (57, 63, 85, 4, 18), (64, 64, 84, 4, 18), (70, 62, 86, 3, 19),
-         (74, 60, 89, 2, 20), (78, 58, 91, 0, 22)]
-add("robe", "pelvis", loft("z", [(FB(83), rect(XF(6), XB(15), YL(70), YR(79), 2.0)),
-                                  (FB(80.5), rect(XF(1), XB(21), YL(61), YR(87), 3.0))] +
-                        [(FT(r), rect(XF(sf), XB(sb), YL(c0), YR(c1), 2.0)) for r, c0, c1, sf, sb in reversed(_robe)],
-                        T))
-# owner close-up: the lower robe is red flames: a red shell from the rounded bottom up to row 66, blue drips hanging
-# down into it (rows 66-76) and red tongues licking up into the blue (to rows 55-60), all round the robe
-add("hem", "pelvis", loft("z", [
-    (FB(83.2), rect(XF(5.6), XB(15.6), YL(69.6), YR(79.4), 2.0)),
-    (FB(80.5), rect(XF(0.6), XB(21.4), YL(60.6), YR(87.4), 3.0)),
-    (FT(78), rect(XF(-0.4), XB(22.4), YL(57.6), YR(91.4), 2.0)),
-    (FT(74), rect(XF(1.6), XB(20.4), YL(59.6), YR(89.4), 2.0)),
-    (FT(69), rect(XF(3.0), XB(19.0), YL(62.6), YR(85.4), 2.0)),
-], P))
-_X0, _X1 = XF(1) + 0.4, XB(21) - 0.4   # through-depth slices: proud of the front and the back surface
-for _c, _rb in ((64, 71), (67, 75), (70, 72), (73, 76), (76, 70), (79, 74), (82, 72)):  # blue drips down
-    add(f"drip{_c}", "pelvis", prism("x", _X1, _X0, [(YL(_c) - 0.5, FT(68)), (YR(_c + 1) + 0.5, FT(68)), (YL(_c) + 1.0, FB(_rb + 1))], T))
-for _c, _rt in ((62, 58), (65, 61), (69, 59), (72, 62), (75, 57), (78, 60), (81, 58), (85, 59)):  # red tongues up
-    add(f"flame{_c}", "pelvis", prism("x", _X1, _X0, [(YL(_c) - 0.3, FB(70)), (YR(_c + 1) + 0.3, FB(70)), (YL(_c) + 1.0, FT(_rt))], P))
-for _x, _rt in ((4.0, 58), (0.0, 60), (-4.0, 57), (-8.0, 61)):  # tongues on the sides (through-width slices)
-    add(f"flame_s{int(_x)}", "pelvis", prism("y", YL(62) - 0.4, YR(86) + 0.4,
-                                             [(FB(67), _x - 1.2), (FB(67), _x + 1.2), (FT(_rt), _x)], P))
-
-# owner close-up (back): the back view (f10, frame x=82 y=5: front row = back row - 1, mirrored about AX) shows a red
-# band across the lower back of the yoke (rows 31-37), red streaks running down the yoke (rows 24-33) and red
-# streaks + red edges down the blue robe (rows 49-77). Thin back-only slabs, 0.5 proud of the local back surface.
-def _by(c0, c1):  # back-view cols -> model y (mirrored)
-    return -(83 + c1 - AX), -(82 + c0 - AX)
+CY = -0.3  # body centre line (front cols 65-82 / 52-96 are symmetric about y -0.3)
 
 
-def _sb(r):  # back surface side col by front row (chest table, then robe table)
-    tab = [(12, 15), (13, 18), (23, 19), (28, 18), (33, 17), (46, 17)] + [(r_, sb_) for r_, _a, _b, _f, sb_ in _robe]
-    for (ra, sa), (rb_, sb2) in zip(tab, tab[1:]):
-        if ra <= r <= rb_:
-            return sa + (sb2 - sa) * (r - ra) / max(rb_ - ra, 1)
-    return tab[-1][1]
+def body(sections, ch=T, n=16, p=2.6, flute=0.0):
+    """z loft of (z, x_front, x_back, half_width[, p[, flute]]) rows, superellipse sections (flute = pleats)."""
+    return ploft("z", [(sec[0], ering((sec[1] + sec[2]) / 2, CY, (sec[1] - sec[2]) / 2, sec[3], n,
+                                      sec[4] if len(sec) > 4 else p, 0.0,
+                                      sec[5] if len(sec) > 5 else flute)) for sec in sections], ch)
 
 
-for _k, (_c0, _c1, _r0, _r1) in enumerate((
-        (61, 86, 31, 37),                                                   # yoke band
-        (59, 62, 24, 31), (64, 66, 26, 33), (72, 72, 27, 33), (75, 75, 27, 33), (83, 86, 24, 33),  # yoke streaks
-        (67, 68, 52, 58), (72, 74, 61, 74), (76, 76, 62, 70), (79, 80, 70, 74), (82, 84, 49, 55),  # robe streaks
-        (82, 84, 64, 74), (69, 69, 61, 66), (63, 64, 60, 74), (85, 86, 64, 74))):            # robe edges
-    _ra, _rb2 = _r0 - 1, _r1 - 1
-    _s0, _s1 = _sb(_ra), _sb(_rb2)
-    _y0, _y1 = _by(_c0, _c1)
-    add(f"back_p{_k}", "chest" if _r1 < 39 else "pelvis", loft("z", [
-        (FB(_rb2), rect(XB(_s1 - 2.0), XB(_s1 + 0.5), _y0, _y1, 0.2)),
-        (FT(_ra), rect(XB(_s0 - 2.0), XB(_s0 + 0.5), _y0, _y1, 0.2)),
-    ], P))
+# ---------------------------------------------------------------- head: rounded hood, front rows 2-11 (hw 9 at
+# rows 2-5 narrowing to 6 at the chin), side cols 5-16 (x 7.3..-4.7); red slit eyes painted (S rows 5-8)
+add("head", "head", body([
+    (FB(11.6), 5.6, -3.4, 5.6),
+    (FB(8.0), 6.3, -3.9, 6.1),
+    (FB(6.0), 6.8, -4.4, 8.0),
+    (FB(4.0), 7.0, -4.7, 9.0),
+    (FT(2.4), 6.6, -3.4, 8.8),
+    (FT(1.3), 5.4, -1.2, 7.6),
+], T, n=16, p=2.4))
+# cat-ear points: row 1 two lobes cols 66-72 / 75-81, tips row 0 cols 67-68 / 80-81 (outer corners)
+add("ear", "head", ploft("z", [
+    (FT(3.0), ering(1.6, YL(69.0), 3.6, 3.4, 8, 2.2)),
+    (FT(1.0), ering(1.6, YL(68.3), 2.4, 2.0, 8, 2.2)),
+    (FT(-0.2), ering(1.6, YL(67.8), 0.4, 0.4, 8, 2.0)),
+], T), both=True)
 
-# ---------------------------------------------------------------- arms (right authored, mirrored)
-# upper rods S rows 16-22 cols 29-52 (forward of the body: side rows 22-27 cols 5-10)
-add("upper_rod", "upperarm", loft("y", [
-    (YR(52), rect(FB(21), FT(17), X_ARM - 2.5, X_ARM + 2.5, 0.8)),
-    (-Y_ELB, rect(FB(21), FT(17), X_ARM - 2.3, X_ARM + 2.3, 0.8)),
-], S), both=True)
-add("fore_rod", "forearm", loft("y", [
-    (-Y_ELB, rect(FB(20.8), FT(17.2), X_ARM - 2.2, X_ARM + 2.2, 0.8)),
-    (YL(28), rect(FB(20.5), FT(17.5), X_ARM - 2.0, X_ARM + 2.0, 0.7)),
-], S), both=True)
-# flame hand P rows 14-24 cols 0-28: widest at the tips (rows 14-24), narrow at the wrist (rows 16-22)
-# owner close-up: the flame hand is a bundle of parallel red streamers (rows 14-24) of different lengths with
-# ragged tips (cols 0-4), spread a little in depth, not one smooth spindle
-add("flame_core", "hand", loft("y", [
-    (YL(29), rect(FB(21.5), FT(16.5), X_ARM - 2.5, X_ARM + 2.5, 0.8)),
-    (YL(24), rect(FB(22.5), FT(15.5), X_ARM - 3.0, X_ARM + 3.0, 1.0)),
-    (YL(10), rect(FB(22), FT(16), X_ARM - 2.5, X_ARM + 2.5, 1.0)),
+# ---------------------------------------------------------------- torso: collar row 12 (hw 12), flat yoke rows
+# 13-16 (hw 22.5), shoulder rows 17-20 (hw 20), tapering to hw 8.5 at row 38; side front x 10.3, back -8.7 at
+# the yoke. Gold flame tongues rising on the chest = paint.
+add("chest", "chest", body([
+    (FB(38.4), 6.0, -5.2, 8.6, 3.2, 0.06),
+    (FB(34.0), 6.8, -5.4, 10.6, 3.2, 0.06),
+    (FB(29.0), 7.4, -5.8, 13.2, 3.2, 0.06),
+    (FB(24.0), 8.0, -6.4, 16.4, 3.6, 0.05),
+    (FB(20.6), 8.6, -7.0, 19.6, 5.0, 0.03),
+    (FB(15.8), 8.4, -7.0, 22.4, 6.0),
+    (FT(13.5), 6.0, -5.0, 22.6, 6.0),
+    (FT(13.0), 5.2, -4.4, 20.5, 5.0),
+    (FT(12.4), 5.0, -4.2, 12.0),
+    (FT(11.8), 4.6, -3.8, 7.0),
+], T, n=20, p=3.2))
+# ---------------------------------------------------------------- waist: gold belt with blue drips (paint),
+# rows 39-46, hw 8.5-9.7, side x 6.3..-5.7
+add("waist", "spine", body([
+    (FB(46.6), 6.2, -5.6, 9.4),
+    (FT(41.0), 6.4, -5.8, 9.8),
+    (FT(38.2), 6.0, -5.4, 8.8),
+], P, n=16, p=2.3))
+# ---------------------------------------------------------------- robe / jet column: narrow under the belt
+# (hw 7.5 row 47), bulge hw 11.5 rows 53-58, waist hw 10.5 rows 59-66, flaring to hw 17 at the flat hem row 79
+# (side x 12.3..-11.7). Blue with gold flames licking up from the hem = paint.
+add("robe", "pelvis", body([
+    (FB(79.2), 12.0, -11.4, 17.0),
+    (FB(77.0), 11.6, -11.0, 16.6),
+    (FB(74.0), 10.6, -10.0, 15.2),
+    (FB(70.0), 9.0, -8.4, 12.6),
+    (FB(66.0), 8.0, -7.2, 11.0),
+    (FB(61.0), 7.4, -6.8, 10.6),
+    (FB(56.5), 8.0, -6.8, 11.6),
+    (FB(52.5), 7.8, -6.6, 11.2),
+    (FB(49.5), 6.4, -5.6, 9.2),
+    (FT(46.8), 5.4, -4.8, 7.6),
+], T, n=24, p=2.3, flute=0.05))
+
+# ---------------------------------------------------------------- arms: three stacked red tubes (front rows 16-22
+# cols 29-51) into a gold claw hand (rows 14-24 cols 0-28: cuff cols 23-28, five-six pointed claws to cols 0-3)
+Z_ARM = FR(19.0)
+
+
+def tube_y(y0, y1, z, x, r, ch, n=8):
+    return ploft("y", [(y0, ering(z, x, r, r, n)), (y1, ering(z, x, r, r, n))], ch)
+
+
+for _k, _r in enumerate((16.6, 19.0, 21.4)):
+    add(f"upper_rod{_k}", "upperarm", tube_y(-20.0, -Y_ELB, FR(_r), X_ARM, 1.25, S), both=True)
+    add(f"fore_rod{_k}", "forearm", tube_y(-Y_ELB, YR(27), FR(_r), X_ARM, 1.25, S), both=True)
+add("cuff", "hand", ploft("y", [
+    (YR(29), ering(Z_ARM, X_ARM, 4.6, 4.6, 12)),
+    (YR(27.5), ering(Z_ARM, X_ARM, 5.6, 5.6, 12)),
+    (YL(22.5), ering(Z_ARM, X_ARM, 5.6, 5.6, 12)),
+    (YL(21.5), ering(Z_ARM, X_ARM, 4.8, 4.8, 12)),
 ], P), both=True)
-for _k, (_r, _dx, _tip) in enumerate(((14.5, 0.0, 2), (16.0, 2.0, 0), (17.5, -2.0, 1), (19.0, 0.5, 0), (20.5, 2.2, 3),
-                                      (22.0, -1.8, 1), (23.5, 0.0, 4))):
-    _z = FR(_r)
-    add(f"streamer{_k}", "hand", loft("y", [
-        (YL(26), rect(_z - 0.8, _z + 0.8, X_ARM + _dx * 0.5 - 1.0, X_ARM + _dx * 0.5 + 1.0, 0.3)),
-        (YL(10), rect(_z - 0.9, _z + 0.9, X_ARM + _dx - 1.1, X_ARM + _dx + 1.1, 0.3)),
-        (YL(_tip), rect(_z - 0.3, _z + 0.3, X_ARM + _dx - 0.3, X_ARM + _dx + 0.3, 0.1)),
+for _k, (_a, _tip) in enumerate(((90, 2.0), (30, 0.0), (-30, 1.0), (-90, 1.5), (-150, 0.0), (150, 2.5))):
+    _t = math.radians(_a)
+    _z, _x = Z_ARM + 3.4 * math.sin(_t), X_ARM + 3.4 * math.cos(_t)
+    _zt, _xt = Z_ARM + 4.0 * math.sin(_t), X_ARM + 4.0 * math.cos(_t)
+    add(f"claw{_k}", "hand", ploft("y", [
+        (YL(22.0), ering(_z, _x, 1.9, 1.9, 6)),
+        (YL(8.0), ering(_zt, _xt, 1.6, 1.6, 6)),
+        (YL(_tip) + 0.3, ering(_zt, _xt, 0.25, 0.25, 6)),
     ], P), both=True)
-# lower rods S rows 35-38 cols 42-65, red end caps P rows 33-40 cols 37-41
-add("lower_rod", "x_pyros_lowerarm", loft("y", [
-    (YR(65), rect(FB(38), FT(35), X_LOW - 1.8, X_LOW + 1.8, 0.6)),
-    (YL(42), rect(FB(38), FT(35), X_LOW - 1.6, X_LOW + 1.6, 0.6)),
-], S), both=True)
-add("lower_cap", "x_pyros_lowerhand", loft("y", [
-    (YR(41), rect(FB(39.5), FT(33.5), X_LOW - 3.0, X_LOW + 3.0, 1.2)),
-    (YL(37), rect(FB(39), FT(34), X_LOW - 2.5, X_LOW + 2.5, 1.0)),
+add("palm", "hand", ploft("y", [(YL(23.0), ering(Z_ARM, X_ARM, 3.2, 3.2, 8)),
+                                (YL(9.0), ering(Z_ARM, X_ARM, 3.0, 3.0, 8))], P), both=True)
+
+# ---------------------------------------------------------------- lower staff: red rod rows 35-38 cols 42-65
+# through the waist, flared gold end caps rows 33-40 cols 37-41
+Z_ST = FR(36.5)
+add("lower_rod", "x_pyros_lowerarm", tube_y(-8.0, YL(41.5), Z_ST, X_LOW, 1.9, S, 10), both=True)
+add("lower_cap", "x_pyros_lowerhand", ploft("y", [
+    (YL(42.0), ering(Z_ST, X_LOW, 2.2, 2.2, 10)),
+    (YL(39.5), ering(Z_ST, X_LOW, 2.9, 2.9, 10)),
+    (YL(38.2), ering(Z_ST, X_LOW, 4.0, 4.0, 10)),
+    (YL(37.0), ering(Z_ST, X_LOW, 4.1, 4.1, 10)),
 ], P), both=True)
 
-# ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'ear': 'head', 'brow': 'head', 'hem': 'robe', 'drip64': 'robe', 'drip67': 'robe', 'drip70': 'robe', 'drip73': 'robe', 'drip76': 'robe', 'drip79': 'robe', 'drip82': 'robe', 'flame62': 'robe', 'flame65': 'robe', 'flame69': 'robe', 'flame72': 'robe', 'flame75': 'robe', 'flame78': 'robe', 'flame81': 'robe', 'flame85': 'robe', 'flame_s4': 'robe', 'flame_s0': 'robe', 'flame_s-4': 'robe', 'flame_s-8': 'robe'}
-CARRIER.update({n: ("chest" if b == "chest" else "robe") for n, b, _p in PARTS if n.startswith("back_p")})
-PARTS = apply_tune(PARTS, load_tune("pyros"), CARRIER)
+# ---------------------------------------------------------------- paint the markings from the sprites
+PARTS = paint(PARTS, "pyros", AX, {"head", "chest", "waist", "robe"},
+              allowed={"head": "TS", "chest": "PT", "waist": "PT", "robe": "PT"})
