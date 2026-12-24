@@ -13,24 +13,87 @@ var off: Vector2 = Vector2.ZERO
 var adv: float = 6.0
 var cell_h: float = 6.0
 var t: float = 0.0
+## Accent for the next button() calls (GREEN by default; mechlab TUNING sell mode uses orange).
+var tint: Color = HoloUi.GREEN
+const ORANGE: Color = Color(1.0, 0.55, 0.12)
 
 
-func _init(canvas: CanvasItem, size: Vector2, font: OmfBitmapFont) -> void:
+## Responsive HD layout (owner: "a modern game"): content scales uniformly (sc) to fit the
+## screen minus a small edge margin, and the leftover space is inserted at the split lines
+## instead of letterboxing: elements left of split_x anchor to the left edge, right of it to
+## the right edge (same for split_y: top / bottom). Rects straddling a split stretch (panels,
+## consoles); textures use rk() to keep their aspect. The mapping is monotonic, so the original
+## arrangement never overlaps. off = the left/top anchor origin (kept for old callers).
+var size_px: Vector2 = Vector2.ZERO
+var edge: float = 8.0
+var extra: Vector2 = Vector2.ZERO
+var split_x: float = 160.0
+var split_y: float = 100.0
+
+
+## Edge margin in screen px: ~10 px at 1080p, scaled with the screen height.
+static func edge_margin(size: Vector2) -> float:
+	return maxf(4.0, roundf(10.0 * minf(size.x, size.y) / 1080.0))
+
+
+func _init(canvas: CanvasItem, size: Vector2, font: OmfBitmapFont, sx: float = 160.0, sy: float = 100.0) -> void:
 	ci = canvas
-	sc = minf(size.x / BASE.x, size.y / BASE.y)
-	off = ((size - BASE * sc) * 0.5).floor()
+	size_px = size
+	split_x = sx
+	split_y = sy
+	edge = edge_margin(size)
+	sc = minf((size.x - 2.0 * edge) / BASE.x, (size.y - 2.0 * edge) / BASE.y)
+	off = Vector2(edge, edge).floor()
+	extra = (size - 2.0 * edge * Vector2.ONE - BASE * sc).max(Vector2.ZERO).floor()
 	if font != null:
 		adv = font.advance
 		cell_h = font.cell_h
 	t = Time.get_ticks_msec() / 1000.0
 
 
+## Screen x of logical x; an end edge exactly on the split stays with the left side.
+func hx(lx: float, is_end: bool = false) -> float:
+	return off.x + lx * sc + (extra.x if (lx > split_x if is_end else lx >= split_x) else 0.0)
+
+
+func hy(ly: float, is_end: bool = false) -> float:
+	return off.y + ly * sc + (extra.y if (ly > split_y if is_end else ly >= split_y) else 0.0)
+
+
+## Logical rect -> screen rect; each edge follows its own anchor (straddling rects stretch).
 func r(lr: Rect2) -> Rect2:
-	return Rect2(off + lr.position * sc, lr.size * sc)
+	var a: Vector2 = Vector2(hx(lr.position.x), hy(lr.position.y))
+	var b: Vector2 = Vector2(hx(lr.end.x, true), hy(lr.end.y, true))
+	return Rect2(a, b - a)
+
+
+## Aspect-kept rect (textures, 3D views, icons): uniform size, centre anchored like the
+## rect's centre (so it stays inside its stretched parent).
+func rk(lr: Rect2) -> Rect2:
+	var c: Vector2 = r(lr).get_center()
+	return Rect2(c - lr.size * sc * 0.5, lr.size * sc)
 
 
 func p(lp: Vector2) -> Vector2:
-	return off + lp * sc
+	return Vector2(hx(lp.x), hy(lp.y))
+
+
+## Screen width of a logical span starting at lx (stretches when it crosses split_x).
+func hw(lx: float, lw: float) -> float:
+	return r(Rect2(lx, 0, lw, 1)).size.x
+
+
+## Full-screen "cover" rect of the 320x200 room (BK background fills the screen, no bands).
+func cover() -> Rect2:
+	var cs: float = maxf(size_px.x / BASE.x, size_px.y / BASE.y)
+	return Rect2((size_px - BASE * cs) * 0.5, BASE * cs)
+
+
+## Logical rect in the cover-mapped room (sprites that belong to the BK background).
+func rc(lr: Rect2) -> Rect2:
+	var c: Rect2 = cover()
+	var cs: float = c.size.x / BASE.x
+	return Rect2(c.position + lr.position * cs, lr.size * cs)
 
 
 ## HD font size whose monospace advance (~0.6 em) fits the original glyph advance.
@@ -43,12 +106,12 @@ func backdrop(size: Vector2, room: Array) -> void:
 	HoloUi.backdrop(ci, size, t)
 	for tex: Variant in room:
 		if tex is Array and (tex as Array)[0] != null:
-			ci.draw_texture_rect(tex[0], r(tex[1]), false, Color(0.25, 0.75, 0.5, 0.42))
+			ci.draw_texture_rect(tex[0], rc(tex[1]), false, Color(0.25, 0.75, 0.5, 0.42))
 	var sl: Color = HoloUi.dim(HoloUi.GREEN, 0.03)
-	var y: float = off.y
-	while y < off.y + BASE.y * sc:
-		ci.draw_line(Vector2(off.x, y), Vector2(off.x + BASE.x * sc, y), sl, 1.0)
-		y += 3.0
+	var yy: float = 0.0
+	while yy < size.y:
+		ci.draw_line(Vector2(0, yy), Vector2(size.x, yy), sl, 1.0)
+		yy += 3.0
 
 
 ## Holo panel of the same rect as an original bitmap panel.
@@ -69,12 +132,12 @@ func button(lr: Rect2, label: String, selected: bool, enabled: bool, margin: Arr
 	var rr: Rect2 = r(lr).grow(-0.5 * sc)
 	var cut: float = minf(3.0, minf(lr.size.x, lr.size.y) * 0.25) * sc
 	var pts: PackedVector2Array = MenuHud.cut_rect(rr, cut)
-	var base: Color = HoloUi.GREEN if enabled else HoloUi.dim(HoloUi.GREEN_DIM, 0.55)
+	var base: Color = tint if enabled else HoloUi.dim(tint, 0.3)
 	var pulse: float = 0.8 + 0.2 * sin(t * 6.0)
-	ci.draw_colored_polygon(pts, HoloUi.dim(HoloUi.GREEN, 0.85 * pulse) if selected and enabled else Color(0.0, 0.07, 0.05, 0.78))
+	ci.draw_colored_polygon(pts, HoloUi.dim(tint, 0.85 * pulse) if selected and enabled else Color(0.0, 0.07, 0.05, 0.78))
 	if icon != null:
-		var mod: Color = Color(1, 1, 1, 1) if true_colors else (Color(0.0, 0.12, 0.06, 0.85) if selected and enabled else Color(0.35, 1.0, 0.6, 0.75 if enabled else 0.3))
-		ci.draw_texture_rect(icon, r(icon_rect), false, mod)
+		var mod: Color = Color(1, 1, 1, 1) if true_colors else (Color(0.0, 0.12, 0.06, 0.85) if selected and enabled else Color(tint.r, tint.g, tint.b, 0.75 if enabled else 0.3))
+		ci.draw_texture_rect(icon, rk(icon_rect), false, mod)
 	if selected:
 		MenuHud.glow_line(ci, MenuHud.cut_rect(rr.grow(1.0 * sc), cut + 1.0 * sc), HoloUi.dim(base, pulse), maxf(1.0, 0.45 * sc))
 	else:
@@ -89,20 +152,21 @@ func button(lr: Rect2, label: String, selected: bool, enabled: bool, margin: Arr
 			text_line(Vector2(tr.position.x, y), ch, col, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
 			y += 7
 	else:
-		text_box(tr, label, col, 1, 0 if top else 1)
+		text_box(tr, label, col, 1, 0 if top else 1, -1, false)
 
 
 ## UiKit.text_line equivalent: top-left logical pos.
-func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, lw: float = -1.0, size_px: int = 0) -> void:
-	s = s.to_upper()
+func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, lw: float = -1.0, size_px: int = 0, keep_case: bool = false) -> void:
+	if not keep_case:
+		s = s.to_upper() # labels/titles/buttons stay uppercase; prose (text_box) keeps the original case
 	var f: Font = HoloUi.font()
 	var fpx: int = size_px if size_px > 0 else px()
-	var w: float = lw * sc if lw > 0 else -1.0
-	if w > 0:
-		while fpx > 6 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fpx).x > w:
+	var sw: float = hw(lp.x, lw) if lw > 0 else -1.0
+	if sw > 0:
+		while fpx > 6 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fpx).x > sw:
 			fpx -= 1
 	var pos: Vector2 = p(lp) + Vector2(0, cell_h * sc * 0.5 + fpx * 0.36)
-	ci.draw_string(f, pos, s, align, w, fpx, col)
+	ci.draw_string(f, pos, s, align, sw, fpx, col)
 
 
 ## UiKit.text_center equivalent.
@@ -111,7 +175,9 @@ func text_center(y: float, x0: float, w: float, s: String, col: Color) -> void:
 
 
 ## PalTex.draw_text equivalent: same wrapping (original char count), halign 0/1/2, valign 0 top / 1 centre.
-func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1) -> void:
+## `reveal` >= 0 draws only the first `reveal` characters of `s`, laid out like the whole text
+## (typewriter reveal without words jumping between lines).
+func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1, reveal: int = -1, keep_case: bool = true) -> void:
 	if s.is_empty():
 		return
 	var max_chars: int = maxi(1, int(lr.size.x / adv))
@@ -134,25 +200,37 @@ func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1
 	if valign == 1:
 		y += floorf((lr.size.y - total) / 2.0)
 	var al: int = [HORIZONTAL_ALIGNMENT_LEFT, HORIZONTAL_ALIGNMENT_CENTER, HORIZONTAL_ALIGNMENT_RIGHT][clampi(halign, 0, 2)]
+	var left: int = reveal
 	for line: String in lines:
-		text_line(Vector2(lr.position.x, y), line, col, al, lr.size.x)
+		var part: String = line
+		if reveal >= 0:
+			part = line.substr(0, maxi(left, 0))
+			left -= line.length() + 1
+			if part.is_empty():
+				break
+			if al != HORIZONTAL_ALIGNMENT_LEFT and part.length() < line.length():
+				part = part + " ".repeat(line.length() - part.length()) # keep the full line's alignment
+		text_line(Vector2(lr.position.x, y), part, col, al, lr.size.x, 0, keep_case)
 		y += lh
 
 
 ## gauge.c at the same logical spot: count blocks of w x 3 (3 small / 8 big), lit first.
 func gauge(at: Vector2, count: int, lit: int, big: bool, col: Color = HoloUi.GREEN) -> void:
+	# one rigid piece anchored at its start (never split by the responsive gap)
+	var o: Vector2 = p(at)
 	var w: float = 8.0 if big else 3.0
-	var bg: Rect2 = r(Rect2(at, Vector2(count * w, 3)))
+	var g: Callable = func(lr: Rect2) -> Rect2: return Rect2(o + (lr.position - at) * sc, lr.size * sc)
+	var bg: Rect2 = g.call(Rect2(at, Vector2(count * w, 3)))
 	ci.draw_rect(bg.grow(0.4 * sc), Color(0, 0.06, 0.03, 0.85))
 	for i: int in count:
 		var on: bool = i < lit
-		var br: Rect2 = r(Rect2(at.x + i * w + 0.25, at.y + 0.25, w - 0.9, 2.5))
+		var br: Rect2 = g.call(Rect2(at.x + i * w + 0.25, at.y + 0.25, w - 0.9, 2.5))
 		ci.draw_rect(br, col if on else HoloUi.dim(col, 0.13))
 	if lit > 0:
-		var lr: Rect2 = r(Rect2(at, Vector2(mini(lit, count) * w, 3)))
+		var lr: Rect2 = g.call(Rect2(at, Vector2(mini(lit, count) * w, 3)))
 		ci.draw_rect(lr.grow(0.8 * sc), HoloUi.dim(col, 0.12))
 
 
 ## Portrait in a holo frame at the original photo rect.
 func portrait(tex: Texture2D, lr: Rect2, col: Color = HoloUi.GREEN, mirror: bool = false) -> void:
-	HoloUi.portrait(ci, tex, r(lr), sc / 3.6, mirror, col, t)
+	HoloUi.portrait(ci, tex, rk(lr), sc / 3.6, mirror, col, t)

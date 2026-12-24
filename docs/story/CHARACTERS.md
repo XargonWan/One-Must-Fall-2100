@@ -31,3 +31,5 @@ Portraits: art_source/portraits (owner's own work).
 ## Melee roster (implementation)
 - HD melee pilot select has 18 pilots in an 8-column grid: the 10 originals + Nick, Annabelle, Marcus, Maya (ids 20-23) + Rekku, Zero, Rei (ids 15-17) + Imani (id 24); P1-P6 (ids 11-14, 18-19) are `tournament_only` in the json, data in `data/pilots/omf2100_pilots.json`. Stats, colours, default HAR and bios there are PROVISIONAL placeholders (TODO story). New pilots reuse an original pilot's CPU personality (`ai_profile`: P1->Steffan, P2->Christian, P3->Jean-Paul, P4->Angel, P5->Crystal, P6->Milano, Nick->Christian, Annabelle->Jean-Paul, Marcus->Angel, Maya->Steffan, Rekku->Crystal, Zero->Raven, Rei->Milano) and have no VS pre-fight lines yet.
 - The original 2D melee screen (F4 / --menu-2d) keeps the 5x2 grid of the 10 originals; new pilots are only selectable in HD (selected ones still display in 2D).
+
+- Crystal and Christian are twins (Crystal is Christian's twin sister), as confirmed by the original OMF:2097 manual. Shown in both in-game bios.

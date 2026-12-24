@@ -26,7 +26,7 @@ func test_roster_has_18_pilots_with_data_and_portraits() -> void:
 			var path: String = "res://assets/pilots/portraits/%s_%s.png" % [MatchSetup.portrait_slug(pid), kind]
 			assert_eq(ResourceLoader.exists(path), true, "portrait " + path)
 	assert_eq(names.size(), 18, "unique names")
-	for n: String in ["NICK", "ANNABELLE", "MARCUS", "MAYA", "REKKU", "ZERO", "REI", "IMANI"]:
+	for n: String in ["Nick", "Annabelle", "Marcus", "Maya", "Rekku", "Zero", "Rei", "Imani"]:
 		assert_eq(names.has(n), true, "roster has " + n)
 	for n: String in ["P1", "P2", "P3", "P4", "P5", "P6"]:
 		assert_eq(names.has(n), false, n + " is Tournament-only")

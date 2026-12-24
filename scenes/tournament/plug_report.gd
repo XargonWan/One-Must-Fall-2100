@@ -54,6 +54,8 @@ func _ready() -> void:
 			for a: String in OS.get_cmdline_user_args():
 				if a.begins_with("--plug-text="):
 					TournamentRun.fight.plug_text = a.trim_prefix("--plug-text=").to_int()
+				if a.begins_with("--plug-paint="): # dev: fake signature colour unlocks (ids, comma list)
+					TournamentRun.fight.paint_unlocked = Array(a.trim_prefix("--plug-paint=").split(",")).map(func(v: String) -> int: return v.to_int())
 	TournamentRun.refresh_trades()
 	TournamentRun.save()
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
@@ -124,11 +126,31 @@ func _setup_crew() -> void:
 		print("[plug] scientist pos=%d at %s, welder pos=%d" % [sp, sc, wp])
 
 
+## Owner: arc-welder "tzz tzz" (procedural own asset, tools/audio/make_weld_sfx.py); SOUNDS.DAT fallback.
+var _weld_player: AudioStreamPlayer
+var _weld_n: int = 0
+
+
+func _play_weld(pan: int) -> void:
+	var path: String = "res://assets/audio/sfx/weld_%d.wav" % (_weld_n % 4)
+	_weld_n += 1
+	if not ResourceLoader.exists(path):
+		Sfx.play(SPARK_SOUND, {"volume": SPARK_VOLUME, "pan": pan})
+		return
+	if _weld_player == null:
+		_weld_player = AudioStreamPlayer.new()
+		_weld_player.bus = &"SFX"
+		add_child(_weld_player)
+	_weld_player.stream = load(path)
+	_weld_player.volume_db = -8.0
+	_weld_player.play()
+
+
 func _on_crew_spawn(parent: BkAmbient.Obj, _f: AnimScript.Frame, child: BkAmbient.Obj) -> void:
 	if child == null or child.anim_id != 6:
 		return
 	var pan: int = clampi(int((child.pos.x - 160) * 100 / 160), -100, 100)
-	Sfx.play(SPARK_SOUND, {"volume": SPARK_VOLUME, "pan": pan})
+	_play_weld(pan)
 	if _log_sounds:
 		print("[plug] tick=%d sound=%d vol=%d pan=%d (spark from anim %d)" % [crew.gs_tick, SPARK_SOUND, SPARK_VOLUME, pan, parent.anim_id])
 
@@ -187,6 +209,9 @@ func _draw() -> void:
 	var y: Color = pal[COLOR_YELLOW]
 	var sh: Color = pal[202]
 	PalTex.draw_text(self, font, Rect2(90, 156, 200, 55), TournamentRun.plug_text(), y, sh, Vector2(1, 1), 1, 0)
+	var pb: String = _paint_banner()
+	if not pb.is_empty():
+		PalTex.draw_text(self, font, Rect2(4, 4, 152, 20), pb, y, sh, Vector2(1, 1), 1, 0)
 	if int(fs.get("winner", -1)) >= 0:
 		var g: Color = pal[0xA7] if pal.size() > 0xA7 else Color.GREEN
 		UiKit.text_line(self, font, Vector2(163, 6), "FINANCIAL REPORT", y, false)
@@ -295,14 +320,9 @@ func _har_ramp(p: Dictionary) -> PackedColorArray:
 	var ph: Dictionary = TournamentRun.photo_for(p, true)
 	var cols: Array = [int(p.get("color_3", 0)), int(p.get("color_2", 0)), int(p.get("color_1", 0))]
 	for dst: int in 3:
+		var rr: PackedColorArray = PaintJob.ramp(int(cols[dst]), dst, alt, ph.pal if not ph.is_empty() else PackedColorArray())
 		for k: int in 16:
-			var c: int = cols[dst]
-			if c < 16 and alt.size() == 256:
-				out[dst * 16 + k] = alt[c * 16 + k]
-			elif not ph.is_empty():
-				out[dst * 16 + k] = ph.pal[dst * 16 + k]
-			elif alt.size() == 256:
-				out[dst * 16 + k] = alt[k]
+			out[dst * 16 + k] = rr[k]
 	return out
 
 
@@ -380,14 +400,25 @@ func _draw_hd() -> void:
 	L.panel(Rect2(86, 152, 230, 46), HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
 	var lynn: Texture2D = _lynn_tex(pt)
 	if lynn != null:
-		L.panel(LYNN_RECT, HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
-		draw_texture_rect(lynn, L.r(LYNN_RECT.grow(-1)), false)
+		# owner: no frame, Lynn cut out (transparent art) standing in the bottom-left corner,
+		# anchored to the screen bottom so she doesn't cover the HAR
+		var c: Rect2 = HoloUi.content_rect(lynn)
+		var dst_full: Rect2 = L.r(LYNN_RECT)
+		var h: float = dst_full.size.y
+		var w: float = h * c.size.x / c.size.y
+		var dst: Rect2 = Rect2(Vector2(dst_full.position.x, size.y - h), Vector2(w, h))
+		draw_texture_rect_region(lynn, dst, c)
 		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
 	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
-		draw_texture_rect(ptex, L.r(pr), false, Color(0.9, 1.0, 0.9, 1.0))
+		draw_texture_rect(ptex, L.rk(pr), false, Color(0.9, 1.0, 0.9, 1.0))
 		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
 	L.text_box(Rect2(90, 156, 200, 55), TournamentRun.plug_text(), HoloUi.AMBER, 1, 0)
+	var pb: String = _paint_banner()
+	if not pb.is_empty():
+		var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)
+		L.panel(Rect2(3, 3, 154, 22), HoloUi.AMBER * Color(1, 1, 1, pulse), Color(0.06, 0.04, 0.0, 0.88), 4.0)
+		L.text_box(Rect2(5, 5, 150, 18), pb, HoloUi.AMBER, 1, 1)
 	if int(fs.get("winner", -1)) >= 0:
 		var y: Color = HoloUi.AMBER
 		var g: Color = HoloUi.GREEN
@@ -426,3 +457,14 @@ func _lynn_tex(pt: int) -> Texture2D:
 			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		tex_cache[path] = ct
 	return tex_cache[path]
+
+
+## OMF:2100 signature colours unlocked by this fight (TournamentRun.record_result -> fight.paint_unlocked).
+func _paint_banner() -> String:
+	var ids: Array = TournamentRun.fight.get("paint_unlocked", []) as Array
+	if ids.is_empty():
+		return ""
+	var names: PackedStringArray = []
+	for id: Variant in ids:
+		names.append(PaintJob.color_name(int(id)).to_upper())
+	return "NEW PAINT UNLOCKED: %s\nAVAILABLE IN PAINT JOB" % ", ".join(names)

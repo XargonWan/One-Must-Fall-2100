@@ -11,7 +11,21 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, box, joint, loft, mirror, prism, rect  # noqa: E402
+from sculpt_clean import P, S, T, _orient, box, joint, loft, mirror, prism, rect  # noqa: E402
+
+
+def drum(c, r, axis, hl, ch=P, sides=8, e=0.35):
+    """HD-reference joint ring: a short cylinder (8 sides) with a small edge bevel, not a ball."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides),
+                                    b + rr * math.sin(2 * math.pi * (k + 0.5) / sides)) for k in range(sides)])
+                       for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+def wedge(base, peak, ch=T):
+    """Low pyramid: a triangle lying on a surface plus one raised peak (faceted V panels of the HD back plates)."""
+    return _orient([list(v) for v in base] + [list(peak)], [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]], [ch] * 4)
 
 COS, SIN = math.cos(math.radians(15)), math.sin(math.radians(15))
 
@@ -118,18 +132,19 @@ add("helmet", "head", loft("y", [(HEAD_YC + s * a, _head_slice(HEAD_YC + s * a))
 # eyes: 1-px S slits on the prow's slanted cheek planes (front rows 3-6: image-left eye col 56 row 4 -> col 57
 # row 6, right eye col 64 row 3 -> col 62 row 6: outer ends high); the side view sees them at x ~2.7
 for _g in (-1, 1):
-    _o, _i = (FC(55.8), FR(3.9)), (FC(57.3), FR(6.4))
+    _o, _i = (FC(54.6), FR(3.0)), (FC(58.2), FR(6.6))  # HD: wide slanted diamonds (native: 1-px slits)
     if _g > 0:
-        _o, _i = (FC(64.3), FR(3.2)), (FC(62.2), FR(6.4))
+        _o, _i = (FC(65.4), FR(3.0)), (FC(61.8), FR(6.6))
     # slab following the slanted prow: at each slit end the visor surface sits at x = 4.9 - 0.47*|y - HEAD_YC|
     # (the helmet slice front); the slit is 1.1 px tall, 0.15 proud of the surface and 1 px deep
     def _ring(y, z):
         xs = 4.9 - 0.47 * min(abs(y - HEAD_YC), 6.0)
-        return rect(z - 0.6, z + 0.6, xs - 1.0, xs + 0.15)
+        return rect(z - 0.95, z + 0.95, xs - 0.8, xs + 0.4)  # HD: wide recessed slits
     _a, _b = sorted([_o, _i])
     add(f"eye_{'l' if _g > 0 else 'r'}", "head", loft("y", [(_a[0], _ring(*_a)), (_b[0], _ring(*_b))], S))
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
-add("neck_joint", "neck", box((-3.0, -2.8, Z_NECK - 1.5), (3.6, 2.8, Z_CHIN), P, chamfer=0.8))
+# HD reference: the neck is a wide metal ring (cylinder), not a block
+add("neck_joint", "neck", drum((0.3, HEAD_YC, (Z_NECK - 1.5 + Z_CHIN) / 2), 3.8, "z", (Z_CHIN - Z_NECK + 1.5) / 2))
 
 # ---------------------------------------------------------------- chest: V-shaped armour block
 # front: row 13 cols 45-74 (hw 15), row 19 cols 48-72 (hw 12.5), row 27 cols 51-68 (hw 9)
@@ -148,7 +163,8 @@ def _E(c, r):
     return (c + 95 - 155.21, FR(r - 0.5))
 
 
-_emb_l = [(60, 28), (59, 28), (59, 27), (57, 26), (56, 24.5), (54.5, 23), (53, 20.5), (53, 15), (54, 15),
+_emb_l = [(60, 27.6), (59.2, 27.2), (57, 26),  # HD: chin point, no stem
+          (56, 24.5), (54.5, 23), (53, 20.5), (53, 15), (54, 15),
           (57, 18), (58, 19), (59, 18), (60, 18)]
 _emb = [_E(c, r) for c, r in _emb_l[:-1]] + [_E(120 - c, r) for c, r in reversed(_emb_l[1:])]
 # a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
@@ -159,6 +175,11 @@ _eye_l = [(55, 20), (56, 20), (58, 21), (59, 22), (59, 23), (56, 23), (55, 21)]
 for _g in (-1, 1):
     _pts = [_E(c, r) for c, r in _eye_l] if _g < 0 else [_E(120 - c, r) for c, r in reversed(_eye_l)]
     add(f"emblem_eye_{'l' if _g > 0 else 'r'}", "chest", prism("x", 8.0, 8.4, _pts, T))
+# HD reference: the chest back is a faceted V (triangle apex down) and the helmet back a faceted point
+add("chest_back", "chest", wedge([(-7.75, -13.6, FR(13.6)), (-7.75, 13.6, FR(13.6)), (-7.2, 0.0, FR(26.6))],
+                                 (-8.6, 0.0, FR(16.0))))
+add("helmet_back", "head", wedge([(-5.1, HEAD_YC - 8.6, _Z1 - 0.9), (-5.1, HEAD_YC + 8.6, _Z1 - 0.9),
+                                  (-3.7, HEAD_YC, _Z0 + 0.4)], (-5.9, HEAD_YC, FR(2.6))))
 # shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81)
 add("spike", "chest", prism("x", -1.0, 1.0, [(-13.8, FR(12.0)), (-17.5, FR(12.0)), (-22.0, FR(5.6)),
                                              (-20.6, FR(5.6))], T))
@@ -166,8 +187,8 @@ PARTS.append(("spike_l", "chest", mirror(PARTS[-1][2])))
 PARTS[-2] = ("spike_r", "chest", PARTS[-2][2])
 
 # ---------------------------------------------------------------- waist + abdomen + pelvis
-for _g in (-1, 1):  # waist joint balls (front rows 28-31, cols 53-57 / 62-66)
-    add(f"waist_ball_{'l' if _g > 0 else 'r'}", "spine", joint((0.8, _g * 4.6, Z_WAIST), 3.0, "y", P, hl=2.6))
+for _g in (-1, 1):  # waist joints: HD shows vertical metal drums (front rows 28-31, cols 53-57 / 62-66)
+    add(f"waist_ball_{'l' if _g > 0 else 'r'}", "spine", drum((0.8, _g * 4.6, Z_WAIST), 2.7, "z", 2.1))
 # abdomen: front rows 30-40 cols 51-69 -> 53-67; side rows 34-41 cols 5-16
 add("abdomen", "spine", loft("z", [
     (FR(40.8), rect(-4.6, 4.0, -7.0, 7.0, 1.0)),
@@ -175,8 +196,8 @@ add("abdomen", "spine", loft("z", [
     (FR(31.0), rect(-5.8, 5.4, -9.3, 9.3, 1.3)),
     (FR(30.5), rect(-5.0, 4.4, -8.6, 8.6, 1.0)),
 ], T))
-for _g in (-1, 1):  # hip joint balls (front rows 41-42, cols 54-57 / 63-65)
-    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", joint((0.8, _g * 4.2, Z_HIPJ), 2.7, "y", P, hl=2.2))
+for _g in (-1, 1):  # hip joints: vertical drums (HD) (front rows 41-42, cols 54-57 / 63-65)
+    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", drum((0.8, _g * 4.2, Z_HIPJ), 2.5, "z", 1.4))
 # pelvis: one solid block rows 42-51 (hw 8.5 -> 6.5) down to where the thighs split at row 52; no separate
 # crotch wedge (it read as extra pieces between the thigh tops). Side rows 42-53 cols 7-15.
 add("pelvis", "pelvis", loft("z", [
@@ -199,13 +220,15 @@ add("thigh", "thigh", loft("z", [
     (Z_HIPJ - 0.5, rect(-4.8, 4.2, _YO, _YI, 0.9)),
 ], T), both=True)
 # knee pad: a flat red block on the joint (front rows 58-59 over the whole leg width, side cols 10-12)
-add("knee", "shin", box((-1.6, -5.4, FR(60.0)), (2.6, -0.7, FR(57.6)), P, chamfer=0.5), both=True)
+# HD reference: the knee is a metal cylinder across the leg in the thigh/shin gap, not a flat pad
+add("knee", "shin", drum((0.4, -3.05, FR(58.6)), 2.0, "y", 2.4), both=True)
 add("shin", "shin", loft("z", [
     (FR(74.0), rect(-3.8, 2.2, -5.3, -1.2, 0.7)),
     (FR(67.0), rect(-3.8, 3.0, -5.4, -0.9, 0.8)),
     (FR(60.0), rect(-3.8, 3.2, -5.5, -0.7, 0.8)),
 ], T), both=True)
-add("ankle", "foot", box((-3.4, -5.5, FR(76.6)), (2.4, -0.7, FR(73.8)), P, chamfer=0.5), both=True)
+# HD reference: the ankle is a flared metal ring round the leg
+add("ankle", "foot", drum((-0.5, -3.1, (FR(76.6) + FR(73.8)) / 2), 3.1, "z", (FR(73.8) - FR(76.6)) / 2), both=True)
 # foot: flat block like the side view: rows 75/76-80, heel x -3.8 to toe x 11.2; front cols 55-59
 add("foot", "foot", loft("x", [
     (-3.8, rect(-5.5, -0.6, Z_SOLE, FR(75.6), 0.6)),
@@ -250,7 +273,7 @@ def group_of(name):
 
 # decals ride on their carrier: they take the carrier's depth fit (x scale/shift about the carrier centroid), so
 # the emblem stays flush on the chest plate and the eyes on the visor; their y/z outline stays as measured
-CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet"}
+CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet", "chest_back": "chest", "helmet_back": "helmet"}
 
 
 def apply_tune(parts, tune):

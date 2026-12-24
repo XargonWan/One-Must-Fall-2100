@@ -53,7 +53,7 @@
     "ear2"
    ],
    "faces_per_channel": {
-    "tertiary": 170,
+    "tertiary": 174,
     "secondary": 12,
     "primary": 26
    },
@@ -77,9 +77,9 @@
     "fin2"
    ],
    "faces_per_channel": {
-    "tertiary": 90,
-    "secondary": 26,
-    "primary": 40
+    "tertiary": 94,
+    "secondary": 24,
+    "primary": 52
    },
    "material": "jaguar_torso_paint",
    "stats": {}
@@ -97,7 +97,7 @@
     "belt"
    ],
    "faces_per_channel": {
-    "primary": 40,
+    "primary": 52,
     "tertiary": 18
    },
    "material": "jaguar_pelvis_paint",
@@ -210,14 +210,14 @@
     42,
     2
    ],
-   "iou_2d": 0.77
+   "iou_2d": 0.716
   },
   "kick": {
    "frame": [
     41,
     2
    ],
-   "iou_2d": 0.639
+   "iou_2d": 0.598
   }
  }
 }

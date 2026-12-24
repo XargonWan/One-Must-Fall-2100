@@ -26,7 +26,9 @@ func _init() -> void:
 	size = Vector2i(640, 720)
 	transparent_bg = true
 	own_world_3d = true
-	msaa_3d = Viewport.MSAA_4X
+	var st: Node = SettingsRef.node()
+	if st != null:
+		st.configure_viewport(self)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_pivot = Node3D.new()
 	add_child(_pivot)
@@ -42,12 +44,16 @@ func _init() -> void:
 	env.ambient_light_energy = 0.35
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	var we: WorldEnvironment = WorldEnvironment.new()
+	if st != null:
+		st.configure_environment(env)
 	we.environment = env
 	add_child(we)
 	var key: DirectionalLight3D = DirectionalLight3D.new()
 	key.light_energy = 1.1
 	key.light_color = Color(1.0, 0.97, 0.92)
 	key.rotation_degrees = Vector3(-30, 25, 0)
+	if st != null:
+		st.configure_light(key)
 	add_child(key)
 	var rim: DirectionalLight3D = DirectionalLight3D.new()
 	rim.light_energy = 0.8
@@ -82,7 +88,7 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	var path: String = HarView3D.model_path(name)
 	if not ResourceLoader.exists(path):
 		return
-	var cols: Array = colors.map(func(c: Variant) -> int: return posmod(int(c), 16))
+	var cols: Array = colors.map(func(c: Variant) -> int: return int(c) if int(c) > 16 else posmod(int(c), 16))
 	if cols.size() != 3:
 		cols = [0, 0, 0]
 	var sc: SpriteCache = SpriteCache.new()
@@ -111,7 +117,32 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	_model.basis = HarView3D.view_basis(HarView3D.library_yaw(HarView3D.load_library(name)), not mirror)
 	if spin:
 		_setup_turntable()
+	_add_blob()
 	_process(0.0)
+
+
+## Soft contact shadow under the feet (HarView3D.make_blob, follows Settings graphics/shadows).
+var _blob: MeshInstance3D
+
+func _add_blob() -> void:
+	if _blob != null:
+		_blob.queue_free()
+		_blob = null
+	var box: AABB = AABB()
+	var first: bool = true
+	for mi: Node in _model.find_children("*", "MeshInstance3D", true, false):
+		var bb: AABB = _model.transform * (mi as MeshInstance3D).get_aabb()
+		box = bb if first else box.merge(bb)
+		first = false
+	if first:
+		return
+	var d: float = clampf(box.size.y * 0.42, 0.5, maxf(box.size.x, box.size.z) * 1.05)
+	_blob = HarView3D.make_blob(d, d)
+	if _blob == null:
+		return
+	_blob.rotation_degrees.x = -90.0 # flat on the floor
+	_blob.position = Vector3(0.0, 0.01, 0.0) if spin else Vector3(box.get_center().x, 0.01, box.get_center().z)
+	_pivot.add_child(_blob)
 
 
 ## MECHLAB turntable (anim 15 + har): the HAR stands in its rest T-pose on a thin round holo
@@ -215,6 +246,8 @@ var repair: bool = false
 
 func set_repair_pose(arm_deg: float) -> void:
 	repair = true
+	if _blob != null: # hangs in the repair cage: no floor contact
+		_blob.visible = false
 	_frames.clear()
 	if _model == null or _sk == null:
 		return

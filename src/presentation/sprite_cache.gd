@@ -22,11 +22,14 @@ func setup(arena_palette: PackedColorArray, altpal: PackedColorArray, colors: Ar
 			var by_dst: Array = [cols[2], cols[1], cols[0]]
 			for dst: int in 3:
 				var src: int = int(by_dst[dst])
+				var sig: PackedColorArray = PaintJob.signature_ramp(src) if src > 16 else PackedColorArray()
+				if sig.is_empty():
+					src = posmod(src, 16)
 				for k: int in 16:
 					var di: int = dst * 16 + p * 48 + k
 					if di == 0:
 						continue # colors[0] is preserved
-					base_palette[di] = altpal[src * 16 + k]
+					base_palette[di] = sig[k] if not sig.is_empty() else altpal[src * 16 + k]
 	_tex.clear()
 
 

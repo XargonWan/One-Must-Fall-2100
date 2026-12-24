@@ -1,0 +1,52 @@
+{
+ "reporter_size": [
+  900,
+  863
+ ],
+ "eyes": [],
+ "mouths": [],
+ "eye_rect": [
+  309,
+  253,
+  309,
+  98
+ ],
+ "mouth_rect": [
+  415,
+  407,
+  105,
+  84
+ ],
+ "eye_names": [
+  "open",
+  "narrow",
+  "closed",
+  "narrow2",
+  "wide"
+ ],
+ "visemes": {
+  "rest": 0,
+  "A": 4,
+  "E": 7,
+  "I": 8,
+  "O": 5,
+  "U": 5,
+  "Y": 8,
+  "MBP": 11,
+  "FV": 9,
+  "LTDNS": 1,
+  "RW": 5,
+  "other": 2,
+  "trans": 10
+ },
+ "set_size": [
+  1589,
+  990
+ ],
+ "tv_rect": [
+  748,
+  148,
+  802,
+  453
+ ]
+}

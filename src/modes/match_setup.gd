@@ -80,6 +80,17 @@ static func _extra_for(pid: int) -> Dictionary:
 	return {}
 
 
+## Default HAR colours of Tournament owner photo photo_id (0..5 -> P1..P6 in omf2100_pilots.json),
+## [] when the original PLAYERS.PIC photos are in use (2D path / no owner portraits).
+static func photo_colors(photo_id: int) -> Array:
+	if photo_id < 0 or photo_id >= PilotPortraits.player_photo_count(HoloUi.hd):
+		return []
+	for e: Dictionary in extra_pilots():
+		if String(e.get("name", "")) == "P%d" % (photo_id + 1) and (e.get("colors") as Array).size() == 3:
+			return e.colors
+	return []
+
+
 ## Selectable melee roster in grid order: the 10 original pilots, then the OMF:2100 ones.
 static func roster() -> Array[int]:
 	var r: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
@@ -116,9 +127,19 @@ static func pilot_name(pid: int) -> String:
 
 
 ## Bio (ENGLISH.DAT text 135+id for originals; provisional text for new pilots).
+## OMF:2100 lore additions appended to the original ENGLISH.DAT bios (owner-confirmed canon).
+const BIO_ADDENDA: Dictionary = {
+	0: "Christian is her twin brother.", # Crystal
+	3: "Crystal is his twin sister.", # Christian
+}
+
+
 static func pilot_bio(pid: int) -> String:
 	if pid >= 0 and pid < PILOT_NAMES.size():
-		return OmfLanguage.get_text(135 + pid)
+		var b: String = OmfLanguage.get_text(135 + pid).strip_edges()
+		if BIO_ADDENDA.has(pid):
+			b += ("\n" if not b.is_empty() else "") + String(BIO_ADDENDA[pid])
+		return b
 	return String(_extra_for(pid).get("bio", ""))
 
 

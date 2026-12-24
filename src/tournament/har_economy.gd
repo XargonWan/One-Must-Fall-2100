@@ -228,3 +228,113 @@ static func enemy_strength_rating(p: Dictionary) -> int:
 	return int(p.power) * 2 + int(p.endurance_level) * 2 + int(p.agility) * 2 + int(p.arm_speed) * 8 + \
 		int(p.leg_speed) * 8 + int(p.arm_power) * 8 + int(p.leg_power) * 8 + int(p.armor) * 14 + \
 		int(p.stun_resistance) * 10 + int(p.winnings) / 50
+
+
+# ---- OMF:2100 hangar (deliberate deviation, docs/design/HANGAR.md) --------------------------
+# The pilot owns several HARs. p.hangar is an Array of entries (har_id, the six upgrade levels,
+# colours, damage); p.hangar_active indexes the entry mirrored in the pilot's own fields (which
+# the whole 2097 economy/fight code keeps reading). Damage is kept for the format; the 2097 flow
+# repairs after every fight, so it stays 0 for now.
+
+const HANGAR_KEYS: Array[String] = ["har_id", "arm_power", "arm_speed", "leg_power", "leg_speed", "armor",
+	"stun_resistance", "color_1", "color_2", "color_3", "damage"]
+
+
+static func snapshot(p: Dictionary) -> Dictionary:
+	var e: Dictionary = {}
+	for k: String in HANGAR_KEYS:
+		e[k] = int(p.get(k, 0))
+	return e
+
+
+## Save migration: a pilot without a hangar owns exactly its current HAR.
+static func ensure_hangar(p: Dictionary) -> void:
+	if not (p.get("hangar") is Array) or (p.hangar as Array).is_empty():
+		p.hangar = [snapshot(p)]
+		p.hangar_active = 0
+	var out: Array = []
+	for e: Variant in p.hangar:
+		var d: Dictionary = {}
+		for k: String in HANGAR_KEYS:
+			d[k] = int((e as Dictionary).get(k, 0))
+		out.append(d)
+	p.hangar = out
+	p.hangar_active = clampi(int(p.get("hangar_active", 0)), 0, out.size() - 1)
+
+
+## Copies the active HAR (pilot fields) back into its hangar entry.
+static func sync_active(p: Dictionary) -> void:
+	ensure_hangar(p)
+	p.hangar[int(p.hangar_active)] = snapshot(p)
+
+
+static func _apply(p: Dictionary, e: Dictionary) -> void:
+	for k: String in HANGAR_KEYS:
+		p[k] = int(e[k])
+
+
+static func switch_har(p: Dictionary, idx: int) -> bool:
+	sync_active(p)
+	if idx < 0 or idx >= (p.hangar as Array).size():
+		return false
+	p.hangar_active = idx
+	_apply(p, p.hangar[idx])
+	return true
+
+
+## Sale value of an owned HAR: the original trade value (85 % of the HAR price) plus the
+## original upgrade value (85 % of the paid level prices) = har_economy.c total value.
+static func har_value(e: Dictionary) -> int:
+	return calculate_trade_value(e) + calculate_upgrades_value(e)
+
+
+static func can_sell_har(p: Dictionary, idx: int) -> bool:
+	ensure_hangar(p)
+	return idx >= 0 and idx < (p.hangar as Array).size() and (p.hangar as Array).size() > 1
+
+
+## Selling the active HAR first switches to the next owned one.
+static func sell_har(p: Dictionary, idx: int) -> bool:
+	if not can_sell_har(p, idx):
+		return false
+	sync_active(p)
+	var act: int = int(p.hangar_active)
+	if idx == act:
+		switch_har(p, 0 if idx != 0 else 1)
+		act = int(p.hangar_active)
+	p.money = int(p.money) + har_value(p.hangar[idx])
+	(p.hangar as Array).remove_at(idx)
+	p.hangar_active = act - 1 if act > idx else act
+	return true
+
+
+static func har_price(har: int) -> int:
+	return HAR_PRICES[har]
+
+
+static func can_buy_har(p: Dictionary, har: int) -> bool:
+	return har >= 0 and har < HAR_PRICES.size() and int(p.money) >= HAR_PRICES[har]
+
+
+## Buys a stock HAR (no upgrades, the pilot's colours); returns its hangar index or -1.
+static func buy_har(p: Dictionary, har: int) -> int:
+	if not can_buy_har(p, har):
+		return -1
+	sync_active(p)
+	p.money = int(p.money) - HAR_PRICES[har]
+	var e: Dictionary = snapshot(p)
+	e.har_id = har
+	e.damage = 0
+	for u: Array in UPGRADES:
+		e[u[0]] = 0
+	(p.hangar as Array).append(e)
+	return (p.hangar as Array).size() - 1
+
+
+## TUNING: a level can be sold when it is above 0 (refund = 70 % like lab_menu_customize sell).
+static func can_sell(p: Dictionary, upg: int) -> bool:
+	return level(p, upg) > 0 and current_level_price(p, upg) > 0
+
+
+static func sell_refund(p: Dictionary, upg: int) -> int:
+	return (current_level_price(p, upg) * 70) / 100

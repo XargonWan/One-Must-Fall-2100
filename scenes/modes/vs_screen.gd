@@ -289,11 +289,11 @@ func _draw_hd() -> void:
 	HoloUi.header(self, size, s, "VERSUS", mode)
 	var top: float = 96 * s
 	var col_w: float = 400 * s
-	var bottom: float = size.y - 72 * s
+	var bottom: float = size.y - HoloUi.edge(size) - 40 * s
 	for p: int in 2:
 		var left: bool = p == 0
 		var pcol: Color = HoloUi.P1 if left else HoloUi.P2
-		var x0: float = 40 * s if left else size.x - 40 * s - col_w
+		var x0: float = HoloUi.edge(size) if left else size.x - HoloUi.edge(size) - col_w
 		var rect: Rect2 = Rect2(x0, top, col_w, bottom - top - 140 * s)
 		HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1) if (two_players or left) else "OPPONENT", pcol)
 		# 3D HAR fills the panel; portrait card in the lower outer corner
@@ -315,7 +315,7 @@ func _draw_hd() -> void:
 		HoloUi.text(self, Vector2(tx, rect.end.y - 46 * s), _hd_name(p), int(24 * s), pcol, al, rect.size.x - 36 * s)
 		var hn: String = MatchSetup.HAR_NAMES[clampi(MatchSetup.har_ids[p], 0, MatchSetup.HAR_NAMES.size() - 1)]
 		HoloUi.text(self, Vector2(tx, rect.end.y - 20 * s), hn, int(16 * s), HoloUi.GREEN_DIM, al, rect.size.x - 36 * s)
-	var mid_x: float = 40 * s + col_w
+	var mid_x: float = HoloUi.edge(size) + col_w
 	var mid_w: float = size.x - 2 * mid_x
 	var pulse: float = 0.8 + 0.2 * sin(t * 4.0)
 	HoloUi.text(self, Vector2(mid_x, top + 170 * s), "VS", int(72 * s), HoloUi.dim(HoloUi.AMBER, pulse), HORIZONTAL_ALIGNMENT_CENTER, mid_w)

@@ -35,12 +35,31 @@ var names: Array = ["", ""]
 var hars: Array = [0, 0]
 var sexes: Array = [0, 0]
 var rng: OmfRandom
+# HD owner-art newsroom (assets/ui/news, tools/conversion/build_news_art.py): studio set, the
+# fight capture in its TV, the anchor with random blinks and a rough per-letter lip-sync while
+# the news text is revealed (presentation only; 2D path shows the whole text at once).
+const NEWS_DIR: String = "res://assets/ui/news/"
+const REVEAL_CPS: float = 18.0
+const PAUSE_STOP: float = 0.28 # . ! ?
+const PAUSE_COMMA: float = 0.14 # , ; :
+const BLINK_SEQ: Array = [1, 2, 2, 3] # eye patches: 0 open, 1 narrow, 2 closed, 3 narrow
+const BLINK_STEP: float = 0.045
+var news_meta: Dictionary = {}
+var news_tex: Dictionary = {}
+var reveal: float = 0.0 # characters of `text` shown (HD)
+var _hold: float = 0.0
+var _blink_t: float = 2.0
+var _blink_i: int = -1
+var _blink_acc: float = 0.0
+var _blink_every: float = 0.0 # dev: fixed blink interval (--news-blink=S)
+var mouth: int = 0
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
+	UiKit.play_music(self, "res://assets/audio/unlicensed/menu_theme.ogg") # owner: main theme after the fight
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	bk = BkFile.load_path(OriginalData.find("NEWSROOM.BK"))
 	if bk != null and not bk.palettes.is_empty():
@@ -76,6 +95,78 @@ func _ready() -> void:
 		news_id = base + 18 + rng.next_int(3) * 2
 	_fixup()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if HoloUi.is_hd() else CanvasItem.TEXTURE_FILTER_NEAREST
+	_load_news_art()
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--news-blink="):
+			_blink_every = maxf(0.2, a.get_slice("=", 1).to_float())
+	_blink_t = _blink_every if _blink_every > 0.0 else 1.0 + randf() * 2.0
+
+
+func _load_news_art() -> void:
+	var f: FileAccess = FileAccess.open(NEWS_DIR + "news_art.json", FileAccess.READ)
+	if f == null:
+		return
+	var m: Variant = JSON.parse_string(f.get_as_text())
+	if not m is Dictionary:
+		return
+	news_meta = m
+	for k: String in ["set", "reporter"]:
+		news_tex[k] = load(NEWS_DIR + k + ".webp")
+	for i: int in (news_meta.get("eye_names", []) as Array).size():
+		news_tex["eyes_%d" % i] = load(NEWS_DIR + "eyes_%d.webp" % i)
+	for i: int in 12:
+		news_tex["mouth_%d" % i] = load(NEWS_DIR + "mouth_%d.webp" % i)
+
+
+## Rough viseme for one letter (mouth shape ids documented in build_news_art.py / news_art.json).
+func _viseme(ch: String) -> int:
+	var v: Dictionary = news_meta.get("visemes", {})
+	var c: String = ch.to_upper()
+	if c == "A": return int(v.get("A", 4))
+	if c == "E": return int(v.get("E", 7))
+	if c == "I" or c == "Y": return int(v.get("I", 8))
+	if c == "O": return int(v.get("O", 5))
+	if c == "U" or c == "W" or c == "R": return int(v.get("U", 5))
+	if c in ["M", "B", "P"]: return int(v.get("MBP", 11))
+	if c in ["F", "V"]: return int(v.get("FV", 9))
+	if c in ["L", "T", "D", "N", "S", "Z", "C", "J"]: return int(v.get("LTDNS", 1))
+	if c >= "A" and c <= "Z" or c >= "0" and c <= "9": return int(v.get("other", 2))
+	return int(v.get("rest", 0))
+
+
+func _process(delta: float) -> void:
+	if not HoloUi.hd or news_meta.is_empty():
+		return
+	var n: int = text.length()
+	if reveal < n:
+		if _hold > 0.0:
+			_hold -= delta
+		else:
+			var before: int = int(reveal)
+			reveal = minf(reveal + delta * REVEAL_CPS, n)
+			var now: int = int(reveal)
+			if now > before:
+				var ch: String = text[now - 1]
+				mouth = _viseme(ch)
+				if ch in [".", "!", "?"]:
+					_hold = PAUSE_STOP
+				elif ch in [",", ";", ":"]:
+					_hold = PAUSE_COMMA
+	else:
+		mouth = 0 # closed when the text is fully shown
+	_blink_t -= delta
+	if _blink_i < 0 and _blink_t <= 0.0:
+		_blink_i = 0
+		_blink_acc = 0.0
+	if _blink_i >= 0:
+		_blink_acc += delta
+		if _blink_acc >= BLINK_STEP:
+			_blink_acc = 0.0
+			_blink_i += 1
+			if _blink_i >= BLINK_SEQ.size():
+				_blink_i = -1
+				_blink_t = _blink_every if _blink_every > 0.0 else 2.0 + randf() * 3.5
+	queue_redraw()
 
 
 func _pron(id: int) -> String:
@@ -102,6 +193,8 @@ func _fixup() -> void:
 	t = t.replace("~2", names[1])
 	t = t.replace("~1", names[0])
 	text = OmfLanguage.capitalize_fixup(t)
+	reveal = 0.0
+	_hold = 0.0
 	queue_redraw()
 
 
@@ -126,6 +219,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_continue_clicked(dialog_yes)
 		elif esc:
 			_continue_clicked(false)
+		return
+	if (esc or accept) and HoloUi.hd and not news_meta.is_empty() and reveal < text.length():
+		reveal = text.length() # first press shows the whole text
+		queue_redraw()
 		return
 	if esc or accept:
 		screen += 1
@@ -204,7 +301,7 @@ func _draw() -> void:
 		draw_texture(tex_cache["bg"], Vector2.ZERO)
 		var cap: Texture2D = _screencap()
 		if cap != null:
-			draw_texture_rect(cap, CAP_RECT, false)
+			_draw_cover(cap, CAP_RECT)
 		if champion and screen >= 2:
 			_draw_obj(4, 1)
 	# text box (menu_transparent_bg + newsroom background) at 20,131 280x55
@@ -262,22 +359,27 @@ func _hd_mouse(event: InputEvent) -> bool:
 func _draw_hd() -> void:
 	var L: HoloLayout = HoloLayout.new(self, size, font)
 	HoloUi.backdrop(self, size, L.t)
-	if bk != null:
+	if not news_meta.is_empty() and news_tex.get("set") != null:
+		_draw_studio()
+	elif bk != null:
 		if not tex_cache.has("bg"):
 			tex_cache["bg"] = bk.background_texture(pal)
-		draw_texture_rect(tex_cache["bg"], L.r(Rect2(0, 0, 320, 200)), false, Color(0.85, 0.95, 0.9, 1.0))
+		draw_texture_rect(tex_cache["bg"], L.cover(), false, Color(0.85, 0.95, 0.9, 1.0))
 		var cap: Texture2D = _screencap()
 		if cap != null:
-			draw_texture_rect(cap, L.r(CAP_RECT), false)
-		if champion and screen >= 2:
-			var m: AfFile.AfMove = bk.anims.get(4)
-			if m != null and m.sprites.size() > 1:
-				var sp: AfFile.AfSprite = m.sprites[1]
-				if not tex_cache.has("4/1"):
-					tex_cache["4/1"] = PalTex.make(sp.pixels, sp.w, sp.h, pal, 0)
-				draw_texture_rect(tex_cache["4/1"], L.r(Rect2(PalTex.sprite_pos(sp, 0, 0), Vector2(sp.w, sp.h))), false)
-	L.panel(Rect2(20, 131, 280, 55), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.82), 4.0)
-	L.text_box(Rect2(21, 132, 278, 53), text, HoloUi.GREEN)
+			_draw_cover(cap, L.rc(CAP_RECT)) # inside the BK TV frame (cover-mapped room)
+	if bk != null and champion and screen >= 2:
+		var m: AfFile.AfMove = bk.anims.get(4)
+		if m != null and m.sprites.size() > 1:
+			var sp: AfFile.AfSprite = m.sprites[1]
+			if not tex_cache.has("4/1"):
+				tex_cache["4/1"] = PalTex.make(sp.pixels, sp.w, sp.h, pal, 0)
+			draw_texture_rect(tex_cache["4/1"], L.rc(Rect2(PalTex.sprite_pos(sp, 0, 0), Vector2(sp.w, sp.h))), false)
+	var shown: String = text if news_meta.is_empty() else text.substr(0, int(reveal))
+	# owner: lower-third bar at the bottom edge, leaving the anchor's face and collar visible
+	var tb: Rect2 = Rect2(20, 131, 280, 55) if news_meta.is_empty() else Rect2(10, 148, 300, 50) # up to 6 lines, below the chin
+	L.panel(tb, HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.82), 4.0)
+	L.text_box(tb.grow(-1), text, HoloUi.GREEN, 1, 1, shown.length())
 	if dialog_visible:
 		var at: Vector2 = Vector2(72, 60)
 		var w: float = 320 - 2 * at.x
@@ -291,3 +393,48 @@ func _draw_hd() -> void:
 				_yes_rect = L.r(lr)
 			else:
 				_no_rect = L.r(lr)
+
+
+## Owner studio set scaled to cover the screen, fight capture in the set's TV screen, anchor in
+## front of the desk (left, head clear of the TV and above the news panel), blink + mouth patches.
+func _draw_studio() -> void:
+	var ss: Vector2 = Vector2(news_meta["set_size"][0], news_meta["set_size"][1])
+	var cs: float = maxf(size.x / ss.x, size.y / ss.y)
+	var o: Vector2 = (size - ss * cs) * 0.5
+	draw_texture_rect(news_tex["set"], Rect2(o, ss * cs), false)
+	var tv: Array = news_meta["tv_rect"]
+	var tvr: Rect2 = Rect2(o + Vector2(tv[0], tv[1]) * cs, Vector2(tv[2], tv[3]) * cs)
+	var cap: Texture2D = _screencap()
+	if cap != null:
+		# owner: no black bands -> cover the TV screen, cropping the capture's top/bottom (ceiling, floor)
+		var cs2: Vector2 = Vector2(cap.get_width(), cap.get_height())
+		var k2: float = maxf(tvr.size.x / cs2.x, tvr.size.y / cs2.y)
+		var vis: Vector2 = tvr.size / k2
+		var src: Rect2 = Rect2((cs2.x - vis.x) * 0.5, (cs2.y - vis.y) * 0.5, vis.x, vis.y)
+		draw_texture_rect_region(cap, tvr, src)
+		var tt: float = Time.get_ticks_msec() / 1000.0
+		for y: int in int(tvr.size.y / 3.0): # faint scanlines
+			draw_line(Vector2(tvr.position.x, tvr.position.y + y * 3.0), Vector2(tvr.end.x, tvr.position.y + y * 3.0), Color(0, 0, 0, 0.12))
+		draw_rect(tvr, Color(0.4, 0.7, 1.0, 0.05 + 0.02 * sin(tt * 3.0)))
+	var rs: Vector2 = Vector2(news_meta["reporter_size"][0], news_meta["reporter_size"][1])
+	var rh: float = ss.y * 0.80
+	var k: float = rh / rs.y # reporter px -> set px
+	var rp: Vector2 = Vector2(ss.x * 0.33 - rs.x * k * 0.5, ss.y - rh) # head centred between logo and TV
+	var to_screen: Callable = func(r: Array) -> Rect2:
+		return Rect2(o + (rp + Vector2(r[0], r[1]) * k) * cs, Vector2(r[2], r[3]) * k * cs)
+	draw_texture_rect(news_tex["reporter"], to_screen.call([0, 0, rs.x, rs.y]), false)
+	var eye: int = 0 if _blink_i < 0 else int(BLINK_SEQ[_blink_i])
+	var et: Texture2D = news_tex.get("eyes_%d" % eye)
+	if et != null and eye != 0: # open = the base art itself
+		draw_texture_rect(et, to_screen.call(news_meta["eye_rect"]), false)
+	var mt: Texture2D = news_tex.get("mouth_%d" % mouth)
+	if mt != null:
+		draw_texture_rect(mt, to_screen.call(news_meta["mouth_rect"]), false)
+
+
+## Draws `tex` filling `dst` (centre crop, no stretching, no bands).
+func _draw_cover(tex: Texture2D, dst: Rect2) -> void:
+	var ts: Vector2 = Vector2(tex.get_width(), tex.get_height())
+	var k: float = maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+	var vis: Vector2 = dst.size / k
+	draw_texture_rect_region(tex, dst, Rect2((ts - vis) * 0.5, vis))

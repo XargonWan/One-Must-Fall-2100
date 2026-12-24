@@ -91,13 +91,26 @@ add("collar", "neck", box((-3.5, -6.0, Z_NECK - 1.0), (4.5, 6.5, FR(11.5)), P, c
 # ---------------------------------------------------------------- chest: wide inverted trapezoid (P)
 # front: row 16 hw 9, row 20 hw 21, row 23 hw 20, row 25 hw 17, row 30 hw 13.5, row 34 hw 10.5
 # side: row 17 x 7..-7, row 24 x 10..-8, row 30 x 7..-4, row 34 x 5..-4
-add("chest", "chest", loft("z", [
+# HD detail pass: the sprite/HD chest is armour (T, blue) above row ~24 and the gold V plates (P) below, so the
+# loft is split there (both halves fit as one "chest" group, see CARRY).
+add("chest_lo", "chest", loft("z", [
     (FR(35.0), rect(-4.0, 5.0, -9.5, 9.5, 1.2)),
     (FR(30.0), rect(-5.0, 7.0, -13.5, 13.5, 1.5)),
     (FR(24.5), rect(-8.0, 10.0, -17.5, 17.5, 2.0)),
+], P))
+add("chest_up", "chest", loft("z", [
+    (FR(24.5), rect(-8.0, 10.0, -17.5, 17.5, 2.0)),
     (FR(21.5), rect(-8.0, 9.5, -20.5, 20.5, 2.0)),
     (FR(16.5), rect(-7.0, 7.0, -12.0, 12.0, 1.5)),
-], P))
+], T))
+# HD: secondary (S) flank fins down the chest sides, rows 25-34 (cols 51-58 / 78-84)
+_fin = prism("x", -3.0, 6.0, [(-18.6, FR(24.8)), (-16.2, FR(24.8)), (-9.6, FR(34.5)), (-11.0, FR(34.5))], S)
+PARTS.append(("chest_fin_r", "chest", _fin))
+PARTS.append(("chest_fin_l", "chest", mirror(_fin)))
+# HD: gold (P) cheek plates beside the blue face, rows 11-14 cols 62-65 / 71-74
+_cheek = prism("x", 3.0, 4.9, [(-6.4, FR(11.0)), (-2.8, FR(11.0)), (-2.8, FR(14.8)), (-5.0, FR(14.8))], P)
+PARTS.append(("cheek_r", "head", _cheek))
+PARTS.append(("cheek_l", "head", mirror(_cheek)))
 # centre stripe (T): cols 66-70 rows 17-42 on the chest/abdomen face
 add("stripe", "chest", prism("x", 4.6, 6.2, [(-1.6, FR(35.0)), (1.6, FR(35.0)), (1.6, FR(19.0)), (-1.6, FR(19.0))], T))
 # shoulder spikes (S): blades from the pad edge (rows 21, cols 45-49) up and out to row 10 col 42
@@ -112,6 +125,10 @@ add("abdomen", "spine", loft("z", [
     (FR(43.0), rect(-4.0, 5.0, -7.0, 7.0, 1.0)),
     (FR(35.5), rect(-4.0, 5.5, -7.0, 7.0, 1.0)),
 ], P))
+# HD: the abdomen is a stack of gold ribs (3 bands proud of the core)
+for _i, _r in enumerate((37.0, 39.5, 42.0)):
+    add(f"abd_rib{_i}", "spine", loft("z", [(FR(_r + 0.7), rect(-4.4, 6.1, -7.5, 7.5, 1.0)),
+                                            (FR(_r - 0.7), rect(-4.4, 6.1, -7.5, 7.5, 1.0))], P))
 for _g in (-1, 1):  # hip balls (P), front cols 58-61 / 75-78 rows 42-47
     add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", joint((0.5, _g * 9.0, Z_HIPJ), 2.8, "y", P, hl=1.6))
 # pelvis + skirt (T): rows 43-47 hw 10, rows 48-53 hw 12; side x 5..-6.5
@@ -153,6 +170,11 @@ add("upperarm", "upperarm", loft("y", [
     (-17.0, rect(FR(22.5), FR(15.0), -5.5, 5.5, 1.5)),
     (-43.5, rect(FR(22.5), FR(15.5), -4.5, 4.5, 1.2)),
 ], T), both=True)
+# HD: the upper arm is ribbed (4 armour rings)
+for _i, _y in enumerate((-22.0, -27.0, -32.0, -37.0)):
+    _w = 6.1 - 0.9 * _i / 3
+    add(f"arm_rib{_i}", "upperarm", loft("y", [(_y + 0.8, rect(FR(23.0), FR(14.6), -_w, _w, 1.5)),
+                                               (_y - 0.8, rect(FR(23.0), FR(14.6), -_w, _w, 1.5))], T), both=True)
 add("elbow", "forearm", joint((0, -Y_ELB, Z_SHO), 2.2, "y", T, hl=1.2), both=True)
 # forearm S: rows 16-22 cols 9-24
 add("forearm", "forearm", loft("y", [
@@ -194,19 +216,29 @@ def group_of(name):
     return name
 
 
+# HD-detail parts follow their carrier's fit; only the carriers define the group centroid
+CARRY = {"chest_lo": "chest", "chest_up": "chest", "chest_fin": "chest", "cheek": "helmet",
+         "abd_rib0": "abdomen", "abd_rib1": "abdomen", "abd_rib2": "abdomen",
+         "arm_rib0": "upperarm", "arm_rib1": "upperarm", "arm_rib2": "upperarm", "arm_rib3": "upperarm"}
+_CARRIER_PARTS = {"chest_lo", "chest_up"}
+
+
 def apply_tune(parts, tune):
     groups = {}
     for n, _b, (V, _F, _C) in parts:
-        groups.setdefault(group_of(n), []).append((n, V))
+        g0 = group_of(n)
+        if g0 in CARRY and g0 not in _CARRIER_PARTS:
+            continue
+        groups.setdefault(CARRY.get(g0, g0), []).append((n, V))
     out = []
     for n, b, (V, F, C) in parts:
-        t = tune.get(group_of(n))
+        t = tune.get(CARRY.get(group_of(n), group_of(n)))
         if t:
             g = -1.0 if n.endswith("_l") else 1.0  # authored on the right; *_l mirrored
             Va = _np.asarray(V, float)
             Vr = Va * [1, g, 1]  # in authored (right-side) frame
             allv = _np.concatenate([_np.asarray(v, float) * [1, -1.0 if m.endswith("_l") else 1.0, 1]
-                                    for m, v in groups[group_of(n)]])
+                                    for m, v in groups[CARRY.get(group_of(n), group_of(n))]])
             c = (allv.min(0) + allv.max(0)) / 2
             Vr = (Vr - c) * t[3:6] + c + t[0:3]
             V = (Vr * [1, g, 1]).tolist()

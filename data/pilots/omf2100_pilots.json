@@ -9,9 +9,9 @@
       "agility": 11,
       "endurance": 11,
       "colors": [
-        2,
+        4,
         9,
-        7
+        13
       ],
       "har": 0,
       "ai_profile": 1,
@@ -28,8 +28,8 @@
       "endurance": 11,
       "colors": [
         3,
-        12,
-        6
+        1,
+        9
       ],
       "har": 2,
       "ai_profile": 3,
@@ -45,9 +45,9 @@
       "agility": 12,
       "endurance": 11,
       "colors": [
-        6,
-        13,
-        8
+        1,
+        11,
+        9
       ],
       "har": 4,
       "ai_profile": 5,
@@ -63,9 +63,9 @@
       "agility": 12,
       "endurance": 10,
       "colors": [
-        12,
-        1,
-        15
+        7,
+        9,
+        4
       ],
       "har": 6,
       "ai_profile": 7,
@@ -81,8 +81,8 @@
       "agility": 14,
       "endurance": 10,
       "colors": [
-        4,
-        11,
+        7,
+        15,
         0
       ],
       "har": 3,
@@ -100,8 +100,8 @@
       "endurance": 10,
       "colors": [
         1,
-        4,
-        11
+        15,
+        14
       ],
       "har": 8,
       "ai_profile": 2,
@@ -111,15 +111,15 @@
     },
     {
       "id": 20,
-      "name": "NICK",
+      "name": "Nick",
       "slug": "nick",
       "power": 14,
       "agility": 10,
       "endurance": 11,
       "colors": [
-        0,
-        6,
-        8
+        9,
+        7,
+        5
       ],
       "har": 0,
       "ai_profile": 4,
@@ -128,15 +128,15 @@
     },
     {
       "id": 21,
-      "name": "ANNABELLE",
+      "name": "Annabelle",
       "slug": "annabelle",
       "power": 10,
       "agility": 14,
       "endurance": 10,
       "colors": [
-        5,
-        10,
-        3
+        4,
+        13,
+        1
       ],
       "har": 2,
       "ai_profile": 6,
@@ -145,15 +145,15 @@
     },
     {
       "id": 22,
-      "name": "MARCUS",
+      "name": "Marcus",
       "slug": "marcus",
       "power": 11,
       "agility": 11,
       "endurance": 11,
       "colors": [
-        7,
-        14,
-        2
+        11,
+        9,
+        13
       ],
       "har": 4,
       "ai_profile": 8,
@@ -162,15 +162,15 @@
     },
     {
       "id": 23,
-      "name": "MAYA",
+      "name": "Maya",
       "slug": "maya",
       "power": 10,
       "agility": 10,
       "endurance": 14,
       "colors": [
-        13,
+        11,
         2,
-        9
+        1
       ],
       "har": 6,
       "ai_profile": 1,
@@ -179,15 +179,15 @@
     },
     {
       "id": 24,
-      "name": "IMANI",
+      "name": "Imani",
       "slug": "imani",
       "power": 10,
       "agility": 13,
       "endurance": 10,
       "colors": [
-        3,
-        11,
-        1
+        12,
+        7,
+        2
       ],
       "har": 8,
       "ai_profile": 0,
@@ -196,15 +196,15 @@
     },
     {
       "id": 15,
-      "name": "REKKU",
+      "name": "Rekku",
       "slug": "rekku",
       "power": 10,
       "agility": 14,
       "endurance": 9,
       "colors": [
-        4,
-        10,
-        14
+        9,
+        15,
+        3
       ],
       "har": 5,
       "ai_profile": 0,
@@ -213,15 +213,15 @@
     },
     {
       "id": 16,
-      "name": "ZERO",
+      "name": "Zero",
       "slug": "zero",
       "power": 12,
       "agility": 13,
       "endurance": 9,
       "colors": [
+        3,
         15,
-        0,
-        7
+        9
       ],
       "har": 1,
       "ai_profile": 9,
@@ -230,15 +230,15 @@
     },
     {
       "id": 17,
-      "name": "REI",
+      "name": "Rei",
       "slug": "rei",
       "power": 9,
       "agility": 15,
       "endurance": 10,
       "colors": [
-        9,
-        11,
-        5
+        5,
+        15,
+        9
       ],
       "har": 9,
       "ai_profile": 2,

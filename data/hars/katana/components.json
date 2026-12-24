@@ -54,7 +54,7 @@
    "faces_per_channel": {
     "tertiary": 26,
     "secondary": 10,
-    "primary": 26
+    "primary": 38
    },
    "material": "katana_head_paint",
    "stats": {}
@@ -72,9 +72,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "primary": 44,
-    "tertiary": 6,
-    "secondary": 12
+    "primary": 58,
+    "tertiary": 24,
+    "secondary": 24
    },
    "material": "katana_torso_paint",
    "stats": {}
@@ -116,7 +116,7 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "tertiary": 30,
+    "tertiary": 70,
     "secondary": 71
    },
    "material": "katana_arm_r_paint",
@@ -164,7 +164,7 @@
     "blade_l"
    ],
    "faces_per_channel": {
-    "tertiary": 30,
+    "tertiary": 70,
     "secondary": 71
    },
    "material": "katana_arm_l_paint",

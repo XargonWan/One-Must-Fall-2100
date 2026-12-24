@@ -67,10 +67,18 @@ static func new_pilot(pname: String, photo_id: int, difficulty: int) -> Dictiona
 	p.color_1 = 16
 	p.color_2 = 16
 	p.color_3 = 16
+	# OMF:2100 owner photos P1..P6: the HAR starts in the photo pilot's portrait colours
+	# (omf2100_pilots.json, tools/conversion/portrait_colours.py) instead of photo palette 16.
+	var photo_cols: Array = MatchSetup.photo_colors(photo_id)
+	if photo_cols.size() == 3:
+		p.color_1 = int(photo_cols[0])
+		p.color_2 = int(photo_cols[1])
+		p.color_3 = int(photo_cols[2])
 	p.photo_id = photo_id
 	p.difficulty = difficulty
 	var ph: Array = players_pic()
 	p.female = photo_id < ph.size() and int(ph[photo_id].sex) != 0
+	PaintJob.ensure(p)
 	return p
 
 
@@ -174,6 +182,7 @@ static func start_tournament(pilot: Dictionary, trn: Dictionary) -> void:
 	p.trn_image = String(trn.pic_file).to_upper()
 	p.wins = 0
 	p.losses = 0
+	HarEconomy.ensure_hangar(p)
 	var total: int = HarEconomy.calculate_upgrades_value(p) + int(p.money)
 	var enemies: Array = []
 	var ranked: int = 0
@@ -350,8 +359,13 @@ static func prepare_fight(idx: int) -> void:
 ## Pilot dictionary as Har reads it (tournament fields + display colours).
 static func sim_pilot(p: Dictionary) -> Dictionary:
 	var d: Dictionary = p.duplicate(true)
-	d.colors = [int(p.color_1) % 16, int(p.color_2) % 16, int(p.color_3) % 16]
+	d.colors = [_fight_color(int(p.color_1)), _fight_color(int(p.color_2)), _fight_color(int(p.color_3))]
 	return d
+
+
+## 16 (photo palette) keeps the old % 16 fallback; OMF:2100 signature ids (17+) pass through to SpriteCache.
+static func _fight_color(c: int) -> int:
+	return c if c > PaintJob.PHOTO else c % 16
 
 
 ## arena.c arena_end(), tournament branch. hp/max_hp of each HAR at the end.
@@ -377,6 +391,7 @@ static func record_result(winner: int, hp: Array, max_hp: Array, hits: Array, at
 	# newsroom: beating rank 2 while ranked 1 means new champion
 	just_became_champion = winner == 0 and int(p.rank) == 1 and int(e.rank) == 2
 	if winner == 0:
+		fs.paint_unlocked = PaintJob.unlock_for_defeat(p, String(e.name)) # OMF:2100 signature colours
 		p.wins = int(p.wins) + 1
 		e.losses = int(e.losses) + 1
 	else:
@@ -464,7 +479,8 @@ static func plug_text() -> String:
 			_lynn_lines = (d as Dictionary).get("lines", [])
 	var t: String = String(_lynn_lines[idx]) if idx >= 0 and idx < _lynn_lines.size() \
 		else OmfLanguage.get_text(PLUG_TEXT_START + idx)
-	return t.replace("%s", String(fight.get("sold", "")))
+	var pn: String = String(pilot().get("name", "PILOT")).capitalize() if not chr.is_empty() else "Pilot"
+	return t.replace("%s", String(fight.get("sold", ""))).replace("{name}", pn)
 
 
 # ---- save / load (sgmanager) --------------------------------------------------------------
@@ -479,6 +495,7 @@ static func sanitized(pname: String) -> String:
 static func save() -> void:
 	if chr.is_empty():
 		return
+	HarEconomy.sync_active(pilot()) # OMF:2100 hangar: the active HAR's entry follows the pilot fields
 	DirAccess.make_dir_recursive_absolute(SAVE_DIR)
 	var f: FileAccess = FileAccess.open(SAVE_DIR + sanitized(String(pilot().name)) + ".json", FileAccess.WRITE)
 	if f != null:
@@ -518,11 +535,15 @@ static func _read(path: String) -> Dictionary:
 				p[k] = int(p[k])
 		if p.has("enhancements"):
 			p.enhancements = (p.enhancements as Array).map(func(x: Variant) -> int: return int(x))
+	PaintJob.ensure(c.pilot) # OMF:2100 paint job: unlock/owned sets + preset slots
+	HarEconomy.ensure_hangar(c.pilot) # migrates pre-hangar saves: the current HAR becomes the first owned
 	return c
 
 
 static func load_chr(c: Dictionary) -> void:
 	chr = c
+	if c.has("pilot"):
+		HarEconomy.ensure_hangar(c.pilot)
 	_rebuild_rank_index()
 	active = true
 
