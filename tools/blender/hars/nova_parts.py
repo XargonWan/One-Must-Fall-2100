@@ -103,9 +103,10 @@ add("face", "head", prism("x", XF(5) - 0.6, XF(5) + 0.6, [(YL(65), FT(9)), (YR(7
 # ---------------------------------------------------------------- fins (x_nova_fin): red blades rows 3-12 from the
 # shoulder (cols 52-58 rows 11-12) up-out to the tip (cols 24-27 rows 3-6); tip leans forward (side cols 4-16)
 add("fin", "x_nova_fin", loft("y", [
-    (YR(58), rect(FB(13), FT(10.5), -1.0, 1.0, 0.3)),
-    (YL(40), rect(FB(11), FT(7.5), 1.5, 3.5, 0.4)),
-    (YL(24), rect(FB(6.5), FT(3), 6.0, 7.5, 0.4)),
+    (YR(58), rect(FB(12.5), FT(10.5), -0.8, 0.8, 0.3)),
+    (YL(40), rect(FB(9.5), FT(7.5), 1.8, 3.2, 0.3)),
+    (YL(24), rect(FB(5.5), FT(3.5), 5.8, 6.6, 0.2)),
+    (YL(22), rect(FB(4.0), FT(3.5), 6.2, 6.4, 0.1)),
 ], P), both=True)
 
 # ---------------------------------------------------------------- torso: shoulder block rows 13-23 cols 43-92,

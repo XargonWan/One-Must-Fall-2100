@@ -117,8 +117,8 @@
     "strut_r"
    ],
    "faces_per_channel": {
-    "tertiary": 74,
-    "primary": 38
+    "tertiary": 54,
+    "primary": 58
    },
    "material": "flail_torso_paint",
    "stats": {}

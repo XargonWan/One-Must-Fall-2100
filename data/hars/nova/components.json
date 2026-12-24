@@ -76,7 +76,7 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "primary": 48,
+    "primary": 64,
     "tertiary": 52,
     "secondary": 28
    },

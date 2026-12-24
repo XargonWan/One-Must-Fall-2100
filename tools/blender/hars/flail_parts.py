@@ -90,9 +90,9 @@ add = adder(PARTS)
 # side (front row = side row - 6 + 10 - 4): body cols 10-33 (x 12.6..-10.4)
 add("dome", "head", loft("z", [
     (FB(30), rect(XF(10), XB(32), YL(30), YR(85), 3.0)),
-    (FT(28), rect(XF(12), XB(31), YL(40), YR(75), 3.0)),
-    (FT(25), rect(XF(15), XB(28), YL(46), YR(69), 2.5)),
-    (FT(23), rect(XF(17), XB(26), YL(51), YR(63), 1.5)),
+    (FT(28), rect(XF(11), XB(31), YL(38), YR(77), 4.0)),
+    (FT(25.5), rect(XF(13), XB(29), YL(45), YR(70), 4.0)),
+    (FT(23.5), rect(XF(16), XB(27), YL(50), YR(64), 3.0)),
 ], T))
 add("body", "chest", loft("z", [
     (FB(42), rect(XF(12), XB(31), YL(22), YR(92), 3.0)),
@@ -120,7 +120,7 @@ add("post_ball", "chest", loft("z", [
 add("upperarm", "upperarm", loft("y", [
     (YR(20), rect(FB(41), FT(35), -3.5, 3.5, 1.0)),
     (YL(3), rect(FB(41), FT(35.5), -3.0, 3.0, 1.0)),
-], T), both=True)
+], P), both=True)  # owner close-up: the arms are red in the sprite
 add("arm_p", "upperarm", box((-3.8, YL(7), FB(41.3)), (3.8, YR(23), FT(39)), P), both=True)
 add("elbow", "forearm", joint((0, -Y_ELB, Z_SHO), 3.0, "y", S, hl=2.5), both=True)
 # forearm down rows 41-49 cols 2-8 (red P cols 6-8)
@@ -162,10 +162,10 @@ add("hub", "shin", joint(_wc, 4.5, "y", P, sides=6, hl=6.3), both=True)
 for _k in range(8):  # spikes radiating in the x-z plane
     a = 2 * math.pi * (_k + 0.5) / 8
     ca, sa = math.cos(a), math.sin(a)
-    tip = (_wc[0] + 14.0 * ca, _wc[2] + 14.0 * sa)
+    tip = (_wc[0] + 15.5 * ca, _wc[2] + 15.5 * sa)
     b0 = (_wc[0] + 9.0 * math.cos(a - 0.22), _wc[2] + 9.0 * math.sin(a - 0.22))
     b1 = (_wc[0] + 9.0 * math.cos(a + 0.22), _wc[2] + 9.0 * math.sin(a + 0.22))
-    add(f"spike{_k}", "shin", prism("y", _wc[1] - 2.0, _wc[1] + 2.0, [(b0[1], b0[0]), (b1[1], b1[0]), (tip[1], tip[0])],
+    add(f"spike{_k}", "shin", prism("y", _wc[1] - 3.5, _wc[1] + 3.5, [(b0[1], b0[0]), (b1[1], b1[0]), (tip[1], tip[0])],
                                     P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
