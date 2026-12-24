@@ -174,7 +174,7 @@ def _E(c, r):
 # outer ear edge vertical at col 53 rows 15-20.5, cheeks stepping in 1 col/row (r21-22 col 54, r23 55,
 # r24-25 56, r26 58, r27 59) to the chin point at edge 60 row 28; ear tip 1 px wide (row 15), inner ear edge
 # down to the notch at col 57.6 row 18.6, then up to the forehead point (row 18 cols 59-60, apex 60 / 17.6).
-_emb_l = [(60, 28.1), (58.2, 26.6), (56, 24.6), (54.0, 22.6), (53, 21.2), (53, 14.8), (54.3, 14.8),
+_emb_l = [(60, 27.6), (58.2, 26.6), (56, 24.6), (54.0, 22.6), (53, 21.2), (53, 14.8), (54.3, 14.8),
           (57.6, 18.6), (60, 17.6)]
 _emb = [_E(c, r) for c, r in _emb_l[:-1]] + [_E(120 - c, r) for c, r in reversed(_emb_l[1:])]
 # a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
@@ -192,11 +192,13 @@ add("chest_back", "chest", wedge([(-7.75, -13.6, FR(13.6)), (-7.75, 13.6, FR(13.
                                  (-8.6, 0.0, FR(16.0))))
 add("helmet_back", "head", wedge([(-5.1, HEAD_YC - 8.6, _Z1 - 0.9), (-5.1, HEAD_YC + 8.6, _Z1 - 0.9),
                                   (-3.7, HEAD_YC, _Z0 + 0.4)], (-5.9, HEAD_YC, FR(2.6))))
-# shoulder spikes: 3-px blades rising up-out of the shoulder tops (front rows 6-11, cols 38-46 / 73-81).
-# Owner: "the spikes must be attached": they ride the upper-arm bone with the shoulder pad and their root is
-# buried 2 rows into the pad top (FR(11.8)), so no pose can separate them (they used to sit on the chest bone).
-add("spike", "upperarm", prism("x", 2.6, 4.6, [(-14.6, FR(12.4)), (-17.6, FR(13.8)), (-22.5, FR(5.6)),
-                                              (-22.0, FR(5.3))], T), both=True)
+# shoulder spikes: 3-px blades rising up-out of the chest's upper outer corners (front rows 6-11, cols 38-46 /
+# 73-81). Owner: they are part of the chest piece (HD + native turntable), not the arms: chest bone, root buried
+# in the chest corner (hw 15 at row 13), angled along the native line, so they never move with the arms.
+add("spike", "chest", prism("x", 0.6, 2.6, [(-12.6, FR(13.8)), (-15.4, FR(14.2)), (-22.2, FR(5.7)),
+                                           (-21.4, FR(5.3))], T))
+PARTS[-1] = ("spike_r", "chest", PARTS[-1][2])
+PARTS.append(("spike_l", "chest", mirror(PARTS[-1][2])))
 
 # ---------------------------------------------------------------- waist + abdomen + pelvis
 for _g in (-1, 1):  # waist joints: HD shows vertical metal drums (front rows 28-31, cols 53-57 / 62-66)
@@ -293,7 +295,7 @@ def group_of(name):
 # decals ride on their carrier: they take the carrier's depth fit (x scale/shift about the carrier centroid), so
 # the emblem stays flush on the chest plate and the eyes on the visor; their y/z outline stays as measured
 CARRIER = {"emblem": "chest", "emblem_eye": "chest", "eye": "helmet", "chest_back": "chest", "helmet_back": "helmet"}
-FULL = set()  # decals that take the carrier's whole fit
+FULL = {"emblem", "emblem_eye"}  # owner: the logo must stay inside the chest face: take its whole fit
 
 
 def apply_tune(parts, tune):

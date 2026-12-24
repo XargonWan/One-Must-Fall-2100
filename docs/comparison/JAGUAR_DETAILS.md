@@ -77,10 +77,13 @@ Rule: the native MECHLAB turntable is the reference; the HD remaster only to rea
 - Face: "the original has only two plates". Helmet rebuilt as a plain inverted trapezoid (row 0 hw 10 -> chin hw
   4.5, no flared rim) whose front is two flat slanted plates meeting in a centre ridge (depth linear across y),
   eye slits flush on them. The HD-only V facets/rim are gone (back point kept).
-- Shoulder spikes: moved from the chest bone to the upper-arm bone (same as the pad), root buried 2 rows in the pad
-  top, blade along the native line (cols 38-46 rows 6-11). Victory m48 / walk / idle strips: attached.
+- Shoulder spikes (owner correction, VS screen): they belong to the CHEST piece, not the arms: chest bone, root
+  buried in the chest's upper outer corners (hw 15 at row 13), blade along the native line (cols 38-46 rows 6-11),
+  so they never move with the arms and never float.
+- Logo: emblem + eye cutouts take the chest's whole fit (FULL) and the chin stops at row 27.6, so the logo stays
+  inside the chest face at every angle (it used to keep its measured outline while the chest was scaled down).
 - Removed the stepped chest flank plates, the knee drum and the shin lip; knee = the original flat red pad.
 - Emblem retraced on the native f00 pixels (vertical outer ear edge col 53, cheeks 1 col/row to the chin point,
   1-px ear tips, forehead point, almond eye cutouts).
-Turntable mean IoU 0.809 -> 0.800 (native silhouettes); same-scale overlay 0/54/90/180: 0.849/0.844/0.885/0.813.
+Turntable mean IoU 0.809 -> 0.802 (native silhouettes); same-scale overlay 0/54/90/180: 0.863/0.836/0.887/0.814.
 Melee page clean, 0 sprite fallbacks in a CPU match, 80 tests green.
