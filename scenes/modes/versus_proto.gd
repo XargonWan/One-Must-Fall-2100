@@ -72,7 +72,7 @@ func _ready() -> void:
 	pause_menu.resumed.connect(_on_pause_closed)
 	pause_menu.quit_confirmed.connect(func() -> void:
 		_on_pause_closed()
-		_leave_arena())
+		_leave_arena.call_deferred()) # never change scene inside the input callback (crash on quit)
 	pause_menu.speed_changed.connect(_set_speed)
 	font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/graphchr.png", 8)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
@@ -844,28 +844,7 @@ func _draw_hud() -> void:
 		draw_colored_polygon(fr, MenuHud.PANEL)
 		var por: Texture2D = _hud_portrait(i)
 		if por != null:
-			# fill the frame from the portrait standard head box (owner): `vs` crops put the head
-			# (hair top -> chin) at 70% of the crop height, hair top 7% from the top, centred
-			# (tools/conversion/build_pilot_portraits.py KIND_BOX). Zoom so the whole head + a small
-			# margin fits; only background/shoulders/hair ends are cropped, cut corners clip the rest.
-			var tsz: Vector2 = por.get_size()
-			var asp: float = prect.size.x / prect.size.y
-			var head_h: float = HUD_HEAD_SHARE * tsz.y
-			var sh: float = maxf(head_h * 1.12, head_h * 0.8 * 1.2 / asp)
-			var sw: float = sh * asp
-			if sw > tsz.x:
-				sw = tsz.x
-				sh = sw / asp
-			sh = minf(sh, tsz.y)
-			var src_top: float = clampf(HUD_HEAD_TOP * tsz.y - head_h * 0.06, 0.0, tsz.y - sh)
-			var src: Rect2 = Rect2((tsz.x - sw) * 0.5, src_top, sw, sh)
-			var uvs: PackedVector2Array = PackedVector2Array()
-			for v: Vector2 in fr:
-				var uv: Vector2 = (v - prect.position) / prect.size
-				if right:
-					uv.x = 1.0 - uv.x
-				uvs.append((src.position + uv * src.size) / tsz)
-			draw_colored_polygon(fr, Color(0.8, 1.0, 0.88, 0.95), uvs, por)
+			PilotPortraits.draw_fill(self, por, prect, fr, right, Color(0.8, 1.0, 0.88, 0.95))
 		for y: int in range(int(prect.position.y), int(prect.end.y), 2):
 			var xa: float = prect.position.x
 			var xb: float = prect.end.x
@@ -892,8 +871,6 @@ func _draw_hud() -> void:
 ## Portrait frame: cut outer top corner, oblique cut at the inner bottom corner for the timer.
 ## Inner edge goes from (CUT_X0, CUT_Y0) down to (CUT_X1, bottom) on P1, mirrored on P2.
 const CUT_Y0: float = 22.0
-const HUD_HEAD_SHARE: float = 0.70 # portrait standard: head share of a `vs` crop's height
-const HUD_HEAD_TOP: float = 0.07 # hair top below the crop top
 const CUT_X0: float = 156.0
 const CUT_X1: float = 144.0
 

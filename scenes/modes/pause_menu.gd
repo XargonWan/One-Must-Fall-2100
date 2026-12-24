@@ -201,8 +201,8 @@ func _input_event(event: InputEvent) -> void:
 					accept(i)
 	else:
 		handled = false
-	if handled:
-		get_viewport().set_input_as_handled()
+	if handled and is_inside_tree():
+		get_viewport().set_input_as_handled() # QUIT may already have left the scene
 
 
 func _n() -> int:
