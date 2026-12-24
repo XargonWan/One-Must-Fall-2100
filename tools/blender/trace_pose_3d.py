@@ -16,7 +16,7 @@ so each bone's projected joints coincide with the joints TRACED on the sprite, n
    rotation away from the start pose is penalised, so depth picks the solution nearest the plausible 3/4 start).
 3. data/hars/<har>/pose_overrides.json (manual, per move/frame or "*" for all frames of a move):
      {"<move>": {"<frame>|*": {"targets": {bone: [col, row]}, "drop": [bone], "rot": {bone: [view, x, z] deg},
-                              "off": [dx, dy], "copy": "<frame>"}}}
+                              "off": [dx, dy], "copy": "<frame>", "prerot": {bone: [view, x, z]}, "lock": [bone]}}}
    targets/drop steer the solver; rot/off are applied AFTER the solve (local rotation tweaks about the view
    axis, model front X and model up Z, the same axes as the fitter); copy reuses another frame's result.
 Writes the same poses.json (format 2) in place. Sprite pixels: col right, row down, in the channel map.
@@ -354,7 +354,9 @@ def solve(tr: Tracer, ch, L0, off0, ov, prev=None):
     bl = blobs(ch)
     man = {k: np.array([ch["x"] + v[0] + 0.5, ch["y"] + v[1] + 0.5]) for k, v in ov.get("targets", {}).items()}
     skip = set(ov.get("drop", [])) | set(man)
-    fit = [b for b in fp.FIT if b in L0]
+    # "lock": bones kept as given (start pose + prerot) while the limbs are re-traced; hand-posed body turns
+    # (profile torso frames) that the silhouette solver would otherwise rotate back
+    fit = [b for b in fp.FIT if b in L0 and b not in ov.get("lock", [])]
     L = {b: v.copy() for b, v in L0.items()}
     for b, v in ov.get("prerot", {}).items():  # pre-solve body turn: the solver then re-traces the limbs
         for k in (0, 1, 2):
