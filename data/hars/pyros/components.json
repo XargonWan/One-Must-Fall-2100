@@ -72,7 +72,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 50,
-    "primary": 28
+    "primary": 88
    },
    "material": "pyros_torso_paint",
    "stats": {}
@@ -209,7 +209,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 101,
-    "primary": 94
+    "primary": 184
    },
    "material": "pyros_leg_l_paint",
    "stats": {}

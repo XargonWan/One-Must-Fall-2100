@@ -155,17 +155,17 @@ add("strut", "thigh", loft("z", [
     (FB(51), rect(XF(19), XB(23), YL(30), YR(33), 0.6)),
     (FT(42), rect(XF(19), XB(23), YL(29), YR(32), 0.6)),
 ], T), both=True)
-# spiked wheels: rows 51-75 cols 29-48 (centre col 38.5 row 63), side ~22 deep; blue rim, red spikes
+# spiked wheels: rows 55-75 cols 29-48 (centre col 38.5 row 63, ~20 wide in the front view), side ~30 incl. spikes; blue rim, red spikes
 _wc = (XB(21.5), YL(38.5) + 0.5, FR(63.0))
-add("wheel", "shin", joint(_wc, 10.0, "y", T, sides=8, hl=5.5), both=True)
-add("hub", "shin", joint(_wc, 4.5, "y", P, sides=6, hl=6.3), both=True)
+add("wheel", "shin", joint(_wc, 10.0, "y", T, sides=8, hl=9.8), both=True)
+add("hub", "shin", joint(_wc, 4.5, "y", P, sides=6, hl=10.4), both=True)
 for _k in range(8):  # spikes radiating in the x-z plane
     a = 2 * math.pi * (_k + 0.5) / 8
     ca, sa = math.cos(a), math.sin(a)
-    tip = (_wc[0] + 15.5 * ca, _wc[2] + 15.5 * sa)
+    tip = (_wc[0] + 14.0 * ca, _wc[2] + 14.0 * sa)
     b0 = (_wc[0] + 9.0 * math.cos(a - 0.22), _wc[2] + 9.0 * math.sin(a - 0.22))
     b1 = (_wc[0] + 9.0 * math.cos(a + 0.22), _wc[2] + 9.0 * math.sin(a + 0.22))
-    add(f"spike{_k}", "shin", prism("y", _wc[1] - 3.5, _wc[1] + 3.5, [(b0[1], b0[0]), (b1[1], b1[0]), (tip[1], tip[0])],
+    add(f"spike{_k}", "shin", prism("y", _wc[1] - 9.5, _wc[1] + 9.5, [(b0[1], b0[0]), (b1[1], b1[0]), (tip[1], tip[0])],
                                     P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)

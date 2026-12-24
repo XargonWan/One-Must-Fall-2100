@@ -144,6 +144,18 @@ _B = _B
 add("wing", "x_gargoyle_wing", slab(_W, 1.4, T), both=True)
 _m = [tuple(np.asarray(p) * 0.82 + np.mean(_W, 0) * 0.18) for p in _W]
 add("membrane", "x_gargoyle_wing", slab(_m, 2.2, P), both=True)
+# owner close-up: the back view shows 4 cream/T rib spars on the red membrane, bat-finger style, fanning from the
+# top (claw corner B, outer corner C) down to the trailing edge E-D. Ribs lie in the wing plane, proud of the
+# membrane on both faces (slab 3.0 > 2.2), tapering from 1.6 to 0.9 wide.
+_n = np.cross(np.subtract(_W[1], _W[0]), np.subtract(_W[3], _W[0]))
+_n = _n / np.linalg.norm(_n)
+for _k, (_p0, _t) in enumerate(((_m[1], 0.2), (_m[1], 0.45), (_m[1], 0.7), (_m[2], 0.9))):
+    _p0 = np.asarray(_p0, float)
+    _p1 = np.asarray(_m[4], float) * (1 - _t) + np.asarray(_m[3], float) * _t
+    _q = np.cross(_n, _p1 - _p0)
+    _q = _q / np.linalg.norm(_q)
+    add(f"wrib{_k}", "x_gargoyle_wing", slab([_p0 - _q * 0.8, _p1 - _q * 0.45, _p1 + _q * 0.45, _p0 + _q * 0.8],
+                                             3.0, T), both=True)
 add("wing_claw", "x_gargoyle_wing", loft("x", [
     (_B[0] + 1.5, [(_B[1] + 1.5, _B[2] - 1.0), (_B[1] + 3.5, _B[2] - 1.0), (_B[1] + 3.5, _B[2] + 1.0),
                    (_B[1] + 1.5, _B[2] + 1.0)]),
@@ -178,5 +190,5 @@ for _k, (dy, dx, zb) in enumerate(((-6.0, 6.0, FB(86)), (0.0, 13.0, FB(88)), (5.
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
 CARRIER = {"beak": "head", "horn": "head", "eye": "head", "rib0": "chest", "rib1": "chest", "rib2": "chest",
-           "membrane": "wing", "wing_claw": "wing", "knee": "shin", "claw": "forearm"}
+           "membrane": "wing", "wing_claw": "wing", **{f"wrib{k}": "wing" for k in range(4)}, "knee": "shin", "claw": "forearm"}
 PARTS = apply_tune(PARTS, load_tune("gargoyle"), CARRIER)

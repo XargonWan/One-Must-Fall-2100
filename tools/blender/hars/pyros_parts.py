@@ -147,6 +147,34 @@ for _x, _rt in ((4.0, 58), (0.0, 60), (-4.0, 57), (-8.0, 61)):  # tongues on the
     add(f"flame_s{int(_x)}", "pelvis", prism("y", YL(62) - 0.4, YR(86) + 0.4,
                                              [(FB(67), _x - 1.2), (FB(67), _x + 1.2), (FT(_rt), _x)], P))
 
+# owner close-up (back): the back view (f10, frame x=82 y=5: front row = back row - 1, mirrored about AX) shows a red
+# band across the lower back of the yoke (rows 31-37), red streaks running down the yoke (rows 24-33) and red
+# streaks + red edges down the blue robe (rows 49-77). Thin back-only slabs, 0.5 proud of the local back surface.
+def _by(c0, c1):  # back-view cols -> model y (mirrored)
+    return -(83 + c1 - AX), -(82 + c0 - AX)
+
+
+def _sb(r):  # back surface side col by front row (chest table, then robe table)
+    tab = [(12, 15), (13, 18), (23, 19), (28, 18), (33, 17), (46, 17)] + [(r_, sb_) for r_, _a, _b, _f, sb_ in _robe]
+    for (ra, sa), (rb_, sb2) in zip(tab, tab[1:]):
+        if ra <= r <= rb_:
+            return sa + (sb2 - sa) * (r - ra) / max(rb_ - ra, 1)
+    return tab[-1][1]
+
+
+for _k, (_c0, _c1, _r0, _r1) in enumerate((
+        (61, 86, 31, 37),                                                   # yoke band
+        (59, 62, 24, 31), (64, 66, 26, 33), (72, 72, 27, 33), (75, 75, 27, 33), (83, 86, 24, 33),  # yoke streaks
+        (67, 68, 52, 58), (72, 74, 61, 74), (76, 76, 62, 70), (79, 80, 70, 74), (82, 84, 49, 55),  # robe streaks
+        (82, 84, 64, 74), (69, 69, 61, 66), (63, 64, 60, 74), (85, 86, 64, 74))):            # robe edges
+    _ra, _rb2 = _r0 - 1, _r1 - 1
+    _s0, _s1 = _sb(_ra), _sb(_rb2)
+    _y0, _y1 = _by(_c0, _c1)
+    add(f"back_p{_k}", "chest" if _r1 < 39 else "pelvis", loft("z", [
+        (FB(_rb2), rect(XB(_s1 - 2.0), XB(_s1 + 0.5), _y0, _y1, 0.2)),
+        (FT(_ra), rect(XB(_s0 - 2.0), XB(_s0 + 0.5), _y0, _y1, 0.2)),
+    ], P))
+
 # ---------------------------------------------------------------- arms (right authored, mirrored)
 # upper rods S rows 16-22 cols 29-52 (forward of the body: side rows 22-27 cols 5-10)
 add("upper_rod", "upperarm", loft("y", [
@@ -185,4 +213,5 @@ add("lower_cap", "x_pyros_lowerhand", loft("y", [
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
 CARRIER = {'ear': 'head', 'brow': 'head', 'hem': 'robe', 'drip64': 'robe', 'drip67': 'robe', 'drip70': 'robe', 'drip73': 'robe', 'drip76': 'robe', 'drip79': 'robe', 'drip82': 'robe', 'flame62': 'robe', 'flame65': 'robe', 'flame69': 'robe', 'flame72': 'robe', 'flame75': 'robe', 'flame78': 'robe', 'flame81': 'robe', 'flame85': 'robe', 'flame_s4': 'robe', 'flame_s0': 'robe', 'flame_s-4': 'robe', 'flame_s-8': 'robe'}
+CARRIER.update({n: ("chest" if b == "chest" else "robe") for n, b, _p in PARTS if n.startswith("back_p")})
 PARTS = apply_tune(PARTS, load_tune("pyros"), CARRIER)

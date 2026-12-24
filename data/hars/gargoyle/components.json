@@ -194,7 +194,7 @@
     "wing_claw_l"
    ],
    "faces_per_channel": {
-    "tertiary": 7,
+    "tertiary": 31,
     "primary": 7,
     "secondary": 6
    },
@@ -213,7 +213,7 @@
     "wing_claw_r"
    ],
    "faces_per_channel": {
-    "tertiary": 7,
+    "tertiary": 31,
     "primary": 7,
     "secondary": 6
    },
