@@ -99,7 +99,7 @@ func _start_music() -> void:
 	for m: String in MUSIC_STORY:
 		if ResourceLoader.exists(m):
 			music.stop()
-			music.play(m)
+			music.play(m, 6.0) # owner: END.PSM rip is quiet, play it louder than the menu
 			return
 
 
@@ -168,10 +168,11 @@ func _finish() -> void:
 
 func _draw_cover(tex: Texture2D, size: Vector2, alpha: float, drift: float) -> void:
 	var ts: Vector2 = tex.get_size()
-	var sc: float = maxf(size.x / ts.x, size.y / ts.y) * (1.0 + KB_ZOOM * (0.5 + 0.5 * sin(drift)))
+	# owner: no pan/zoom movement, still image cover-fitted and centred
+	var sc: float = maxf(size.x / ts.x, size.y / ts.y)
 	var ds: Vector2 = ts * sc
 	var slack: Vector2 = ds - size
-	var pan: Vector2 = Vector2(0.5 + 0.5 * sin(drift * 0.7), 0.5 + 0.5 * cos(drift * 0.5))
+	var pan: Vector2 = Vector2(0.5, 0.5)
 	_view.draw_texture_rect(tex, Rect2(-slack * pan, ds), false, Color(1, 1, 1, alpha))
 
 
