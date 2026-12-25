@@ -11,7 +11,7 @@ extends Node
 const SPARK_ANIM: int = 6
 const SAMPLES: int = 4
 const PATH: String = "res://assets/audio/sfx/weld_%d.wav"
-const VOLUME_DB: float = -8.0
+const VOLUME_DB: float = 0.0 # samples are pre-boosted (+7 dB, limiter, peak -1 dBFS, mean ~-13.6 dB)
 const FADE_S: float = 0.02
 const BUS: StringName = &"WeldPan"
 const SOUND_FALLBACK: int = 14

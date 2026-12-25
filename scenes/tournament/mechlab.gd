@@ -79,6 +79,7 @@ func _ready() -> void:
 		for i: int in [MECHLAB_DARK_GREEN, MECHLAB_BRIGHT_GREEN, TEXT_TRN_BLUE, MECHLAB_YELLOW, TEXT_MEDIUM_GREEN, 0xA5, 0xA7]:
 			base_pal[i] = Color(0.4, 1, 0.4)
 	UiKit.play_music(self, MUSIC)
+	add_child(WorkshopAmbience.new()) # random workshop sounds (hangar/repair bay ambience)
 	if TournamentRun.load_last():
 		view = TournamentRun.pilot()
 	var args: PackedStringArray = OS.get_cmdline_user_args()
