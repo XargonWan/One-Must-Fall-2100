@@ -99,3 +99,37 @@ Low-health damage smoke: the original has none, so none was added.
 - Done (screenshotted): Electra ball lightning/shock/body arcs, Pyros flame jets + burning body, Jaguar concussion beam + charge glow, Chronos stasis bolt/burst/field + teleport shimmer, Nova missile flame + smoke trail.
 - First pass, not reviewed in screenshots: Thorn spike dash, Katana rising blade, Gargoyle air rush, Flail chain sparks, Shredder head spin trail, Shadow shadow wisps, finisher explosions.
 - Missing: own 3D meshes for solid projectiles (missiles, grenade, Shredder head, Shadow images) — they still use the sprite.
+
+## Pyros v3 fire audit (every AF anim, read from the original sprites + HD remaster frames)
+
+Fire pixels = fixed-colour `#` region of the channel map, confirmed by eye on the HD frames. The original/Remastered
+game itself could NOT be run here (OpenOMF needs libxmp/argtable/confuse/opusfile/enet devel packages, not installed; the
+Remastered repo only ships HD sprites, no binaries), so the comparison is sprite-by-sprite from the AF + HD atlas.
+
+| AF anim | what it is | fire in the sprites | preset (nozzle/position) |
+|---|---|---|---|
+| 1 | jump start | small `#` block at the body (no distinct flame) | none (not a flame) |
+| 7 | burning oil (victim) | whole-body flames f0-f2 | burning_oil (existing) |
+| 8 | scrape/hit | grey streaks, no fire | none |
+| 17, 22 | `P525` thrust | f1-f5 both tube nozzles stream flames outwards/down | pyros_jets (both lower tubes) |
+| 18, 19, 33 | `K3`/`K2`/`K1` flame-hand kicks/pokes | f2-f3 (18/19), f1-f3 (33): sheet of flame from the fist | pyros_hand_flame (front gauntlet) |
+| 20, 23, 25 | `P65656`/`P656` dash thrusts | f0-f2 rear tube nozzle only | pyros_thrust (rear nozzle) |
+| 24 | `K4` | f1-f3 flame from the leading fist | pyros_hand_flame |
+| 26 | `P6` fire burst (throw_duration 37) | f2-f4 fireball burst at the fist | pyros_hand_flame |
+| 34 | flying kick | f1-f6 tube nozzles (rear) | pyros_thrust |
+| 35 | `P52525656` | f1-f2 both tubes down/out | pyros_jets |
+| 36 | being thrown (victim) | none | none |
+| 37, 38, 39 | the THROW (39 has throw_duration 136; same sprites as 22) | all frames both tube nozzles fire | pyros_jets (was rear-only: owner's missing fire) |
+| 40 | `P25258` | f0 both tubes down | pyros_jets |
+| 41 | `K` flame kick | f1-f3 flame forward from the fist | pyros_hand_flame |
+| 43 | `K` flying kick | f0-f2 both tubes down | pyros_jets |
+| 48 | victory | f1-f2 tube flames | pyros_jets |
+| 55-57 | blast objects (fireball + crescent) | fully fire objects | explosion/objects table (existing) |
+| 9-14, 2-6, 10, 11, 16, 21, 27, 30, 42, 44, 49 | walk, idle, hits, falls, scrap | none | none |
+
+Limits: presets run for the whole move, not per sprite frame (frame gating does not exist in HarFx yet), so e.g. m24/m41 also
+emit during the wind-up frame. `pick: "front"` (new) = only the forward-most emitter bone fires. Verified with `--fx-test`
+screenshots: m18 (fist flame OK), m24/m41 (flame from the leading hand), m39 throw (tube flames); m26 not caught in a shot.
+
+Other HARs (report only, not implemented): Electra's electric_body/hand/ball already exist; Nova's missile/grenade; Jaguar charge.
+Not audited frame by frame: Flail spark moves 26/27/31/39, Thorn 34/39 dash, Katana 22-24 blade glint.

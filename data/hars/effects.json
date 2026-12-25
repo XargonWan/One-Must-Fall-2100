@@ -1515,6 +1515,58 @@
     "color": "#ffffff",
     "color_end": "#20c8ff"
    }
+  },
+  "pyros_hand_flame": {
+   "note": "Pyros flamethrower hands (AF moves 18/19/24/26/33/41): the forward-most gauntlet spits a flame along the forearm axis (parent joint -> wrist) from the fist tip; fire is painted into those body sprites",
+   "particles": {
+    "shape": "flame",
+    "rotate": false,
+    "cover": 0.85,
+    "bones": [
+     "hand"
+    ],
+    "along": 12,
+    "amount": 80,
+    "lifetime": 0.26,
+    "size": 9,
+    "length": 34,
+    "grow": 0.55,
+    "speed": 110,
+    "spread": 6,
+    "extent": 1.0,
+    "color": "#fffbe0",
+    "color_mid": "#ffb020",
+    "color_end": "#c02800",
+    "alpha_end": 0.0,
+    "pick": "front",
+    "dir": [
+     1.0,
+     0.12
+    ]
+   },
+   "particles2": {
+    "bones": [
+     "hand"
+    ],
+    "along": 12,
+    "amount": 12,
+    "lifetime": 0.8,
+    "size": 5,
+    "grow": 2.4,
+    "speed": 40,
+    "spread": 18,
+    "damping": 40,
+    "gravity": -20,
+    "color": "#5a463c",
+    "color_end": "#1e1612",
+    "alpha": 0.35,
+    "cover": 0.7,
+    "pick": "front",
+    "dir": [
+     1.0,
+     -0.4
+    ]
+   }
   }
  },
  "objects": {
@@ -1651,15 +1703,24 @@
   },
   "pyros": {
    "20": "pyros_thrust",
-   "22": "pyros_thrust",
+   "22": "pyros_jets",
    "23": "pyros_thrust",
    "25": "pyros_thrust",
    "34": "pyros_thrust",
    "35": "pyros_jets",
-   "37": "pyros_thrust",
-   "38": "pyros_thrust",
-   "39": "pyros_thrust",
-   "40": "pyros_jets"
+   "37": "pyros_jets",
+   "38": "pyros_jets",
+   "39": "pyros_jets",
+   "40": "pyros_jets",
+   "43": "pyros_jets",
+   "48": "pyros_jets",
+   "17": "pyros_jets",
+   "18": "pyros_hand_flame",
+   "19": "pyros_hand_flame",
+   "24": "pyros_hand_flame",
+   "26": "pyros_hand_flame",
+   "33": "pyros_hand_flame",
+   "41": "pyros_hand_flame"
   },
   "chronos": {
    "18": "energy_charge",

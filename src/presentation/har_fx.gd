@@ -607,11 +607,13 @@ class Emitter:
 				cp.direction = Vector3(float(d[0]) * (1.0 if face_right else -1.0), -float(d[1]), 0.0)
 			cp.emission_box_extents = Vector3.ONE * float(pc.get("extent", 1.0)) * PX
 			var on: bool = not stopping
-			if on and str(pc.get("pick", "")) == "rear": # only the nozzle furthest behind the HAR fires
+			var pick: String = str(pc.get("pick", ""))
+			if on and (pick == "rear" or pick == "front"): # only the nozzle furthest behind / ahead of the HAR fires
+				var sgn: float = (1.0 if face_right else -1.0) * (1.0 if pick == "rear" else -1.0)
 				for ob: Array in bone_parts:
 					if ob[1] == pc and ob[0] != cp:
 						var ox: float = fx.bone_xf(target, int(ob[2])).origin.x
-						if (ox - gp.x) * (1.0 if face_right else -1.0) < 0.0:
+						if (ox - gp.x) * sgn < 0.0:
 							on = false
 			cp.emitting = on
 		if trail_mesh != null:
