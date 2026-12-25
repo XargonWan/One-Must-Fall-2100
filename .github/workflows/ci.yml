@@ -1,6 +1,7 @@
 name: ci
 on:
   push:
+    branches-ignore: [main, develop] # main/develop are tested by release.yml
   pull_request:
   workflow_dispatch:
 env:
@@ -19,49 +20,3 @@ jobs:
       - run: godot --headless --path . --import || true
       - name: Unit tests
         run: godot --headless --path . -s tests/unit/test_runner.gd
-
-  build:
-    needs: test
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with: { lfs: true }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: "17" }
-      - name: Install Godot, export templates, appimagetool
-        run: |
-          curl -fsSL -o godot.zip "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
-          curl -fsSL -o tpl.tpz "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          mkdir -p ~/.local/share/godot/export_templates
-          unzip -q tpl.tpz && mv templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
-          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
-          chmod +x appimagetool
-          sudo apt-get update -q && sudo apt-get install -y -q libfuse2
-      - name: Android debug keystore and editor settings
-        run: |
-          keytool -genkeypair -v -keystore "$PWD/debug.keystore" -storepass android -keypass android \
-            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
-          mkdir -p ~/.config/godot
-          {
-            echo '[gd_resource type="EditorSettings" format=3]'
-            echo '[resource]'
-            echo "export/android/android_sdk_path = \"${ANDROID_HOME:-/usr/local/lib/android/sdk}\""
-            echo "export/android/java_sdk_path = \"$JAVA_HOME\""
-            echo "export/android/debug_keystore = \"$PWD/debug.keystore\""
-            echo 'export/android/debug_keystore_user = "androiddebugkey"'
-            echo 'export/android/debug_keystore_pass = "android"'
-          } > ~/.config/godot/editor_settings-4.7.tres
-      - run: godot --headless --path . --import || true
-      - name: AppImage
-        run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
-      - name: Windows exe
-        run: mkdir -p build/windows && godot --headless --path . --export-release Windows build/windows/omf2100.exe
-      - name: Android apk (debug-signed)
-        run: mkdir -p build/android && godot --headless --path . --export-debug Android build/android/omf2100.apk
-      - uses: actions/upload-artifact@v4
-        with: { name: omf2100-linux-appimage, path: build/*.AppImage }
-      - uses: actions/upload-artifact@v4
-        with: { name: omf2100-windows-exe, path: build/windows/omf2100.exe }
-      - uses: actions/upload-artifact@v4
-        with: { name: omf2100-android-apk, path: build/android/omf2100.apk }

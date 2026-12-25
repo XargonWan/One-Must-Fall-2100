@@ -1,0 +1,120 @@
+name: release
+# develop: every push builds and refreshes the ROLLING prerelease.
+# main: official builds only, started by hand (Actions > release > Run workflow).
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      official:
+        description: "Publish an official release from this branch (use main)"
+        type: boolean
+        default: true
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: true
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_URL: "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable"
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive, lfs: true }
+      - name: Install Godot
+        run: |
+          curl -fsSL -o godot.zip "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+      - run: godot --headless --path . --import || true
+      - name: Unit tests
+        run: godot --headless --path . -s tests/unit/test_runner.gd
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with: { lfs: true }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - name: Install Godot, export templates, appimagetool
+        run: |
+          curl -fsSL -o godot.zip "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip && sudo mv Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot
+          curl -fsSL -o tpl.tpz "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          mkdir -p ~/.local/share/godot/export_templates
+          unzip -q tpl.tpz && mv templates ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          sudo apt-get update -q && sudo apt-get install -y -q libfuse2
+      - name: Android debug keystore and editor settings
+        run: |
+          keytool -genkeypair -v -keystore "$PWD/debug.keystore" -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
+          mkdir -p ~/.config/godot
+          {
+            echo '[gd_resource type="EditorSettings" format=3]'
+            echo '[resource]'
+            echo "export/android/android_sdk_path = \"${ANDROID_HOME:-/usr/local/lib/android/sdk}\""
+            echo "export/android/java_sdk_path = \"$JAVA_HOME\""
+            echo "export/android/debug_keystore = \"$PWD/debug.keystore\""
+            echo 'export/android/debug_keystore_user = "androiddebugkey"'
+            echo 'export/android/debug_keystore_pass = "android"'
+          } > ~/.config/godot/editor_settings-4.7.tres
+      - run: godot --headless --path . --import || true
+      - name: AppImage
+        run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
+      - name: Windows exe
+        run: mkdir -p build/windows && godot --headless --path . --export-release Windows build/windows/omf2100.exe
+      - name: Android apk (debug-signed)
+        run: mkdir -p build/android && godot --headless --path . --export-debug Android build/android/omf2100.apk
+      - name: Collect release files
+        run: |
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+          REV="$(git rev-parse --short HEAD)"
+          mkdir -p dist
+          cp build/*.AppImage "dist/OMF2100-${VERSION}-${REV}-linux-x86_64.AppImage"
+          cp build/windows/omf2100.exe "dist/OMF2100-${VERSION}-${REV}-windows-x86_64.exe"
+          cp build/android/omf2100.apk "dist/OMF2100-${VERSION}-${REV}-android.apk"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "REV=$REV" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with: { name: omf2100-builds, path: dist/* }
+
+  rolling:
+    # every push on develop -> the single moving 'rolling' prerelease
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: omf2100-builds, path: dist }
+      - name: Refresh the rolling prerelease
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete rolling --cleanup-tag --yes || true
+          gh release create rolling dist/* --prerelease --target "$GITHUB_SHA" \
+            --title "Rolling build (develop ${GITHUB_SHA::7})" \
+            --notes "Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data is not included: point the game to your own copy."
+
+  official:
+    # manual only, from main
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.official
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: omf2100-builds, path: dist }
+      - name: Official release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+          TAG="v${VERSION}"
+          if gh release view "$TAG" >/dev/null 2>&1; then TAG="v${VERSION}-${GITHUB_SHA::7}"; fi
+          gh release create "$TAG" dist/* --target "$GITHUB_SHA" --generate-notes \
+            --title "One Must Fall: 2100 ${VERSION}"
