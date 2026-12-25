@@ -45,10 +45,14 @@ static func draw(ci: CanvasItem, size: Vector2, t: TrainingSession, sim: MatchSi
 	var s: float = HoloUi.scale(size)
 	var e: float = HoloUi.edge(size)
 	var top: float = maxf(e, 0.0) + 136.0 * s
+	var left_y: float = top
+	var right_y: float = top
 	if t.input_display:
-		_draw_inputs(ci, Rect2(e, top, 200.0 * s, 0.0), s, t)
+		left_y = _draw_inputs(ci, Rect2(e, top, 200.0 * s, 0.0), s, t, sim.tick)
 	if t.info_display:
-		_draw_info(ci, Vector2(size.x - e - 232.0 * s, top), s, t, sim)
+		right_y = _draw_info(ci, Vector2(size.x - e - 232.0 * s, top), s, t, sim)
+	_draw_banner(ci, Rect2(e, left_y + 10.0 * s, 232.0 * s, 0.0), s, t, 0, sim.tick, HoloUi.GREEN)
+	_draw_banner(ci, Rect2(size.x - e - 232.0 * s, right_y + 10.0 * s, 232.0 * s, 0.0), s, t, 1, sim.tick, HoloUi.P2)
 	var msg: String = ""
 	if t.recording:
 		msg = "RECORDING %d  //  F6 STOP" % t.sequence.size()
@@ -63,7 +67,7 @@ static func draw(ci: CanvasItem, size: Vector2, t: TrainingSession, sim: MatchSi
 			HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
-static func _draw_inputs(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession) -> void:
+static func _draw_inputs(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession, tick: int = 0) -> float:
 	var row_h: float = 19.0 * s
 	var head_h: float = 72.0 * s
 	var rows: int = t.history.size()
@@ -82,14 +86,20 @@ static func _draw_inputs(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession)
 		var fr: int = int(t.history[i][1])
 		var a: float = 1.0 - 0.6 * float(i) / float(maxi(1, TrainingSession.HISTORY_MAX))
 		var cy: float = y0 + row_h * i + row_h * 0.5
+		var hl: bool = (t.history[i] as Array).size() > 2 and bool(t.history[i][2]) and t.banner_alive(0, tick)
 		var col: Color = HoloUi.dim(HoloUi.GREEN, a)
+		if hl: # row belongs to the special move just performed
+			ci.draw_rect(Rect2(r.position.x + 4.0 * s, cy - row_h * 0.5, r.size.x - 8.0 * s, row_h), HoloUi.dim(HoloUi.AMBER, 0.28))
+			ci.draw_rect(Rect2(r.position.x + 4.0 * s, cy - row_h * 0.5, 3.0 * s, row_h), HoloUi.AMBER)
+			col = HoloUi.AMBER
 		arrow(ci, Vector2(r.position.x + 24.0 * s, cy), numpad(m), 7.0 * s, col)
 		chip(ci, Vector2(r.position.x + 62.0 * s, cy), "P", 7.0 * s, (m & A.ACT_PUNCH) != 0, col)
 		chip(ci, Vector2(r.position.x + 86.0 * s, cy), "K", 7.0 * s, (m & A.ACT_KICK) != 0, HoloUi.dim(HoloUi.P2, a))
 		HoloUi.text(ci, Vector2(r.position.x, cy + 5.0 * s), "%d" % fr, int(13.0 * s), col, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 14.0 * s)
+	return r.end.y
 
 
-static func _draw_info(ci: CanvasItem, pos: Vector2, s: float, t: TrainingSession, sim: MatchSim) -> void:
+static func _draw_info(ci: CanvasItem, pos: Vector2, s: float, t: TrainingSession, sim: MatchSim) -> float:
 	var lines: Array = [
 		["COMBO", "%d" % t.combo_shown(sim.tick)], ["HITS", "%d" % t.hits], ["LAST HIT", "%d" % t.last_damage],
 		["TOTAL DAMAGE", "%d" % t.total_damage], ["BEST COMBO", "%d" % t.best_combo],
@@ -107,3 +117,41 @@ static func _draw_info(ci: CanvasItem, pos: Vector2, s: float, t: TrainingSessio
 		HoloUi.text(ci, Vector2(r.position.x + 14.0 * s, y), lines[i][0], int(12.0 * s), HoloUi.GREEN_DIM)
 		HoloUi.text(ci, Vector2(r.position.x, y), lines[i][1], int((18.0 if big else 14.0) * s),
 				HoloUi.AMBER if big and t.combo_shown(sim.tick) > 1 else HoloUi.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 14.0 * s)
+	return r.end.y
+
+
+## Holographic SPECIAL MOVE popup (group + name, input notation, damage), ~1.5 s, fades out.
+static func _draw_banner(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession, p: int, tick: int, col: Color) -> void:
+	if not t.banner_alive(p, tick):
+		return
+	var b: Dictionary = t.move_banner[p]
+	var left: float = float(int(b.until) - tick) / float(maxi(1, t.show_ticks))
+	var fade: float = clampf(left * 4.0, 0.0, 1.0)
+	var pulse: float = 0.75 + 0.25 * sin(float(tick) * 0.5)
+	r.size.y = 112.0 * s
+	var tag: String = ("P1 " if p == 0 else "DUMMY ") + String(b.group)
+	HoloUi.panel(ci, r, s, tag, HoloUi.dim(HoloUi.AMBER, fade * pulse), Color(0.02, 0.07, 0.05, 0.8 * fade))
+	HoloUi.text(ci, Vector2(r.position.x + 14.0 * s, r.position.y + 50.0 * s), String(b.name), int(22.0 * s), HoloUi.dim(HoloUi.AMBER, fade))
+	if int(b.damage) > 0:
+		HoloUi.text(ci, Vector2(r.position.x, r.position.y + 50.0 * s), "DMG %d" % int(b.damage), int(16.0 * s), HoloUi.dim(HoloUi.GREEN, fade),
+				HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 14.0 * s)
+	# notation: arrows + button chip, centred
+	var dirs: Array = b.dirs
+	var step: float = 24.0 * s
+	var total: float = step * (dirs.size() + 1)
+	var c: Vector2 = Vector2(r.position.x + (r.size.x - total) * 0.5 + step * 0.5, r.position.y + 72.0 * s)
+	for d: int in dirs:
+		arrow(ci, c, d, 8.0 * s, HoloUi.dim(col, fade))
+		c.x += step
+	chip(ci, c, String(b.button), 8.0 * s, true, HoloUi.dim(col, fade))
+	var px: int = int(11.0 * s)
+	var note: String = String(b.notation)
+	while px > 6 and HoloUi.font().get_string_size(note, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > r.size.x - 16.0 * s:
+		px -= 1
+	HoloUi.text(ci, Vector2(r.position.x, r.position.y + 100.0 * s), note, px, HoloUi.dim(HoloUi.GREEN_DIM, fade),
+			HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	# scanlines
+	var y: float = r.position.y + 4.0 * s
+	while y < r.end.y - 2.0:
+		ci.draw_line(Vector2(r.position.x + 2.0, y), Vector2(r.end.x - 2.0, y), Color(col.r, col.g, col.b, 0.05 * fade), 1.0)
+		y += 4.0 * s

@@ -110,7 +110,11 @@ func _ready() -> void:
 			var parts: PackedStringArray = a.get_slice("=", 1).split(",")
 			var hid: int = HAR_NAMES.find(parts[0].to_upper()) if not parts[0].is_valid_int() else parts[0].to_int()
 			_fx_test = [maxi(hid, 0), parts[1].to_int() if parts.size() > 1 else 11]
-			MatchSetup.har_ids = [_fx_test[0], MatchSetup.har_ids[1]]
+			if "--fx-p2" in OS.get_cmdline_user_args(): # the tested HAR is player 2 (faces left)
+				_fx_test.append(1)
+				MatchSetup.har_ids = [MatchSetup.har_ids[0], _fx_test[0]]
+			else:
+				MatchSetup.har_ids = [_fx_test[0], MatchSetup.har_ids[1]]
 			mode = 1
 			autostart = true
 		elif a == "--versus-3d":
@@ -193,6 +197,19 @@ func _start_fight() -> void:
 		training.ai = AiController.new(1, MatchSetup.ai_difficulty, pilots[1].get("pilot_id", 0), int(Time.get_ticks_usec()) & 0x7FFFFFFF)
 		training.ai.attach(sim)
 		training.apply_health(sim)
+		for a: String in OS.get_cmdline_user_args(): # dev: scripted specials for screenshots
+			if a.begins_with("--training-p1-special=") or a.begins_with("--training-dummy-special="):
+				var sp: Array = []
+				var who: int = 0 if a.begins_with("--training-p1-") else 1
+				for mv: Dictionary in MoveList.flatten(MoveList.build(sim.hars[who].af)):
+					if int(mv.group) == MoveList.G_SPECIAL:
+						sp.append(mv)
+				var n: int = a.get_slice("=", 1).to_int()
+				if n >= 0 and n < sp.size():
+					if who == 0:
+						training.dev_p1_seq.assign(MoveList.demo_actions(sp[n]))
+					else:
+						training.send_move(sp[n])
 	else:
 		training = null
 	for a: String in OS.get_cmdline_user_args():
@@ -235,14 +252,14 @@ func _process(delta: float) -> void:
 			if sim.finished:
 				break
 			var acts: Array = [0, 0]
-			for p: int in 2:
-				acts[p] = ais[p].poll(sim) if ais[p] != null else ctrls[p].poll(InputSetup.held(p))
 			if training != null: # input injection into the second controller; P1 stays human
-				acts[0] = ctrls[0].poll(InputSetup.held(0))
-				training.before_step(sim, int(acts[0]), InputSetup.held(0))
-				acts[1] = training.dummy_action(sim)
+				acts = training.actions(sim, ctrls[0], InputSetup.held(0)) # ONE poll of P1 (punch/kick are edge-triggered)
+			else:
+				for p: int in 2:
+					acts[p] = ais[p].poll(sim) if ais[p] != null else ctrls[p].poll(InputSetup.held(p))
 			sim.events.clear()
 			if not _fx_test.is_empty():
+				acts = [0, 0] # dev: both fighters stand still, only the tested move plays
 				_fx_test_step()
 			sim.step(acts)
 			if training != null:
@@ -594,7 +611,7 @@ func _fx_rect(o: SimObject) -> Rect2:
 
 ## Dev --fx-test=har,anim: P1 plays the move as soon as it stands idle (screenshots of its effects).
 func _fx_test_step() -> void:
-	var h: Har = sim.hars[0]
+	var h: Har = sim.hars[int(_fx_test[2]) if _fx_test.size() > 2 else 0]
 	if sim.tick < 30 or h.state != Har.STATE_STANDING or h.executing_move or h.anim_id != Har.ANIM_IDLE:
 		return
 	if h.af.get_move(int(_fx_test[1])) == null:

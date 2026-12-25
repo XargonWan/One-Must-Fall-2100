@@ -260,3 +260,83 @@ func test_menu_names_renamed() -> void:
 		assert_true(not src.contains('["' + old), old)
 	for n: String in ["ARCADE MODE", "VERSUS MODE", "TRAINING MODE"]:
 		assert_true(src.contains('["' + n + '"'), n)
+
+
+## Drives the REAL controller path of versus_proto (TrainingSession.actions: edge-triggered InputController).
+func _run_real(sim: MatchSim, t: TrainingSession, ctrl: InputController, ticks: int, held: int = 0) -> void:
+	for i: int in ticks:
+		sim.events.clear()
+		var acts: Array = t.actions(sim, ctrl, held)
+		sim.step(acts)
+		t.after_step(sim)
+
+
+func test_player_punch_hurts_dummy_default_stand() -> void:
+	# Regression: versus_proto polled P1's edge-triggered controller twice per tick in training, so the
+	# punch press was swallowed and P1 could never attack.
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.dummy = TrainingSession.D_STAND
+	t.dummy_health = TrainingSession.H_NORMAL
+	t.player_infinite = false
+	var c: InputController = InputController.new()
+	_run_real(sim, t, c, 120)
+	sim.hars[0].pos_x = sim.hars[1].pos_x - Fixedpt.from_int(45)
+	_run_real(sim, t, c, 5)
+	var health: int = sim.hars[1].health
+	for k: int in 6:
+		_run_real(sim, t, c, 1, A.ACT_PUNCH)
+		_run_real(sim, t, c, 40)
+	assert_true(sim.hars[1].health < health, "punch reduces dummy health")
+	assert_true(t.hits > 0, "hit registered")
+
+
+func test_infinite_dummy_health_still_counts_hits() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.dummy_health = TrainingSession.H_INFINITE
+	var c: InputController = InputController.new()
+	_run_real(sim, t, c, 120)
+	sim.hars[0].pos_x = sim.hars[1].pos_x - Fixedpt.from_int(45)
+	_run_real(sim, t, c, 5)
+	var health: int = sim.hars[1].health
+	for k: int in 6:
+		_run_real(sim, t, c, 1, A.ACT_PUNCH)
+		_run_real(sim, t, c, 40)
+	assert_eq(sim.hars[1].health, health, "infinite health keeps HP")
+	assert_true(t.hits > 0, "hits counted")
+	assert_true(t.total_damage > 0, "damage numbers shown")
+
+
+func test_special_move_raises_banner_and_highlights_history() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	var c: InputController = InputController.new()
+	_run_real(sim, t, c, 120)
+	var specials: Array = []
+	for mv: Dictionary in MoveList.flatten(MoveList.build(sim.hars[0].af)):
+		if int(mv.group) == MoveList.G_SPECIAL and (mv.dirs as Array).size() == 2:
+			specials.append(mv)
+	assert_true(not specials.is_empty(), "jaguar has specials")
+	var mv: Dictionary = specials[0]
+	var seq: Array[int] = MoveList.demo_actions(mv)
+	for a: int in seq:
+		_run_real(sim, t, c, 1, a if a != A.ACT_STOP else 0)
+		if t.banner_alive(0, sim.tick):
+			break
+	assert_true(t.banner_alive(0, sim.tick), "banner raised for " + mv.name)
+	assert_eq(String(t.move_banner[0].name), String(mv.name), "banner names the move")
+	assert_eq(String(t.move_banner[0].notation), String(mv.notation), "banner has notation")
+	var marked: int = 0
+	for e: Array in t.history:
+		if e.size() > 2 and bool(e[2]):
+			marked += 1
+	assert_true(marked >= 2, "history rows highlighted (%d)" % marked)
+	_run_real(sim, t, c, 100)
+	assert_true(not t.banner_alive(0, sim.tick), "banner expires after ~1.5 s")

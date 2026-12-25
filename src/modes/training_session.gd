@@ -47,6 +47,16 @@ var seq_pos: int = 0
 var notice: String = ""
 var notice_ticks: int = 0
 
+## SPECIAL MOVE display: latest banner per player {name, group, notation, damage, until}; shown ~1.5 s.
+const SPECIAL_SHOW_MS: int = 1500
+var move_banner: Array = [{}, {}]
+var _move_tables: Array = [null, null] # per player: move id -> entry of MoveList.build
+var _last_anim: Array[int] = [-1, -1]
+var show_ticks: int = 54 # banner length in ticks (set from the sim speed when raised)
+
+var dev_p1_seq: Array[int] = [] # --training-p1-special=N: P1 performs its Nth special once (screenshots)
+var dev_p1_pos: int = 0
+
 var ai: AiController = null
 var rng: OmfRandom = OmfRandom.new(0x7a11)
 var _armed: bool = false # BLOCK AFTER FIRST HIT
@@ -114,6 +124,18 @@ func dummy_action(sim: MatchSim) -> Variant:
 	return A.ACT_STOP
 
 
+## Both controller actions for this tick: P1 from its controller (polled exactly once: the
+## controller is edge-triggered, a second poll in the same tick swallows the punch/kick press),
+## P2 from the dummy. Also feeds the input history / recorder.
+func actions(sim: MatchSim, ctrl0: InputController, held: int) -> Array:
+	if not dev_p1_seq.is_empty() and sim.tick >= 130 and dev_p1_pos < dev_p1_seq.size(): # dev: scripted P1 special
+		held |= dev_p1_seq[dev_p1_pos]
+		dev_p1_pos += 1
+	var a0: int = ctrl0.poll(held)
+	before_step(sim, a0, held)
+	return [a0, dummy_action(sim)]
+
+
 ## Called with P1's action for this tick BEFORE sim.step (records the sequence, input history).
 func before_step(sim: MatchSim, p1_action: int, held: int) -> void:
 	history_push(held)
@@ -145,7 +167,8 @@ func after_step(sim: MatchSim) -> void:
 		match e.type:
 			"hit":
 				if int(e.player) == 1:
-					_on_dummy_hit(sim, int(e.damage))
+					# god mode keeps HP, so the event delta is 0: show the damage the hit would have done
+					_on_dummy_hit(sim, int(e.damage) if int(e.damage) > 0 else sim.hars[1].last_damage_value)
 				_last_contact = sim.tick
 				if int(e.player) == 1 and dummy == D_BLOCK_FIRST:
 					_armed = true
@@ -153,7 +176,68 @@ func after_step(sim: MatchSim) -> void:
 				_last_contact = sim.tick
 	if _armed and sim.tick - _last_contact > BLOCK_FIRST_RELAX_TICKS:
 		_armed = false
+	_track_moves(sim)
 	apply_health(sim)
+
+
+## Detects a special/throw/scrap/destruction starting on either HAR (its animation id changes to a
+## move of the data-driven MoveList) and raises the banner + highlights P1's input history.
+func _track_moves(sim: MatchSim) -> void:
+	for p: int in 2:
+		var h: Har = sim.hars[p]
+		var id: int = h.anim_id
+		if id == _last_anim[p]:
+			continue
+		_last_anim[p] = id
+		if _move_tables[p] == null:
+			var t: Dictionary = {}
+			for mv: Dictionary in MoveList.flatten(MoveList.build(h.af)):
+				if int(mv.group) != MoveList.G_BASIC:
+					t[int(mv.id)] = mv
+			_move_tables[p] = t
+		var tab: Dictionary = _move_tables[p]
+		if not tab.has(id):
+			continue
+		var mv: Dictionary = tab[id]
+		var m: AfFile.AfMove = h.af.get_move(id)
+		move_banner[p] = {"name": String(mv.name), "group": String(MoveList.GROUPS[int(mv.group)]),
+			"notation": String(mv.notation), "damage": m.damage if m != null else 0, "dirs": mv.dirs, "button": mv.button,
+			"until": sim.tick + SPECIAL_SHOW_MS / maxi(1, sim.ms_per_tick())}
+		show_ticks = SPECIAL_SHOW_MS / maxi(1, sim.ms_per_tick())
+		if p == 0:
+			_highlight_history(mv, h.direction == A.FACE_LEFT)
+
+
+## Marks the history rows that spell the move: newest row holding the button, then its directions backwards.
+func _highlight_history(mv: Dictionary, facing_left: bool) -> void:
+	for e: Array in history:
+		e.resize(3)
+		e[2] = false
+	var btn: int = A.ACT_PUNCH if mv.button == "P" else A.ACT_KICK
+	var i: int = 0
+	while i < history.size() and (int(history[i][0]) & btn) == 0:
+		i += 1
+	if i >= history.size():
+		return
+	history[i][2] = true
+	var want: Array = (mv.dirs as Array).duplicate()
+	want.reverse() # newest first
+	i += 1
+	for d: int in want:
+		var mask: int = MoveList.dir_mask(d)
+		if facing_left:
+			mask = MoveList.mirror(mask)
+		var j: int = i
+		while j < history.size() and j < i + 3 and (int(history[j][0]) & A.ACT_MASK_DIRS) != mask:
+			j += 1
+		if j >= history.size() or j >= i + 3:
+			continue
+		history[j][2] = true
+		i = j + 1
+
+
+func banner_alive(p: int, tick: int) -> bool:
+	return not (move_banner[p] as Dictionary).is_empty() and tick <= int(move_banner[p].until)
 
 
 func _on_dummy_hit(sim: MatchSim, damage: int) -> void:

@@ -26,6 +26,14 @@ Sequences are stored facing right and mirrored for the dummy's facing.
 Left: INPUT DISPLAY, live arrow + P/K chips and the last 20 inputs with frame counts. Right: HIT INFO (combo, hits, last/total/best
 combo damage, dummy HP/state, P1 state and animation frame, distance). Bottom: dummy mode and key hints.
 
+## SPECIAL MOVE display
+When P1 or the dummy starts a non-basic move of the MoveList table (special/throw/scrap/destruction: its animation id is a move
+id), `TrainingSession._track_moves` raises an amber holo banner (~1.5 s, fades) under the INPUT panel (P1) / HIT INFO panel (dummy):
+group + name (SPECIAL n), arrow notation + button chip, spelled notation, damage. The matching rows of the input history are
+highlighted amber. Dev: `--training-p1-special=N`, `--training-dummy-special=N` (Nth special of that HAR).
+P1 controller is polled ONCE per tick (`TrainingSession.actions`): it is edge-triggered, a second poll swallows punch/kick.
+Infinite dummy health still counts hits/damage (the hit event delta is 0 in god mode: the HUD uses `last_damage_value`).
+
 ## MOVE LIST (ESC menu in ALL modes)
 `MoveList.build(af)` reads the AF move table (animations 15..69 with a `move_string`, input categories only). A move string is
 `P|K` + direction digits newest first (numpad, relative to facing); the list reverses them into execution order and groups:
