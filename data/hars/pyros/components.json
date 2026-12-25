@@ -112,8 +112,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "secondary": 1014,
-    "primary": 1756
+    "secondary": 502,
+    "primary": 2066
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -135,8 +135,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "secondary": 1014,
-    "primary": 1756
+    "secondary": 502,
+    "primary": 2066
    },
    "material": "pyros_arm_l_paint",
    "stats": {}
@@ -155,7 +155,7 @@
    ],
    "faces_per_channel": {
     "secondary": 272,
-    "primary": 212
+    "primary": 226
    },
    "material": "pyros_equipment_lowerarm_l_paint",
    "stats": {}
@@ -174,7 +174,7 @@
    ],
    "faces_per_channel": {
     "secondary": 272,
-    "primary": 212
+    "primary": 226
    },
    "material": "pyros_equipment_lowerarm_r_paint",
    "stats": {}

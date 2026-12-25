@@ -160,24 +160,30 @@ def tube_y(y0, y1, z, x, r, ch, n=14):
     return ploft("y", [(y0, ering(z, x, r, r, n)), (y1, ering(z, x, r, r, n))], ch)
 
 
-for _k, _r in enumerate((16.6, 19.0, 21.4)):
-    add(f"rod{_k}", "upperarm", tube_y(-20.0, -Y_ELB - 2.0, FR(_r), X_ARM, 1.3, S), both=True)
+# v3 (owner + HD remaster read): the upper arm is ONE smooth red tube (tapering 3.7 -> 3.1), the forearm is a gold
+# cylinder with a flared elbow collar that ends in a chunky FIST of four fat parallel gold bars stacked vertically
+# (HD front: a solid block ~12 px tall, bars ~3 px thick, 18 px long, slightly fanned, rounded tips), pointing
+# along the forearm (forward/down in the punches, never a thin comb).
+add("rod", "upperarm", ploft("y", [
+    (-Y_SHO + 3.0, ering(Z_ARM, X_ARM, 3.7, 3.7, 20)),
+    (-Y_ELB + 6.0, ering(Z_ARM, X_ARM, 3.3, 3.3, 20)),
+    (-Y_ELB - 2.0, ering(Z_ARM, X_ARM, 3.1, 3.1, 20)),
+], S), both=True)
 add("cuff", "forearm", ploft("y", [
-    (-Y_ELB + 0.8, ering(Z_ARM, X_ARM, 3.8, 4.2, 16)),
-    (YR(27.5), ering(Z_ARM, X_ARM, 4.8, 5.4, 16)),
-    (YL(23.3), ering(Z_ARM, X_ARM, 5.0, 5.8, 16)),
-    (YL(22.0), ering(Z_ARM, X_ARM, 4.0, 4.8, 16)),
+    (-Y_ELB + 1.0, ering(Z_ARM, X_ARM, 3.6, 3.6, 20)),
+    (-Y_ELB - 1.0, ering(Z_ARM, X_ARM, 6.0, 6.0, 20)),
+    (-Y_ELB - 3.5, ering(Z_ARM, X_ARM, 5.3, 5.5, 20)),
+    (-Y_WRI + 20.0, ering(Z_ARM, X_ARM, 5.6, 6.2, 20)),
+    (-Y_WRI + 16.0, ering(Z_ARM, X_ARM, 6.0, 6.8, 20)),
 ], P), both=True)
-# five flat blades (thin in z, wide in x), slightly fanned, pointing outward to col 0-3
-for _k, (_dz, _tz, _tip, _w) in enumerate(((-3.9, -5.0, 0.2, 4.6), (-2.0, -2.5, 1.0, 5.4), (0.0, 0.0, 0.0, 5.8),
-                                             (2.0, 2.5, 1.0, 5.4), (3.9, 5.0, 0.2, 4.6))):
-    _t = 1.0   # blade thickness (z)
+# four fat bars (fist), root buried in the cuff end, fanned a little in z
+for _k, (_dz, _tz) in enumerate(((-5.0, -5.8), (-1.7, -2.0), (1.7, 2.0), (5.0, 5.8))):
     _z0, _z1 = Z_ARM + _dz, Z_ARM + _tz
     add(f"blade{_k}", "forearm", ploft("y", [
-        (YL(23.0), ering(_z0, X_ARM, _t * 0.85, _w * 0.55, 8, 2.4)),
-        (YL(14.0), ering(0.5 * (_z0 + _z1), X_ARM, _t * 0.8, _w * 0.5, 8, 2.4)),
-        (YL(6.0), ering(_z1, X_ARM, _t * 0.6, _w * 0.32, 8, 2.4)),
-        (YL(_tip) + 0.2, ering(_z1, X_ARM, 0.12, 0.12, 8)),
+        (-Y_WRI + 19.0, ering(_z0, X_ARM, 1.9, 4.2, 10, 2.6)),
+        (-Y_WRI + 9.0, ering(0.5 * (_z0 + _z1), X_ARM, 1.9, 4.4, 10, 2.6)),
+        (-Y_WRI + 2.0, ering(_z1, X_ARM, 1.7, 4.0, 10, 2.6)),
+        (-Y_WRI - 0.2, ering(_z1, X_ARM, 1.1, 2.8, 10, 2.4)),
     ], P), both=True)
 
 # ---------------------------------------------------------------- lower staff: red rod rows 35-38 cols 42-65
@@ -187,10 +193,10 @@ for _k, (_dz, _tz, _tip, _w) in enumerate(((-3.9, -5.0, 0.2, 4.6), (-2.0, -2.5, 
 Z_ST = FR(36.5)
 add("lower_rod", "x_pyros_lowerarm", tube_y(-1.0, YL(41.5), Z_ST, X_LOW, 1.9, S, 10), both=True)
 add("lower_cap", "x_pyros_lowerhand", ploft("y", [
-    (YL(42.0), ering(Z_ST, X_LOW, 2.2, 2.2, 10)),
-    (YL(39.5), ering(Z_ST, X_LOW, 2.9, 2.9, 10)),
-    (YL(38.2), ering(Z_ST, X_LOW, 4.0, 4.0, 10)),
-    (YL(37.0), ering(Z_ST, X_LOW, 4.1, 4.1, 10)),
+    (YL(44.0), ering(Z_ST, X_LOW, 2.2, 2.2, 14)),
+    (YL(41.0), ering(Z_ST, X_LOW, 3.0, 3.0, 14)),
+    (YL(38.5), ering(Z_ST, X_LOW, 4.4, 4.4, 14)),
+    (YL(36.8), ering(Z_ST, X_LOW, 5.0, 5.0, 14)),
 ], P), both=True)
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).
