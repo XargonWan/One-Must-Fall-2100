@@ -12,6 +12,15 @@ BUY screen keep the three buttons and the original free cycling.
   ramp. Amber outline = current colour, dimmed with `$` = unlocked but not bought. Hidden locked
   colours are counted as `? x N LOCKED`.
 - Console: SAVE PRESET / LOAD PRESET / DELETE (act on the highlighted slot) / DONE.
+- **Preset hover preview**: moving the highlight onto a preset slot (keyboard, gamepad, mouse hover,
+  touch) shows that preset's three colours on the 3D HAR (`_paint_preview_preset`, same `view` +
+  `_update_palette` path as the swatch preview). Moving to any other button, ESC or DONE restores
+  the applied scheme. Nothing is written: `PaintJob.preset_preview` is read-only (returns colours,
+  non-owned `blocked` ids and the `$K` cost of the for-sale ones); only ENTER/LOAD PRESET applies
+  (`load_preset`, which still skips colours the pilot does not own). A preset holding a locked or
+  unbought colour still previews, shows an amber `$` on its slot and says so in the hint.
+  Empty slot = current paint. Dev: `--paint-dev-presets --paint-hover=N` (DEV PILOT, in memory),
+  shots in `docs/screenshots/paint_preset_*.png`.
 - Keyboard, gamepad, mouse and touch use the normal highlight navigation. ESC restores the colours
   the pilot had on entry (bought colours stay owned).
 

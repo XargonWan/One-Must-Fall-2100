@@ -108,3 +108,24 @@ func test_signature_ramp_and_fight_colours() -> void:
 	assert_eq(sc.base_palette[2 * 16 + 15], r[15], "SpriteCache paints the primary range")
 	for s: Dictionary in PaintJob.data().signature:
 		assert_eq(int(s.price) > 0 and (s.owners as Array).size() > 0, true, "%s has owner + price" % s.name)
+
+
+func test_preset_preview_is_non_destructive() -> void:
+	var p: Dictionary = _pilot(1000)
+	var ang: int = _sig_of("Angel")
+	p.paint_presets[0] = {"name": "A", "colors": [3, 7, 9]}
+	p.paint_presets[1] = {"name": "B", "colors": [ang, 4, 5]}
+	var before: String = JSON.stringify(p)
+	var a: Dictionary = PaintJob.preset_preview(p, 0)
+	assert_eq(a.colors, [3, 7, 9], "preview returns the preset colours")
+	assert_eq(a.blocked, [], "owned preset has no blocked colours")
+	var b: Dictionary = PaintJob.preset_preview(p, 1)
+	assert_eq(b.colors, [ang, 4, 5], "locked preset still previews its colours")
+	assert_eq(b.blocked, [ang], "locked colour reported")
+	assert_eq(PaintJob.preset_preview(p, 2).colors, [], "empty slot previews nothing")
+	assert_eq(JSON.stringify(p), before, "hover leaves pilot untouched (colours, money, unlocks)")
+	assert_eq(PaintJob.colors(p), [16, 16, 16], "applied scheme unchanged after hover/cancel")
+	PaintJob.unlock_for_defeat(p, "Angel")
+	before = JSON.stringify(p)
+	assert_eq(PaintJob.preset_preview(p, 1).cost, PaintJob.price(ang), "for-sale colour shows its price")
+	assert_eq(JSON.stringify(p), before, "price preview spends nothing")

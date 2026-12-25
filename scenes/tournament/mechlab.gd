@@ -108,6 +108,7 @@ func _ready() -> void:
 			"--mechlab-menu=paint":
 				_open_tuning()
 				_open_paint()
+				_dev_paint_presets()
 			"--mechlab-menu=hangar": _open_hangar()
 			"--mechlab-menu=shop": _open_hangar_shop()
 			"--mechlab-menu=trade-in", "--mechlab-menu=trade-in-confirm":
@@ -1868,6 +1869,33 @@ func _paint_preview(id: int) -> void:
 	queue_redraw()
 
 
+## dev (DEV PILOT only, in memory): `--paint-dev-presets` seeds presets, `--paint-hover=N` focuses slot N.
+func _dev_paint_presets() -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	if String(p.get("name", "")) != "DEV PILOT" or not OS.get_cmdline_user_args().has("--paint-dev-presets"):
+		return
+	p.paint_presets[0] = {"name": "A", "colors": [3, 7, 9]}
+	p.paint_presets[1] = {"name": "B", "colors": [12, 1, 5]}
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--paint-hover="):
+			var n: int = int(a.get_slice("=", 1))
+			menu.selected = 3 + PaintJob.visible_ids(p).size() + n if n >= 0 else paint_ch
+			_focus()
+
+
+## Hover/focus preview of a preset slot: shows its three colours on the 3D HAR without touching
+## the pilot (same `view` + _update_palette path as the colour preview). Empty slot = current paint.
+func _paint_preview_preset(slot: int) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	var pv: Dictionary = PaintJob.preset_preview(p, slot)
+	var v: Dictionary = p.duplicate(true)
+	for ch: int in (pv.colors as Array).size():
+		v["color_%d" % (ch + 1)] = int(pv.colors[ch])
+	view = v
+	_update_palette()
+	queue_redraw()
+
+
 func _open_paint(sel_id: int = -1) -> void:
 	var p: Dictionary = TournamentRun.pilot()
 	if p.is_empty():
@@ -1924,8 +1952,12 @@ func _open_paint(sel_id: int = -1) -> void:
 			func() -> void:
 				paint_slot = slot
 				paint_focus_id = -1
-				_paint_preview(-1)
-				hint = "PRESET %d: %s" % [slot + 1, "EMPTY. USE SAVE TO STORE THE CURRENT PAINT." if p.paint_presets[slot] == null else "PRESS TO LOAD."])
+				_paint_preview_preset(slot)
+				var pv: Dictionary = PaintJob.preset_preview(p, slot)
+				var note: String = "PREVIEW. PRESS TO LOAD."
+				if not (pv.blocked as Array).is_empty():
+					note = "PREVIEW. LOCKED COLOURS%s WON'T LOAD." % ("" if int(pv.cost) == 0 else " (BUY FOR $ %sK)" % _fmt(int(pv.cost)))
+				hint = "PRESET %d: %s" % [slot + 1, "EMPTY. USE SAVE TO STORE THE CURRENT PAINT." if p.paint_presets[slot] == null else note])
 		pb.draw = func(L: HoloLayout, s: bool) -> void:
 			var e: Variant = p.paint_presets[slot]
 			L.button(pr, "", s, true)
@@ -1935,8 +1967,10 @@ func _open_paint(sel_id: int = -1) -> void:
 			if e == null:
 				L.text_line(pr.position + Vector2(14, 1.5), "EMPTY", HoloUi.dim(HoloUi.GREEN_DIM, 0.7))
 			else:
+				if not (PaintJob.preset_preview(p, slot).blocked as Array).is_empty():
+					L.text_line(pr.position + Vector2(30, 1.5), "$", HoloUi.AMBER)
 				for ch: int in 3:
-					_paint_strip(L, Rect2(pr.position.x + 3, pr.position.y + 7.5 + ch * 2, 42, 1.8), _paint_ramp(int((e as Dictionary).colors[ch]), ch))
+					_paint_strip(L, Rect2(pr.position.x + 3, pr.position.y + 7.5 + ch * 2, 32, 1.8), _paint_ramp(int((e as Dictionary).colors[ch]), ch))
 		b.append(pb)
 	b.append(_console_button(0, "SAVE PRESET", func() -> void: _paint_save(), Callable(), "STORE THE CURRENT PAINT IN THE HIGHLIGHTED PRESET SLOT."))
 	b.append(_console_button(1, "LOAD PRESET", func() -> void: _paint_load(paint_slot), func() -> bool: return p.paint_presets[paint_slot] != null,

@@ -153,6 +153,26 @@ static func load_preset(p: Dictionary, slot: int) -> bool:
 	return true
 
 
+## Non-destructive hover preview of a preset slot: returns {colors: [c1,c2,c3] or [] for an empty
+## slot, blocked: ids that are not OWNED (locked or for sale), cost: total price of the for-sale
+## ones}. Never mutates `p`; loading still goes through load_preset (which skips unowned colours).
+static func preset_preview(p: Dictionary, slot: int) -> Dictionary:
+	ensure(p)
+	var out: Dictionary = {"colors": [], "blocked": [], "cost": 0}
+	var e: Variant = p.paint_presets[slot]
+	if e == null:
+		return out
+	for ch: int in 3:
+		var id: int = int((e as Dictionary).colors[ch])
+		(out.colors as Array).append(id)
+		var st: int = state(p, id)
+		if st != OWNED and not (out.blocked as Array).has(id):
+			(out.blocked as Array).append(id)
+			if st == FOR_SALE:
+				out.cost = int(out.cost) + price(id)
+	return out
+
+
 static func delete_preset(p: Dictionary, slot: int) -> void:
 	ensure(p)
 	p.paint_presets[slot] = null
