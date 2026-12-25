@@ -23,6 +23,19 @@ def drum(c, r, axis, hl, ch=P, sides=20, e=0.35):
                        for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
 
 
+def ball(c, r, axis="y", ch=P, sides=18, stacks=10):
+    """True sphere (owner: the original joints are BALLS): lofted rings along `axis`, `sides` round, smooth shaded."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    secs = []
+    for k in range(stacks + 1):
+        th = math.pi * (0.04 + 0.92 * k / stacks)
+        rr = r * math.sin(th)
+        secs.append((c[i] - r * math.cos(th), [(a + rr * math.cos(2 * math.pi * (m + 0.5) / sides),
+                                                b + rr * math.sin(2 * math.pi * (m + 0.5) / sides)) for m in range(sides)]))
+    return loft(axis, secs, ch)
+
+
 def wedge(base, peak, ch=T):
     """Low pyramid: a triangle lying on a surface plus one raised peak (faceted V panels of the HD back plates)."""
     return _orient([list(v) for v in base] + [list(peak)], [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]], [ch] * 4)
@@ -221,7 +234,7 @@ PARTS.append(("spike_l", "chest", mirror(PARTS[-1][2])))
 
 # ---------------------------------------------------------------- waist + abdomen + pelvis
 for _g in (-1, 1):  # waist joints: HD shows vertical metal drums (front rows 28-31, cols 53-57 / 62-66)
-    add(f"waist_ball_{'l' if _g > 0 else 'r'}", "spine", drum((0.8, _g * 4.6, Z_WAIST), 2.7, "z", 2.1))
+    add(f"waist_ball_{'l' if _g > 0 else 'r'}", "spine", drum((0.8, _g * 4.6, Z_WAIST), 3.0, "z", 3.3))
 # abdomen: front rows 30-40 cols 51-69 -> 53-67; side rows 34-41 cols 5-16
 add("abdomen", "spine", loft("z", [
     (FR(40.8), rect(-4.6, 4.0, -7.0, 7.0, 1.0)),
@@ -230,7 +243,7 @@ add("abdomen", "spine", loft("z", [
     (FR(30.5), rect(-5.0, 4.4, -8.6, 8.6, 1.0)),
 ], T))
 for _g in (-1, 1):  # hip joints: vertical drums (HD) (front rows 41-42, cols 54-57 / 63-65)
-    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", drum((0.8, _g * 4.2, Z_HIPJ), 2.5, "z", 1.4))
+    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", ball((0.0, _g * 4.2, Z_HIPJ), 3.3, "z"))
 # pelvis: one solid block rows 42-51 (hw 8.5 -> 6.5) down to where the thighs split at row 52; no separate
 # crotch wedge (it read as extra pieces between the thigh tops). Side rows 42-53 cols 7-15.
 # Owner: the old block down to row 51.6 overlapped the thigh tops by 10 rows and, once the thighs swung apart
@@ -255,14 +268,14 @@ add("thigh", "thigh", loft("z", [
 # knee pad: a flat red block on the joint (front rows 58-59 over the whole leg width, side cols 10-12)
 # HD reference: the knee is a metal cylinder across the leg in the thigh/shin gap, not a flat pad
 # Owner: no knee rings/lip (HD-only): back to the original flat red knee pad in the thigh/shin gap
-add("knee", "shin", box((-1.6, -5.4, FR(60.0)), (2.6, -0.7, FR(57.6)), P, chamfer=0.5), both=True)
+add("knee", "shin", ball((-0.5, -3.1, Z_KNEE), 3.1, "z"), both=True)
 add("shin", "shin", loft("z", [
     (FR(74.0), rect(-3.8, 2.2, -5.3, -1.2, 0.7)),
     (FR(67.0), rect(-3.8, 3.0, -5.4, -0.9, 0.8)),
     (FR(60.0), rect(-3.8, 3.2, -5.5, -0.7, 0.8)),
 ], T), both=True)
 # HD reference: the ankle is a flared metal ring round the leg
-add("ankle", "foot", drum((-0.5, -3.1, (FR(76.6) + FR(73.8)) / 2), 3.1, "z", (FR(73.8) - FR(76.6)) / 2), both=True)
+add("ankle", "foot", ball((-0.5, -3.1, (FR(76.6) + FR(73.8)) / 2), 2.9, "z"), both=True)
 # HD back view: a small metal spur points down from the ankle ring behind the heel (kept behind the heel block,
 # x < -3.8, so it is not buried in the foot)
 add("heel_spur", "foot", loft("z", [
@@ -282,14 +295,14 @@ add("upperarm", "upperarm", loft("y", [
     (-22.0, rect(FR(19.5), FR(12.0), -5.4, 5.4, 1.5)),
     (-32.9, rect(FR(19.0), FR(13.0), -4.4, 4.4, 1.3)),
 ], T), both=True)
-add("shoulder_ball", "upperarm", joint((0, -Y_SHO - 0.6, Z_SHO), 2.6, "y", P, hl=1.8), both=True)
-add("elbow", "forearm", joint((0, -Y_ELB, Z_SHO), 2.4, "y", P, hl=1.6), both=True)
+add("shoulder_ball", "upperarm", ball((0, -Y_SHO - 0.6, Z_SHO), 3.4, "y"), both=True)
+add("elbow", "forearm", ball((0, -Y_ELB, Z_SHO), 2.9, "y"), both=True)
 # forearm: front rows 13-18 cols 8-24 (wider toward the elbow)
 add("forearm", "forearm", loft("y", [
     (-35.4, rect(FR(18.5), FR(12.6), -3.8, 3.8, 1.2)),
     (-52.0, rect(FR(18.0), FR(13.5), -3.2, 3.2, 1.0)),
 ], T), both=True)
-add("wrist", "hand", joint((0, -Y_WRI + 0.8, Z_SHO - 0.4), 2.3, "y", P, hl=1.4), both=True)
+add("wrist", "hand", ball((0, -Y_WRI + 0.8, Z_SHO - 0.4), 2.3, "y"), both=True)
 # hand: the "+" claw cross: vertical blade (cols 4-6 rows 12-20) and an outward prong (cols 0-3 rows 15-16)
 add("claw_v", "hand", box((-1.3, -Y_WRI - 1.6, FR(20.5)), (1.3, -Y_WRI + 0.2, FR(11.8)), T, chamfer=0.5), both=True)
 add("claw_h", "hand", box((-1.1, -Y_HAND, FR(16.6)), (1.1, -Y_WRI, FR(14.6)), T, chamfer=0.4), both=True)
