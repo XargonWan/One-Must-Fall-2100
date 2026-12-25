@@ -53,3 +53,7 @@ Step 2, geometry: leg bones now start at the hip ball (`Z_HIPL` = row 43): thigh
 knee/ankle rings follow their bones. Hip->ankle 36 (sprite kick 44, standing 35): a compromise, since bones are rigid and the
 sprite's kicking leg is drawn longer than its standing leg. Same-scale MECHLAB leg overlay IoU 0.93 (f00/f05). Pose library legs
 re-solved in step 3.
+Step 3, legs re-solved: `tools/blender/fit_chronos_legs.py` (3-segment chain thigh/shin/foot from the posed hip ball, channel match +
+reverse chamfer, backward-only knee, continuity) on all 313 frames of 45 moves (~25 min, 3 procs, nice 19). Spot IoU after:
+m41 0.678 -> 0.713 (f3 0.63 -> 0.68, the extended kick now reaches the sprite's toe within ~3 px), m11 idle 0.77, m1 walk 0.73.
+Known: a bent rear leg in walk f0 hangs shorter than the sprite's (bones are rigid, sprite legs vary in length).
