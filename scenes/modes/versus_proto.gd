@@ -935,6 +935,7 @@ func _draw_hud() -> void:
 		var l2: String = HAR_NAMES[h.har_id]
 		for k: int in 2:
 			var t: String = [l1, l2][k]
+			t = TextFit.clamp_chars(t, BW, 6.0) # bitmap font: never run into the portrait frame
 			_text(small_font, Vector2(x0 if i == 0 else x0 + BW - t.length() * 6, 19 + k * 8), t, G)
 		# rounds won
 		for k: int in ceili(sim.rounds / 2.0):

@@ -100,7 +100,7 @@ func rc(lr: Rect2) -> Rect2:
 
 ## HD font size whose monospace advance (~0.6 em) fits the original glyph advance.
 func px() -> int:
-	return int(minf(adv / 0.6, cell_h * 1.12) * sc)
+	return int(minf(adv / 0.6, cell_h * 1.0) * sc) # 1.0 (was 1.12): rows keep a gap, glyphs never touch the row below
 
 
 ## Screen backdrop + the original room image (BK background) as a dim green hologram.
@@ -154,7 +154,18 @@ func button(lr: Rect2, label: String, selected: bool, enabled: bool, margin: Arr
 			text_line(Vector2(tr.position.x, y), ch, col, HORIZONTAL_ALIGNMENT_CENTER, tr.size.x)
 			y += 7
 	else:
-		text_box(tr, label, col, 1, 0 if top else 1, -1, false)
+		# a wrapped two-line label crowds the frame: prefer ONE line shrunk by <= 20% (then wrap)
+		var up: String = label.to_upper()
+		var f: Font = HoloUi.font()
+		var avail: float = r(tr).size.x - 2.0 * TEXT_PAD * sc
+		var bpx: int = px()
+		if " " in up and TextFit.text_w(f, up, bpx) > avail and TextFit.text_w(f, up, int(bpx * 0.8)) <= avail * TextFit.PAD_FRAC:
+			var one: Rect2 = Rect2(tr.position.x, tr.position.y, tr.size.x, tr.size.y)
+			var fpx: int = TextFit.fit_px(f, up, bpx, avail * TextFit.PAD_FRAC, int(bpx * 0.8))
+			var ty: float = tr.position.y if top else tr.position.y + floorf((tr.size.y - cell_h) / 2.0)
+			text_line(Vector2(one.position.x + TEXT_PAD, ty), up, col, HORIZONTAL_ALIGNMENT_CENTER, one.size.x - 2.0 * TEXT_PAD, fpx, true)
+		else:
+			text_box(tr, label, col, 1, 0 if top else 1, -1, false, TEXT_PAD)
 
 
 ## UiKit.text_line equivalent: top-left logical pos.
@@ -167,13 +178,13 @@ func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGN
 	if sw > 0:
 		# shrink-to-fit with ~4% padding (text never touches its frame), ellipsis below the minimum size
 		var avail: float = sw * TextFit.PAD_FRAC
-		var natural: float = TextFit.width(f, s, fpx)
+		var natural: float = TextFit.text_w(f, s, fpx)
 		if natural > avail:
 			fpx = TextFit.fit_px(f, s, fpx, avail, mini(TextFit.MIN_PX, fpx))
-			if TextFit.width(f, s, fpx) > sw:
-				TextFit.report("clip", s, TextFit.width(f, s, fpx), sw)
+			if TextFit.text_w(f, s, fpx) > sw:
+				TextFit.report("clip", s, TextFit.text_w(f, s, fpx), sw)
 				s = TextFit.ellipsize(f, s, fpx, sw)
-			elif TextFit.audit and fpx < int(size_px.y / 90.0):
+			elif TextFit.audit and fpx < int(4.5 * sc):
 				TextFit.report("tiny", s, fpx, 0)
 	var pos: Vector2 = p(lp) + Vector2(0, cell_h * sc * 0.5 + fpx * 0.36)
 	ci.draw_string(f, pos, s, align, sw, fpx, col)
@@ -229,15 +240,17 @@ static func dialogue_size(s: String, adv_w: float, cell_height: float, max_w: fl
 ## PalTex.draw_text equivalent: same wrapping (original char count), halign 0/1/2, valign 0 top / 1 centre.
 ## `reveal` >= 0 draws only the first `reveal` characters of `s`, laid out like the whole text
 ## (typewriter reveal without words jumping between lines).
-func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1, reveal: int = -1, keep_case: bool = true) -> void:
+## `pad` > 0 keeps that many logical px free at each side and ~0.75 px above/below (buttons, bars
+## whose frame is the rect itself); 0 = rect is already the padded inner box (dialogue boxes).
+func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1, reveal: int = -1, keep_case: bool = true, pad: float = 0.0) -> void:
 	if s.is_empty():
 		return
 	var f: Font = HoloUi.font()
 	var base: int = px()
-	var pad: float = TEXT_PAD # logical px kept free at each side (text never touches the frame)
 	var iw: float = maxf(1.0, lr.size.x - 2.0 * pad)
 	var sr: Rect2 = r(lr)
 	var avail_w: float = maxf(1.0, sr.size.x - 2.0 * pad * sc)
+	var avail_h: float = maxf(1.0, sr.size.y - 1.5 * sc) if pad > 0.0 else sr.size.y + 0.5 * sc
 	var max_chars: int = maxi(1, int(iw / adv))
 	var lines: PackedStringArray = []
 	for para: String in s.replace("\r", "").split("\n"):
@@ -259,14 +272,14 @@ func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1
 	var shown: String = s.replace("\r", "") if keep_case else s.replace("\r", "").to_upper()
 	var widest: float = 0.0
 	for l: String in lines:
-		widest = maxf(widest, TextFit.width(f, l if keep_case else l.to_upper(), base))
-	if widest > avail_w or lines.size() * lh * sc > sr.size.y + 0.5 * sc:
-		var fb: Dictionary = TextFit.fit_block(f, shown, base, avail_w, sr.size.y, mini(TextFit.MIN_PX, base), (lh * sc) / maxf(1.0, base))
+		widest = maxf(widest, TextFit.text_w(f, l if keep_case else l.to_upper(), base))
+	if widest > avail_w or (lines.size() * lh - 1.0) * sc > avail_h:
+		var fb: Dictionary = TextFit.fit_block(f, shown, base, avail_w, avail_h, mini(TextFit.MIN_PX, base), (lh * sc) / maxf(1.0, base))
 		fpx = fb["px"]
 		lines = fb["lines"]
 		lh = fb["line_h"] / sc
 		if not fb["ok"]:
-			TextFit.report("clip", s, lines.size() * fb["line_h"], sr.size.y)
+			TextFit.report("clip", s, lines.size() * fb["line_h"], avail_h)
 		keep_case = true # already case-converted above
 	var total: float = lines.size() * lh - 1
 	var y: float = lr.position.y

@@ -166,7 +166,7 @@ func _row_at(p: Vector2) -> int:
 
 
 func _text(pos: Vector2, s: String, px: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1) -> void:
-	draw_string(hud.font, pos, s, align, width, px, col)
+	TextFit.draw(self, hud.font, pos, s, px, col, align, width)
 
 
 func _draw() -> void:
@@ -196,7 +196,7 @@ func _draw() -> void:
 	draw_colored_polygon(MenuHud.cut_rect(tb, 8 * s), Color(G.r, G.g, G.b, 0.16))
 	draw_rect(Rect2(tb.position, Vector2(4 * s, tb.size.y)), G)
 	var tpx: int = int(20 * s)
-	_text(Vector2(tb.position.x + 16 * s, tb.position.y + tb.size.y * 0.5 + tpx * 0.36), "CONFIGURATION", tpx, G)
+	_text(Vector2(tb.position.x + 16 * s, tb.position.y + tb.size.y * 0.5 + tpx * 0.36), "CONFIGURATION", tpx, G, HORIZONTAL_ALIGNMENT_LEFT, tb.size.x * 0.5)
 	var dirty: bool = Settings.values != _snapshot
 	_text(Vector2(tb.position.x, tb.position.y + tb.size.y * 0.5 + 5 * s), "UNAPPLIED CHANGES //" if dirty else "OMF:2100 //",
 			int(12 * s), Color(1.0, 0.8, 0.3) if dirty else GD, HORIZONTAL_ALIGNMENT_RIGHT, tb.size.x - 12 * s)
@@ -263,7 +263,7 @@ func _draw() -> void:
 				value = "WINDOWED ONLY" if key == "video/resolution" else "OFF"
 			else:
 				value = Settings.label_for(key, Settings.get_value(key))
-		_text(Vector2(rr.position.x + 34 * s, base_y), label, ipx, col)
+		_text(Vector2(rr.position.x + 34 * s, base_y), label, ipx, col, HORIZONTAL_ALIGNMENT_LEFT, rr.end.x - vw - 10 * s - (rr.position.x + 34 * s) - 8 * s)
 		var vr: Rect2 = Rect2(rr.end.x - vw - 10 * s, rr.position.y, vw, rr.size.y)
 		_value_rects.append(vr if editable and not key.begins_with("__") else Rect2())
 		if not value.is_empty():
@@ -277,7 +277,7 @@ func _draw() -> void:
 							rr.size.y * 0.36), int(Settings.get_value(key)), col)
 					_text(Vector2(vr.position.x, base_y), value, ipx, col, HORIZONTAL_ALIGNMENT_RIGHT, vr.size.x - 24 * s)
 				else:
-					_text(Vector2(vr.position.x, base_y), value, ipx, vcol, HORIZONTAL_ALIGNMENT_CENTER, vr.size.x)
+					_text(Vector2(vr.position.x + 22 * s, base_y), value, ipx, vcol, HORIZONTAL_ALIGNMENT_CENTER, vr.size.x - 44 * s)
 			else:
 				_text(Vector2(vr.position.x, base_y), value, int(ipx * 0.8), vcol, HORIZONTAL_ALIGNMENT_RIGHT, vr.size.x)
 		if i < keys.size() - 1 and not (sel or i + 1 == selected):
@@ -290,6 +290,8 @@ func _draw() -> void:
 	var hints: Array = [["↑↓", "MOVE"], ["←→", "CHANGE"], ["ENTER", "SELECT"], ["ESC", "BACK"]]
 	var hx: float = bar.end.x - 16 * s
 	var hpx: int = int(13 * s)
+	var hint_txt: String = _hint_text(keys[selected])
+	hpx = TextFit.hint_px(hud.font, hints, hpx, bar.size.x - 34 * s - TextFit.text_w(hud.font, hint_txt, hpx) - 24 * s, 48 * s)
 	for k: int in range(hints.size() - 1, -1, -1):
 		var act: String = hints[k][1]
 		var kk: String = hints[k][0]
@@ -302,8 +304,8 @@ func _draw() -> void:
 		draw_rect(Rect2(hx, bar.position.y + 7 * s, kw, bar.size.y - 14 * s), G)
 		_text(Vector2(hx + 7 * s, by), kk, hpx, MenuHud.TEXT_DARK)
 		hx -= 26 * s
-	_text(Vector2(bar.position.x + 18 * s, bar.position.y + bar.size.y * 0.5 + hpx * 0.36), _hint_text(keys[selected]), hpx,
-			Color(1.0, 0.8, 0.3))
+	_text(Vector2(bar.position.x + 18 * s, bar.position.y + bar.size.y * 0.5 + hpx * 0.36), hint_txt, hpx,
+			Color(1.0, 0.8, 0.3), HORIZONTAL_ALIGNMENT_LEFT, hx - (bar.position.x + 18 * s))
 
 
 func _volume_bar(r: Rect2, v: int, col: Color) -> void:

@@ -1296,7 +1296,7 @@ func _draw_hd() -> void:
 		DASH_SIM:
 			_hd_sim(L)
 	if not hint.is_empty() and dash != DASH_NEW_PLAYER:
-		L.text_box(Rect2(32, 131, 248, 13), hint, HoloUi.AMBER)
+		L.text_box(Rect2(32, 131, 248, 13), hint, HoloUi.AMBER, 1, 1, -1, true, HoloLayout.TEXT_PAD)
 	if not popup.is_empty():
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.45))
 		L.panel(Rect2(40, 46, 240, 48), HoloUi.AMBER, Color(0.02, 0.05, 0.03, 0.95), 5.0)

@@ -227,11 +227,13 @@ func _draw_view() -> void:
 	var f: Font = _hud.font
 	var p: Dictionary = pages[page]
 	var head: String = (p.chapter + "  //  " + p.title).to_upper() if p.title != "" else p.chapter.to_upper()
-	_view.draw_string(f, box.position + Vector2(20.0 * s, 26.0 * s), head, HORIZONTAL_ALIGNMENT_LEFT, -1, int(15 * s), MenuHud.GREEN)
+	TextFit.draw(_view, f, box.position + Vector2(20.0 * s, 26.0 * s), head, int(15 * s), MenuHud.GREEN, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 40.0 * s)
 	var txt: String = str(p.text)
 	var shown: String = txt.substr(0, int(reveal))
-	var fs: int = int(24 * s)
 	var tw: float = box.size.x - 40.0 * s
+	# the page text (wrapped like _draw_wrapped, 1.35 line pitch) must fit above the hint line: shrink the font if needed
+	var fb: Dictionary = TextFit.fit_block(f, txt, int(24 * s), tw, box.size.y - 62.0 * s - 22.0 * s + 24.0 * s, mini(TextFit.MIN_PX, int(24 * s)), 1.35)
+	var fs: int = fb.px
 	_draw_wrapped(f, shown, txt, box.position + Vector2(20.0 * s, 62.0 * s), tw, fs, Color(0.88, 1.0, 0.92))
 	var hint: String = "%d / %d    ANY KEY: NEXT    ESC: SKIP" % [page + 1, pages.size()]
 	var hw: float = f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, int(13 * s)).x

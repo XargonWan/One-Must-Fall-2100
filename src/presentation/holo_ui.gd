@@ -93,13 +93,28 @@ static func panel(ci: CanvasItem, r: Rect2, s: float, title: String = "", col: C
 
 
 static func text(ci: CanvasItem, pos: Vector2, s: String, px: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1) -> void:
-	ci.draw_string(font(), pos, s, align, width, maxi(px, 6), col)
+	TextFit.draw(ci, font(), pos, s, px, col, align, width)
 
 
-## Word-wrapped text block inside r (top-left baseline handled), returns used height.
-static func paragraph(ci: CanvasItem, r: Rect2, s: String, px: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT) -> void:
-	ci.draw_multiline_string(font(), r.position + Vector2(0, px), s.replace("\r", ""), align, r.size.x, maxi(px, 6),
-			maxi(1, int(r.size.y / (px * 1.25))), col, TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND)
+## Word-wrapped text block inside r (top-left baseline handled); shrinks (down to a readable
+## minimum) so the wrapped block fits the rect height, ellipsis on the last row beyond that.
+static func paragraph(ci: CanvasItem, r: Rect2, s: String, px: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, reveal: int = -1) -> void:
+	var txt: String = s.replace("\r", "")
+	var fb: Dictionary = TextFit.fit_block(font(), txt, maxi(px, 6), r.size.x, r.size.y, mini(TextFit.MIN_PX, maxi(px, 6)), 1.25)
+	if not fb["ok"]:
+		TextFit.report("clip", s, fb["lines"].size() * fb["line_h"], r.size.y)
+	var fpx: int = fb["px"]
+	var y: float = r.position.y + fpx
+	var left: int = reveal # typewriter: the layout/size come from the FULL text, only the prefix is drawn
+	for line: String in fb["lines"]:
+		var part: String = line
+		if reveal >= 0:
+			part = line.substr(0, maxi(left, 0))
+			left -= line.length() + 1
+			if part.is_empty():
+				break
+		ci.draw_string(font(), Vector2(r.position.x, y), part, align, r.size.x, fpx, col)
+		y += fb["line_h"]
 
 
 ## Segmented stat bar (value 0..max).
@@ -201,6 +216,8 @@ static func hint_bar(ci: CanvasItem, size: Vector2, s: float, hints: Array) -> v
 	var hx: float = bar.end.x - 16 * s
 	var hpx: int = int(13 * s)
 	var f: Font = font()
+	# fit: the hint row (right-aligned) must not run into the NOTE text on the left
+	hpx = TextFit.hint_px(f, hints, hpx, bar.size.x - 34 * s - TextFit.text_w(f, MenuHud.NOTE, hpx) - 24 * s, 48 * s)
 	for k: int in range(hints.size() - 1, -1, -1):
 		var key: String = hints[k][0]
 		var act: String = hints[k][1]
@@ -213,14 +230,14 @@ static func hint_bar(ci: CanvasItem, size: Vector2, s: float, hints: Array) -> v
 		ci.draw_rect(Rect2(hx, bar.position.y + 7 * s, kw, bar.size.y - 14 * s), GREEN)
 		text(ci, Vector2(hx + 7 * s, by), key, hpx, TEXT_DARK)
 		hx -= 26 * s
-	text(ci, Vector2(bar.position.x + 18 * s, bar.position.y + bar.size.y * 0.5 + hpx * 0.36), MenuHud.NOTE, hpx, AMBER)
+	text(ci, Vector2(bar.position.x + 18 * s, bar.position.y + bar.size.y * 0.5 + hpx * 0.36), MenuHud.NOTE, hpx, AMBER, HORIZONTAL_ALIGNMENT_LEFT, hx - (bar.position.x + 18 * s))
 
 
 ## Screen title top-left ("OMF:2100 // TITLE") with an underline.
 static func header(ci: CanvasItem, size: Vector2, s: float, title: String, sub: String = "") -> void:
 	var e: float = edge(size) + 4 * s
 	text(ci, Vector2(e, 34 * s), "OMF:2100 //", int(12 * s), GREEN_DIM)
-	text(ci, Vector2(e, 62 * s), title, int(26 * s), GREEN)
+	text(ci, Vector2(e, 62 * s), title, int(26 * s), GREEN, HORIZONTAL_ALIGNMENT_LEFT, size.x - 2.0 * e - (TextFit.text_w(font(), sub, int(14 * s)) + 20 * s if not sub.is_empty() else 0.0))
 	ci.draw_line(Vector2(e, 72 * s), Vector2(size.x - e, 72 * s), dim(GREEN, 0.35), 1.0)
 	ci.draw_line(Vector2(e, 72 * s), Vector2(e + 320 * s, 72 * s), GREEN, maxf(1.0, 1.5 * s))
 	if not sub.is_empty():
@@ -234,9 +251,9 @@ const QUOTE_TYPE_CPS: float = 45.0 # typing speed (chars/s), like the newsroom
 ## Two stacked fields inside r: [P1 box, P2 box]. The name tag is the panel tab drawn ABOVE
 ## each box (tab_h), so the speaker label never overlaps the text. P1 hugs the left, P2 the right.
 static func quote_layout(r: Rect2, s: float) -> Array:
-	var tab_h: float = 14.0 * s
+	var tab_h: float = 11.5 * s # the name tab hangs 11 s into the box: text starts below it
 	var unit: float = r.size.y * 0.5
-	var bh: float = maxf(unit - tab_h - 4.0 * s, 10.0 * s)
+	var bh: float = maxf(unit - tab_h - 2.0 * s, 10.0 * s)
 	var bw: float = r.size.x * 0.88
 	return [
 		Rect2(r.position.x, r.position.y + tab_h, bw, bh),
@@ -264,5 +281,5 @@ static func quote_fields(ci: CanvasItem, r: Rect2, s: float, lines: Array, names
 		var b: Rect2 = boxes[k]
 		var col: Color = P1 if k == 0 else P2
 		panel(ci, b, s, String(names[k]).to_upper(), col)
-		var inner: Rect2 = Rect2(b.position.x + 22 * s, b.position.y + 14 * s, b.size.x - 44 * s, b.size.y - 18 * s)
-		paragraph(ci, inner, String(lines[k]).substr(0, int(shown[k])), px, col, HORIZONTAL_ALIGNMENT_LEFT if k == 0 else HORIZONTAL_ALIGNMENT_RIGHT)
+		var inner: Rect2 = Rect2(b.position.x + 22 * s, b.position.y + 11.5 * s, b.size.x - 44 * s, b.size.y - 12 * s)
+		paragraph(ci, inner, String(lines[k]), px, col, HORIZONTAL_ALIGNMENT_LEFT if k == 0 else HORIZONTAL_ALIGNMENT_RIGHT, int(shown[k]))

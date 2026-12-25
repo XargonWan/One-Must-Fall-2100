@@ -41,7 +41,7 @@ static func glow_line(ci: CanvasItem, pts: PackedVector2Array, col: Color, w: fl
 
 
 func _text(ci: CanvasItem, pos: Vector2, s: String, px: int, col: Color, align: int = HORIZONTAL_ALIGNMENT_LEFT, width: float = -1) -> void:
-	ci.draw_string(font, pos, s, align, width, px, col)
+	TextFit.draw(ci, font, pos, s, px, col, align, width)
 
 
 func item_at(p: Vector2) -> int:
@@ -76,7 +76,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 	ci.draw_colored_polygon(cut_rect(tb, 8 * s), Color(GREEN.r, GREEN.g, GREEN.b, 0.16))
 	ci.draw_rect(Rect2(tb.position, Vector2(4 * s, tb.size.y)), GREEN)
 	var tpx: int = int(20 * s)
-	_text(ci, Vector2(tb.position.x + 16 * s, tb.position.y + tb.size.y * 0.5 + tpx * 0.36), title, tpx, GREEN)
+	_text(ci, Vector2(tb.position.x + 16 * s, tb.position.y + tb.size.y * 0.5 + tpx * 0.36), title, tpx, GREEN, HORIZONTAL_ALIGNMENT_LEFT, tb.size.x - 16 * s - 110 * s)
 	_text(ci, Vector2(tb.position.x, tb.position.y + tb.size.y * 0.5 + 5 * s), "OMF:2100 //", int(12 * s),
 			GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, tb.size.x - 12 * s)
 	# corner ticks + header decoration
@@ -103,7 +103,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 			_text(ci, Vector2(rr.position.x + 12 * s, base_y), "▶", ipx, TEXT_DARK)
 		_text(ci, Vector2(rr.position.x + 40 * s, base_y), "%02d" % (i + 1), int(12 * s),
 				TEXT_DARK if (i == selected and enabled) else GREEN_DIM)
-		_text(ci, Vector2(rr.position.x + 70 * s, base_y), label, ipx, col)
+		_text(ci, Vector2(rr.position.x + 70 * s, base_y), label, ipx, col, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - 70 * s - 96 * s)
 		var val: String = "" if enabled else "LOCKED"
 		if enabled and i == selected:
 			val = "[ENTER]"
@@ -124,6 +124,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 		hints.append(["F4", "2D MENU"]) # dev only
 	var hx: float = bar.end.x - 16 * s
 	var hpx: int = int(13 * s)
+	hpx = TextFit.hint_px(font, hints, hpx, bar.size.x - 34 * s - TextFit.text_w(font, NOTE, hpx) - 24 * s, 48 * s)
 	for k: int in range(hints.size() - 1, -1, -1):
 		var key: String = hints[k][0]
 		var act: String = hints[k][1]
@@ -138,7 +139,7 @@ func draw(ci: CanvasItem, size: Vector2, title: String, items: Array, selected: 
 		_text(ci, Vector2(hx + 7 * s, by), key, hpx, TEXT_DARK)
 		hx -= 26 * s
 	_text(ci, Vector2(bar.position.x + 18 * s, bar.position.y + bar.size.y * 0.5 + hpx * 0.36), NOTE, hpx,
-			Color(1.0, 0.8, 0.3))
+			Color(1.0, 0.8, 0.3), HORIZONTAL_ALIGNMENT_LEFT, hx - (bar.position.x + 18 * s))
 	# version label
 	_text(ci, Vector2(0, size.y - 8 * s), "v" + str(ProjectSettings.get_setting("application/config/version", "?")),
 			int(11 * s), GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 28 * s)

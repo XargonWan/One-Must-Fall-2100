@@ -269,9 +269,8 @@ func _credit(sz: Vector2, s: float, a: float, small: String, big: String, notes:
 func _glow_text(pos: Vector2, txt: String, px: int, col: Color, width: float, glow: float) -> void:
 	if glow > 0.0:
 		for o: Vector2 in [Vector2(-2, 0), Vector2(2, 0), Vector2(0, -2), Vector2(0, 2)]:
-			_view.draw_string(_font, pos + o * (px / 32.0), txt, HORIZONTAL_ALIGNMENT_CENTER, width, px,
-					Color(MenuHud.GREEN, 0.18 * glow))
-	_view.draw_string(_font, pos, txt, HORIZONTAL_ALIGNMENT_CENTER, width, px, col)
+			TextFit.draw(_view, _font, pos + o * (px / 32.0), txt, px, Color(MenuHud.GREEN, 0.18 * glow), HORIZONTAL_ALIGNMENT_CENTER, width)
+	TextFit.draw(_view, _font, pos, txt, px, col, HORIZONTAL_ALIGNMENT_CENTER, width)
 
 
 func _logo_screen(sz: Vector2, s: float, a: float) -> void:
