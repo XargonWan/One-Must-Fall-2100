@@ -24,6 +24,17 @@ const PILOT_INFO: Array = [
 ]
 
 static var mode: int = MODE_VS_CPU
+
+
+## Mode name shown in the headers of the melee/VS screens.
+static func mode_title(m: int) -> String:
+	return "TRAINING MODE" if m == MODE_TRAINING else ("VERSUS MODE" if m == MODE_TWO_PLAYERS else "ARCADE MODE")
+
+
+## Side tag of the pilot panels: PLAYER n, or DUMMY for the training opponent.
+static func side_label(p: int, m: int) -> String:
+	return "DUMMY" if (m == MODE_TRAINING and p == 1) else "PLAYER %d" % (p + 1)
+
 ## settings gameplay.difficulty (0..), default 1 as settings.c; AI uses difficulty + 1.
 static var ai_difficulty: int = 1
 static var pilot_ids: Array[int] = [0, 1]

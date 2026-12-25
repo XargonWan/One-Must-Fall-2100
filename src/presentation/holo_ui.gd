@@ -225,3 +225,44 @@ static func header(ci: CanvasItem, size: Vector2, s: float, title: String, sub: 
 	ci.draw_line(Vector2(e, 72 * s), Vector2(e + 320 * s, 72 * s), GREEN, maxf(1.0, 1.5 * s))
 	if not sub.is_empty():
 		text(ci, Vector2(0, 62 * s), sub, int(14 * s), GREEN_DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - e)
+
+
+## ---- pre-fight quote fields (VS screen: ARCADE, VERSUS, TRAINING, TOURNAMENT share these) ----
+const QUOTE_TYPE_CPS: float = 45.0 # typing speed (chars/s), like the newsroom
+
+
+## Two stacked fields inside r: [P1 box, P2 box]. The name tag is the panel tab drawn ABOVE
+## each box (tab_h), so the speaker label never overlaps the text. P1 hugs the left, P2 the right.
+static func quote_layout(r: Rect2, s: float) -> Array:
+	var tab_h: float = 14.0 * s
+	var unit: float = r.size.y * 0.5
+	var bh: float = maxf(unit - tab_h - 4.0 * s, 10.0 * s)
+	var bw: float = r.size.x * 0.88
+	return [
+		Rect2(r.position.x, r.position.y + tab_h, bw, bh),
+		Rect2(r.end.x - bw, r.position.y + unit + tab_h, bw, bh),
+	]
+
+
+## Characters revealed per side after `elapsed` seconds: P1 types first, P2 replies after.
+static func quote_reveal(lines: Array, elapsed: float) -> Array:
+	var l0: int = String(lines[0]).length()
+	var l1: int = String(lines[1]).length()
+	var n: float = elapsed * QUOTE_TYPE_CPS
+	return [clampi(int(n), 0, l0), clampi(int(n - l0 - QUOTE_TYPE_CPS * 0.4), 0, l1)]
+
+
+## Draws both quote fields (boxed, name tag above, typed out). `names` are the speaker labels
+## (already resolved: pilot name, tournament name). P2's box appears when its first char types.
+static func quote_fields(ci: CanvasItem, r: Rect2, s: float, lines: Array, names: Array, elapsed: float) -> void:
+	var boxes: Array = quote_layout(r, s)
+	var shown: Array = quote_reveal(lines, elapsed)
+	var px: int = int(14 * s)
+	for k: int in 2:
+		if k == 1 and int(shown[1]) <= 0 and int(shown[0]) < String(lines[0]).length():
+			continue
+		var b: Rect2 = boxes[k]
+		var col: Color = P1 if k == 0 else P2
+		panel(ci, b, s, String(names[k]).to_upper(), col)
+		var inner: Rect2 = Rect2(b.position.x + 22 * s, b.position.y + 14 * s, b.size.x - 44 * s, b.size.y - 18 * s)
+		paragraph(ci, inner, String(lines[k]).substr(0, int(shown[k])), px, col, HORIZONTAL_ALIGNMENT_LEFT if k == 0 else HORIZONTAL_ALIGNMENT_RIGHT)

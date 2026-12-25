@@ -334,7 +334,7 @@ func _draw_moves_hd(s: float) -> void:
 	var y: float = r.position.y + 50.0 * s
 	if _two_tabs and _har_info.size() == 2:
 		for k: int in 2:
-			var lab: String = ("PLAYER 1" if k == 0 else ("DUMMY" if training != null else "PLAYER 2")) + "  " + String(_har_info[k].name)
+			var lab: String = MatchSetup.side_label(k, MatchSetup.MODE_TRAINING if training != null else MatchSetup.MODE_TWO_PLAYERS) + "  " + String(_har_info[k].name)
 			var tb: Rect2 = Rect2(r.position.x + 16.0 * s + k * (w * 0.5 - 8.0 * s), y - 8.0 * s, w * 0.5 - 24.0 * s, 28.0 * s)
 			var on: bool = k == _tab
 			if on:

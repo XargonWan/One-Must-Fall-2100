@@ -14,7 +14,6 @@ const LOCAL_UI: String = "res://assets/ui/unlicensed/"
 const COLOR_YELLOW: int = 0xCF
 const COLOR_GREEN: int = 0xA7
 const Prefight = preload("res://src/modes/prefight_lines.gd")
-const TYPE_CPS: float = 45.0 # pre-fight text typing speed (chars/s), like the newsroom
 
 var bk: BkFile
 var pal: PackedColorArray
@@ -35,6 +34,8 @@ func _ready() -> void:
 	InputSetup.ensure()
 	if "--melee-2p" in OS.get_cmdline_user_args():
 		MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
+	if "--training" in OS.get_cmdline_user_args():
+		MatchSetup.mode = MatchSetup.MODE_TRAINING
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--vs-pilots="): # dev: open VS directly with pilot ids, e.g. 21,0
 			var ps: PackedStringArray = a.get_slice("=", 1).split(",")
@@ -88,22 +89,9 @@ func _pick_lines() -> void:
 	_lines_t0 = Time.get_ticks_msec() / 1000.0
 
 
-## Typed-out exchange: P1 line (left, P1 colour) then the reply (right, P2 colour).
+## Typed-out exchange in boxed fields: the shared HoloUi.quote_fields (every mode).
 func _draw_exchange(r: Rect2, s: float, t: float) -> void:
-	var px: int = int(15 * s)
-	var n: float = (t - _lines_t0) * TYPE_CPS
-	var l0: String = String(_lines[0])
-	var l1: String = String(_lines[1])
-	var c0: int = clampi(int(n), 0, l0.length())
-	var c1: int = clampi(int(n - l0.length() - TYPE_CPS * 0.4), 0, l1.length())
-	var half: float = r.size.y * 0.5
-	var lab: int = int(12 * s)
-	HoloUi.text(self, Vector2(r.position.x, r.position.y + lab), _hd_name(0).to_upper(), lab, HoloUi.P1)
-	HoloUi.paragraph(self, Rect2(r.position.x, r.position.y + lab + 2 * s, r.size.x * 0.8, half - lab), l0.substr(0, c0), px, HoloUi.P1)
-	if c1 > 0 or c0 >= l0.length():
-		var y1: float = r.position.y + half
-		HoloUi.text(self, Vector2(r.position.x, y1 + lab), _hd_name(1).to_upper(), lab, HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT, r.size.x)
-		HoloUi.paragraph(self, Rect2(r.position.x + r.size.x * 0.2, y1 + lab + 2 * s, r.size.x * 0.8, half - lab), l1.substr(0, c1), px, HoloUi.P2, HORIZONTAL_ALIGNMENT_RIGHT)
+	HoloUi.quote_fields(self, r, s, _lines, [_hd_name(0), _hd_name(1)], t - _lines_t0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -315,7 +303,7 @@ func _hd_mouse(event: InputEvent) -> bool:
 
 
 func _mode_title() -> String:
-	return "TRAINING MODE" if training else ("VERSUS MODE" if two_players else "ARCADE MODE")
+	return MatchSetup.mode_title(MatchSetup.mode)
 
 
 func _hd_name(p: int) -> String:
@@ -340,7 +328,7 @@ func _draw_hd() -> void:
 		var pcol: Color = HoloUi.P1 if left else HoloUi.P2
 		var x0: float = HoloUi.edge(size) if left else size.x - HoloUi.edge(size) - col_w
 		var rect: Rect2 = Rect2(x0, top, col_w, bottom - top - 140 * s)
-		HoloUi.panel(self, rect, s, ("DUMMY" if training and not left else "PLAYER %d" % (p + 1)) if (two_players or left) else "OPPONENT", pcol)
+		HoloUi.panel(self, rect, s, MatchSetup.side_label(p, MatchSetup.mode) if (two_players or left) else "OPPONENT", pcol)
 		# 3D HAR fills the panel; portrait card in the lower outer corner
 		if p < _stages.size():
 			var hr: Rect2 = Rect2(rect.position.x, rect.position.y + 4 * s, rect.size.x, rect.size.y - 30 * s)

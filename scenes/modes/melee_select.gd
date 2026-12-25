@@ -329,7 +329,7 @@ func training_player(player: int) -> int:
 
 
 func _mode_title() -> String:
-	return "TRAINING MODE" if training else ("VERSUS MODE" if two_players else "ARCADE MODE")
+	return MatchSetup.mode_title(MatchSetup.mode)
 
 
 ## handle_action()
@@ -877,7 +877,7 @@ func _max_portrait_w(ph: float, s: float) -> float:
 
 func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, done: bool) -> void:
 	var left: bool = p == 0
-	HoloUi.panel(self, rect, s, ("DUMMY" if training and p == 1 else "PLAYER %d" % (p + 1)), pcol)
+	HoloUi.panel(self, rect, s, MatchSetup.side_label(p, MatchSetup.mode), pcol)
 	var pw: float = rect.size.x - 32 * s
 	var tex: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
 	var ph: float = pw * 0.62
@@ -983,7 +983,7 @@ func _draw_hd_har_page(s: float, t: float) -> void:
 func _draw_hd_player(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, pilot_page: bool, done: bool) -> void:
 	var left: bool = p == 0
 	var name: String = MatchSetup.pilot_name(pid)
-	HoloUi.panel(self, rect, s, ("DUMMY" if training and p == 1 else "PLAYER %d" % (p + 1)), pcol)
+	HoloUi.panel(self, rect, s, MatchSetup.side_label(p, MatchSetup.mode), pcol)
 	if pilot_page:
 		var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, rect.size.x - 32 * s, (rect.size.x - 32 * s) * 0.5)
 		var tex: Texture2D = PilotPortraits.get_tex(pid, "big") if use_new_portraits else null
