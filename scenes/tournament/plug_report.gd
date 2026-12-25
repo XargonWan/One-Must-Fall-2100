@@ -20,6 +20,16 @@ const MECHLAB_SCENE: String = "res://scenes/tournament/mechlab.tscn"
 const COLOR_YELLOW: int = 0xCF
 ## Dr. Lynn Yarr's portrait box: bottom-left corner where Plug's portrait (anim 2) stood.
 const LYNN_RECT: Rect2 = Rect2(2, 116, 82, 82)
+## Dialogue box: left edge / bottom edge in logical units, max width = this fraction of the screen.
+const DLG_LEFT: float = 86.0
+const DLG_BOTTOM: float = 198.0
+const DLG_MAX_FRAC: float = 0.58
+
+
+## Max dialogue box width in logical units: a fraction of the screen, never past the right edge.
+static func dialogue_max_w(screen: Vector2, sc: float) -> float:
+	var edge: float = HoloLayout.edge_margin(screen) / sc
+	return minf(DLG_MAX_FRAC * screen.x / sc, screen.x / sc - DLG_LEFT - edge)
 const LYNN_DIR: String = "res://assets/tournament/lynn/lynn_%s.png"
 
 var bk: BkFile
@@ -369,7 +379,12 @@ func _draw_hd() -> void:
 	_draw_crew(L.r, 1)
 	# Plug: portrait in a holo frame + text panel
 	var pr: Rect2 = _sprite_rect(2, 1 if happy else 0, -10, 150)
-	L.panel(Rect2(86, 152, 230, 46), HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
+	# dialogue box sized to its text (rigid, anchored bottom-left next to Lynn; see HoloLayout.dialogue_size)
+	var B: HoloLayout = HoloLayout.new(self, size, font, 100000.0, 0.0)
+	var ptext: String = TournamentRun.plug_text()
+	var dlg: Dictionary = HoloLayout.dialogue_size(ptext, B.adv, B.cell_h, dialogue_max_w(size, B.sc))
+	var box: Rect2 = Rect2(Vector2(DLG_LEFT, DLG_BOTTOM) - Vector2(0, (dlg.size as Vector2).y), dlg.size)
+	B.panel(box, HoloUi.AMBER, Color(0.02, 0.04, 0.02, 0.85), 4.0)
 	var lynn: Texture2D = _lynn_tex(pt)
 	if lynn != null:
 		# owner: no frame, Lynn cut out (transparent art) standing in the bottom-left corner,
@@ -380,12 +395,12 @@ func _draw_hd() -> void:
 		var w: float = h * c.size.x / c.size.y
 		var dst: Rect2 = Rect2(Vector2(dst_full.position.x, size.y - h), Vector2(w, h))
 		draw_texture_rect_region(lynn, dst, c)
-		L.text_line(Vector2(90, 145), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
+		B.text_line(Vector2(box.position.x + 2, box.position.y - B.cell_h - 2), TournamentRun.MECHANIC_NAME, HoloUi.AMBER)
 	elif pr.size != Vector2.ZERO:
 		var ptex: Texture2D = _obj_tex(2, 1 if happy else 0)
 		draw_texture_rect(ptex, L.rk(pr), false, Color(0.9, 1.0, 0.9, 1.0))
 		MenuHud.glow_line(self, MenuHud.cut_rect(L.r(pr.intersection(Rect2(0, 0, 320, 200))), 4 * L.sc), HoloUi.AMBER, maxf(1.0, 0.35 * L.sc))
-	L.text_box(Rect2(90, 156, 200, 55), TournamentRun.plug_text(), HoloUi.AMBER, 1, 0)
+	B.text_box(Rect2(box.position.x + 5, box.position.y + 4, box.size.x - 10, box.size.y - 8), ptext, HoloUi.AMBER, 1, 0)
 	var pb: String = _paint_banner()
 	if not pb.is_empty():
 		var pulse: float = 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.006)

@@ -15,6 +15,8 @@ var cell_h: float = 6.0
 var t: float = 0.0
 ## Accent for the next button() calls (GREEN by default; mechlab TUNING sell mode uses orange).
 var tint: Color = HoloUi.GREEN
+## Logical px of padding each side inside text_box rects.
+const TEXT_PAD: float = 1.5
 const ORANGE: Color = Color(1.0, 0.55, 0.12)
 
 
@@ -163,8 +165,16 @@ func text_line(lp: Vector2, s: String, col: Color, align: int = HORIZONTAL_ALIGN
 	var fpx: int = size_px if size_px > 0 else px()
 	var sw: float = hw(lp.x, lw) if lw > 0 else -1.0
 	if sw > 0:
-		while fpx > 6 and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fpx).x > sw:
-			fpx -= 1
+		# shrink-to-fit with ~4% padding (text never touches its frame), ellipsis below the minimum size
+		var avail: float = sw * TextFit.PAD_FRAC
+		var natural: float = TextFit.width(f, s, fpx)
+		if natural > avail:
+			fpx = TextFit.fit_px(f, s, fpx, avail, mini(TextFit.MIN_PX, fpx))
+			if TextFit.width(f, s, fpx) > sw:
+				TextFit.report("clip", s, TextFit.width(f, s, fpx), sw)
+				s = TextFit.ellipsize(f, s, fpx, sw)
+			elif TextFit.audit and fpx < int(size_px.y / 90.0):
+				TextFit.report("tiny", s, fpx, 0)
 	var pos: Vector2 = p(lp) + Vector2(0, cell_h * sc * 0.5 + fpx * 0.36)
 	ci.draw_string(f, pos, s, align, sw, fpx, col)
 
@@ -174,13 +184,61 @@ func text_center(y: float, x0: float, w: float, s: String, col: Color) -> void:
 	text_line(Vector2(x0, y), s, col, HORIZONTAL_ALIGNMENT_CENTER, w)
 
 
+## Greedy word wrap of s (paragraphs split on \n) to at most max_chars per line.
+static func wrap_lines(s: String, max_chars: int) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for para: String in s.replace("\r", "").split("\n"):
+		var line: String = ""
+		for word: String in para.split(" ", false):
+			if line.is_empty():
+				line = word
+			elif line.length() + 1 + word.length() <= max_chars:
+				line += " " + word
+			else:
+				lines.append(line)
+				line = word
+		if not line.is_empty():
+			lines.append(line)
+	return lines
+
+
+## Narrowest column count (<= max_cols) that keeps the line count the text needs at max_cols,
+## so the box re-flows to the text instead of keeping its maximum width. Returns the width of
+## the longest wrapped line (>= min_cols), i.e. the real text width in characters.
+static func fit_cols(s: String, max_cols: int, min_cols: int = 1) -> int:
+	max_cols = maxi(max_cols, 1)
+	var rows: int = wrap_lines(s, max_cols).size()
+	var c: int = max_cols
+	while c > 1 and wrap_lines(s, c - 1).size() == rows:
+		c -= 1
+	var widest: int = 0
+	for l: String in wrap_lines(s, c):
+		widest = maxi(widest, l.length())
+	return clampi(maxi(widest, min_cols), 1, max_cols)
+
+
+## Dialogue box sized to its text (logical units): width = wrapped text width + 2 pad.x, never
+## wider than max_w; height = rows * line height + 2 pad.y. Returns {size, cols, rows}.
+static func dialogue_size(s: String, adv_w: float, cell_height: float, max_w: float, pad: Vector2 = Vector2(5, 4), min_cols: int = 13) -> Dictionary:
+	var max_cols: int = maxi(1, int((max_w - 2.0 * pad.x) / adv_w))
+	var cols: int = fit_cols(s, max_cols, mini(min_cols, max_cols))
+	var rows: int = maxi(1, wrap_lines(s, cols).size())
+	return {"size": Vector2(cols * adv_w + 2.0 * pad.x, rows * (cell_height + 1.0) - 1.0 + 2.0 * pad.y), "cols": cols, "rows": rows}
+
+
 ## PalTex.draw_text equivalent: same wrapping (original char count), halign 0/1/2, valign 0 top / 1 centre.
 ## `reveal` >= 0 draws only the first `reveal` characters of `s`, laid out like the whole text
 ## (typewriter reveal without words jumping between lines).
 func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1, reveal: int = -1, keep_case: bool = true) -> void:
 	if s.is_empty():
 		return
-	var max_chars: int = maxi(1, int(lr.size.x / adv))
+	var f: Font = HoloUi.font()
+	var base: int = px()
+	var pad: float = TEXT_PAD # logical px kept free at each side (text never touches the frame)
+	var iw: float = maxf(1.0, lr.size.x - 2.0 * pad)
+	var sr: Rect2 = r(lr)
+	var avail_w: float = maxf(1.0, sr.size.x - 2.0 * pad * sc)
+	var max_chars: int = maxi(1, int(iw / adv))
 	var lines: PackedStringArray = []
 	for para: String in s.replace("\r", "").split("\n"):
 		var line: String = ""
@@ -195,6 +253,21 @@ func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1
 		if not line.is_empty():
 			lines.append(line)
 	var lh: float = cell_h + 1
+	var fpx: int = base
+	# measure: original char-count lines must fit the rect width and height at the HD font, else
+	# re-wrap by measured width and shrink the font until the block fits (min readable size)
+	var shown: String = s.replace("\r", "") if keep_case else s.replace("\r", "").to_upper()
+	var widest: float = 0.0
+	for l: String in lines:
+		widest = maxf(widest, TextFit.width(f, l if keep_case else l.to_upper(), base))
+	if widest > avail_w or lines.size() * lh * sc > sr.size.y + 0.5 * sc:
+		var fb: Dictionary = TextFit.fit_block(f, shown, base, avail_w, sr.size.y, mini(TextFit.MIN_PX, base), (lh * sc) / maxf(1.0, base))
+		fpx = fb["px"]
+		lines = fb["lines"]
+		lh = fb["line_h"] / sc
+		if not fb["ok"]:
+			TextFit.report("clip", s, lines.size() * fb["line_h"], sr.size.y)
+		keep_case = true # already case-converted above
 	var total: float = lines.size() * lh - 1
 	var y: float = lr.position.y
 	if valign == 1:
@@ -210,7 +283,7 @@ func text_box(lr: Rect2, s: String, col: Color, halign: int = 1, valign: int = 1
 				break
 			if al != HORIZONTAL_ALIGNMENT_LEFT and part.length() < line.length():
 				part = part + " ".repeat(line.length() - part.length()) # keep the full line's alignment
-		text_line(Vector2(lr.position.x, y), part, col, al, lr.size.x, 0, keep_case)
+		text_line(Vector2(lr.position.x + pad, y), part, col, al, iw, fpx, keep_case)
 		y += lh
 
 
