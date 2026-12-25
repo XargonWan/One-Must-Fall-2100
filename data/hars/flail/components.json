@@ -52,10 +52,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "primary": 16,
-    "fixed": 26,
-    "tertiary": 144,
-    "secondary": 76
+    "secondary": 54,
+    "primary": 8,
+    "tertiary": 26
    },
    "material": "flail_arm_r_paint",
    "stats": {}
@@ -65,6 +64,7 @@
    "socket": "socket_leg_r",
    "socket_bone": "thigh_r",
    "bones": [
+    "foot_r",
     "shin_r",
     "thigh_r"
    ],
@@ -77,10 +77,9 @@
     "column_low"
    ],
    "faces_per_channel": {
-    "tertiary": 170,
-    "fixed": 52,
-    "primary": 396,
-    "secondary": 26
+    "tertiary": 142,
+    "primary": 178,
+    "secondary": 18
    },
    "material": "flail_leg_r_paint",
    "stats": {}
@@ -99,10 +98,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 102,
-    "fixed": 26,
-    "tertiary": 83,
-    "secondary": 51
+    "secondary": 54,
+    "primary": 8,
+    "tertiary": 26
    },
    "material": "flail_arm_l_paint",
    "stats": {}
@@ -112,16 +110,18 @@
    "socket": "socket_torso",
    "socket_bone": "spine",
    "bones": [
-    "chest"
+    "chest",
+    "upperarm_l",
+    "upperarm_r"
    ],
    "parts": [
     "body",
     "strut_r"
    ],
    "faces_per_channel": {
-    "tertiary": 278,
-    "primary": 62,
-    "secondary": 28
+    "tertiary": 650,
+    "primary": 68,
+    "secondary": 20
    },
    "material": "flail_torso_paint",
    "stats": {}
@@ -137,8 +137,9 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 154,
-    "secondary": 6
+    "tertiary": 26,
+    "secondary": 6,
+    "primary": 6
    },
    "material": "flail_head_paint",
    "stats": {}
@@ -208,8 +209,9 @@
     "hub"
    ],
    "faces_per_channel": {
-    "tertiary": 126,
-    "primary": 300
+    "tertiary": 38,
+    "secondary": 18,
+    "primary": 128
    },
    "material": "flail_leg_l_paint",
    "stats": {}
@@ -219,15 +221,17 @@
    "socket": "socket_pelvis",
    "socket_bone": "pelvis",
    "bones": [
-    "pelvis"
+    "pelvis",
+    "shin_l",
+    "thigh_l"
    ],
    "parts": [
     "gearbox"
    ],
    "faces_per_channel": {
-    "secondary": 51,
-    "primary": 14,
-    "tertiary": 95
+    "primary": 140,
+    "secondary": 10,
+    "tertiary": 114
    },
    "material": "flail_pelvis_paint",
    "stats": {}
