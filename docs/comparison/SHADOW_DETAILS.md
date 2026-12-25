@@ -20,13 +20,13 @@ like the original palette remap. With Crystal they are blue body and cream studs
 | Sprite / HD feature | Model part | Match by eye |
 |---|---|---|
 | Small round helmet that sweeps back into a ridge down the upper back | `head` (16-sided superellipse loft, crown behind centre, tail to row 12.6) | yes (front/back); 3/4 hood a bit smaller than HD |
-| Hood open on the sides, dark interior | `hood_gap` (F) | partly: HD opening is larger/deeper |
+| Hood open on the sides, dark interior | `hood_gap` (F, pass 2: larger, higher, set back) | yes |
 | Red eyes under the brim, lower corners | `eye` domes | yes |
 | Thin dark neck | `neck` cylinder | yes |
 | Inverted-triangle chest, rounded surface | `chest` (9 superellipse rings, hw 23.6 -> 8) | yes (f00/f10); HD front face is flatter |
 | ~20 red domed studs (chest, shoulders, flanks, back) | `studf*`, `studb*`, `studs*`, `stud_belly`, `stud_back`, `sho_stud` | yes (domes, positions from the sprite S clusters) |
 | Gold crescent with horns, red stud in the notch | `crescent` (quad ribbon on the chest surface) + `stud_belly` | yes |
-| Gold segmented bands up the flanks (HD f03) | `band0-5` | partly: HD band is wider and more frontal at 54 deg |
+| Gold segmented bands up the flanks (HD f03) | `band0-5` (pass 2: 3.4 px wide, 44-116 deg path) | yes (at 30 deg they showed as a V on the front, HD f00 has none) |
 | Red belt | `belt` | yes |
 | Pelvis with front V flap, hip studs | `pelvis`, `flap`, `studh*` | yes |
 | Slim cylindrical upper arms, gold elbow cuff | `upperarm`, `cuff` (ribbed P) | yes |
@@ -36,9 +36,11 @@ like the original palette remap. With Crystal they are blue body and cream studs
 | Blue knee guard | `knee` | yes (HD guard is more pointed) |
 | Gold segmented shins with a pointed blue front plate | `shin_core` (ribbed P), `greave` | yes |
 | Blue ankle cuff | `ankle` | yes |
-| Foot: red spike forward and red spike behind | `toe_spike`, `heel_spike` cones | yes (HD has a second, smaller toe prong) |
+| Foot: red spike forward and red spike behind | `toe_spike`, `heel_spike` cones + `toe_spike2` | yes |
+| Helmet size at 54 deg / side | `head` rings widened (pass 2) | yes |
 
-Open (not yes): hood size/opening at 54 deg and the side views, flank band width/path, second toe prong.
+Pass 2 closed the open lines. The blend still shows soft doubling at f03 and the side views, where the HD chest is deeper
+and more sculpted than the low-poly superellipse. That doubling is about shading and volume, not missing parts.
 The colour-error metric stays at ~40-70/255 per region for all views (v1: 55-78). Most of the remaining error is
 the HD's glossy pre-rendered shading against flat Blender colours, so judge the heat map together with the blend.
 

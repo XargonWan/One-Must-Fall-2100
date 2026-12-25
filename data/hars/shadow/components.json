@@ -138,7 +138,7 @@
    "faces_per_channel": {
     "primary": 394,
     "tertiary": 116,
-    "secondary": 68
+    "secondary": 102
    },
    "material": "shadow_leg_r_paint",
    "stats": {}
@@ -188,7 +188,7 @@
    "faces_per_channel": {
     "primary": 394,
     "tertiary": 116,
-    "secondary": 68
+    "secondary": 102
    },
    "material": "shadow_leg_l_paint",
    "stats": {}

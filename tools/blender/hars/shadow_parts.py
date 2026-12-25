@@ -162,17 +162,17 @@ _HEAD = [  # (front row, cx, rf front, rb back, ry)
     (0.0, -0.8, 1.2, 1.2, 1.4),
     (0.5, -0.6, 3.6, 3.9, 3.9),
     (1.5, -0.4, 5.2, 5.6, 5.4),
-    (3.0, -0.2, 6.6, 6.9, 6.6),
-    (4.6, 0.0, 7.2, 7.1, 6.8),
-    (5.4, 0.0, 5.4, 7.1, 6.7),
-    (7.2, -0.2, 4.6, 6.9, 6.2),
+    (3.0, -0.2, 6.8, 7.3, 6.9),
+    (4.6, 0.0, 7.4, 7.6, 7.2),
+    (5.4, 0.0, 5.6, 7.6, 7.1),
+    (7.2, -0.2, 4.8, 7.3, 6.6),
     (9.0, -0.6, 3.0, 6.3, 4.6),
     (10.6, -3.4, 1.2, 3.4, 2.6),
     (12.6, -5.6, 0.3, 0.6, 0.8),
 ]
 add("head", "head", solid([sel_ring(cx, 0, FT(r), rf, rb, ry, 20, 2.2) for r, cx, rf, rb, ry in _HEAD], T))
 # the hood is open on the sides (HD views 4-6 / 14-16): dark (F) recess under the brim on each side
-add("hood_gap", "head", tube((0.4, -4.6, FR(7.4)), (0.4, -6.6, FR(7.4)), [(0, 3.4), (1, 3.2)], 12, F, sq=(1.0, 1.05)),
+add("hood_gap", "head", tube((-0.2, -4.6, FR(6.6)), (-0.2, -7.2, FR(6.6)), [(0, 3.4), (1, 3.2)], 12, F, sq=(1.0, 1.2)),
     both=True)
 # red eyes peeking out under the front brim at the lower corners (f00 rows 8-9 cols 62/71)
 add("eye", "head", dome((3.4, -3.9, FR(8.3)), (1, -0.6, -0.2), 1.1), both=True)
@@ -277,13 +277,13 @@ def chest_ang(r, deg, lift=0.0):
 
 # segmented gold bands up the flanks (HD f03: from the crescent horn, along the side, up to the armpit; sprite f05
 # side view P column at x ~0.4, front rows 22-28): short plates with gaps along a path on the chest surface
-_BAND = [(32.5, 40), (30.4, 51), (28.3, 62), (26.2, 73), (24.1, 84), (22.0, 95), (19.9, 106)]
+_BAND = [(32.5, 44), (30.4, 56), (28.3, 68), (26.2, 80), (24.1, 92), (22.0, 104), (19.9, 116)]
 for _k, ((_r0, _a0), (_r1, _a1)) in enumerate(zip(_BAND, _BAND[1:])):
     _ra, _aa = _r0 + (_r1 - _r0) * 0.1, _a0 + (_a1 - _a0) * 0.1
     _rb2, _ab = _r0 + (_r1 - _r0) * 0.9, _a0 + (_a1 - _a0) * 0.9
     _ring = []
     for _rr, _aa2 in ((_ra, _aa), (_rb2, _ab)):
-        for _dz, _lf in ((-1.1, -0.6), (1.1, -0.6), (1.1, 0.55), (-1.1, 0.55)):
+        for _dz, _lf in ((-1.7, -0.6), (1.7, -0.6), (1.7, 0.6), (-1.7, 0.6)):
             _x, _y, _z = chest_ang(_rr + _dz * COS, _aa2, _lf)
             _ring.append((_x, _y, _z))
     add(f"band{_k}", "chest", solid([_ring[:4], _ring[4:]], P), both=True)
@@ -335,6 +335,8 @@ add("ankle", "foot", tube((_sx, _ly, FT(75.2)), (_sx, _ly, FB(80.0)),
                           [(0, 3.3), (0.2, 3.7), (0.8, 3.7), (1, 2.8)], 12, T), both=True)
 # feet: a long red cone forward (side rows 78-83 reach col 0) and a heel cone behind (to col 18)
 add("toe_spike", "foot", cone((_sx + 1.5, _ly, FR(79.0)), (XC(0), _ly, FR(81.6)), 2.3, 8, S, sink=2.0), both=True)
+add("toe_spike2", "foot", cone((_sx + 1.0, _ly + 1.3, FR(80.2)), (XC(4.0), _ly + 1.6, FR(82.8)), 1.3, 8, S, sink=1.5),
+    both=True)
 add("heel_spike", "foot", cone((_sx - 1.5, _ly, FR(79.8)), (XC(18.5), _ly, FR(81.0)), 1.7, 8, S, sink=1.5),
     both=True)
 
