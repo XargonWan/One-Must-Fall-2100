@@ -26,6 +26,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 P, S, T, F, W = 1, 2, 3, 4, 5  # W = fixed white (eyes)
+STEEL = 8  # fixed light steel (joint balls): har_recolor.gdshader draws it light grey for every colour scheme
 SHARP_DEG = 40  # edges folding more than this stay crisp (box/chamfer edges); rounder parts shade smooth
 G = 6  # glow: crystal/eye material (secondary hue, fresnel + inner glow in har_recolor.gdshader)
 _AX = {"x": 0, "y": 1, "z": 2}

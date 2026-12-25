@@ -31,6 +31,7 @@ import sculpt_hull as H
 CH_RGBA = {1: (1, 0, 0, 1), 2: (0, 1, 0, 1), 3: (0, 0, 1, 1), 4: (0, 0, 0, 1), 0: (0, 0, 0, 1), 5: (1, 1, 1, 1),
            6: (0.5, 1, 0, 1),  # 6 = glow (crystal/eyes): secondary hue + glow flag (r 0.5)
            7: (0.35, 0.35, 0.35, 1)}  # 7 = BORE: dark hollow interior (nozzles), grey ~0.1 after the glTF export
+CH_RGBA[8] = (0.62, 0.62, 0.62, 1)  # 8 = STEEL: fixed light metal (joint balls), grey ~0.34 after the glTF export
 
 
 # ---------------------------------------------------------------- 2D: outline tracing

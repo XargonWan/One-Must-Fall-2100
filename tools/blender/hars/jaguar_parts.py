@@ -11,10 +11,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, W, _orient, box, joint, loft, mirror, prism, rect  # noqa: E402
+from sculpt_clean import STEEL, P, S, T, W, _orient, box, joint, loft, mirror, prism, rect  # noqa: E402
 
 
-def drum(c, r, axis, hl, ch=P, sides=20, e=0.35):
+def drum(c, r, axis, hl, ch=STEEL, sides=20, e=0.35):
     """HD-reference joint ring: a short cylinder (8 sides) with a small edge bevel, not a ball."""
     i = "xyz".index(axis)
     a, b = c[(i + 1) % 3], c[(i + 2) % 3]
@@ -23,7 +23,7 @@ def drum(c, r, axis, hl, ch=P, sides=20, e=0.35):
                        for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
 
 
-def ball(c, r, axis="y", ch=P, sides=18, stacks=10):
+def ball(c, r, axis="y", ch=STEEL, sides=18, stacks=10):
     """True sphere (owner: the original joints are BALLS): lofted rings along `axis`, `sides` round, smooth shaded."""
     i = "xyz".index(axis)
     a, b = c[(i + 1) % 3], c[(i + 2) % 3]

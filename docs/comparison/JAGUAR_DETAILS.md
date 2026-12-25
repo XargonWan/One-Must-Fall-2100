@@ -96,3 +96,7 @@ corner (top ring y 13.6, z Z_NECK-0.6), its base is buried 3 px inside the chest
 on the native line (authored in pre-fit space). The circled "stub" was the shoulder joint ball (arm joint, kept);
 the spike base now covers that corner. Turntable mean IoU 0.802 -> 0.808; 0/54/90/180 overlays yellow on the
 spikes; VS screen and menu close-up checked; 80 tests green.
+
+## Joint colour (fixed steel)
+- Joint balls (shoulder, elbow, wrist, hip, knee, ankle) and the waist/neck drums use paint channel 8 = STEEL (`sculpt_clean.STEEL`, vertex colour 0.62 grey): `har_recolor.gdshader` draws it light grey (bright half of the metal ramp + fresnel rim) for every colour scheme, like the original/HD grey rings. Before, they took paint channel P (red).
+- Verified: melee HAR page (blue scheme) joints grey/white, armour blue, balls touch both limb parts; pose strips idle/walk/punch/kick/cannon show no floating balls; CPU match `--log-3d-fallbacks`: 0 fallbacks. Note: pose_strip uses an empty palette, so it cannot show colour; colour checked on the melee page only (one scheme). Not done: per-joint HD zoom comparison sheets and a P2 mirrored colour check beyond the strip's mirrored row.
