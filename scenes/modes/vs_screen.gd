@@ -20,7 +20,8 @@ var bk: BkFile
 var pal: PackedColorArray
 var small_font: OmfBitmapFont
 var tex_cache: Dictionary = {}
-var two_players: bool = false
+var two_players: bool = false # two human-chosen sides + arena choice (VERSUS MODE, TRAINING MODE)
+var training: bool = false
 static var _cpu_arena: int = 0
 var photo_tex: Array = [null, null]
 var photo_sprite: Array = [{}, {}]
@@ -38,7 +39,8 @@ func _ready() -> void:
 		if a.begins_with("--vs-pilots="): # dev: open VS directly with pilot ids, e.g. 21,0
 			var ps: PackedStringArray = a.get_slice("=", 1).split(",")
 			MatchSetup.pilot_ids = [ps[0].to_int(), ps[ps.size() - 1].to_int()]
-	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS
+	training = MatchSetup.mode == MatchSetup.MODE_TRAINING
+	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS or training
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
 	if bk == null or bk.palettes.is_empty():
@@ -312,6 +314,10 @@ func _hd_mouse(event: InputEvent) -> bool:
 	return false
 
 
+func _mode_title() -> String:
+	return "TRAINING MODE" if training else ("VERSUS MODE" if two_players else "ARCADE MODE")
+
+
 func _hd_name(p: int) -> String:
 	var pd: Dictionary = MatchSetup.pilot(p)
 	if TournamentRun.active:
@@ -324,7 +330,7 @@ func _draw_hd() -> void:
 	var t: float = Time.get_ticks_msec() / 1000.0
 	HoloUi.backdrop(self, size, t)
 	_btn.clear()
-	var mode: String = "TOURNAMENT" if TournamentRun.active else ("TWO PLAYER GAME" if two_players else "ONE PLAYER GAME")
+	var mode: String = "TOURNAMENT" if TournamentRun.active else _mode_title()
 	HoloUi.header(self, size, s, "VERSUS", mode)
 	var top: float = 96 * s
 	var col_w: float = 400 * s
@@ -334,7 +340,7 @@ func _draw_hd() -> void:
 		var pcol: Color = HoloUi.P1 if left else HoloUi.P2
 		var x0: float = HoloUi.edge(size) if left else size.x - HoloUi.edge(size) - col_w
 		var rect: Rect2 = Rect2(x0, top, col_w, bottom - top - 140 * s)
-		HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1) if (two_players or left) else "OPPONENT", pcol)
+		HoloUi.panel(self, rect, s, ("DUMMY" if training and not left else "PLAYER %d" % (p + 1)) if (two_players or left) else "OPPONENT", pcol)
 		# 3D HAR fills the panel; portrait card in the lower outer corner
 		if p < _stages.size():
 			var hr: Rect2 = Rect2(rect.position.x, rect.position.y + 4 * s, rect.size.x, rect.size.y - 30 * s)

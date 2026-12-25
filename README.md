@@ -10,7 +10,7 @@ Status: v0.4 prototype, not final (needs your own OMF:2097 data). Playable: Tour
 ## Play
 Put the original game files in `reference/omf2097-data/_raw/` and run `python3 tools/extraction/extract_local.py` (copies FIGHTR*.AF, ARENA*.BK, ALTPALS.DAT and the other originals into git-ignored `assets/original/unlicensed/`); they are temporary fallbacks until our own assets replace them. Linux build: `tools/build/build_appimage.sh` produces an AppImage in `build/`.
 
-Main menu: ONE PLAYER GAME, TWO PLAYER GAME, TOURNAMENT PLAY, THE STORY SO FAR, CONFIGURATION (video, graphics, audio, gameplay), QUIT. ESC (or Start) during a fight opens the pause menu.
+Main menu: ARCADE MODE, VERSUS MODE, TRAINING MODE, TOURNAMENT PLAY, THE STORY SO FAR, CONFIGURATION (video, graphics, audio, gameplay), QUIT. ESC (or Start) during a fight opens the pause menu. It has a MOVE LIST of the HARs (inputs, grouped) in every mode; TRAINING MODE adds a dummy (stand, crouch, jump, block, CPU, record/playback), input display and hit info, see docs/design/TRAINING.md.
 
 | | Player 1 | Player 2 |
 |---|---|---|

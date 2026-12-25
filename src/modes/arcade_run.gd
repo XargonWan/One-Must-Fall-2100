@@ -1,4 +1,4 @@
-## ONE PLAYER GAME progression (Arcade). Logical port of the single-player bits of OpenOMF
+## ARCADE MODE progression (was ONE PLAYER GAME). Logical port of the single-player bits of OpenOMF
 ## (MIT, (C) OpenOMF Project): mainmenu.c resets sp_wins, melee.c / newsroom.c pick the next
 ## opponent (a random pilot 0..9 not yet beaten and not the player's own, random HAR 0..9; once
 ## every other pilot is beaten: Kreissack on Nova), arena.c sets sp_wins |= 2 << loser pilot,

@@ -21,7 +21,7 @@ const MUSIC: String = "res://assets/audio/unlicensed/original/arena%d.ogg"
 const MELEE_SCENE: String = "res://scenes/modes/melee_select.tscn"
 const BLOCKOUT: String = "res://assets/hars/jaguar/models/jaguar_blockout.glb"
 const HAR_NAMES: PackedStringArray = MatchSetup.HAR_NAMES
-const MODES: PackedStringArray = ["1 PLAYER VS CPU", "2 PLAYERS", "CPU VS CPU (DEMO)"]
+const MODES: PackedStringArray = ["1 PLAYER VS CPU", "2 PLAYERS", "CPU VS CPU (DEMO)", "TRAINING"]
 
 enum { PHASE_SELECT, PHASE_FIGHT, PHASE_NO_DATA }
 
@@ -59,6 +59,7 @@ var announce_hd: AnnouncementHd # HD announcement layer; null with --announce-or
 var crowd: Node = null # crowd cheering (gameplay/crowd_cheering), presentation only
 var _pause_at: int = -1
 var _log_frames: bool = "--log-frames" in OS.get_cmdline_user_args()
+var training: TrainingSession = null # TRAINING MODE (--training): dummy control, input display, pause options
 var pause_menu: Control # arena.c game_menu (ESC / Start); fight frozen while visible
 var dyncam = DynCamera.new() # presentation-only zoom/pan of the fight view (gameplay/dynamic_camera)
 
@@ -85,7 +86,7 @@ func _ready() -> void:
 	mode = MatchSetup.mode
 	for a: String in args:
 		if a.begins_with("--versus-mode="):
-			mode = clampi(a.get_slice("=", 1).to_int(), 0, 2)
+			mode = clampi(a.get_slice("=", 1).to_int(), 0, 3)
 		elif a.begins_with("--versus-hars="):
 			var hs: PackedStringArray = a.get_slice("=", 1).split(",")
 			MatchSetup.har_ids = [clampi(hs[0].to_int(), 0, 10), clampi(hs[hs.size() - 1].to_int(), 0, 10)]
@@ -96,6 +97,10 @@ func _ready() -> void:
 			MatchSetup.arena = clampi(a.get_slice("=", 1).to_int(), 0, 4)
 		elif a.begins_with("--pause-at="): # dev: open the pause menu at this sim tick
 			_pause_at = a.get_slice("=", 1).to_int()
+		elif a == "--training": # dev: straight into TRAINING MODE (--versus-hars=a,b --versus-arena=n)
+			mode = MatchSetup.MODE_TRAINING
+			MatchSetup.mode = mode
+			autostart = true
 		elif a == "--versus-debug":
 			debug = true
 		elif a == "--versus-arcade": # dev: CPU vs CPU fight that ends in the arcade newsroom
@@ -181,7 +186,15 @@ func _start_fight() -> void:
 		add_child(crowd)
 	if bk != null:
 		sim.attach_bk(bk.anims, bk.sound_table)
-	sim.player_is_ai = [mode == 2, mode != 1]
+	sim.player_is_ai = [mode == 2, mode == 0 or mode == 2]
+	if mode == MatchSetup.MODE_TRAINING:
+		sim.training = true
+		training = TrainingSession.new()
+		training.ai = AiController.new(1, MatchSetup.ai_difficulty, pilots[1].get("pilot_id", 0), int(Time.get_ticks_usec()) & 0x7FFFFFFF)
+		training.ai.attach(sim)
+		training.apply_health(sim)
+	else:
+		training = null
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--versus-hp="): # dev: start health of both HARs, for quick KO/announcer checks
 			for h: Har in sim.hars:
@@ -224,10 +237,16 @@ func _process(delta: float) -> void:
 			var acts: Array = [0, 0]
 			for p: int in 2:
 				acts[p] = ais[p].poll(sim) if ais[p] != null else ctrls[p].poll(InputSetup.held(p))
+			if training != null: # input injection into the second controller; P1 stays human
+				acts[0] = ctrls[0].poll(InputSetup.held(0))
+				training.before_step(sim, int(acts[0]), InputSetup.held(0))
+				acts[1] = training.dummy_action(sim)
 			sim.events.clear()
 			if not _fx_test.is_empty():
 				_fx_test_step()
 			sim.step(acts)
+			if training != null:
+				training.after_step(sim)
 			_handle_events()
 			if _pause_at >= 0 and sim.tick >= _pause_at:
 				_pause_at = -1
@@ -446,6 +465,10 @@ func pause() -> void:
 	pause_menu.forfeit = TournamentRun.active and not TournamentRun.sim_fight
 	pause_menu.har_name = HAR_NAMES[har_ids[0]]
 	pause_menu.font2d = font
+	pause_menu.training = training
+	pause_menu.sim = sim
+	pause_menu.setup_moves([{"name": HAR_NAMES[har_ids[0]], "af": afs[0]}, {"name": HAR_NAMES[har_ids[1]], "af": afs[1]}],
+			mode == MatchSetup.MODE_TWO_PLAYERS or mode == MatchSetup.MODE_TRAINING, mode == MatchSetup.MODE_TRAINING)
 	pause_menu.open()
 	clock.paused = true
 	if crowd != null:
@@ -481,6 +504,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			get_tree().change_scene_to_file(MENU_SCENE)
 		return
+	if training != null and phase == PHASE_FIGHT and event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F6:
+			training.toggle_recording()
+		elif event.keycode == KEY_F7:
+			training.reset_positions(sim)
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_F1:
 			debug = not debug
@@ -674,6 +702,8 @@ func _draw() -> void:
 		PHASE_FIGHT:
 			_draw_fight()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if training != null and phase == PHASE_FIGHT and sim != null:
+		TrainingHud.draw(self, size, training, sim)
 
 
 func _draw_no_data() -> void:
@@ -910,7 +940,7 @@ func _draw_hud() -> void:
 		Vector2(_cut_x(42.0, true) - 2.0, 42.0), Vector2(_cut_x(42.0, false) + 2.0, 42.0), Vector2(_cut_x(ty, false) + 2.0, ty)])
 	draw_colored_polygon(tp, MenuHud.PANEL)
 	MenuHud.glow_line(self, tp, GD, 1.0)
-	_text(small_font, Vector2(160, 32), "%02d" % mini(secs, 99), G, true)
+	_text(small_font, Vector2(160, 32), "INF" if training != null else "%02d" % mini(secs, 99), G, true)
 	draw_set_transform(_origin(), 0.0, Vector2(hs, hs))
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)

@@ -52,6 +52,8 @@ var tick_timers: Array = [] # [ticks, kind]
 var win_state: int = WIN_NONE
 ## controller types: true = AI (is_singleplayer / is_demoplay)
 var player_is_ai: Array[bool] = [false, true]
+## TRAINING MODE: infinite rounds, no match end (a KO just starts the next round), no YOU WIN/LOSE.
+var training: bool = false
 var _next_id: int = 1
 
 
@@ -201,6 +203,15 @@ func reset_round() -> void:
 	_patch_round_stl()
 	round_start_tick = tick
 	events.append({"type": "round_reset", "round": round_no})
+
+
+## Training reset (hotkey / menu): both HARs back to their start positions with full health,
+## straight into the fight (no READY/FIGHT announcement).
+func reset_positions() -> void:
+	reset_round()
+	arena_state = ARENA_FIGHTING
+	state_ticks = 0
+	win_state = WIN_NONE
 
 
 # ---- per tick ------------------------------------------------------------------
@@ -373,6 +384,11 @@ var ai_hooks: Array = [null, null]
 func _defeat_hook(loser: int) -> void:
 	var w: int = absi(loser - 1)
 	var wh: Har = hars[w]
+	if training:
+		win_state = WIN_DONE
+		events.append({"type": "ko", "loser": loser, "winner": w})
+		wh.state = Har.STATE_DONE
+		return
 	# arena_har_defeat_hook: which of YOU WIN / YOU LOSE is shown
 	if player_is_ai[0] and player_is_ai[1]:
 		win_state = WIN_YOULOSE # demo mode always shows "you lose"

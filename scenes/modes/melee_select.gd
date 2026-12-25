@@ -30,7 +30,8 @@ var altpal: PackedColorArray
 var bg_tex: Texture2D
 var small_font: OmfBitmapFont
 var tex_cache: Dictionary = {}
-var two_players: bool = false
+var two_players: bool = false # two cursors (VERSUS MODE and TRAINING MODE)
+var training: bool = false # TRAINING MODE: P1 keys pick the player, then the dummy
 var page: int = PILOT_SELECT
 var next_page: int = PILOT_SELECT
 var fade_time: int = 0
@@ -60,7 +61,10 @@ func _ready() -> void:
 	rng.randomize()
 	if "--melee-2p" in OS.get_cmdline_user_args():
 		MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
-	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS
+	training = MatchSetup.mode == MatchSetup.MODE_TRAINING or "--training" in OS.get_cmdline_user_args()
+	if training:
+		MatchSetup.mode = MatchSetup.MODE_TRAINING
+	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS or training
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	altpal = SpriteCache.load_altpal()
 	bk = BkFile.load_path(OriginalData.find("MELEE.BK"))
@@ -313,7 +317,19 @@ func _unhandled_input(event: InputEvent) -> void:
 	var player: int = pa[0]
 	if player == 1 and not two_players:
 		return
+	player = training_player(player)
 	handle_action(player, pa[1])
+
+
+## TRAINING MODE has one human: the P1 controls pick the player first, then (cursor 0 locked) the dummy.
+func training_player(player: int) -> int:
+	if training and player == 0 and bool(cursor[0][2]) and not bool(cursor[1][2]):
+		return 1
+	return player
+
+
+func _mode_title() -> String:
+	return "TRAINING MODE" if training else ("VERSUS MODE" if two_players else "ARCADE MODE")
 
 
 ## handle_action()
@@ -394,7 +410,7 @@ func _select(player: int) -> void:
 		if nova[i] and cursor[i][0] == 1 and cursor[i][1] == 2:
 			hars[i] = MatchSetup.HAR_NOVA
 	if not two_players and ArcadeRun.active:
-		# ONE PLAYER GAME: unbeaten opponent / Kreissack on Nova (melee.c sp_wins branch)
+		# ARCADE MODE: unbeaten opponent / Kreissack on Nova (melee.c sp_wins branch)
 		MatchSetup.pilot_ids = [pilot_id_a, pilot_id_b]
 		ArcadeRun.pick_opponent()
 		pilot_id_b = MatchSetup.pilot_ids[1]
@@ -806,7 +822,7 @@ func _draw_hd() -> void:
 		return
 	var pilot_page: bool = page == PILOT_SELECT
 	HoloUi.header(self, size, s, "SELECT PILOT" if pilot_page else "SELECT ROBOT",
-			("TWO PLAYER GAME" if two_players else "ONE PLAYER GAME") + "  //  MELEE")
+			_mode_title() + "  //  MELEE")
 	if pilot_page:
 		_draw_hd_pilot_page(s, t)
 	else:
@@ -861,7 +877,7 @@ func _max_portrait_w(ph: float, s: float) -> float:
 
 func _draw_hd_pilot_panel(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, done: bool) -> void:
 	var left: bool = p == 0
-	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
+	HoloUi.panel(self, rect, s, ("DUMMY" if training and p == 1 else "PLAYER %d" % (p + 1)), pcol)
 	var pw: float = rect.size.x - 32 * s
 	var tex: Texture2D = PilotPortraits.get_tex(pid, "hd") if use_new_portraits else null
 	var ph: float = pw * 0.62
@@ -967,7 +983,7 @@ func _draw_hd_har_page(s: float, t: float) -> void:
 func _draw_hd_player(p: int, pid: int, rect: Rect2, s: float, t: float, pcol: Color, pilot_page: bool, done: bool) -> void:
 	var left: bool = p == 0
 	var name: String = MatchSetup.pilot_name(pid)
-	HoloUi.panel(self, rect, s, "PLAYER %d" % (p + 1), pcol)
+	HoloUi.panel(self, rect, s, ("DUMMY" if training and p == 1 else "PLAYER %d" % (p + 1)), pcol)
 	if pilot_page:
 		var pr: Rect2 = Rect2(rect.position.x + 16 * s, rect.position.y + 24 * s, rect.size.x - 32 * s, (rect.size.x - 32 * s) * 0.5)
 		var tex: Texture2D = PilotPortraits.get_tex(pid, "big") if use_new_portraits else null

@@ -4,7 +4,7 @@
 class_name MatchSetup
 extends RefCounted
 
-enum { MODE_VS_CPU = 0, MODE_TWO_PLAYERS = 1, MODE_DEMO = 2 }
+enum { MODE_VS_CPU = 0, MODE_TWO_PLAYERS = 1, MODE_DEMO = 2, MODE_TRAINING = 3 }
 
 const HAR_NAMES: PackedStringArray = ["JAGUAR", "SHADOW", "THORN", "PYROS", "ELECTRA", "KATANA", "SHREDDER",
 	"FLAIL", "GARGOYLE", "CHRONOS", "NOVA"]

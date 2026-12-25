@@ -1,6 +1,6 @@
 ## Main menu, laid out like OMF:2097 / OpenOMF (src/game/scenes/mainmenu.c):
 ## 320x200 logical screen, MAIN.BK background, menu frame at (165,5) size 151x119, big font.
-## Enabled: VERSUS (test mode), ONE PLAYER GAME (Arcade, mainmenu_1v1), TWO PLAYER GAME
+## Enabled: VERSUS (test mode), ARCADE MODE (mainmenu_1v1), VERSUS MODE
 ## (mainmenu_1v2 -> melee), TOURNAMENT PLAY (mainmenu_mechlab), QUIT.
 extends Control
 
@@ -23,8 +23,9 @@ var col_border: Color = Color("#ffc779")
 
 ## [label, enabled, action]
 var items: Array[Array] = [
-	["ONE PLAYER GAME", true, "arcade"],
-	["TWO PLAYER GAME", true, "two_players"],
+	["ARCADE MODE", true, "arcade"],
+	["VERSUS MODE", true, "two_players"],
+	["TRAINING MODE", true, "training"],
 	["TOURNAMENT PLAY", true, "tournament"],
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", true, "config"],
@@ -253,6 +254,9 @@ func _activate() -> void:
 			get_tree().change_scene_to_file(MELEE_SCENE)
 		"two_players":
 			MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS
+			get_tree().change_scene_to_file(MELEE_SCENE)
+		"training":
+			MatchSetup.mode = MatchSetup.MODE_TRAINING
 			get_tree().change_scene_to_file(MELEE_SCENE)
 		"tournament":
 			get_tree().change_scene_to_file(MECHLAB_SCENE)

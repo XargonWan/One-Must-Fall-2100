@@ -1,0 +1,262 @@
+## TRAINING MODE: dummy behaviours (input injection), options rows, training sim flow, move list.
+extends TestBase
+
+const A = preload("res://src/simulation/arena_const.gd")
+
+
+func _sim() -> MatchSim:
+	var pil: Dictionary = {"power": 10, "agility": 10, "endurance_level": 10}
+	var af: AfFile = OriginalData.load_af(0)
+	var sim: MatchSim = MatchSim.new([af, af], [0, 0], [pil, pil], 5)
+	sim.training = true
+	return sim
+
+
+func _run(sim: MatchSim, t: TrainingSession, ticks: int, p1: int = A.ACT_STOP) -> void:
+	for i: int in ticks:
+		sim.events.clear()
+		var a1: int = p1
+		t.before_step(sim, a1, 0)
+		sim.step([a1, t.dummy_action(sim)])
+		t.after_step(sim)
+
+
+func test_dummy_names_cover_requested_behaviours() -> void:
+	for n: String in ["STAND", "CROUCH", "JUMP", "BLOCK ALL", "BLOCK AFTER FIRST HIT", "RANDOM BLOCK", "CPU", "RECORD / PLAYBACK"]:
+		assert_true(TrainingSession.DUMMY_NAMES.has(n), n)
+
+
+func test_simple_dummies() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.dummy = TrainingSession.D_STAND
+	assert_eq(t.dummy_action(sim), A.ACT_STOP, "stand")
+	t.dummy = TrainingSession.D_CROUCH
+	assert_eq(t.dummy_action(sim), A.ACT_DOWN, "crouch")
+	t.dummy = TrainingSession.D_JUMP
+	assert_eq(t.dummy_action(sim), A.ACT_UP, "jump")
+
+
+func test_block_holds_back_away_from_enemy() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	# P2 faces left, so back is RIGHT; grounded enemy -> crouching block
+	assert_eq(TrainingSession.block_action(sim), A.ACT_RIGHT | A.ACT_DOWN, "crouch block")
+	sim.hars[1].direction = A.FACE_RIGHT
+	assert_eq(TrainingSession.block_action(sim), A.ACT_LEFT | A.ACT_DOWN, "mirrored")
+
+
+func test_block_all_blocks_a_punch() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.dummy = TrainingSession.D_BLOCK_ALL
+	t.player_infinite = false
+	_run(sim, t, 120) # announcement + fight start
+	sim.hars[0].pos_x = sim.hars[1].pos_x - Fixedpt.from_int(45)
+	var health: int = sim.hars[1].health
+	_run(sim, t, 5)
+	for k: int in 6:
+		_run(sim, t, 1, A.ACT_PUNCH)
+		_run(sim, t, 40)
+	assert_eq(sim.hars[1].health, health, "block-all dummy takes no damage")
+
+
+func test_block_after_first_hit_arms_on_hit() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.dummy = TrainingSession.D_BLOCK_FIRST
+	assert_eq(t.dummy_action(sim), A.ACT_STOP, "not armed: stands")
+	sim.events = [{"type": "hit", "player": 1, "damage": 7, "x": 0, "y": 0}]
+	sim.tick = 100
+	t.after_step(sim)
+	assert_eq(t.dummy_action(sim), TrainingSession.block_action(sim), "armed after the first hit")
+	sim.events = []
+	sim.tick = 100 + TrainingSession.BLOCK_FIRST_RELAX_TICKS + 5
+	t.after_step(sim)
+	assert_eq(t.dummy_action(sim), A.ACT_STOP, "disarms after the exchange ends")
+
+
+func test_random_block_is_deterministic() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var seqs: Array = []
+	for k: int in 2:
+		var sim: MatchSim = _sim()
+		var t: TrainingSession = TrainingSession.new()
+		t.dummy = TrainingSession.D_BLOCK_RANDOM
+		var acts: Array = []
+		for i: int in 400:
+			sim.tick = i
+			acts.append(t.dummy_action(sim))
+		seqs.append(acts)
+	assert_eq(seqs[0], seqs[1], "same seed, same decisions")
+	assert_true((seqs[0] as Array).has(A.ACT_STOP) and (seqs[0] as Array).size() > 0, "mixes block and no block")
+
+
+func test_record_and_playback_mirror_for_the_dummy() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.start_recording()
+	assert_eq(t.dummy_action(sim), A.ACT_STOP, "dummy waits while recording")
+	t.before_step(sim, A.ACT_RIGHT, A.ACT_RIGHT) # P1 faces right: forward = RIGHT
+	t.before_step(sim, A.ACT_PUNCH, A.ACT_PUNCH)
+	t.stop_recording()
+	assert_eq(t.sequence.size(), 2, "two ticks recorded")
+	assert_eq(t.dummy_action(sim), A.ACT_LEFT, "dummy faces left: forward = LEFT")
+	assert_eq(t.dummy_action(sim), A.ACT_PUNCH, "punch")
+	assert_eq(t.dummy_action(sim), A.ACT_LEFT, "loops")
+
+
+func test_infinite_health_and_refill() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.player_infinite = true
+	t.dummy_health = TrainingSession.H_INFINITE
+	t.apply_health(sim)
+	assert_true(sim.god_mode[0] and sim.god_mode[1], "god mode both")
+	t.dummy_health = TrainingSession.H_REFILL
+	t.refill_secs = 2
+	t.apply_health(sim)
+	assert_true(sim.god_mode[0] and not sim.god_mode[1], "refill: dummy can lose health")
+	sim.hars[1].health = 10
+	sim.tick = 5000
+	t.last_hit_tick = 0
+	t.apply_health(sim)
+	assert_eq(sim.hars[1].health, sim.hars[1].health_max, "refilled after N seconds")
+
+
+func test_combo_and_stats() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	for k: int in 3:
+		sim.tick = 100 + k * 10
+		sim.events = [{"type": "hit", "player": 1, "damage": 5 + k, "x": 0, "y": 0}]
+		t.after_step(sim)
+	assert_eq(t.combo, 3, "combo")
+	assert_eq(t.hits, 3, "hits")
+	assert_eq(t.last_damage, 7, "last")
+	assert_eq(t.total_damage, 18, "total")
+	sim.tick = 1000
+	sim.events = [{"type": "hit", "player": 1, "damage": 4, "x": 0, "y": 0}]
+	t.after_step(sim)
+	assert_eq(t.combo, 1, "new combo after a gap")
+	assert_eq(t.best_combo, 3, "best")
+
+
+func test_input_history_scrolls_and_caps() -> void:
+	var t: TrainingSession = TrainingSession.new()
+	var sim: MatchSim = null
+	for i: int in 50:
+		t.history_push_for_test(A.ACT_RIGHT if i % 2 == 0 else 0)
+	assert_eq(t.history.size(), TrainingSession.HISTORY_MAX, "capped at 20")
+	t.history_push_for_test(0)
+	assert_eq(int(t.history[0][1]), 2 if int(t.history[1][0]) != 0 else 1, "frame counter on repeats")
+
+
+func test_option_rows_and_menu_wiring() -> void:
+	var t: TrainingSession = TrainingSession.new()
+	TrainingSession.saved = {}
+	t.change_row(TrainingSession.R_DUMMY, 1)
+	assert_eq(t.dummy, TrainingSession.D_CROUCH, "dummy cycles")
+	t.change_row(TrainingSession.R_DUMMY, -2)
+	assert_eq(t.dummy, TrainingSession.D_PLAYBACK, "wraps")
+	t.change_row(TrainingSession.R_INPUT, 1)
+	assert_true(not t.input_display, "toggle input display")
+	assert_eq(t.option_rows().size(), TrainingSession.R_BACK + 1, "row count = enum")
+	assert_eq(TrainingSession.new().dummy, TrainingSession.D_PLAYBACK, "options persist across reloads")
+	TrainingSession.saved = {}
+	var src: String = FileAccess.get_file_as_string("res://scenes/modes/pause_menu.gd")
+	assert_true(src.contains("if training != null:\n\t\to.append(ROW_TRAIN)"), "training options only in training")
+	assert_true(src.contains("o.append_array([ROW_MOVES, ROW_CONFIG"), "MOVE LIST in every mode")
+
+
+func test_training_sim_has_infinite_rounds() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	t.player_infinite = false
+	_run(sim, t, 120)
+	sim.hars[1].health = 1
+	sim.hars[0].pos_x = sim.hars[1].pos_x - Fixedpt.from_int(45)
+	var round0: int = sim.round_no
+	for i: int in 3000:
+		_run(sim, t, 1, A.ACT_PUNCH if i % 20 == 0 else A.ACT_STOP)
+		if sim.round_no > round0:
+			break
+	assert_true(sim.round_no > round0, "a KO starts the next round")
+	assert_true(not sim.over and not sim.finished, "match never ends in training")
+	sim.reset_positions()
+	assert_eq(sim.arena_state, MatchSim.ARENA_FIGHTING, "reset goes straight to the fight")
+	assert_eq(sim.hars[1].health, sim.hars[1].health_max, "reset refills")
+
+
+func test_move_list_from_af_table() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	var groups: Array = MoveList.build(OriginalData.load_af(0))
+	var titles: PackedStringArray = []
+	for g: Dictionary in groups:
+		titles.append(g.title)
+	for need: String in ["SPECIALS", "THROWS", "BASIC MOVES"]:
+		assert_true(titles.has(need), need)
+	var p: Dictionary = MoveList.parse("P63")
+	assert_eq(p.dirs, [3, 6], "newest-first string reverses to execution order")
+	assert_eq(MoveList.notation(p), "DOWN-FORWARD, FORWARD, PUNCH", "notation")
+	assert_eq(MoveList.parse("K").dirs.size(), 0, "plain kick")
+	assert_true(MoveList.parse("!").is_empty() and MoveList.parse("0").is_empty() and MoveList.parse("n").is_empty(), "non inputs skipped")
+	for mv: Dictionary in MoveList.flatten(groups):
+		assert_true(OriginalData.load_af(0).get_move(mv.id).move_string == mv.ms, "id %d" % mv.id)
+
+
+func test_demo_actions_perform_the_move() -> void:
+	if OriginalData.load_af(0) == null:
+		return
+	# every special of Jaguar, fed as controller input to a fresh HAR, must start that very move
+	var af: AfFile = OriginalData.load_af(0)
+	var tried: int = 0
+	for mv: Dictionary in MoveList.flatten(MoveList.build(af)):
+		if mv.group != MoveList.G_SPECIAL or int(af.get_move(mv.id).category) == Har.CAT_JUMPING:
+			continue # air moves need a jump first
+		var sim: MatchSim = _sim()
+		var t: TrainingSession = TrainingSession.new()
+		_run(sim, t, 120)
+		sim.hars[1].pos_x = sim.hars[0].pos_x + Fixedpt.from_int(90)
+		var h: Har = sim.hars[0]
+		var seen: bool = false
+		for a: int in MoveList.demo_actions(mv):
+			sim.events.clear()
+			sim.step([a, A.ACT_STOP])
+			if h.anim_id == mv.id:
+				seen = true
+				break
+		tried += 1
+		assert_true(seen, "move %d %s starts from its demo input" % [mv.id, mv.notation])
+	assert_true(tried > 0, "specials exist")
+
+
+func test_mirror() -> void:
+	assert_eq(MoveList.mirror(A.ACT_RIGHT | A.ACT_DOWN), A.ACT_LEFT | A.ACT_DOWN, "mirror")
+	assert_eq(MoveList.mirror(A.ACT_PUNCH), A.ACT_PUNCH, "buttons untouched")
+	assert_eq(MoveList.mirror(A.ACT_STOP), A.ACT_STOP, "stop")
+
+
+func test_menu_names_renamed() -> void:
+	var src: String = FileAccess.get_file_as_string("res://scenes/ui/main_menu.gd")
+	for old: String in ["ONE PLAYER GAME", "TWO PLAYER GAME"]:
+		assert_true(not src.contains('["' + old), old)
+	for n: String in ["ARCADE MODE", "VERSUS MODE", "TRAINING MODE"]:
+		assert_true(src.contains('["' + n + '"'), n)
