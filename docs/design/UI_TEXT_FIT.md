@@ -37,7 +37,7 @@ Harness: `tools/dev/text_audit.sh [out_dir] [name-filter]` (needs the Wayland se
 about 35 screens (main, CONFIGURATION x4 tabs, story, melee x2, VS, fight HUD, pause, training HUD,
 training options, move list, plug report, newsroom, every mechlab console) at 1920x1080,
 1366x768, 1024x768, 1280x800 (`RES=...` overrides) into PNGs and prints the detector lines.
-Last run: 105 shots (3 resolutions), zero detector lines after the fixes. Odd aspect checks
+Last run: 140 shots (35 screens x 4 sizes), zero detector lines after the fixes. Odd aspect checks
 (1920x800, 1280x1024, 800x600) were done for the mechlab main screen.
 
 Regression test: `tests/unit/test_text_fit.gd` (fit/ellipsize/wrap/block, audit dedupe, every pilot
