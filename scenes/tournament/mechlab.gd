@@ -51,6 +51,10 @@ var sim_rank: int = 2
 ## OMF:2100 hangar: highlighted owned entry / shop HAR, shop page on.
 var hangar_sel: int = 0
 var hangar_shop: bool = false
+## TRADE IN: owned hangar index being exchanged (-1 = plain shop) and the confirmation summary.
+var shop_sel: int = 0
+var trade_idx: int = -1
+var trade_ctx: Dictionary = {}
 var header_text: String = ""
 var details_text: String = ""
 var mech_frame: int = 0
@@ -106,6 +110,13 @@ func _ready() -> void:
 				_open_paint()
 			"--mechlab-menu=hangar": _open_hangar()
 			"--mechlab-menu=shop": _open_hangar_shop()
+			"--mechlab-menu=trade-in", "--mechlab-menu=trade-in-confirm":
+				# dev (DEV PILOT/TEST copies only): hangar_sel 0 traded in for Shadow
+				hangar_sel = 0
+				_open_trade_in_shop(1)
+				if a == "--mechlab-menu=trade-in-confirm":
+					shop_sel = 1
+					_trade_in_confirm(1)
 			"--dev-hangar":
 				# dev: give the DEV PILOT money and two extra HARs for hangar screenshots
 				var dp: Dictionary = TournamentRun.pilot()
@@ -1531,8 +1542,8 @@ func ci_rect(L: HoloLayout, lr: Rect2, col: Color) -> void:
 # Owned HARs on the left (highlight rows), the highlighted one turning on the platform in its
 # colours, its value + upgrade levels on the right, actions in the console. SHOP lists all 11.
 
-const HANGAR_LIST: Rect2 = Rect2(4, 2, 104, 125)
-const HANGAR_INFO: Rect2 = Rect2(212, 2, 104, 125)
+const HANGAR_LIST: Rect2 = Rect2(4, 2, 84, 125)
+const HANGAR_INFO: Rect2 = Rect2(226, 2, 90, 125)
 const HANGAR_ROW_H: float = 10.0
 
 
@@ -1563,11 +1574,15 @@ func _hangar_button(r: Rect2, label: String, action: Callable, enabled: Callable
 		"vertical": false, "always": false, "text_only": true, "select_disabled": true}
 
 
-func _console_button(i: int, label: String, action: Callable, enabled: Callable, h: String) -> Dictionary:
+func _console_button(i: int, label: String, action: Callable, enabled: Callable, h: String, n: int = 4) -> Dictionary:
+	if n == 5:
+		return _hangar_button(Rect2(10 + i * 59, 158, 55, 22), label, action, enabled, func() -> void: hint = h)
 	return _hangar_button(Rect2(18 + i * 72, 158, 66, 22), label, action, enabled, func() -> void: hint = h)
 
 
 func _open_hangar(sel: int = -1) -> void:
+	trade_idx = -1
+	trade_ctx = {}
 	var p: Dictionary = TournamentRun.pilot()
 	if p.is_empty():
 		return
@@ -1582,19 +1597,23 @@ func _open_hangar(sel: int = -1) -> void:
 	for i: int in owned.size():
 		var idx: int = i
 		var e: Dictionary = owned[i]
-		var lbl: String = _har_name(int(e.har_id)) + ("  [ACTIVE]" if i == int(p.hangar_active) else "")
-		b.append(_hangar_button(Rect2(HANGAR_LIST.position.x + 3, HANGAR_LIST.position.y + 12 + i * HANGAR_ROW_H, HANGAR_LIST.size.x - 6, HANGAR_ROW_H - 1),
+		var lbl: String = _har_name(int(e.har_id))
+		var row: Dictionary = _hangar_button(Rect2(HANGAR_LIST.position.x + 3, HANGAR_LIST.position.y + 12 + i * HANGAR_ROW_H, HANGAR_LIST.size.x - 6, HANGAR_ROW_H - 1),
 			lbl, func() -> void: _hangar_switch(idx), Callable(), func() -> void:
 				hangar_sel = idx
 				hint = "ACTIVE ROBOT." if idx == int(p.hangar_active) else "PRESS TO MAKE THIS YOUR ACTIVE ROBOT."
-				_hangar_preview(owned[idx])))
+				_hangar_preview(owned[idx]))
+		row.draw = func(L: HoloLayout, sel_: bool) -> void: _hd_hangar_row(L, row.rect, _har_name(int(e.har_id)), idx == int(p.hangar_active), sel_)
+		b.append(row)
 	var n: int = b.size()
 	b.append(_console_button(0, "SWITCH", func() -> void: _hangar_switch(hangar_sel),
-		func() -> bool: return hangar_sel != int(p.hangar_active), "MAKE THE HIGHLIGHTED ROBOT YOUR ACTIVE ONE."))
+		func() -> bool: return hangar_sel != int(p.hangar_active), "MAKE THE HIGHLIGHTED ROBOT YOUR ACTIVE ONE.", 5))
 	b.append(_console_button(1, "SELL", _hangar_sell_confirm, func() -> bool: return HarEconomy.can_sell_har(p, hangar_sel),
-		"SELL THE HIGHLIGHTED ROBOT (YOU MUST KEEP AT LEAST ONE)."))
-	b.append(_console_button(2, "BUY ROBOT", func() -> void: _open_hangar_shop(), Callable(), "BUY A NEW ROBOT FROM THE FACTORY."))
-	b.append(_console_button(3, "DONE", _open_main, Callable(), "BACK TO THE MECHLAB."))
+		"SELL THE HIGHLIGHTED ROBOT (YOU MUST KEEP AT LEAST ONE).", 5))
+	b.append(_console_button(2, "TRADE IN", _open_trade_in_shop, Callable(),
+		"PART-EXCHANGE THE HIGHLIGHTED ROBOT (85 % OF ITS PRICE, UPGRADES LOST) FOR A NEW ONE.", 5))
+	b.append(_console_button(3, "BUY ROBOT", func() -> void: _open_hangar_shop(), Callable(), "BUY A NEW ROBOT FROM THE FACTORY.", 5))
+	b.append(_console_button(4, "DONE", _open_main, Callable(), "BACK TO THE MECHLAB.", 5))
 	stack.clear()
 	menu = {}
 	var start: int = sel if sel >= 0 else hangar_sel
@@ -1636,25 +1655,79 @@ func _hangar_sell_confirm() -> void:
 
 
 func _open_hangar_shop(sel: int = -1) -> void:
+	trade_idx = -1
+	trade_ctx = {}
+	_open_shop_list(sel)
+
+
+## TRADE IN: the shop lists every robot with its price after trading in the highlighted owned HAR.
+func _open_trade_in_shop(sel: int = -1) -> void:
+	trade_idx = hangar_sel
+	trade_ctx = {}
+	_open_shop_list(sel)
+
+
+func _open_shop_list(sel: int = -1) -> void:
 	var p: Dictionary = TournamentRun.pilot()
 	if p.is_empty():
 		return
 	HarEconomy.ensure_hangar(p)
+	shop_sel = clampi(sel if sel >= 0 else int(p.har_id), 0, 10)
 	dash = DASH_HANGAR
 	hangar_shop = true
 	var b: Array = []
 	for h: int in 11:
 		var har: int = h
 		b.append(_hangar_button(Rect2(HANGAR_LIST.position.x + 3, HANGAR_LIST.position.y + 12 + h * HANGAR_ROW_H, HANGAR_LIST.size.x - 6, HANGAR_ROW_H - 1),
-			_har_name(h), func() -> void: _hangar_buy_confirm(har), func() -> bool: return HarEconomy.can_buy_har(p, har), func() -> void:
-				hangar_sel = har
-				hint = "PRICE $ %sK" % _fmt(HarEconomy.har_price(har)) + ("" if HarEconomy.can_buy_har(p, har) else "  (NOT ENOUGH MONEY)")
+			_har_name(h), func() -> void: _shop_pick(har), func() -> bool: return _shop_can(p, har), func() -> void:
+				shop_sel = har
+				if trade_idx >= 0:
+					var ok: bool = _shop_can(p, har)
+					hint = "PRICE AFTER TRADE-IN $ %sK" % _fmt(HarEconomy.price_after_trade_in(p.hangar[trade_idx], har)) + \
+						("" if ok else ("  (SAME ROBOT)" if int(p.hangar[trade_idx].har_id) == har else "  (NOT ENOUGH MONEY)"))
+				else:
+					hint = "PRICE $ %sK" % _fmt(HarEconomy.har_price(har)) + ("" if HarEconomy.can_buy_har(p, har) else "  (NOT ENOUGH MONEY)")
 				_hangar_preview(_stock_entry(har))))
-	b.append(_console_button(2, "BUY", func() -> void: _hangar_buy_confirm(hangar_sel),
-		func() -> bool: return HarEconomy.can_buy_har(p, hangar_sel), "BUY THE HIGHLIGHTED ROBOT (STOCK, NO UPGRADES)."))
+	b.append(_console_button(2, "TRADE IN" if trade_idx >= 0 else "BUY", func() -> void: _shop_pick(shop_sel),
+		func() -> bool: return _shop_can(p, shop_sel), "TRADE IN FOR THE HIGHLIGHTED ROBOT (STOCK, NO UPGRADES)." if trade_idx >= 0 else "BUY THE HIGHLIGHTED ROBOT (STOCK, NO UPGRADES)."))
 	b.append(_console_button(3, "BACK", func() -> void: _open_hangar(), Callable(), "BACK TO THE HANGAR."))
 	menu = {}
 	_set_menu({"sheet": null, "buttons": b, "esc": func() -> void: _open_hangar(), "selected": clampi(sel if sel >= 0 else int(p.har_id), 0, 10)})
+
+
+func _shop_can(p: Dictionary, har: int) -> bool:
+	if trade_idx >= 0:
+		return HarEconomy.can_trade_in(p, trade_idx, har)
+	return HarEconomy.can_buy_har(p, har)
+
+
+func _shop_pick(har: int) -> void:
+	if trade_idx >= 0:
+		_trade_in_confirm(har)
+	else:
+		_hangar_buy_confirm(har)
+
+
+## Confirmation: HAR given, its trade-in value, the new HAR, price after trade-in, money left.
+func _trade_in_confirm(har: int) -> void:
+	var p: Dictionary = TournamentRun.pilot()
+	var idx: int = trade_idx
+	if not HarEconomy.can_trade_in(p, idx, har):
+		return
+	var old: Dictionary = p.hangar[idx]
+	trade_ctx = {"old": int(old.har_id), "new": har, "value": HarEconomy.trade_in_value(old), "price": HarEconomy.har_price(har),
+		"after": HarEconomy.price_after_trade_in(old, har), "money": int(p.money), "left": HarEconomy.money_after_trade_in(p, idx, har),
+		"upgrades": int(HarEconomy.calculate_upgrades_value(old)) > 0}
+	_hangar_confirm(("TRADE IN %s FOR %s?" % [_har_name(int(old.har_id)), _har_name(har)]).to_upper(), func() -> void:
+		var i: int = HarEconomy.trade_in(p, idx, har)
+		TournamentRun.save()
+		trade_ctx = {}
+		trade_idx = -1
+		hangar_sel = maxi(i, 0)
+		popup = "%s TRADED IN FOR %s" % [_har_name(int(old.har_id)), _har_name(har)]
+		_open_hangar(i), func() -> void:
+			trade_ctx = {}
+			_open_trade_in_shop(har))
 
 
 func _hangar_buy_confirm(har: int) -> void:
@@ -1669,28 +1742,68 @@ func _hangar_buy_confirm(har: int) -> void:
 		_open_hangar(i), func() -> void: _open_hangar_shop(har))
 
 
+## Owned-HAR row: name left (shrunk to fit), small ACTIVE tag at the right edge, never wrapped.
+func _hd_hangar_row(L: HoloLayout, r: Rect2, name_: String, active: bool, sel_: bool) -> void:
+	L.button(r, "", sel_, true)
+	var col: Color = HoloUi.TEXT_DARK if sel_ else HoloUi.GREEN
+	var tag_w: float = 26.0 if active else 0.0
+	L.text_line(r.position + Vector2(3, 1.5), name_, col, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 5 - tag_w)
+	if active:
+		L.text_line(r.position + Vector2(r.size.x - tag_w - 1, 1.5), "ACTIVE", HoloUi.TEXT_DARK if sel_ else HoloUi.AMBER, HORIZONTAL_ALIGNMENT_RIGHT, tag_w)
+
+
+func _hd_trade_summary(L: HoloLayout, x: float, y: float) -> void:
+	var c: Dictionary = trade_ctx
+	var rows: Array = [
+		["TRADE IN", HoloUi.AMBER], ["GIVE: " + _har_name(int(c.old)), HoloUi.GREEN],
+		["VALUE (85 %%): $ %sK" % _fmt(int(c.value)), HoloUi.GREEN_DIM],
+		["GET: " + _har_name(int(c.new)), HoloUi.GREEN], ["PRICE: $ %sK" % _fmt(int(c.price)), HoloUi.GREEN_DIM],
+		["AFTER TRADE-IN:", HoloUi.AMBER], ["$ %sK" % _fmt(int(c.after)), HoloUi.AMBER],
+		["MONEY: $ %sK" % _fmt(int(c.money)), HoloUi.GREEN_DIM], ["MONEY LEFT:", HoloUi.GREEN], ["$ %sK" % _fmt(int(c.left)), HoloUi.GREEN]]
+	for i: int in rows.size():
+		L.text_line(Vector2(x, y + i * 10.0 + (4.0 if i > 0 else 0.0)), rows[i][0], rows[i][1], HORIZONTAL_ALIGNMENT_LEFT, 80)
+	if bool(c.upgrades):
+		L.text_box(Rect2(x, y + 106, 82, 16), "UPGRADES ARE LOST", HoloUi.AMBER, 0, 0)
+
+
 func _hd_hangar(L: HoloLayout) -> void:
 	var p: Dictionary = TournamentRun.pilot()
 	L.panel(HANGAR_LIST, HoloUi.GREEN_DIM, Color(0.0, 0.05, 0.04, 0.8), 4.0)
-	L.text_line(HANGAR_LIST.position + Vector2(4, 2), "FACTORY: ALL ROBOTS" if hangar_shop else "HANGAR: %d OWNED" % (p.hangar as Array).size(), HoloUi.AMBER)
+	if not trade_ctx.is_empty():
+		var lx: float = HANGAR_LIST.position.x + 4
+		L.text_line(HANGAR_LIST.position + Vector2(4, 2), "YOUR ROBOT GOES BACK", HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 76)
+		L.text_line(Vector2(lx, 16), _har_name(int(trade_ctx.old)), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, 76)
+		L.text_line(Vector2(lx, 26), "TO THE FACTORY", HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, 76)
+		L.text_line(Vector2(lx, 38), "YOU GET:", HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 76)
+		L.text_line(Vector2(lx, 48), _har_name(int(trade_ctx.new)), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, 76)
+		L.text_line(Vector2(lx, 58), "STOCK, NO UPGRADES", HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, 76)
+	else:
+		L.text_line(HANGAR_LIST.position + Vector2(4, 2), ("TRADE IN FOR:" if trade_idx >= 0 else "FACTORY: ALL ROBOTS") if hangar_shop else "HANGAR: %d OWNED" % (p.hangar as Array).size(), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 78)
 	L.panel(HANGAR_INFO, HoloUi.GREEN_DIM, Color(0.0, 0.05, 0.04, 0.8), 4.0)
 	if view.is_empty():
 		return
 	var x: float = HANGAR_INFO.position.x + 4
 	var y: float = HANGAR_INFO.position.y + 2
-	L.text_line(Vector2(x, y), _har_name(int(view.har_id)), HoloUi.GREEN)
+	if not trade_ctx.is_empty():
+		_hd_trade_summary(L, x, y)
+		return
+	L.text_line(Vector2(x, y), _har_name(int(view.har_id)), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, 80)
 	var price: int = HarEconomy.har_price(int(view.har_id)) if hangar_shop else HarEconomy.har_value(view)
-	L.text_line(Vector2(x, y + 9), ("PRICE: $ %sK" if hangar_shop else "VALUE: $ %sK") % _fmt(price), HoloUi.AMBER)
-	L.text_line(Vector2(x, y + 17), "MONEY: $ %sK" % _fmt(int(p.money)), HoloUi.GREEN_DIM)
+	var plabel: String = "PRICE: $ %sK" if hangar_shop else "VALUE: $ %sK"
+	if hangar_shop and trade_idx >= 0:
+		price = HarEconomy.price_after_trade_in(p.hangar[trade_idx], int(view.har_id))
+		plabel = "TRADE-IN PRICE: $ %sK"
+	L.text_line(Vector2(x, y + 9), plabel % _fmt(price), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 80)
+	L.text_line(Vector2(x, y + 17), "MONEY: $ %sK" % _fmt(int(p.money)), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, 80)
 	var h: int = int(view.har_id)
 	var rows: Array = [["ARM POWER", HarEconomy.ARM_POWER], ["LEG POWER", HarEconomy.LEG_POWER], ["ARM SPEED", HarEconomy.ARM_SPEED],
 		["LEG SPEED", HarEconomy.LEG_SPEED], ["ARMOR", HarEconomy.ARMOR], ["STUN RES", HarEconomy.STUN_RES]]
 	for i: int in rows.size():
 		var ry: float = y + 28 + i * 13
 		var u: int = rows[i][1]
-		L.text_line(Vector2(x, ry), "%s %d/%d" % [rows[i][0], HarEconomy.level(view, u), HarEconomy.max_level(view, u)], HoloUi.GREEN_DIM)
+		L.text_line(Vector2(x, ry), "%s %d/%d" % [rows[i][0], HarEconomy.level(view, u), HarEconomy.max_level(view, u)], HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, 80)
 		L.gauge(Vector2(x, ry + 7), HarEconomy.max_level(view, u) + 1, HarEconomy.level(view, u) + 1, true, HoloUi.GREEN)
-	L.text_box(Rect2(x, y + 108, 96, 14), "DAMAGE: NONE" if int(view.get("damage", 0)) == 0 else "DAMAGE: %d" % int(view.damage), HoloUi.GREEN_DIM, 0, 0)
+	L.text_box(Rect2(x, y + 108, 82, 14), "DAMAGE: NONE" if int(view.get("damage", 0)) == 0 else "DAMAGE: %d" % int(view.damage), HoloUi.GREEN_DIM, 0, 0)
 	if h < 0:
 		return
 
@@ -1698,23 +1811,28 @@ func _hd_hangar(L: HoloLayout) -> void:
 
 # ---- OMF:2100 PAINT JOB (docs/design/PAINT_JOB.md) -------------------------------------
 
-const PAINT_LEFT: Rect2 = Rect2(4, 2, 104, 125)
-const PAINT_RIGHT: Rect2 = Rect2(212, 2, 104, 125)
+const PAINT_LEFT: Rect2 = Rect2(4, 2, 84, 125)
+const PAINT_RIGHT: Rect2 = Rect2(226, 2, 90, 125)
 ## Free area between the paint side panels (below the MONEY line): the turntable is fitted here.
-const PAINT_GAP: Rect2 = Rect2(112, 11, 96, 117)
+const HAR_ZOOM: float = 1.45
+const PAINT_GAP: Rect2 = Rect2(92, 11, 130, 117)
 
 
 ## Shrinks the square turntable rect (it holds the full spin extent) into area, keeping its centre x
 ## and floor line when it already fits vertically.
 static func _fit_square(r: Rect2, area: Rect2) -> Rect2:
-	var k: float = minf(1.0, minf(area.size.x / r.size.x, area.size.y / r.size.y))
+	var k: float = minf(2.0, minf(area.size.x / r.size.x, area.size.y / r.size.y)) # may GROW: owner wants a big HAR
 	var side: float = r.size.x * k
 	var cx: float = clampf(r.get_center().x, area.position.x + side * 0.5, area.end.x - side * 0.5)
 	var bottom: float = minf(r.end.y, area.end.y)
 	var top: float = clampf(bottom - side, area.position.y, area.end.y - side)
-	return Rect2(cx - side * 0.5, top, side, side)
+	# the square has empty margins around the spin extent: blow it up about the floor point so the
+	# model itself fills the centre (panels are drawn after it, so overflow is hidden)
+	var pivot: Vector2 = Vector2(cx, top + side * 0.93)
+	var big: float = side * HAR_ZOOM
+	return Rect2(pivot.x - big * 0.5, pivot.y - big * 0.93, big, big)
 const PAINT_COLS: int = 5
-const PAINT_CELL: Vector2 = Vector2(19, 11)
+const PAINT_CELL: Vector2 = Vector2(16, 11)
 const PAINT_CH_NAMES: Array = ["PRIMARY", "SECONDARY", "TERTIARY"]
 var paint_ch: int = 0
 var paint_slot: int = 0
@@ -1773,8 +1891,8 @@ func _open_paint(sel_id: int = -1) -> void:
 		cb.draw = func(L: HoloLayout, s: bool) -> void:
 			var r: Rect2 = cb.rect
 			L.button(r, "", s or paint_ch == c, true)
-			L.text_line(r.position + Vector2(3, 2.5), PAINT_CH_NAMES[c], HoloUi.TEXT_DARK if s else HoloUi.GREEN)
-			_paint_strip(L, Rect2(r.position.x + 58, r.position.y + 2.5, 38, 6), _paint_ramp(int(p["color_%d" % (c + 1)]), c))
+			L.text_line(r.position + Vector2(3, 2.5), PAINT_CH_NAMES[c], HoloUi.TEXT_DARK if s else HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, 44)
+			_paint_strip(L, Rect2(r.position.x + 48, r.position.y + 2.5, 28, 6), _paint_ramp(int(p["color_%d" % (c + 1)]), c))
 		b.append(cb)
 	var ids: Array = PaintJob.visible_ids(p)
 	var first_sw: int = b.size()
@@ -1801,7 +1919,7 @@ func _open_paint(sel_id: int = -1) -> void:
 		b.append(sb)
 	for i: int in PaintJob.PRESET_SLOTS:
 		var slot: int = i
-		var pr: Rect2 = Rect2(PAINT_LEFT.position.x + 3 + (i % 2) * 50, 64 + (i / 2) * 15, 48, 14)
+		var pr: Rect2 = Rect2(PAINT_LEFT.position.x + 3 + (i % 2) * 40, 64 + (i / 2) * 15, 38, 14)
 		var pb: Dictionary = _hangar_button(pr, "", func() -> void: _paint_slot_actions(slot), Callable(),
 			func() -> void:
 				paint_slot = slot
@@ -1939,15 +2057,15 @@ func _hd_paint(L: HoloLayout) -> void:
 	var p: Dictionary = TournamentRun.pilot()
 	L.panel(PAINT_LEFT, HoloUi.GREEN_DIM, Color(0.0, 0.06, 0.05, 0.8), 4.0)
 	L.panel(PAINT_RIGHT, HoloUi.GREEN_DIM, Color(0.0, 0.06, 0.05, 0.8), 4.0)
-	L.text_line(PAINT_LEFT.position + Vector2(4, 3), "PAINT JOB: %s" % _har_name(int(p.har_id)), HoloUi.AMBER)
+	L.text_line(PAINT_LEFT.position + Vector2(4, 3), "PAINT: %s" % _har_name(int(p.har_id)), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 76)
 	L.text_line(Vector2(PAINT_LEFT.position.x + 4, 53), "PRESETS", HoloUi.AMBER)
-	L.text_line(PAINT_RIGHT.position + Vector2(4, 3), "%s COLOURS" % PAINT_CH_NAMES[paint_ch], HoloUi.AMBER)
+	L.text_line(PAINT_RIGHT.position + Vector2(4, 3), "%s COLOURS" % PAINT_CH_NAMES[paint_ch], HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 82)
 	var lc: int = PaintJob.locked_count(p)
 	L.text_line(Vector2(PAINT_RIGHT.position.x + 4, PAINT_RIGHT.end.y - 9),
-		"? x %d LOCKED" % lc if lc > 0 else "ALL UNLOCKED", HoloUi.GREEN_DIM)
+		"? x %d LOCKED" % lc if lc > 0 else "ALL UNLOCKED", HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, 82)
 	var id: int = paint_focus_id
 	var st: String = ""
 	if id >= 0:
 		st = PaintJob.color_name(id) + ("  $ %sK" % _fmt(PaintJob.price(id)) if PaintJob.state(p, id) == PaintJob.FOR_SALE else "")
-	L.text_center(117, 110, 100, st, HoloUi.GREEN)
-	L.text_center(2, 110, 100, "MONEY: $ %sK" % _fmt(int(p.money)), HoloUi.AMBER)
+	L.text_center(92, 110, 130, st, HoloUi.GREEN)
+	L.text_center(4, 110, 80, "MONEY: $ %sK" % _fmt(int(p.money)), HoloUi.AMBER)

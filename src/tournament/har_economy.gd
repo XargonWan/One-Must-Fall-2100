@@ -308,6 +308,50 @@ static func sell_har(p: Dictionary, idx: int) -> bool:
 	return true
 
 
+## TRADE-IN (OMF:2097 lab_menu_trade.c: money += calculate_trade_value - har_value, upgrades lost).
+## Part-exchange value of an owned HAR entry: 85 % of its base price; upgrades are NOT refunded
+## (SELL does refund them). OMF:2100 lets the pilot trade ANY owned HAR, not only the active one.
+static func trade_in_value(e: Dictionary) -> int:
+	return calculate_trade_value(e)
+
+
+## Price of `har` after trading in entry `e`, never below 0.
+static func price_after_trade_in(e: Dictionary, har: int) -> int:
+	return maxi(HAR_PRICES[har] - trade_in_value(e), 0)
+
+
+## Money left after the trade (negative = cannot afford).
+static func money_after_trade_in(p: Dictionary, idx: int, har: int) -> int:
+	return int(p.money) + trade_in_value(p.hangar[idx]) - HAR_PRICES[har]
+
+
+## Owned entry idx can be exchanged for `har` (a different model) if the money covers the
+## difference. The hangar size never changes, so the player always keeps at least one HAR.
+static func can_trade_in(p: Dictionary, idx: int, har: int) -> bool:
+	ensure_hangar(p)
+	if idx < 0 or idx >= (p.hangar as Array).size() or har < 0 or har >= HAR_PRICES.size():
+		return false
+	return int(p.hangar[idx].har_id) != har and money_after_trade_in(p, idx, har) >= 0
+
+
+## Exchanges entry idx for a stock `har` (no upgrades, pilot colours) in the same slot, so an
+## active HAR stays active. Returns the hangar index, or -1 if not allowed.
+static func trade_in(p: Dictionary, idx: int, har: int) -> int:
+	if not can_trade_in(p, idx, har):
+		return -1
+	sync_active(p)
+	p.money = money_after_trade_in(p, idx, har)
+	var e: Dictionary = snapshot(p)
+	e.har_id = har
+	e.damage = 0
+	for u: Array in UPGRADES:
+		e[u[0]] = 0
+	p.hangar[idx] = e
+	if idx == int(p.hangar_active):
+		_apply(p, e)
+	return idx
+
+
 static func har_price(har: int) -> int:
 	return HAR_PRICES[har]
 

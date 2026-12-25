@@ -15,6 +15,19 @@ affordable ones and resets all upgrades. OMF:2100 replaces this with a garage.
   of the paid upgrade levels.
 - BUY ROBOT: factory list of all 11 HARs at the original `HAR_PRICES`, stock (no upgrades), the
   pilot's colours; the random 5-HAR trade offer (`har_trades`) is not used by the hangar.
+- TRADE IN (rule of `lab_menu_trade.c` / `har_economy.c`): any owned HAR can be part-exchanged for
+  a different model: `money += trade_value - new_price` with `trade_value = 85 % of the traded
+  HAR's base price`. Upgrade levels are NOT counted (2097 resets them; SELL is the way to cash
+  them in). The new HAR is stock, takes the traded HAR's hangar slot (an active HAR stays active),
+  the traded HAR is gone. Blocked when the money after the trade would be negative or for the same
+  model; the hangar size never changes, so the pilot always keeps a HAR. Flow: TRADE IN in the
+  console -> factory list showing the price after trade-in per HAR -> confirmation (HAR given, its
+  value, HAR got, price, price after trade-in, money, money left, "upgrades are lost"). Save
+  format unchanged (`hangar` entries, slim version 2). Dev: `--mechlab-menu=trade-in|trade-in-confirm`.
+  Maths: `HarEconomy.trade_in/can_trade_in`, tests `tests/unit/test_trade_in.gd`.
+- Layout: side panels are narrow (84/90 logical px) so the turntable HAR fills the centre
+  (`HAR_ZOOM`, hangar and paint job); every label is shrunk to its frame (`text_line` width), owned
+  rows draw the name plus a small ACTIVE tag instead of wrapping text.
 - Damage is stored per HAR for the format; the 2097 flow repairs after every fight (repair cost),
   so it is always 0 for now.
 - Save migration: a save without `hangar` gets one entry = its current HAR (`HarEconomy.ensure_hangar`,
