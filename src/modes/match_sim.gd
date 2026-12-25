@@ -54,6 +54,9 @@ var win_state: int = WIN_NONE
 var player_is_ai: Array[bool] = [false, true]
 ## TRAINING MODE: infinite rounds, no match end (a KO just starts the next round), no YOU WIN/LOSE.
 var training: bool = false
+## TRAINING ONLY (set by TrainingSession, default false so every other mode is unchanged): scrap and
+## destruction can be performed at any time; the victim is forced into the defeated state.
+var scrap_anytime: bool = false
 var _next_id: int = 1
 
 

@@ -76,18 +76,100 @@ static func build(af: AfFile) -> Array:
 		if m.damage > 0:
 			desc.append("DMG %d" % m.damage)
 		(buckets[g] as Array).append({"id": id, "button": p.button, "dirs": p.dirs, "ms": m.move_string,
-			"notation": notation(p), "desc": " // ".join(desc), "group": g})
+			"notation": notation(p), "desc": " // ".join(desc), "group": g, "cat": m.category, "dmg": m.damage})
 	var out: Array = []
-	for g: int in GROUPS.size():
-		var moves: Array = buckets[g]
+	for g: int in DISPLAY_ORDER:
+		var moves: Array = _dedupe(buckets[g])
 		if moves.is_empty():
 			continue
-		var n: int = 0
-		for mv: Dictionary in moves:
-			n += 1
-			mv["name"] = _name(g, mv, n)
+		if g == G_BASIC:
+			moves.sort_custom(_basic_less)
+			_name_basic(moves)
+		else:
+			var n: int = 0
+			for mv: Dictionary in moves:
+				n += 1
+				mv["name"] = _name(g, mv, n)
 		out.append({"title": GROUPS[g], "group": g, "moves": moves})
 	return out
+
+
+## Basic moves first (standing, crouching, jumping), then specials, throws, scrap, destruction.
+const DISPLAY_ORDER: Array = [G_BASIC, G_SPECIAL, G_THROW, G_SCRAP, G_DESTRUCTION]
+const AIR_CATEGORY: int = 7
+
+
+## Drops entries that would show the same notation + description (same input, same damage).
+static func _dedupe(moves: Array) -> Array:
+	var seen: Dictionary = {}
+	var out: Array = []
+	for mv: Dictionary in moves:
+		var key: String = "%s|%s|%d" % [mv.ms, mv.desc, int(mv.cat == AIR_CATEGORY)]
+		if seen.has(key):
+			continue
+		seen[key] = true
+		out.append(mv)
+	return out
+
+
+## Stance word of a basic move from its input and category: STANDING / CROUCHING / JUMPING + direction.
+static func _stance(mv: Dictionary) -> String:
+	var d: int = 5 if (mv.dirs as Array).is_empty() else int((mv.dirs as Array)[0])
+	var air: bool = int(mv.cat) == AIR_CATEGORY
+	var w: String = ""
+	match d:
+		5: w = ""
+		2: w = "DOWN" if air else ""
+		3: w = "DOWN-FORWARD" if air else "FORWARD"
+		1: w = "DOWN-BACK" if air else "BACK"
+		6: w = "FORWARD"
+		4: w = "BACK"
+		_: w = String(DIR_LABELS[d])
+	var base: String = "JUMPING" if air else ("CROUCHING" if d in [1, 2, 3] else "STANDING")
+	return base if w == "" else "%s %s" % [base, w]
+
+
+static func _rank(mv: Dictionary) -> int:
+	var d: int = 5 if (mv.dirs as Array).is_empty() else int((mv.dirs as Array)[0])
+	var r: int = 0 if d == 5 else (1 if d in [4, 6] else 2)
+	if int(mv.cat) == AIR_CATEGORY:
+		return 6 + r
+	if d in [1, 2, 3]:
+		return 3 + (0 if d == 2 else 1)
+	return r
+
+
+static func _basic_less(a: Dictionary, b: Dictionary) -> bool:
+	var ra: int = _rank(a)
+	var rb: int = _rank(b)
+	if ra != rb:
+		return ra < rb
+	if a.button != b.button:
+		return a.button == "P"
+	if int(a.dmg) != int(b.dmg):
+		return int(a.dmg) < int(b.dmg)
+	return int(a.id) < int(b.id)
+
+
+## Names "<STANCE> PUNCH|KICK"; leftovers with the same label get LIGHT/HEAVY (by damage) or a number.
+static func _name_basic(moves: Array) -> void:
+	var by_label: Dictionary = {}
+	for mv: Dictionary in moves:
+		mv["name"] = "%s %s" % [_stance(mv), button_name(mv.button)]
+		if not by_label.has(mv.name):
+			by_label[mv.name] = []
+		(by_label[mv.name] as Array).append(mv)
+	for label: String in by_label:
+		var same: Array = by_label[label]
+		if same.size() < 2:
+			continue
+		for i: int in same.size(): # already sorted by damage ascending
+			var tag: String = ""
+			if same.size() == 2:
+				tag = "LIGHT" if i == 0 else "HEAVY"
+			else:
+				tag = str(i + 1)
+			same[i]["name"] = "%s (%s)" % [label, tag]
 
 
 static func _name(g: int, mv: Dictionary, n: int) -> String:

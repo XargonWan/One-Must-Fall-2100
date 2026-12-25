@@ -44,11 +44,17 @@ static func chip(ci: CanvasItem, c: Vector2, label: String, r: float, on: bool, 
 static func draw(ci: CanvasItem, size: Vector2, t: TrainingSession, sim: MatchSim) -> void:
 	var s: float = HoloUi.scale(size)
 	var e: float = HoloUi.edge(size)
-	var top: float = maxf(e, 0.0) + 136.0 * s
+	# below the fight-HUD header (bars, name + HAR name lines, round pips: versus_proto _draw_hud in its
+	# 320x200 space scaled by hs, ending ~46 units under the group top) plus a margin
+	var hs: float = minf(size.x / 320.0, size.y / 200.0)
+	var top: float = maxf(e, 0.0) - 2.0 * hs + 48.0 * hs + 8.0 * s
+	var bottom: float = size.y - e - 44.0 * s # footer text / dummy label live below this line
+	var banner_h: float = 122.0 * s
 	var left_y: float = top
 	var right_y: float = top
 	if t.input_display:
-		left_y = _draw_inputs(ci, Rect2(e, top, 200.0 * s, 0.0), s, t, sim.tick)
+		var fit: int = int((bottom - banner_h - top - 82.0 * s) / (19.0 * s)) # rows that leave room for the banner
+		left_y = _draw_inputs(ci, Rect2(e, top, 200.0 * s, 0.0), s, t, sim.tick, clampi(fit, 3, TrainingSession.HISTORY_MAX))
 	if t.info_display:
 		right_y = _draw_info(ci, Vector2(size.x - e - 232.0 * s, top), s, t, sim)
 	_draw_banner(ci, Rect2(e, left_y + 10.0 * s, 232.0 * s, 0.0), s, t, 0, sim.tick, HoloUi.GREEN)
@@ -67,10 +73,10 @@ static func draw(ci: CanvasItem, size: Vector2, t: TrainingSession, sim: MatchSi
 			HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, size.x)
 
 
-static func _draw_inputs(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession, tick: int = 0) -> float:
+static func _draw_inputs(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession, tick: int = 0, max_rows: int = 99) -> float:
 	var row_h: float = 19.0 * s
 	var head_h: float = 72.0 * s
-	var rows: int = t.history.size()
+	var rows: int = mini(t.history.size(), max_rows)
 	r.size.y = head_h + row_h * rows + 10.0 * s
 	HoloUi.panel(ci, r, s, "INPUT")
 	# live pad: arrow + P/K chips

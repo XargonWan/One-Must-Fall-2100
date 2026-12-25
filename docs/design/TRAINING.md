@@ -50,3 +50,36 @@ from its demo input).
 - Frame data: only P1 animation id + frame counter are shown, no startup/active/recovery or advantage.
 - 2D fallback (`--menu-2d`) of the pause menu has no MOVE LIST / TRAINING pages.
 - BLOCK ALL is crouch-block (49) except against air attacks (52), derived from `Har.is_blocking`.
+
+## ALWAYS ALLOW SCRAP (training option)
+
+Original rule (har.c `is_move_chain_allowed`, arena over): SCRAP needs `arena_is_over() != -1` and the winner's
+animation frame tag `JF`; DESTRUCTION needs frame tag `JF2`. Both tags only exist in the winner's victory
+animation after the loser lies defeated at rest, so the finishers cannot be reached in a normal fight.
+
+Training option `ALWAYS ALLOW SCRAP` (TRAINING OPTIONS, default OFF, covers DESTRUCTION too, same gate):
+- `TrainingSession.always_scrap` sets `MatchSim.scrap_anytime` each tick (`apply_health`). The flag defaults
+  to false and only training sets it, so every other mode keeps the exact original gate (deterministic).
+- With the flag, `Har.is_move_chain_allowed` accepts scrap/destruction from idle, walking, crouching or the
+  start of a jump (the finisher inputs end with UP) instead of the victory frame tag; `match_move` tries the
+  finishers first, because their long input ends with a special's input and the special would win otherwise.
+- On execution the victim gets `Har.force_defeat()` (STATE_DEFEAT, defeat animation at rest, no KO/round
+  event) and the performer lands; then the normal scrap animation plays. The same works for the dummy
+  (MOVE LIST playback or record/playback sending its scrap input), the victim being P1 then.
+- After the finisher ends (winner STATE_DONE) the session waits `SCRAP_RESET_SECS` (4 s) and calls
+  `reset_positions`. Turning the option off cancels the pending reset.
+- MOVE LIST already lists SCRAP / DESTRUCTION per HAR (group, notation); ENTER on one sends it to the dummy.
+- Dev: `--training-scrap` (option on, P1 performs SCRAP 1), `--pause-at=N --pause-page=train|moves`.
+
+## MOVE LIST naming
+
+BASIC MOVES come first (standing, crouching, jumping), then SPECIALS, THROWS, SCRAP, DESTRUCTION. Basic
+labels are `<STANCE> [DIRECTION] PUNCH|KICK` from input + category (STANDING / CROUCHING / JUMPING; air = AF
+category 7). Entries with the same input, description and air flag are dropped; leftover equal labels get
+LIGHT/HEAVY (by damage) or a number. `test_move_list_has_no_duplicate_rows_in_any_har` checks all 11 HARs.
+
+## HUD layout
+
+INPUT / HIT INFO panels start below the fight-HUD header (`top = edge - 2hs + 48hs + 8s`, hs = 320x200 HUD
+scale) and the input history is shortened so the special-move banner still fits above the footer
+(checked at 1920x1080, 1366x768, 1024x768: docs/screenshots/training_hud_*.png).

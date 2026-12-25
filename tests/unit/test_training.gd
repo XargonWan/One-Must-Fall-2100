@@ -340,3 +340,96 @@ func test_special_move_raises_banner_and_highlights_history() -> void:
 	assert_true(marked >= 2, "history rows highlighted (%d)" % marked)
 	_run_real(sim, t, c, 100)
 	assert_true(not t.banner_alive(0, sim.tick), "banner expires after ~1.5 s")
+
+
+func test_move_list_has_no_duplicate_rows_in_any_har() -> void:
+	var checked: int = 0
+	for har: int in 11:
+		var af: AfFile = OriginalData.load_af(har)
+		if af == null:
+			continue
+		checked += 1
+		var labels: Dictionary = {}
+		var rows: Dictionary = {}
+		for mv: Dictionary in MoveList.flatten(MoveList.build(af)):
+			assert_true(not labels.has(mv.name), "har %d unique label %s" % [har, mv.name])
+			labels[mv.name] = true
+			var key: String = "%s|%s|%s" % [mv.name, mv.notation, mv.desc]
+			assert_true(not rows.has(key), "har %d unique row %s" % [har, key])
+			rows[key] = true
+	if checked == 0:
+		return
+	var jag: Array = MoveList.build(OriginalData.load_af(0))
+	assert_eq(jag[0].title, "BASIC MOVES", "basic moves listed first")
+	var names: PackedStringArray = []
+	for mv: Dictionary in jag[0].moves:
+		names.append(mv.name)
+	assert_true(names.has("STANDING PUNCH") and names.has("JUMPING KICK"), "stance labels: %s" % [names])
+
+
+func _hold_inputs(sim: MatchSim, t: TrainingSession, acts: Array[int]) -> void:
+	for a: int in acts:
+		sim.events.clear()
+		sim.step([a, A.ACT_STOP])
+		t.after_step(sim)
+
+
+func test_always_scrap_option_row_and_default_off() -> void:
+	var t: TrainingSession = TrainingSession.new()
+	assert_true(not t.always_scrap, "default off")
+	var rows: Array = t.option_rows()
+	assert_eq(rows[TrainingSession.R_SCRAP][0], "ALWAYS ALLOW SCRAP", "row label")
+	assert_eq(rows[TrainingSession.R_SCRAP][1], "OFF", "off")
+	t.change_row(TrainingSession.R_SCRAP, 1)
+	assert_true(t.always_scrap, "toggled")
+	assert_eq(t.option_rows()[TrainingSession.R_SCRAP][1], "ON", "on")
+	TrainingSession.saved.clear()
+
+
+func test_scrap_blocked_by_default_and_allowed_with_option() -> void:
+	var af: AfFile = OriginalData.load_af(0)
+	if af == null:
+		return
+	var scrap: Dictionary = {}
+	for mv: Dictionary in MoveList.flatten(MoveList.build(af)):
+		if int(mv.group) == MoveList.G_SCRAP:
+			scrap = mv
+			break
+	if scrap.is_empty():
+		return
+	# default: a fresh MatchSim never has the bypass, other modes are unchanged
+	assert_true(not MatchSim.new([af, af], [0, 0], [{}, {}]).scrap_anytime, "bypass off by default")
+	var sim: MatchSim = _sim()
+	var t: TrainingSession = TrainingSession.new()
+	_run(sim, t, 120)
+	sim.hars[1].pos_x = sim.hars[0].pos_x + Fixedpt.from_int(90)
+	_hold_inputs(sim, t, MoveList.demo_actions(scrap))
+	assert_true(sim.hars[0].state != Har.STATE_SCRAP, "scrap refused while the opponent is not defeated")
+	# option on: same inputs start the scrap and the dummy is put into the defeated state
+	sim = _sim()
+	t = TrainingSession.new()
+	t.always_scrap = true
+	_run(sim, t, 120)
+	sim.hars[1].pos_x = sim.hars[0].pos_x + Fixedpt.from_int(90)
+	var started: bool = false
+	for a: int in MoveList.demo_actions(scrap):
+		sim.events.clear()
+		sim.step([a, A.ACT_STOP])
+		t.after_step(sim)
+		if sim.hars[0].state == Har.STATE_SCRAP:
+			started = true
+			break
+	assert_true(started, "scrap performed with the option on")
+	assert_eq(sim.hars[1].state, Har.STATE_DEFEAT, "dummy put into the defeated state")
+	assert_true(not sim.over and sim.arena_state == MatchSim.ARENA_FIGHTING, "no KO/round event raised")
+	# afterwards the session resets positions
+	var reset_seen: bool = false
+	for i: int in 2000:
+		sim.events.clear()
+		sim.step([A.ACT_STOP, A.ACT_STOP])
+		t.after_step(sim)
+		if sim.hars[1].state != Har.STATE_DEFEAT and sim.hars[0].state != Har.STATE_DONE and sim.hars[0].state != Har.STATE_SCRAP:
+			reset_seen = true
+			break
+	assert_true(reset_seen, "dummy resets after the scrap")
+	TrainingSession.saved.clear()

@@ -27,6 +27,11 @@ var refill_secs: int = 3
 var player_infinite: bool = true
 var input_display: bool = true
 var info_display: bool = true
+## ALWAYS ALLOW SCRAP (covers DESTRUCTION too: same gate): sets MatchSim.scrap_anytime, then resets after the finisher.
+var always_scrap: bool = false
+const SCRAP_RESET_SECS: int = 4
+var _scrap_seen: bool = false
+var _scrap_reset_at: int = -1
 
 ## stats
 var last_damage: int = 0
@@ -71,7 +76,7 @@ func _init() -> void:
 
 
 func save_options() -> void:
-	for k: String in ["dummy", "dummy_health", "refill_secs", "player_infinite", "input_display", "info_display"]:
+	for k: String in ["dummy", "dummy_health", "refill_secs", "player_infinite", "input_display", "info_display", "always_scrap"]:
 		saved[k] = get(k)
 
 
@@ -253,6 +258,8 @@ func _on_dummy_hit(sim: MatchSim, damage: int) -> void:
 
 
 func apply_health(sim: MatchSim) -> void:
+	sim.scrap_anytime = always_scrap
+	_scrap_cycle(sim)
 	sim.god_mode[0] = player_infinite
 	sim.god_mode[1] = dummy_health == H_INFINITE
 	if player_infinite:
@@ -262,6 +269,23 @@ func apply_health(sim: MatchSim) -> void:
 		var ticks: int = refill_secs * 1000 / maxi(1, sim.ms_per_tick())
 		if d.health < d.health_max and d.health >= 0 and sim.tick - last_hit_tick >= ticks:
 			d.health = d.health_max
+
+
+## After a scrap/destruction finishes (winner reaches STATE_DONE) wait a few seconds, then reset positions.
+func _scrap_cycle(sim: MatchSim) -> void:
+	if not always_scrap:
+		_scrap_seen = false
+		_scrap_reset_at = -1
+		return
+	for h: Har in sim.hars:
+		if h.state == Har.STATE_SCRAP or h.state == Har.STATE_DESTRUCTION:
+			_scrap_seen = true
+		elif _scrap_seen and h.state == Har.STATE_DONE and _scrap_reset_at < 0:
+			_scrap_reset_at = sim.tick + SCRAP_RESET_SECS * 1000 / maxi(1, sim.ms_per_tick())
+	if _scrap_reset_at >= 0 and sim.tick >= _scrap_reset_at:
+		_scrap_seen = false
+		_scrap_reset_at = -1
+		reset_positions(sim)
 
 
 func combo_shown(sim_tick: int) -> int:
@@ -326,7 +350,7 @@ func say(s: String) -> void:
 
 # ---- pause menu rows (testable without UI) ----------------------------------------------------
 
-enum { R_DUMMY, R_DUMMY_HEALTH, R_REFILL, R_PLAYER_INF, R_INPUT, R_INFO, R_RECORD, R_RESET, R_RESET_STATS, R_BACK }
+enum { R_DUMMY, R_DUMMY_HEALTH, R_REFILL, R_PLAYER_INF, R_INPUT, R_INFO, R_SCRAP, R_RECORD, R_RESET, R_RESET_STATS, R_BACK }
 
 
 func option_rows() -> Array:
@@ -338,6 +362,7 @@ func option_rows() -> Array:
 		["PLAYER HEALTH + ENERGY", "INFINITE" if player_infinite else "NORMAL"],
 		["INPUT DISPLAY", on[int(input_display)]],
 		["HIT INFO DISPLAY", on[int(info_display)]],
+		["ALWAYS ALLOW SCRAP", on[int(always_scrap)]],
 		["RECORD SEQUENCE", "STOP" if recording else "START"],
 		["RESET POSITIONS", ""],
 		["RESET HIT INFO", ""],
@@ -353,6 +378,7 @@ func change_row(row: int, dir: int) -> void:
 		R_PLAYER_INF: player_infinite = not player_infinite
 		R_INPUT: input_display = not input_display
 		R_INFO: info_display = not info_display
+		R_SCRAP: always_scrap = not always_scrap # applied to the sim by apply_health next step
 		_: return
 	if dummy != D_PLAYBACK:
 		recording = false

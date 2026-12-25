@@ -344,6 +344,18 @@ func is_idle_grounded() -> bool:
 	return (anim_id == ANIM_IDLE or anim_id == ANIM_CROUCHING or anim_id == ANIM_WALKING) and world.hars_alive()
 
 
+## Training scrap bypass: this HAR becomes a defeated HAR lying at rest (no KO/round event is raised).
+func force_defeat() -> void:
+	if state == STATE_DEFEAT or state == STATE_SCRAP or state == STATE_DESTRUCTION:
+		return
+	state = STATE_DEFEAT
+	executing_move = false
+	vel_x = 0
+	vel_y = 0
+	pos_y = A.FLOOR_PT
+	set_ani(custom_defeat_animation if custom_defeat_animation != 0 else ANIM_DEFEAT, false)
+
+
 func is_idle_air() -> bool:
 	return anim_id == ANIM_JUMPING and world.hars_alive()
 
@@ -1157,7 +1169,11 @@ func is_move_chain_allowed(move: AfFile.AfMove) -> bool:
 			CAT_DESTRUCTION:
 				if frame_isset(T.JF2) and allowed_in_idle:
 					allowed = true
-	if move.category == CAT_SCRAP and world.arena_is_over() == -1:
+	if world.scrap_anytime and (move.category == CAT_SCRAP or move.category == CAT_DESTRUCTION):
+		# TRAINING ONLY (MatchSim.scrap_anytime): scrap/destruction need neither the final KO nor the victory pose
+		allowed = (is_idle_grounded() or is_idle_air() or frame_isset(T.JF) or frame_isset(T.JF2)) and enemy_har().state != STATE_SCRAP \
+				and enemy_har().state != STATE_DESTRUCTION
+	elif move.category == CAT_SCRAP and world.arena_is_over() == -1:
 		allowed = false
 	if (move.pos_constraints & POS_FIRE_ICE_ALLOWED) != 0 and (move.pos_constraints & POS_OPP_FIRE_ICE_DESTRUCT) != 0:
 		allowed = false # arena_can_perform_fire_ice: no fire/ice in versus arenas
@@ -1173,10 +1189,12 @@ static func _cstring(b: PackedByteArray) -> String:
 	return s
 
 
-func match_move_prefix(prefix: String, ins: String) -> AfFile.AfMove:
+func match_move_prefix(prefix: String, ins: String, finishers_only: bool = false) -> AfFile.AfMove:
 	for i: int in range(ANIM_SCREW + 1, 70):
 		var move: AfFile.AfMove = af.get_move(i)
 		if move == null:
+			continue
+		if finishers_only and move.category != CAT_SCRAP and move.category != CAT_DESTRUCTION:
 			continue
 		var ms: String = move.move_string
 		var l: int = ms.length()
@@ -1190,7 +1208,12 @@ func match_move_prefix(prefix: String, ins: String) -> AfFile.AfMove:
 
 func match_move(ins: String) -> AfFile.AfMove:
 	var move: AfFile.AfMove = null
-	if punch_valid > 0:
+	if world.scrap_anytime: # training: a finisher's long input also ends in a special's input: finishers win
+		if punch_valid > 0:
+			move = match_move_prefix("P", ins, true)
+		if move == null and kick_valid > 0:
+			move = match_move_prefix("K", ins, true)
+	if move == null and punch_valid > 0:
 		move = match_move_prefix("P", ins)
 	if move == null and kick_valid > 0:
 		move = match_move_prefix("K", ins)
@@ -1259,6 +1282,10 @@ func act(act_type: int) -> int:
 		set_ani(move.id, false)
 		executing_move = true
 		last_move_id = move.id
+		if world.scrap_anytime and (move.category == CAT_SCRAP or move.category == CAT_DESTRUCTION):
+			vel_y = 0 # the finisher input ends with UP, which starts a jump: land first
+			pos_y = A.FLOOR_PT
+			e.force_defeat() # training: the victim is put into the defeated-at-rest state the original requires
 		if move.category == CAT_SCRAP or move.category == CAT_DESTRUCTION:
 			hvm = Fixedpt.ONE
 			vvm = Fixedpt.ONE

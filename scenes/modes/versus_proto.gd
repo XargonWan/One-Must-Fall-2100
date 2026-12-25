@@ -198,6 +198,12 @@ func _start_fight() -> void:
 		training.ai.attach(sim)
 		training.apply_health(sim)
 		for a: String in OS.get_cmdline_user_args(): # dev: scripted specials for screenshots
+			if a == "--training-scrap": # dev: ALWAYS ALLOW SCRAP on, P1 performs SCRAP 1 (screenshots)
+				training.always_scrap = true
+				for mv: Dictionary in MoveList.flatten(MoveList.build(sim.hars[0].af)):
+					if int(mv.group) == MoveList.G_SCRAP:
+						training.dev_p1_seq.assign(MoveList.demo_actions(mv))
+						break
 			if a.begins_with("--training-p1-special=") or a.begins_with("--training-dummy-special="):
 				var sp: Array = []
 				var who: int = 0 if a.begins_with("--training-p1-") else 1
@@ -268,6 +274,12 @@ func _process(delta: float) -> void:
 			if _pause_at >= 0 and sim.tick >= _pause_at:
 				_pause_at = -1
 				pause()
+				for a: String in OS.get_cmdline_user_args(): # dev: open a pause page directly (screenshots)
+					if a == "--pause-page=train" and training != null:
+						pause_menu.set("page", 4) # PAGE_TRAIN
+						pause_menu.set("_tsel", TrainingSession.R_SCRAP)
+					elif a == "--pause-page=moves":
+						pause_menu.set("page", 3) # PAGE_MOVES
 				break
 		if banner_ticks > 0:
 			banner_ticks -= n
