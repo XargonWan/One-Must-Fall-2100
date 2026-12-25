@@ -47,3 +47,11 @@ affordable ones and resets all upgrades. OMF:2100 replaces this with a garage.
 The 2D screen is the untouched 2097 mechlab: BUY, SELL and TRADE ROBOT as in the original. Hangar
 and Tuning are HD only; trading in 2D replaces the active hangar entry (the traded HAR leaves the
 garage), so both paths share one save format.
+
+## Turntable auto-fit (no clipping)
+`HarStage3D.turntable_metrics` measures the skinned rest-pose vertices of the model (arms, spikes,
+wings, chains): minimum enclosing circle = spin axis, farthest point = worst-case horizontal radius
+over a full turn, plus the projected top/bottom at the 15 deg pitch. The square viewport always holds
+`max(span, 2*radius) * 1.05`, and `turntable_fit_rect(PAINT_GAP)` picks the largest scale where
+radius and height both fit between the side panels (hangar and paint). No fixed zoom. Dev: `--tt-yaw=DEG`
+freezes the spin. Test: tests/unit/test_turntable_fit.gd (all 11 GLBs).

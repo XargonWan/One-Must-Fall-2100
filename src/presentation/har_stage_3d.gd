@@ -159,22 +159,110 @@ var _tt_ext: float = 1.0 # ortho size (square viewport)
 var _tt_vc: float = 0.0 # projected centre of the viewport
 
 
+## Rest-pose (T-pose, skinned) vertices of every mesh under `model`, in the model's own space
+## (arms, spikes, wings, chains included). Used to frame the turntable by the REAL silhouette.
+static func rest_points(model: Node3D) -> PackedVector3Array:
+	var pts: PackedVector3Array = PackedVector3Array()
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var to_model: Transform3D = Transform3D.IDENTITY
+		var p: Node = mi
+		while p != null and p != model:
+			to_model = (p as Node3D).transform * to_model
+			p = p.get_parent()
+		var sk: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin != null else null
+		var skin_pose: Array[Transform3D] = []
+		if sk != null:
+			for i: int in mi.skin.get_bind_count():
+				var bi: int = mi.skin.get_bind_bone(i)
+				if bi < 0:
+					bi = sk.find_bone(mi.skin.get_bind_name(i))
+				skin_pose.append(sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(i) if bi >= 0 else Transform3D.IDENTITY)
+		for si: int in mi.mesh.get_surface_count():
+			var arr: Array = mi.mesh.surface_get_arrays(si)
+			var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES] if arr[Mesh.ARRAY_BONES] != null else PackedInt32Array()
+			var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS] if arr[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
+			var per: int = bones.size() / maxi(1, vs.size())
+			for vi: int in vs.size():
+				var v: Vector3 = vs[vi]
+				if not skin_pose.is_empty() and per > 0 and bones.size() >= (vi + 1) * per:
+					var acc: Vector3 = Vector3.ZERO
+					var wsum: float = 0.0
+					for k: int in per:
+						var w: float = wts[vi * per + k]
+						var bi2: int = bones[vi * per + k]
+						if w > 0.0 and bi2 < skin_pose.size():
+							acc += (skin_pose[bi2] * v) * w
+							wsum += w
+					if wsum > 0.0:
+						v = acc / wsum
+				pts.append(to_model * v)
+	return pts
+
+
+## Turntable framing from the real rest-pose points (model space, feet NOT yet moved): spin axis =
+## centre of the smallest circle around the points (xz), `radius` = the farthest point from that axis
+## = the horizontal extent at the worst yaw, `h` = height. top/bottom = projected extent (camera
+## pitched down `pitch`) over a FULL rotation: a point at radius r and height y reaches up to
+## y*cos + r*sin (far side) and down to y*cos - r*sin (near side).
+static func turntable_metrics(pts: PackedVector3Array, pitch: float = TT_PITCH) -> Dictionary:
+	var lo: Vector3 = Vector3(INF, INF, INF)
+	var hi: Vector3 = Vector3(-INF, -INF, -INF)
+	for v: Vector3 in pts:
+		lo = lo.min(v)
+		hi = hi.max(v)
+	if pts.is_empty():
+		return {}
+	var c: Vector2 = Vector2((lo.x + hi.x) * 0.5, (lo.z + hi.z) * 0.5)
+	for i: int in 64: # Badoiu-Clarkson minimum enclosing circle
+		var far: Vector2 = c
+		var fd: float = -1.0
+		for v: Vector3 in pts:
+			var d: float = c.distance_squared_to(Vector2(v.x, v.z))
+			if d > fd:
+				fd = d
+				far = Vector2(v.x, v.z)
+		c += (far - c) / float(i + 2)
+	var pr: float = deg_to_rad(pitch)
+	var radius: float = 0.0
+	var top: float = -INF
+	var bottom: float = INF
+	for v: Vector3 in pts:
+		var r: float = c.distance_to(Vector2(v.x, v.z))
+		radius = maxf(radius, r)
+		var y: float = v.y - lo.y
+		top = maxf(top, y * cos(pr) + r * sin(pr))
+		bottom = minf(bottom, y * cos(pr) - r * sin(pr))
+	return {"axis": c, "foot": lo.y, "radius": radius, "h": hi.y - lo.y, "top": top, "bottom": bottom}
+
+
+## Developer/screenshot override: --tt-yaw=DEG freezes the turntable at that yaw.
+static func dev_yaw() -> float:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--tt-yaw="):
+			return a.trim_prefix("--tt-yaw=").to_float()
+	return NAN
+
+
+## Square-viewport extent that holds a spin of `radius` and a projected span of lo..top with margin.
+const TT_MARGIN: float = 1.05
+var tt_radius: float = 1.0 # worst-case horizontal radius (model or pedestal) over a full turn
+var _tt_lo: float = 0.0
+var _tt_h: float = 1.0
+
+
 func _setup_turntable() -> void:
 	_frames.clear() # rest pose = T-pose
 	size = Vector2i(720, 720)
-	var box: AABB = AABB()
-	var first: bool = true
-	for mi: Node in _model.find_children("*", "MeshInstance3D", true, false):
-		var m: MeshInstance3D = mi as MeshInstance3D
-		var bb: AABB = _model.transform * m.get_aabb()
-		box = bb if first else box.merge(bb)
-		first = false
-	if first:
+	var m: Dictionary = turntable_metrics(rest_points(_model))
+	if m.is_empty():
 		return
-	var c: Vector3 = box.get_center()
-	_model.position = Vector3(-c.x, -box.position.y, -c.z) # feet on y=0, centred on the axis
-	var h: float = box.size.y
-	var reach: float = Vector2(box.size.x, box.size.z).length() * 0.5 # swept radius while spinning
+	var axis: Vector2 = m["axis"]
+	_model.position = Vector3(-axis.x, -float(m["foot"]), -axis.y) # feet on y=0, centred on the spin axis
+	var h: float = m["h"]
 	var r: float = h * 0.24
 	var t: float = h * 0.012 # thin, flat disc
 	if _platform != null:
@@ -182,11 +270,14 @@ func _setup_turntable() -> void:
 	_platform = _make_platform(r, t)
 	_pivot.add_child(_platform)
 	var pr: float = deg_to_rad(TT_PITCH)
-	_tt_top = h * cos(pr) + reach * sin(pr) * 0.5
-	_tt_bottom = -h * 0.08 * sin(pr) # feet footprint front edge
-	var lo: float = -r * sin(pr) - t
-	_tt_ext = maxf(_tt_top - lo, 2.0 * maxf(reach, r)) * 1.02
-	_tt_vc = lo + _tt_ext * 0.5
+	tt_radius = maxf(float(m["radius"]), r)
+	_tt_top = float(m["top"])
+	_tt_h = h
+	_tt_bottom = minf(float(m["bottom"]), -r * sin(pr) - t)
+	var lo: float = _tt_bottom
+	_tt_lo = lo
+	_tt_ext = maxf(_tt_top - lo, 2.0 * tt_radius) * TT_MARGIN
+	_tt_vc = (_tt_top + lo) * 0.5
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_cam.size = _tt_ext
 	var bs: Basis = Basis(Vector3.RIGHT, -pr)
@@ -194,12 +285,31 @@ func _setup_turntable() -> void:
 	_cam.far = 200.0
 
 
-## Logical rect for the turntable texture so the model's projected height equals `box` (the union
-## of the original anim 15+har sprites), feet on box bottom, centred on box.
-func turntable_draw_rect(box: Rect2) -> Rect2:
-	var k: float = box.size.y / maxf(0.001, _tt_top - _tt_bottom) # logical px per world unit
+## Logical rect for the turntable texture so the whole spin (radius AND projected height) fits
+## inside `area` with the model as big as possible, centred on area, feet/pedestal on its bottom.
+func turntable_fit_rect(area: Rect2) -> Rect2:
+	var k: float = turntable_fit_scale(tt_radius, _tt_top - _tt_lo, area)
 	var side: float = _tt_ext * k
-	var top: float = box.position.y - (_tt_vc + _tt_ext * 0.5 - _tt_top) * k
+	var cx: float = area.get_center().x
+	var bottom: float = area.end.y - maxf(0.0, area.size.y - (_tt_top - _tt_lo) * k) * 0.35 # sit a little above the floor if height is spare
+	var top: float = bottom - (_tt_vc + _tt_ext * 0.5 - _tt_lo) * k
+	return Rect2(cx - side * 0.5, top, side, side)
+
+
+## Logical px per world unit so radius*TT_MARGIN <= area half-width and span*TT_MARGIN <= height.
+static func turntable_fit_scale(radius: float, span: float, area: Rect2) -> float:
+	return minf(area.size.x * 0.5 / (maxf(radius, 0.001) * TT_MARGIN), area.size.y / (maxf(span, 0.001) * TT_MARGIN))
+
+
+## Logical rect for the turntable texture so the model's projected height equals `box` (the union
+## of the original anim 15+har sprites), feet on box bottom, centred on box. The viewport itself
+## always holds the full spin radius (see _setup_turntable), so nothing is clipped at any yaw.
+func turntable_draw_rect(box: Rect2) -> Rect2:
+	var st: float = _tt_h * cos(deg_to_rad(TT_PITCH)) + tt_radius * sin(deg_to_rad(TT_PITCH)) * 0.5 # sprite-box top (as before)
+	var sb: float = -_tt_h * 0.08 * sin(deg_to_rad(TT_PITCH))
+	var k: float = box.size.y / maxf(0.001, st - sb) # logical px per world unit
+	var side: float = _tt_ext * k
+	var top: float = box.position.y - (_tt_vc + _tt_ext * 0.5 - st) * k
 	return Rect2(box.get_center().x - side * 0.5, top, side, side)
 
 
@@ -309,6 +419,7 @@ func _process(delta: float) -> void:
 			i = 2 * n - 2 - i
 		HarView3D.apply_pose(_sk, _rest, _frames[i])
 	if spin:
-		_pivot.rotation.y = -_t * 0.6
+		var fy: float = dev_yaw()
+		_pivot.rotation.y = -_t * 0.6 if is_nan(fy) else -deg_to_rad(fy)
 	else:
 		_pivot.rotation.y = deg_to_rad((1.0 if mirror else -1.0) * (16.0 + 10.0 * sin(_t * 0.7)))

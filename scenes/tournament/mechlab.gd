@@ -1257,7 +1257,7 @@ func _draw_hd() -> void:
 			# T-pose HAR at the original turntable sprite size (model height = anim 15+har box)
 			var tdr: Rect2 = _stage.turntable_draw_rect(_turntable_rect(int(view.har_id)))
 			if dash == DASH_PAINT or dash == DASH_HANGAR: # side panels: fit between them
-				tdr = _fit_square(tdr, PAINT_GAP)
+				tdr = _stage.turntable_fit_rect(PAINT_GAP) # auto-fit: whole spin (arms/spikes/wings) inside the gap
 			draw_texture_rect(_stage.get_texture(), L.rk(tdr), false)
 	if dash == DASH_HANGAR:
 		_hd_hangar(L)
@@ -1815,23 +1815,9 @@ func _hd_hangar(L: HoloLayout) -> void:
 const PAINT_LEFT: Rect2 = Rect2(4, 2, 84, 125)
 const PAINT_RIGHT: Rect2 = Rect2(226, 2, 90, 125)
 ## Free area between the paint side panels (below the MONEY line): the turntable is fitted here.
-const HAR_ZOOM: float = 1.45
 const PAINT_GAP: Rect2 = Rect2(92, 11, 130, 117)
 
 
-## Shrinks the square turntable rect (it holds the full spin extent) into area, keeping its centre x
-## and floor line when it already fits vertically.
-static func _fit_square(r: Rect2, area: Rect2) -> Rect2:
-	var k: float = minf(2.0, minf(area.size.x / r.size.x, area.size.y / r.size.y)) # may GROW: owner wants a big HAR
-	var side: float = r.size.x * k
-	var cx: float = clampf(r.get_center().x, area.position.x + side * 0.5, area.end.x - side * 0.5)
-	var bottom: float = minf(r.end.y, area.end.y)
-	var top: float = clampf(bottom - side, area.position.y, area.end.y - side)
-	# the square has empty margins around the spin extent: blow it up about the floor point so the
-	# model itself fills the centre (panels are drawn after it, so overflow is hidden)
-	var pivot: Vector2 = Vector2(cx, top + side * 0.93)
-	var big: float = side * HAR_ZOOM
-	return Rect2(pivot.x - big * 0.5, pivot.y - big * 0.93, big, big)
 const PAINT_COLS: int = 5
 const PAINT_CELL: Vector2 = Vector2(16, 11)
 const PAINT_CH_NAMES: Array = ["PRIMARY", "SECONDARY", "TERTIARY"]
