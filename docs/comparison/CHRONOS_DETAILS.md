@@ -31,3 +31,12 @@ view-dependent facet bands, fresnel rim, soft pulsing inner glow).
 
 Same-scale silhouette IoU f00/f03/f05/f10/f15: 0.87 / 0.85 / 0.86 / 0.86 / 0.83 (guide only).
 Known gaps: gold reads a little darker than the HD in the preview; the 3/4 head (f03) is ~1 px off; foot splay.
+
+## v2 (owner: arms/hands wrong)
+- `tools/blender/fit_chronos_arms.py` (derived from the Pyros arm fitter, scoring per-point model channel T/P vs sprite
+  T/P, arm pixels = T/P not explained by the body) re-solves upperarm/forearm/hand of all 313 frames: elbows now bend,
+  fists come in front (idle, punch m42 extended arm match the sprite by eye in the pose sheets).
+- Hand: chunkier gold fist (`end_cap`, r 4.9) at the same reach; turntable mean IoU 0.79.
+- Still open: kick leg (m41) is too short/bent vs the sprite's extended leg (leg bone lengths / leg solve not redone),
+  head position/tilt off in some frames (m42 f3-f4 head leans forward), idle/walk body trace is the old one; no
+  per-region colour-difference map or RUNNING_ORIGINAL comparison done; crystal spin not re-verified in a fight.

@@ -115,7 +115,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 700,
-    "primary": 340
+    "primary": 424
    },
    "material": "chronos_arm_r_paint",
    "stats": {}
@@ -162,7 +162,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 700,
-    "primary": 340
+    "primary": 424
    },
    "material": "chronos_arm_l_paint",
    "stats": {}
