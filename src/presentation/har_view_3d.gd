@@ -163,6 +163,7 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 		viewport.add_child(m)
 		models.append(m)
 		var sk: Skeleton3D = m.find_child("Skeleton3D", true, false) as Skeleton3D
+		HarSpin.attach(sk)
 		skeletons.append(sk)
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = SHADER

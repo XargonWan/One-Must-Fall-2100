@@ -105,6 +105,7 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	if ap != null:
 		ap.stop()
 	_sk = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+	HarSpin.attach(_sk)
 	_rest = HarView3D.rest_of(_sk)
 	var anim: Variant = HarView3D.load_poses(name).get(str(IDLE_ANIM))
 	if anim is Dictionary:

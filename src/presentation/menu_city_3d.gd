@@ -436,6 +436,7 @@ func _build_har() -> void:
 	if ap != null:
 		ap.stop()
 	_sk = har.find_child("Skeleton3D", true, false) as Skeleton3D
+	HarSpin.attach(_sk)
 	_rest = HarView3D.rest_of(_sk)
 	_chest = _sk.find_bone("chest") if _sk != null else -1
 	var poses: Dictionary = HarView3D.load_poses(name)
