@@ -40,3 +40,12 @@ Known gaps: gold reads a little darker than the HD in the preview; the 3/4 head 
 - Still open: kick leg (m41) is too short/bent vs the sprite's extended leg (leg bone lengths / leg solve not redone),
   head position/tilt off in some frames (m42 f3-f4 head leans forward), idle/walk body trace is the old one; no
   per-region colour-difference map or RUNNING_ORIGINAL comparison done; crystal spin not re-verified in a fight.
+
+## v3 legs (owner: kick leg too short)
+Step 1, measurement (m41 f2/f3 channel sprites vs model, px in fight scale, 1 model unit ~ 1 sprite px, HEIGHT_PX 82):
+- Sprite kick, f3 (leg horizontal): hip ball ~col 34 -> knee ring col 53.5 = thigh ~19-20; knee -> ankle ring col 78 = shin ~24.5;
+  ankle -> toe tip col 85 = foot ~8. Reach hip->toe ~51 px. f2 (diagonal): thigh ~22, shin ~20, foot ~9.
+- Sprite standing leg (f3 left leg): hip row 40 -> knee 58.5 = 18.5, knee -> ankle ring row 75 = 16.5, foot 4 high.
+- Model BEFORE (chronos_parts.py BONES): thigh Z_HIPJ(row 50)->Z_KNEE(row 60) = 10.4, shin 60->75.5 = 16.0, foot ~4 + toe 4:
+  reach hip->toe ~34. The thigh bone started far below the hip ball (rows 41-45), so a kicked leg was ~15 px short
+  (m41 mean IoU 0.68: f0 .70 f1 .69 f2 .69 f3 .63; sheet `~/.hermes/cache/scratch/chr_m41_before.png`).
