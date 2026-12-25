@@ -1,0 +1,199 @@
+"""Nova (FIGHTR10) clean low-poly parts, rebuilt on the MECHLAB turntable (anim 25) like blueprints.
+
+Nova: round helmet with two V horns, red face with gold ear lenses (paint), two long round gold blade rods rising
+up-out from behind the shoulders (bones x_nova_fin), a wide blue shoulder plate over red upper-arm tubes, gold
+elbow rings, long bevelled blue forearm boxes and gold fists, a red chest with a gold centre plate and a gold
+codpiece strip on a blue abdomen that widens to the hips (paint), blue hip skirts over red thighs, gold knee pads,
+blue shins, red ankle cuffs and big blue boots with the toe forward.
+Units = MECHLAB px, hull frame (x front, y = HAR's left = image right in the front view, z up). Front view f00
+frame (86, 1), side f05 frame (140, 0) (front row = side row - 1), turntable axis column 155.20 (nova_hull.npz).
+Rounded parts are cylinders/superellipse lofts; chest/abdomen/face colour regions are paint (sculpt_paint).
+Right side authored (y < 0) and mirrored. Checklist: docs/comparison/NOVA_DETAILS.md.
+"""
+import math
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from sculpt_clean import P, S, T, adder, rect  # noqa: E402
+from sculpt_paint import ering, paint, ploft  # noqa: E402
+
+AX = 155.20
+COS = math.cos(math.radians(15))
+
+
+def YL(c):  # left edge of front col c
+    return c + 86 - AX
+
+
+def YR(c):
+    return c + 87 - AX
+
+
+def FT(r):  # top of front row r at x = 0
+    return (60 - (1 + r)) / COS
+
+
+def FB(r):
+    return FT(r + 1)
+
+
+def FR(r):
+    return FT(r + 0.5)
+
+
+Z_TOP = FT(1)
+Z_CHIN = FR(12.0)
+Z_NECK = FR(13.0)
+Z_SHO = FR(18.0)
+Z_WAIST = FR(40.0)
+Z_HIPJ = FR(51.0)
+Z_KNEE = FR(61.0)
+Z_ANKLE = FR(72.0)
+Z_SOLE = FB(88)
+Y_SHO = 21.0   # shoulder joint at the shoulder plate edge (red upper arm starts col 48)
+Y_ELB = 34.0   # gold elbow ring cols 33-36
+Y_WRI = 61.0   # gold fist cols 0-7
+Y_HAND = 69.0
+Y_LEG = 6.3
+XL = 2.2       # leg depth centre (side cols 9-17; +0.8 lower-body shift below)
+
+BONES = {
+    "pelvis": ((0, 0, FR(54.0)), (0, 0, Z_HIPJ)),
+    "spine": ((0, 0, Z_HIPJ), (0, 0, Z_WAIST)),
+    "chest": ((0, 0, Z_WAIST), (0, 0, Z_NECK)),
+    "neck": ((0, 0, Z_NECK), (0, 0, Z_CHIN)),
+    "head": ((0, 0, Z_CHIN), (0, 0, Z_TOP)),
+}
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES.update({
+        f"shoulder_{_s}": ((0, _g * 8.0, Z_SHO + 1.0), (0, _g * Y_SHO, Z_SHO)),
+        f"upperarm_{_s}": ((0, _g * Y_SHO, Z_SHO), (0, _g * Y_ELB, Z_SHO)),
+        f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_WRI, Z_SHO)),
+        f"hand_{_s}": ((0, _g * Y_WRI, Z_SHO), (0, _g * Y_HAND, Z_SHO)),
+        f"x_nova_fin_{_s}": ((0.0, _g * 13.0, FR(12.5)), (3.0, _g * 44.0, FR(3.5))),
+        f"thigh_{_s}": ((XL, _g * Y_LEG, Z_HIPJ), (XL, _g * Y_LEG, Z_KNEE)),
+        f"shin_{_s}": ((XL, _g * Y_LEG, Z_KNEE), (XL, _g * Y_LEG, Z_ANKLE)),
+        f"foot_{_s}": ((XL, _g * Y_LEG, Z_ANKLE), (6.0, _g * Y_LEG, Z_SOLE + 1.0)),
+    })
+
+PARTS = []
+add = adder(PARTS)
+
+
+def zl(secs, ch=T, n=16, p=2.0, cy=0.0):
+    """vertical loft of (z, x_front, x_back, half_width[, p]) sections centred on y = cy."""
+    return ploft("z", [(s[0], ering((s[1] + s[2]) / 2, cy, (s[1] - s[2]) / 2, s[3], n, s[4] if len(s) > 4 else p))
+                       for s in secs], ch)
+
+
+def yl(secs, ch, z, x=0.5, n=12, p=2.0):
+    """horizontal (y) loft of (y, rz, rx) sections round (z, x)."""
+    return ploft("y", [(y, ering(z, x, rz, rx, n, p)) for y, rz, rx in secs], ch)
+
+
+# ---------------------------------------------------------------- head: round helmet rows 2-12 (hw 7-8), crest on
+# top (rows 2-3 cols 67-74), red face + gold ear lenses painted; V horns from the helmet sides up-out to the tips
+# at row 0 cols 56 / 84
+add("head", "head", zl([
+    (FB(12.4), 4.4, -6.6, 6.0, 2.4),
+    (FB(9.0), 5.4, -7.6, 8.2, 2.4),
+    (FB(5.5), 5.6, -8.0, 8.4, 2.4),
+    (FT(3.5), 4.8, -7.4, 7.4, 2.4),
+    (FT(2.4), 2.8, -5.4, 4.2, 2.4),
+], T))
+add("crest", "head", zl([(FT(3.0), 3.6, -4.0, 3.8, 3.0), (FT(1.8), 2.6, -3.4, 3.0, 3.0)], T, n=8))
+add("horn", "head", ploft("z", [
+    (FT(6.5), ering(0.6, -7.6, 2.2, 2.4, 6)),
+    (FT(3.0), ering(0.6, -10.4, 1.5, 1.6, 6)),
+    (FT(0.0), ering(0.6, -12.6, 0.3, 0.3, 6)),
+], T), both=True)
+add("neck", "neck", zl([(FT(14.0), 2.6, -3.0, 3.6), (FT(11.0), 2.6, -3.0, 3.6)], T, n=10))
+
+# ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
+# the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
+# abdomen widening to hw 20 at rows 37-42; side x 7..-6. Red chest, gold centre plate, gold codpiece = paint.
+add("torso", "chest", zl([
+    (FB(31.4), 6.0, -7.6, 12.8, 3.0),
+    (FB(28.0), 7.4, -8.6, 12.0, 3.0),
+    (FB(23.0), 7.8, -9.0, 11.0, 3.0),
+    (FT(15.0), 7.6, -8.6, 12.0, 3.0),
+    (FT(12.6), 4.6, -5.6, 9.0, 3.0),
+], T, n=20))
+# wide shoulder plate (bow-tie wing): straight top edge row 12.5 over the upper arms (hw 28.6), lower edge from
+# the outer ends (row 16) slanting in to a V at the centre (row 23.5); front face proud of the chest
+_pl = [(-28.6, FT(12.6)), (-28.2, FB(16.0)), (-14.0, FB(22.0)), (0.0, FB(23.6)), (14.0, FB(22.0)),
+       (28.2, FB(16.0)), (28.6, FT(12.6)), (14.0, FT(12.2)), (-14.0, FT(12.2))]
+add("sho_plate", "chest", ploft("x", [(-8.0, [(y, z - 0.3) for y, z in _pl]), (-7.4, _pl), (6.8, _pl),
+                                      (7.6, [(y * 0.97, z - 0.4) for y, z in _pl])], T))
+add("abdomen", "spine", zl([
+    (FB(43.4), 5.0, -6.4, 8.6, 3.0),
+    (FB(38.0), 5.4, -7.0, 10.4, 3.0),
+    (FB(34.5), 5.6, -7.2, 11.4, 3.0),
+    (FT(31.0), 5.8, -7.4, 12.6, 3.0),
+], T, n=20))
+# hip skirts: angled blue side plates rows 36-50, outer edge col 49 (rows 37-43) -> col 56 (row 50), inner edge
+# over the thigh (col 61), flaring out; side x 8.7..-3.3
+add("skirt", "thigh", ploft("z", [
+    (FB(50.4), rect(-0.8, 4.4, YL(56.5), YL(60.5), 0.8)),
+    (FB(46.0), rect(-1.4, 5.2, YL(52.0), YL(61.0), 1.0)),
+    (FB(42.5), rect(-1.6, 5.6, YL(49.0), YL(61.5), 1.2)),
+    (FT(37.5), rect(-1.6, 5.2, YL(49.5), YL(62.0), 1.2)),
+    (FT(36.2), rect(-1.2, 4.4, YL(51.5), YL(62.0), 0.8)),
+], T), both=True)
+
+# ---------------------------------------------------------------- fins: long round gold rods (rows 3-12, r 1.9)
+# from behind the shoulder plate (row 12.5, y -13) up-out to the tip (row 3.5, y -44), tapered ends
+_r0, _r1 = (0.0, -13.0, FR(13.0)), (3.0, -45.0, FR(2.6))
+
+
+def _along(t):
+    return tuple(a + (b - a) * t for a, b in zip(_r0, _r1))
+
+
+_fin = []
+for _t, _rr in ((-0.03, 0.8), (0.03, 1.7), (0.85, 1.8), (0.97, 1.3), (1.02, 0.3)):
+    _x, _y, _z = _along(_t)
+    _fin.append((_y, ering(_z, _x, _rr, _rr, 10)))
+add("fin", "x_nova_fin", ploft("y", _fin, P), both=True)
+
+# ---------------------------------------------------------------- arms (Z_SHO): red upper arm cols 37-48 rows
+# 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
+# far end), gold fist cols 0-7 rows 15-22
+add("upper", "upperarm", yl([(-17.0, 2.9, 3.0), (-32.6, 2.9, 3.0)], S, Z_SHO), both=True)
+add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 4.4), (-36.3, 3.8, 4.0)], P, Z_SHO),
+    both=True)
+add("forearm", "forearm", yl([(-36.2, 4.4, 4.6), (-37.2, 5.0, 5.0), (-58.0, 5.6, 5.4), (-61.0, 5.0, 5.0)], T,
+                             Z_SHO, n=12, p=3.5), both=True)
+add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.0, 4.0), (-67.8, 3.8, 3.8), (-69.2, 2.8, 2.8)], P, FR(18.5),
+                       n=12, p=3.0), both=True)
+
+# ---------------------------------------------------------------- legs (y -6.3, x 1.2): red thigh rows 43-57 (r 4),
+# gold knee pad rows 58-63 (front), blue shin rows 60-71 (r 4), red ankle cuff rows 72-80 flaring, blue boot
+# rows 81-88, toe forward (side cols 1-21)
+def leg(secs, ch, n=12, p=2.0, dx=0.0):
+    return ploft("z", [(z, ering(XL + dx, -Y_LEG, rx, ry, n, p)) for z, rx, ry in secs], ch)
+
+
+add("thigh", "thigh", leg([(FB(59.0), 2.8, 3.7), (FB(52.0), 3.0, 4.0), (FT(43.5), 3.6, 4.2)], S), both=True)
+add("knee", "shin", ploft("z", [(FB(63.4), rect(XL + 1.8, XL + 4.0, -Y_LEG - 1.8, -Y_LEG + 1.8, 0.6)),
+                                (FT(58.0), rect(XL + 2.0, XL + 4.4, -Y_LEG - 2.2, -Y_LEG + 2.2, 0.7))], P),
+    both=True)
+add("shin", "shin", leg([(FB(72.4), 3.4, 3.8), (FT(60.0), 3.2, 4.0)], T, p=2.4), both=True)
+add("cuff", "foot", leg([(FB(80.6), 6.2, 6.4), (FT(76.0), 5.4, 5.4), (FT(72.0), 4.2, 4.4)], S, n=14, p=3.2),
+    both=True)
+add("boot", "foot", ploft("z", [
+    (FB(88.2), rect(XL - 9.8, XL + 10.2, -Y_LEG - 5.4, -Y_LEG + 5.4, 2.0)),
+    (FB(84.0), rect(XL - 9.6, XL + 9.4, -Y_LEG - 5.6, -Y_LEG + 5.6, 2.0)),
+    (FT(81.0), rect(XL - 8.0, XL + 5.2, -Y_LEG - 5.6, -Y_LEG + 5.6, 2.0)),
+    (FT(80.0), rect(XL - 6.6, XL + 4.6, -Y_LEG - 5.0, -Y_LEG + 5.0, 1.6)),
+], T), both=True)
+
+# side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
+X_UP = 2.2
+_LOWER = ("thigh", "shin", "foot")
+PARTS = [(n, b, ([[v[0] + (0.8 if b.startswith(_LOWER) else X_UP), v[1], v[2]] for v in V], F, C))
+         for n, b, (V, F, C) in PARTS]
+BONES = {b: tuple((h[0] + (0.8 if b.startswith(_LOWER) else X_UP), h[1], h[2]) for h in ht) for b, ht in BONES.items()}
+PARTS = paint(PARTS, "nova", AX, {"head", "torso", "abdomen", "sho_plate"},
+              allowed={"head": "TSP", "torso": "TSP", "abdomen": "TSP", "sho_plate": "TSP"})
