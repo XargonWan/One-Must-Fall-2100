@@ -1,4 +1,4 @@
-"""Pyros arm pose pass: re-solve upperarm (red rod bundle), forearm (gold gauntlet) and hand (stub) of every frame.
+"""Chronos arm pose pass (bent arms, fists in front): re-solve upperarm (red rod bundle), forearm (gold gauntlet) and hand (stub) of every frame.
 
     uv run -q --no-project --with numpy --with scipy --with pillow python tools/blender/fit_pyros_arms.py \
         [--moves 11,1,..] [--proxy build/chronos/proxy.json] [--dry]
@@ -116,9 +116,10 @@ def lookup(img, ch, P):
 
 
 def val(code, want):
-    """per point score: exact channel 1, other arm colour .3, body T/flame .05 (occluded?), empty/outside -.8"""
-    return np.where(code == want, 1.0, np.where((code == 1) | (code == 2), 0.3,
-                                                np.where(code >= 3, 0.05, -0.8)))
+    """per point score (want = per-point model channel 1 P / 3 T): exact 1, other armour colour .4, crystal/flame .05, empty -.8"""
+    arm = (code == 1) | (code == 3)
+    wantarm = (want == 1) | (want == 3)
+    return np.where(code == want, 1.0, np.where(arm & wantarm, 0.4, np.where((code == 2) | (code == 4), 0.05, -0.8)))
 
 
 def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6):
@@ -146,7 +147,7 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
     sc1 = np.zeros(len(DIRS6))
     for i, R in enumerate(R1s):
         P = (pu @ R.T + J0) @ V.T
-        m = val(lookup(img, ch, P), 2).mean()
+        m = val(lookup(img, ch, P), cu).mean()
         tip = ((R @ Lel + J0) @ V.T)
         c = cover(P[::6][:, [0, 2]]) if len(Uscr) else 0.0
         sc1[i] = m + w_cov * 0.5 * c - w_lat * max(0.0, -0.15 - float(DIRS6[i] @ side))
@@ -165,14 +166,14 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
         R1 = R1s[i]
         E = J0 + R1 @ Lel
         Pu = (pu @ R1.T + J0) @ V.T
-        mu = val(lookup(img, ch, Pu), 2).mean()
+        mu = val(lookup(img, ch, Pu), cu).mean()
         cu_ = cover(Pu[::6][:, [0, 2]]) if len(Uscr) else 0.0
         for u2 in DIRS9:
             if float(u2 @ DIRS6[i]) < math.cos(math.radians(125)):
                 continue
             R2 = frame_R(u2, g)
             Pf = (pf @ R2.T + E) @ V.T
-            mf = val(lookup(img, ch, Pf), 1).mean()
+            mf = val(lookup(img, ch, Pf), cf).mean()
             cc = cover(np.concatenate([Pu[::6][:, [0, 2]], Pf[::5][:, [0, 2]]])) if len(Uscr) else 0.0
             sc = 0.5 * (mu + mf) + w_cov * cc - w_lat * max(0.0, -0.15 - float(DIRS6[i] @ side)) \
                 - 0.5 * w_lat * max(0.0, -0.3 - float(u2 @ side))
@@ -187,8 +188,8 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
         E = J0 + R1 @ Lel
         Pu = (pu @ R1.T + J0) @ V.T
         Pf = (pf @ R2.T + E) @ V.T
-        mu = val(lookup(img, ch, Pu), 2).mean()
-        mf = val(lookup(img, ch, Pf), 1).mean()
+        mu = val(lookup(img, ch, Pu), cu).mean()
+        mf = val(lookup(img, ch, Pf), cf).mean()
         cc = cover(np.concatenate([Pu[::6][:, [0, 2]], Pf[::5][:, [0, 2]]])) if len(Uscr) else 0.0
         t = 0.5 * (mu + mf) + w_cov * cc - w_lat * max(0.0, -0.15 - float(u1 @ side)) \
             - 0.5 * w_lat * max(0.0, -0.3 - float(u2 @ side))
@@ -257,7 +258,7 @@ def run_move(args):
             continue
         ch = json.loads(f.read_text())
         img = code_img(ch)
-        arm_col = (img == 1) | (img == 2)
+        arm_col = (img == 1) | (img == 3)
         U = arm_col & ~A.body_mask(pose, ch)
         covered = np.zeros_like(U)
         res = {}
