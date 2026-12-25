@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sculpt_clean import P, S, T, W, _orient, box, joint, loft, mirror, prism, rect  # noqa: E402
 
 
-def drum(c, r, axis, hl, ch=P, sides=8, e=0.35):
+def drum(c, r, axis, hl, ch=P, sides=20, e=0.35):
     """HD-reference joint ring: a short cylinder (8 sides) with a small edge bevel, not a ball."""
     i = "xyz".index(axis)
     a, b = c[(i + 1) % 3], c[(i + 2) % 3]

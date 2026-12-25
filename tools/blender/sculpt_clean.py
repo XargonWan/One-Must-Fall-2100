@@ -8,7 +8,7 @@ MECHLAB blueprint coordinates measured directly on the turntable sprites:
     side view  (MECHLAB frame 5):  column c          -> x = SC(c)    (front of the HAR = image left)
 
 Hull frame = MECHLAB px, x front, y the HAR's left (= image right in the front view), z up.
-Primitives (all closed, flat shaded, one paint channel per face):
+Primitives (all closed, smooth shaded below SHARP_DEG, one paint channel per face):
     loft(axis, sections, ch, cap_ch)   sections = [(t, [(a, b), ...]), ...] same vertex count per ring,
                                        (a, b) are the two other coordinates (cyclic order: x->y->z->x)
     box(lo, hi, ch, chamfer)           chamfered box (octagonal loft along z)
@@ -26,6 +26,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 P, S, T, F, W = 1, 2, 3, 4, 5  # W = fixed white (eyes)
+SHARP_DEG = 40  # edges folding more than this stay crisp (box/chamfer edges); rounder parts shade smooth
 G = 6  # glow: crystal/eye material (secondary hue, fresnel + inner glow in har_recolor.gdshader)
 _AX = {"x": 0, "y": 1, "z": 2}
 
@@ -83,9 +84,10 @@ def prism(axis, t0, t1, poly, ch=T, side_ch=None):
     return loft(axis, [(t0, poly), (t1, poly)], side_ch or ch, cap_ch=ch)
 
 
-def joint(c, r, axis="y", ch=P, sides=6, hl=None):
-    """Joint ball: hexagonal prism of radius r and half-length hl (default r) along axis, bevelled ends."""
+def joint(c, r, axis="y", ch=P, sides=16, hl=None):
+    """Joint ball: round (16-sided, smooth shaded) prism of radius r and half-length hl (default r) along axis, bevelled ends."""
     i = _AX[axis]
+    sides = max(sides, 16)  # round parts get enough segments to shade smooth
     hl = r if hl is None else hl
     ca, cb = c[(i + 1) % 3], c[(i + 2) % 3]
 
@@ -218,7 +220,7 @@ def writer(har):
                 pb = pb.parent                                                # for this bone: use the parent's
                 comp = b2c.get(pb.name)
             assert comp is not None, f"part {name}: bone {bone} has no component ({sorted(b2c)})"
-            sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=1)
+            sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=SHARP_DEG, smooth=True)
             total += len(Fc)
         for comp, ci in info.items():
             ob = bpy.data.objects[ci["mesh"]]
