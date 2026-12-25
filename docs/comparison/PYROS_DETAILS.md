@@ -67,3 +67,21 @@ tips are rounded; idle twist sign/amount chosen by eye (silhouette IoU cannot ju
   blades vertical); tubes re-solved afterwards with fit_pyros_tubes.py. Idle mean IoU 0.76 -> 0.82, m42 0.74 -> 0.79.
 - Known gaps: knockdown/spin frames (m2, m20/25, m34, m56 effect frames) still have body-pose mismatches from the old body
   trace; HD side view shows the gauntlet as a wider flat block than ours; no finger detail beyond the five blades.
+
+## v4 (owner: hands are tubes narrow at the wrist with points at the end, hollow nozzles, flame physics, idle)
+Evidence: ORIGINAL OpenOMF 0.8.6 run and captured (docs/comparison/RUNNING_ORIGINAL.md), HD turntable T-pose.
+- Gauntlet (`cuff_*`, `blade0-4_*` in pyros_parts.py): a gold CONE, wrist collar r 4.0 x 3.7, pinched neck 3.5 x 3.3,
+  widening to 6.3 x 5.3 at the far end, five flat blades (centre longest, 75 px from the shoulder frame y) with sharp
+  tips. No more fat parallel bars.
+- Nozzles (`nozzle_*`, `revolve()` solid of revolution): thin tube wall flaring to a bell with a rim lip and a real 5.5 px
+  bored opening, closed at the bottom; the bore faces use the new paint channel BORE (7, vertex grey ~0.1, drawn nearly
+  black by har_recolor.gdshader, never recoloured).
+- Flames: HarFx `jets` component (src/presentation/har_jet.gdshader): one continuous tapered tongue per layer
+  (outer red/orange, mid orange/yellow, hot core), base at the nozzle opening (`along` 5.8 px on the tube bone),
+  direction = tube axis, noise sway + edge flicker, upward bend (buoyancy), ramp in/out like a burner; embers rise
+  (negative gravity), smoke starts at the flame tip and drifts up. Presets pyros_jets / pyros_thrust / pyros_hand_flame.
+  The old per-particle 'feather' flames flew off the nozzle as detached bullets.
+- Idle arms re-solved with fit_pyros_arms.py on the new gauntlet (idle mean IoU 0.67 -> 0.71; other moves' arm poses
+  unchanged). Known gaps: arms in the idle sprites still reach further across the belly than the model; torso 'twist' of
+  the original is a ~8 px sway of the yoke (the model keeps its ~4 deg ramp); burn flash of the victim (solid orange
+  silhouette) is not reproduced yet.
