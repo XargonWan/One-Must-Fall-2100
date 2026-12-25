@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sculpt_clean import P, S, T, G, _orient, adder  # noqa: E402
+from sculpt_paint import _coords  # noqa: E402,F401
 from sculpt_paint import ering, paint, ploft  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -169,21 +170,27 @@ add("rod", "upperarm", ploft("y", [
     (-Y_ELB + 6.0, ering(Z_ARM, X_ARM, 3.3, 3.3, 20)),
     (-Y_ELB - 2.0, ering(Z_ARM, X_ARM, 3.1, 3.1, 20)),
 ], S), both=True)
-add("cuff", "forearm", ploft("y", [
-    (-Y_ELB + 1.0, ering(Z_ARM, X_ARM, 3.6, 3.6, 20)),
-    (-Y_ELB - 1.0, ering(Z_ARM, X_ARM, 6.0, 6.0, 20)),
-    (-Y_ELB - 3.5, ering(Z_ARM, X_ARM, 5.3, 5.5, 20)),
-    (-Y_WRI + 20.0, ering(Z_ARM, X_ARM, 5.6, 6.2, 20)),
-    (-Y_WRI + 16.0, ering(Z_ARM, X_ARM, 6.0, 6.8, 20)),
-], P), both=True)
-# four fat bars (fist), root buried in the cuff end, fanned a little in z
-for _k, (_dz, _tz) in enumerate(((-5.0, -5.8), (-1.7, -2.0), (1.7, 2.0), (5.0, 5.8))):
-    _z0, _z1 = Z_ARM + _dz, Z_ARM + _tz
+# v4 (owner: "a tube NARROWER AT THE WRIST with the POINTS at the far END", checked on the HD turntable T-pose and the
+# original-game capture): the gauntlet is a gold CONE. Thin wrist collar at the rod junction, neck pinched to r 3.7, then
+# widening to 6.2 x 5.2 at the far end, where a fan of five flat pointed blades (centre longest) leaves the body.
+G_RING = [  # (y, half-height z, half-depth x)
+    (-46.0, 4.0, 3.7),   # wrist collar (slightly larger than the 3.1 rod)
+    (-47.4, 4.3, 3.9),
+    (-48.6, 3.5, 3.3),   # pinched neck: narrowest point of the gauntlet
+    (-53.0, 4.2, 3.8),
+    (-58.0, 5.2, 4.5),
+    (-62.5, 6.0, 5.1),
+    (-66.0, 6.3, 5.3),   # last section of the body, the blades continue it
+]
+add("cuff", "forearm", ploft("y", [(y, ering(Z_ARM, X_ARM, rz, rx, 20, 2.6)) for y, rz, rx in G_RING], P), both=True)
+BLADES = ((-5.3, -72.4), (-2.65, -73.6), (0.0, -75.2), (2.65, -73.6), (5.3, -72.4))  # (z offset at root, tip y)
+for _k, (_dz, _ty) in enumerate(BLADES):
     add(f"blade{_k}", "forearm", ploft("y", [
-        (-Y_WRI + 19.0, ering(_z0, X_ARM, 1.9, 4.2, 10, 2.6)),
-        (-Y_WRI + 9.0, ering(0.5 * (_z0 + _z1), X_ARM, 1.9, 4.4, 10, 2.6)),
-        (-Y_WRI + 2.0, ering(_z1, X_ARM, 1.7, 4.0, 10, 2.6)),
-        (-Y_WRI - 0.2, ering(_z1, X_ARM, 1.1, 2.8, 10, 2.4)),
+        (-60.5, ering(Z_ARM + _dz, X_ARM, 1.7, 4.2, 12, 2.6)),
+        (-66.0, ering(Z_ARM + _dz * 1.1, X_ARM, 1.75, 4.1, 12, 2.6)),
+        (_ty + 4.2, ering(Z_ARM + _dz * 1.2, X_ARM, 1.35, 2.7, 12, 2.4)),
+        (_ty + 1.3, ering(Z_ARM + _dz * 1.24, X_ARM, 0.6, 1.0, 12, 2.2)),
+        (_ty, ering(Z_ARM + _dz * 1.26, X_ARM, 0.1, 0.1, 12, 2.0)),
     ], P), both=True)
 
 # ---------------------------------------------------------------- lower staff: red rod rows 35-38 cols 42-65
@@ -191,13 +198,60 @@ for _k, (_dz, _tz) in enumerate(((-5.0, -5.8), (-1.7, -2.0), (1.7, 2.0), (5.0, 5
 # (the sprites show them crossing there and swinging freely), so each rod starts at the middle (y -1) and its bone
 # head sits at y +-2; the pose pass (fit_pyros_tubes.py) aims every tube at the flame jets of the original frames.
 Z_ST = FR(36.5)
-add("lower_rod", "x_pyros_lowerarm", tube_y(-1.0, YL(41.5), Z_ST, X_LOW, 1.9, S, 10), both=True)
-add("lower_cap", "x_pyros_lowerhand", ploft("y", [
-    (YL(44.0), ering(Z_ST, X_LOW, 2.2, 2.2, 14)),
-    (YL(41.0), ering(Z_ST, X_LOW, 3.0, 3.0, 14)),
-    (YL(38.5), ering(Z_ST, X_LOW, 4.4, 4.4, 14)),
-    (YL(36.8), ering(Z_ST, X_LOW, 5.0, 5.0, 14)),
-], P), both=True)
+add("lower_rod", "x_pyros_lowerarm", tube_y(-1.0, YL(44.0), Z_ST, X_LOW, 1.9, S, 10), both=True)
+def revolve(axis, centre, profile, n=20):
+    """Closed solid of revolution about a line along `axis` through `centre` = (a, b): profile [(t, r, ch)]; ch of the
+    segment from point i to i+1. First/last points should sit on the axis (r 0) so the solid is watertight."""
+    ca, cb = centre
+    V, F, C = [], [], []
+    for t, r, _ch in profile:
+        for k in range(n):
+            ang = 2 * math.pi * k / n
+            V.append(_coords_y(axis, t, ca + r * math.cos(ang), cb + r * math.sin(ang)))
+    for i in range(len(profile) - 1):
+        for k in range(n):
+            k2 = (k + 1) % n
+            F.append([i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k])
+            C.append(profile[i][2])
+    # drop faces collapsed on the axis rings (r == 0): keep them as triangles
+    F2, C2 = [], []
+    for f, c in zip(F, C):
+        out = []
+        for q in f:
+            if not out or V[q] != V[out[-1]]:
+                out.append(q)
+        if len(out) > 1 and V[out[0]] == V[out[-1]]:
+            out.pop()
+        if len(out) >= 3:
+            F2.append(out)
+            C2.append(c)
+    return _orient(V, F2, C2)
+
+
+def _coords_y(axis, t, a, b):
+    assert axis == "y"
+    return [b, t, a]   # ploft convention for axis y: p[1] = t, p[2] = a (z), p[0] = b (x)
+
+
+# HOLLOW flame nozzle (v4): thin tube wall flaring into a bell, rim lip, then a real bored opening 5.5 px deep with a
+# dark interior (channel BORE) closed at the bottom. Authored right side, y negative = outwards.
+BORE = 7
+NOZ = [
+    (-30.6, 0.0, P),
+    (-30.6, 2.3, P),
+    (-33.0, 2.5, P),
+    (-34.8, 3.3, P),
+    (-36.3, 4.4, P),
+    (-37.5, 5.0, P),     # outer rim
+    (-37.7, 4.8, P),
+    (-37.7, 4.1, BORE),  # inner rim edge: bore starts
+    (-36.2, 3.9, BORE),
+    (-34.0, 3.4, BORE),
+    (-32.2, 2.9, BORE),
+    (-32.0, 0.0, BORE),
+]
+add("nozzle", "x_pyros_lowerhand", revolve("y", (Z_ST, X_LOW), NOZ, 24), both=True)
+
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).
 # Two slanted lens-shaped domes following the head surface, along the sprite's slit (inner low at the nose line,

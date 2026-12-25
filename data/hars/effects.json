@@ -894,47 +894,93 @@
    }
   },
   "pyros_jets": {
-   "note": "the lower tube nozzles fire down and outwards (AF move 35/40 frames); flames leave the tube tips along the bone axis (belt -> nozzle), so they follow the tube in every frame and both facings",
-   "particles": {
-    "shape": "flame",
-    "rotate": false,
-    "cover": 0.85,
+   "note": "v4: continuous layered flame tongues (outer/mid/core, additive, noise sway + flicker, upward bend) leave the bored nozzle opening along the tube axis, plus rising embers and smoke drifting up",
+   "jets": {
     "bones": [
      "x_pyros_lowerhand"
     ],
-    "along": 3,
-    "amount": 64,
-    "lifetime": 0.26,
-    "size": 7,
-    "length": 26,
-    "grow": 0.55,
-    "speed": 95,
-    "spread": 6,
-    "extent": 0.6,
-    "color": "#fffbe0",
-    "color_mid": "#ffb020",
+    "along": 5.8,
+    "bend": 7.0,
+    "layers": [
+     {
+      "length": 41.4,
+      "width": 22.5,
+      "core": "#ff9a3a",
+      "mid": "#e8501a",
+      "out": "#6a1004",
+      "gain": 1.0,
+      "cover": 0.55,
+      "sway": 0.35,
+      "flick": 11,
+      "taper": 0.95
+     },
+     {
+      "length": 33.3,
+      "width": 15.1,
+      "core": "#ffe49a",
+      "mid": "#ffa828",
+      "out": "#d84010",
+      "gain": 1.45,
+      "cover": 0.8,
+      "sway": 0.28,
+      "flick": 15,
+      "taper": 0.9
+     },
+     {
+      "length": 21.8,
+      "width": 8.3,
+      "core": "#ffffff",
+      "mid": "#fff2c0",
+      "out": "#ffc860",
+      "gain": 1.7,
+      "cover": 0.9,
+      "sway": 0.18,
+      "flick": 20,
+      "taper": 0.8
+     }
+    ]
+   },
+   "particles": {
+    "bones": [
+     "x_pyros_lowerhand"
+    ],
+    "along": 4.8,
+    "amount": 18,
+    "lifetime": 0.55,
+    "size": 1.8,
+    "grow": 0.3,
+    "speed": 62,
+    "spread": 13,
+    "gravity": -55,
+    "damping": 8,
+    "extent": 1.0,
+    "color": "#ffe08a",
+    "color_mid": "#ff9020",
     "color_end": "#c02800",
     "alpha_end": 0.0,
-    "axis": true
+    "cover": 0.25,
+    "axis": true,
+    "rotate": false
    },
    "particles2": {
     "bones": [
      "x_pyros_lowerhand"
     ],
-    "along": 3,
-    "amount": 12,
-    "lifetime": 0.8,
+    "along": 29.8,
+    "amount": 9,
+    "lifetime": 1.1,
     "size": 5,
-    "grow": 2.4,
-    "speed": 40,
-    "spread": 18,
-    "damping": 40,
-    "gravity": -20,
-    "color": "#5a463c",
+    "grow": 2.6,
+    "speed": 14,
+    "spread": 24,
+    "damping": 10,
+    "gravity": -42,
+    "color": "#5a4a40",
     "color_end": "#1e1612",
-    "alpha": 0.35,
+    "alpha": 0.28,
     "cover": 0.7,
-    "axis": true
+    "axis": true,
+    "extent": 2.0
    }
   },
   "burn_victim": {
@@ -1147,49 +1193,96 @@
    "hide_sprite": false
   },
   "pyros_thrust": {
-   "note": "thrust: the rear tube nozzle fires backwards (AF move 20/34 frames); flames leave the tube tips along the bone axis (belt -> nozzle), so they follow the tube in every frame and both facings",
-   "particles": {
-    "shape": "flame",
-    "rotate": false,
-    "cover": 0.85,
+   "note": "v4: rear nozzle jet, same layered tongue physics as pyros_jets",
+   "jets": {
     "bones": [
      "x_pyros_lowerhand"
     ],
-    "along": 3,
-    "amount": 64,
-    "lifetime": 0.26,
-    "size": 7,
-    "length": 26,
-    "grow": 0.55,
-    "speed": 95,
-    "spread": 6,
-    "extent": 0.6,
-    "color": "#fffbe0",
-    "color_mid": "#ffb020",
+    "along": 5.8,
+    "bend": 7.0,
+    "layers": [
+     {
+      "length": 41.4,
+      "width": 22.5,
+      "core": "#ff9a3a",
+      "mid": "#e8501a",
+      "out": "#6a1004",
+      "gain": 1.0,
+      "cover": 0.55,
+      "sway": 0.35,
+      "flick": 11,
+      "taper": 0.95
+     },
+     {
+      "length": 33.3,
+      "width": 15.1,
+      "core": "#ffe49a",
+      "mid": "#ffa828",
+      "out": "#d84010",
+      "gain": 1.45,
+      "cover": 0.8,
+      "sway": 0.28,
+      "flick": 15,
+      "taper": 0.9
+     },
+     {
+      "length": 21.8,
+      "width": 8.3,
+      "core": "#ffffff",
+      "mid": "#fff2c0",
+      "out": "#ffc860",
+      "gain": 1.7,
+      "cover": 0.9,
+      "sway": 0.18,
+      "flick": 20,
+      "taper": 0.8
+     }
+    ],
+    "pick": "rear"
+   },
+   "particles": {
+    "bones": [
+     "x_pyros_lowerhand"
+    ],
+    "along": 4.8,
+    "amount": 18,
+    "lifetime": 0.55,
+    "size": 1.8,
+    "grow": 0.3,
+    "speed": 62,
+    "spread": 13,
+    "gravity": -55,
+    "damping": 8,
+    "extent": 1.0,
+    "color": "#ffe08a",
+    "color_mid": "#ff9020",
     "color_end": "#c02800",
     "alpha_end": 0.0,
-    "pick": "rear",
-    "axis": true
+    "cover": 0.25,
+    "axis": true,
+    "rotate": false,
+    "pick": "rear"
    },
    "particles2": {
     "bones": [
      "x_pyros_lowerhand"
     ],
-    "along": 3,
-    "amount": 12,
-    "lifetime": 0.8,
+    "along": 29.8,
+    "amount": 9,
+    "lifetime": 1.1,
     "size": 5,
-    "grow": 2.4,
-    "speed": 40,
-    "spread": 18,
-    "damping": 40,
-    "gravity": -20,
-    "color": "#5a463c",
+    "grow": 2.6,
+    "speed": 14,
+    "spread": 24,
+    "damping": 10,
+    "gravity": -42,
+    "color": "#5a4a40",
     "color_end": "#1e1612",
-    "alpha": 0.35,
+    "alpha": 0.28,
     "cover": 0.7,
-    "pick": "rear",
-    "axis": true
+    "axis": true,
+    "extent": 2.0,
+    "pick": "rear"
    }
   },
   "impact_hit": {
@@ -1517,55 +1610,96 @@
    }
   },
   "pyros_hand_flame": {
-   "note": "Pyros flamethrower hands (AF moves 18/19/24/26/33/41): the forward-most gauntlet spits a flame along the forearm axis (parent joint -> wrist) from the fist tip; fire is painted into those body sprites",
-   "particles": {
-    "shape": "flame",
-    "rotate": false,
-    "cover": 0.85,
+   "note": "v4: flamethrower fist, layered tongue along the forearm axis from the finger blades' tips",
+   "jets": {
     "bones": [
      "hand"
     ],
-    "along": 12,
-    "amount": 80,
-    "lifetime": 0.26,
-    "size": 9,
-    "length": 34,
-    "grow": 0.55,
-    "speed": 110,
-    "spread": 6,
+    "along": 2.0,
+    "bend": 7.0,
+    "layers": [
+     {
+      "length": 47.6,
+      "width": 20.2,
+      "core": "#ff9a3a",
+      "mid": "#e8501a",
+      "out": "#6a1004",
+      "gain": 1.0,
+      "cover": 0.55,
+      "sway": 0.35,
+      "flick": 11,
+      "taper": 0.95
+     },
+     {
+      "length": 38.4,
+      "width": 13.6,
+      "core": "#ffe49a",
+      "mid": "#ffa828",
+      "out": "#d84010",
+      "gain": 1.45,
+      "cover": 0.8,
+      "sway": 0.28,
+      "flick": 15,
+      "taper": 0.9
+     },
+     {
+      "length": 25.1,
+      "width": 7.5,
+      "core": "#ffffff",
+      "mid": "#fff2c0",
+      "out": "#ffc860",
+      "gain": 1.7,
+      "cover": 0.9,
+      "sway": 0.18,
+      "flick": 20,
+      "taper": 0.8
+     }
+    ],
+    "pick": "front"
+   },
+   "particles": {
+    "bones": [
+     "hand"
+    ],
+    "along": 1.0,
+    "amount": 18,
+    "lifetime": 0.55,
+    "size": 1.8,
+    "grow": 0.3,
+    "speed": 62,
+    "spread": 13,
+    "gravity": -55,
+    "damping": 8,
     "extent": 1.0,
-    "color": "#fffbe0",
-    "color_mid": "#ffb020",
+    "color": "#ffe08a",
+    "color_mid": "#ff9020",
     "color_end": "#c02800",
     "alpha_end": 0.0,
-    "pick": "front",
-    "dir": [
-     1.0,
-     0.12
-    ]
+    "cover": 0.25,
+    "axis": true,
+    "rotate": false,
+    "pick": "front"
    },
    "particles2": {
     "bones": [
      "hand"
     ],
-    "along": 12,
-    "amount": 12,
-    "lifetime": 0.8,
+    "along": 29.599999999999998,
+    "amount": 9,
+    "lifetime": 1.1,
     "size": 5,
-    "grow": 2.4,
-    "speed": 40,
-    "spread": 18,
-    "damping": 40,
-    "gravity": -20,
-    "color": "#5a463c",
+    "grow": 2.6,
+    "speed": 14,
+    "spread": 24,
+    "damping": 10,
+    "gravity": -42,
+    "color": "#5a4a40",
     "color_end": "#1e1612",
-    "alpha": 0.35,
+    "alpha": 0.28,
     "cover": 0.7,
-    "pick": "front",
-    "dir": [
-     1.0,
-     -0.4
-    ]
+    "axis": true,
+    "extent": 2.0,
+    "pick": "front"
    }
   }
  },

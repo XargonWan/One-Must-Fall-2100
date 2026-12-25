@@ -85,6 +85,22 @@ func test_pyros_nozzle_bones_resolve_in_glb() -> void:
 		assert_eq(emitters > 0, true, "%s has bone emitters" % pn)
 
 
+## v4: the continuous flame tongues ("jets") must also resolve their nozzle bones, one jet layer set per tube.
+func test_pyros_jets_resolve_and_have_layers() -> void:
+	var d: Dictionary = HarFx.load_data()
+	var bones: PackedStringArray = _glb_bones("pyros")
+	for pn: String in ["pyros_jets", "pyros_thrust", "pyros_hand_flame"]:
+		var jc: Dictionary = ((d.presets as Dictionary)[pn] as Dictionary).get("jets", {})
+		assert_eq(jc.is_empty(), false, "%s has jets" % pn)
+		assert_eq((jc.get("layers", []) as Array).size() >= 3, true, "%s: outer/mid/core layers" % pn)
+		var found: int = 0
+		for b: Variant in jc.get("bones", []):
+			for cand: String in [str(b), str(b) + "_l", str(b) + "_r"]:
+				if cand in bones:
+					found += 1
+		assert_eq(found >= 2, true, "%s jets resolve both nozzle/hand bones (found %d)" % [pn, found])
+
+
 func test_bone_emitter_presets_resolve_for_every_har() -> void:
 	var d: Dictionary = HarFx.load_data()
 	for har: String in (d.get("body", {}) as Dictionary).keys():

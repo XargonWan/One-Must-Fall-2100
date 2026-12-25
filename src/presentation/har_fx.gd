@@ -12,9 +12,10 @@ const PX: float = 0.05
 const DATA_PATH: String = "res://data/hars/effects.json"
 const SHADER: Shader = preload("res://src/presentation/har_fx.gdshader")
 const SHADOW_SHADER: Shader = preload("res://src/presentation/har_shadow.gdshader")
+const JET_SHADER: Shader = preload("res://src/presentation/har_jet.gdshader")
 const COMPONENTS: Array[String] = [
-	"glow", "particles", "particles2", "particles3", "arcs", "rings", "streak", "trail", "ghosts", "bone_arcs", "clone"]
-const PART_KEYS: Array[String] = ["particles", "particles2", "particles3"]
+	"glow", "jets", "particles", "particles2", "particles3", "particles4", "arcs", "rings", "streak", "trail", "ghosts", "bone_arcs", "clone"]
+const PART_KEYS: Array[String] = ["particles", "particles2", "particles3", "particles4"]
 const VICTIM_MIN_S: float = 0.7 # a marked hit shows its victim state at least this long
 const VICTIM_MAX_S: float = 2.5
 
@@ -370,6 +371,7 @@ class Emitter:
 	var burst_scale: float = 0.0 # > 0: one-shot impact burst, particle count/size scaled
 	var target: int = -1 # fighter whose skeleton bone-attached components follow
 	var bone_parts: Array = [] # [CPUParticles3D, cfg, bone id]
+	var jets: Array = [] # [[MeshInstance3D layer, layer cfg], jet cfg, bone id, amp, seed] (continuous flame tongues)
 	var trail_mesh: ImmediateMesh
 	var trail_hist: Dictionary = {} # bone id -> Array[Vector3] (newest last)
 	var bone_arc_mesh: ImmediateMesh
@@ -412,6 +414,35 @@ class Emitter:
 				var cp: CPUParticles3D = _make_particles(pc, q)
 				add_child(cp)
 				parts.append([cp, pc])
+		if cfg.has("jets") and q > 0:
+			var jc: Dictionary = cfg.jets
+			for b: int in fx.bone_ids(target, jc.get("bones", [])):
+				var layers: Array = []
+				for lc: Variant in _list(jc.get("layers")):
+					var lm: MeshInstance3D = MeshInstance3D.new()
+					var jq: QuadMesh = QuadMesh.new()
+					jq.size = Vector2.ONE
+					jq.subdivide_depth = 10
+					jq.subdivide_width = 2
+					lm.mesh = jq
+					var jm: ShaderMaterial = ShaderMaterial.new()
+					jm.shader = JET_SHADER
+					var l: Dictionary = lc
+					jm.set_shader_parameter("col_core", fx.color(l.get("core", "#fffbe0"), player))
+					jm.set_shader_parameter("col_mid", fx.color(l.get("mid", "#ffb020"), player))
+					jm.set_shader_parameter("col_out", fx.color(l.get("out", "#c02800"), player))
+					jm.set_shader_parameter("seed", rng.randf() * 40.0)
+					jm.set_shader_parameter("width_mul", float(l.get("width_mul", 1.0)))
+					jm.set_shader_parameter("sway", float(l.get("sway", 0.3)))
+					jm.set_shader_parameter("flick", float(l.get("flick", 14.0)))
+					jm.set_shader_parameter("taper", float(l.get("taper", 0.85)))
+					jm.set_shader_parameter("gain", float(l.get("gain", 1.5)))
+					jm.set_shader_parameter("cover", float(l.get("cover", 0.8)))
+					lm.material_override = jm
+					lm.visible = false
+					add_child(lm)
+					layers.append([lm, l])
+				jets.append([layers, jc, b, 0.0, rng.randf() * 10.0])
 		if cfg.has("trail"):
 			trail_mesh = ImmediateMesh.new()
 			var tm: MeshInstance3D = MeshInstance3D.new()
@@ -616,6 +647,8 @@ class Emitter:
 						if (ox - gp.x) * sgn < 0.0:
 							on = false
 			cp.emitting = on
+		if not jets.is_empty():
+			_tick_jets(sk, zf, dt)
 		if trail_mesh != null:
 			_build_trail(sk, zf)
 		if bone_arc_mesh != null:
@@ -623,6 +656,46 @@ class Emitter:
 			_build_bone_arcs(sk, zf, dt)
 		if cfg.has("ghosts"):
 			_tick_ghosts(dt)
+
+	## Continuous flame tongues from the nozzle opening: base at bone origin + `along` px on the bone axis, direction =
+	## the tube axis (exhaust velocity direction), layers = outer/mid/core quads of different length/width, a fast ramp
+	## in/out so a jet ignites and dies like a gas burner, upward bend (buoyancy) and a gentle length flicker.
+	func _tick_jets(sk: Skeleton3D, zf: float, dt: float) -> void:
+		for j: Array in jets:
+			var jc: Dictionary = j[1]
+			var on: bool = sk != null and not stopping
+			var xf: Transform3D = Transform3D.IDENTITY
+			if on:
+				xf = fx.bone_xf(target, int(j[2]))
+				var pick: String = str(jc.get("pick", ""))
+				if pick == "rear" or pick == "front":
+					var sgn: float = (1.0 if face_right else -1.0) * (1.0 if pick == "rear" else -1.0)
+					for oj: Array in jets:
+						if oj != j and oj[1] == jc and (fx.bone_xf(target, int(oj[2])).origin.x - xf.origin.x) * sgn < 0.0:
+							on = false
+			var amp: float = move_toward(float(j[3]), 1.0 if on else 0.0, dt * (9.0 if on else 6.0))
+			j[3] = amp
+			var ax: Vector3 = xf.basis.y.normalized() * float(jc.get("axis_sign", 1.0))
+			var d2: Vector3 = Vector3(ax.x, ax.y, 0.0)
+			if d2.length() < 0.01:
+				d2 = Vector3.DOWN
+			d2 = d2.normalized()
+			var base: Vector3 = xf.origin + ax * float(jc.get("along", 0.0)) * PX + Vector3(0, 0, zf)
+			var flick: float = 0.9 + 0.1 * sin(t * 37.0 + float(j[4]) * 5.0) + 0.06 * sin(t * 61.0 + float(j[4]))
+			for lp: Array in j[0]:
+				var lm: MeshInstance3D = lp[0]
+				var lc: Dictionary = lp[1]
+				lm.visible = amp > 0.01
+				if not lm.visible:
+					continue
+				var ln: float = float(lc.get("length", jc.get("length", 30.0))) * PX * flick * (0.35 + 0.65 * amp)
+				var wd: float = float(lc.get("width", jc.get("width", 8.0))) * PX
+				var yv: Vector3 = d2
+				var xv: Vector3 = Vector3(yv.y, -yv.x, 0.0)
+				lm.global_transform = Transform3D(Basis(xv * wd, yv * ln, Vector3(0, 0, 1)), base + yv * ln * 0.5 + Vector3(0, 0, float(lc.get("z", 0.0))))
+				var jm: ShaderMaterial = lm.material_override
+				jm.set_shader_parameter("amp", amp * fade)
+				jm.set_shader_parameter("bend", float(jc.get("bend", 6.0)) * PX)
 
 	func _build_trail(sk: Skeleton3D, zf: float) -> void:
 		var tc: Dictionary = cfg.trail
