@@ -8,8 +8,8 @@
 ## Gantry crew as in vs.c (tournament branch, player 2 = NULL): scientist (anim 8) on a left gantry,
 ## welder (anim 7, spawns spark anim 6) on another left level, gantry railing (anim 11, top layer),
 ## run by BkAmbient at STATIC_TICKS. OMF:2100 addition: upstream data has no sound here (VS.BK has
-## no 's' tags and the welder gets no sound table), so each welder spark plays the power-plant
-## electric arc sample (ARENA2.BK s23 -> SOUNDS.DAT 14) quietly; --log-sounds prints the ticks.
+## no 's' tags and the welder gets no sound table), each welder flare (spark anim 6 visible
+## run) triggers one weld burst on the tick it is shown (WeldSync); --log-sounds prints the ticks.
 ## Not ported: damage scrapes on the HAR sprite (anim 9 decals); hit statistics are not tracked by
 ## the sim yet and show 0.
 extends Control
@@ -31,8 +31,6 @@ var _fx: Control
 var _log_sounds: bool = false
 var _force_welder: int = -1
 ## OMF:2100: welder spark crackle (SOUNDS.DAT id, upstream volume 0..127)
-const SPARK_SOUND: int = 14
-const SPARK_VOLUME: int = 60
 ## 'br' frames: upstream brightens what lies beneath via the VGA remap table (EFFECT_GLOW);
 ## approximated as additive blending of the sprite, boosted.
 const GLOW_MOD: Color = Color(2.2, 2.0, 1.6, 1.0)
@@ -102,7 +100,9 @@ func _setup_crew() -> void:
 			_force_welder = a.trim_prefix("--plug-welder=").to_int()
 	crew = BkAmbient.new(bk)
 	crew.log_ticks = _log_sounds
-	crew.on_spawn = _on_crew_spawn
+	var weld: WeldSync = WeldSync.new()
+	add_child(weld)
+	weld.setup(crew, _log_sounds)
 	if bk == null:
 		return
 	var sp: int = randi() % 4
@@ -124,35 +124,6 @@ func _setup_crew() -> void:
 				crew.step()
 	if _log_sounds:
 		print("[plug] scientist pos=%d at %s, welder pos=%d" % [sp, sc, wp])
-
-
-## Owner: arc-welder "tzz tzz" (procedural own asset, tools/audio/make_weld_sfx.py); SOUNDS.DAT fallback.
-var _weld_player: AudioStreamPlayer
-var _weld_n: int = 0
-
-
-func _play_weld(pan: int) -> void:
-	var path: String = "res://assets/audio/sfx/weld_%d.wav" % (_weld_n % 4)
-	_weld_n += 1
-	if not ResourceLoader.exists(path):
-		Sfx.play(SPARK_SOUND, {"volume": SPARK_VOLUME, "pan": pan})
-		return
-	if _weld_player == null:
-		_weld_player = AudioStreamPlayer.new()
-		_weld_player.bus = &"SFX"
-		add_child(_weld_player)
-	_weld_player.stream = load(path)
-	_weld_player.volume_db = -8.0
-	_weld_player.play()
-
-
-func _on_crew_spawn(parent: BkAmbient.Obj, _f: AnimScript.Frame, child: BkAmbient.Obj) -> void:
-	if child == null or child.anim_id != 6:
-		return
-	var pan: int = clampi(int((child.pos.x - 160) * 100 / 160), -100, 100)
-	_play_weld(pan)
-	if _log_sounds:
-		print("[plug] tick=%d sound=%d vol=%d pan=%d (spark from anim %d)" % [crew.gs_tick, SPARK_SOUND, SPARK_VOLUME, pan, parent.anim_id])
 
 
 func _unhandled_input(event: InputEvent) -> void:

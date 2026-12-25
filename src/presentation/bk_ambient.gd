@@ -34,6 +34,8 @@ var gs_tick: int = 0
 var _acc: float = 0.0
 ## Called with (obj, frame) when a spawning object enters a frame with an 'm' tag (scene hooks, e.g. sounds).
 var on_spawn: Callable
+## Called at the end of every scene tick (sound hooks: WeldSync).
+var on_step: Callable
 var log_ticks: bool = false
 
 
@@ -93,6 +95,8 @@ func step() -> void:
 			continue
 		_enter(o)
 	objs = objs.filter(func(x: Obj) -> bool: return not x.dead)
+	if on_step.is_valid():
+		on_step.call()
 
 
 func _enter(o: Obj) -> void:
