@@ -55,9 +55,9 @@ Z_WAIST = FR(38.0)
 Z_HIPJ = FR(46.0)
 Z_LOW = FR(37.0)
 Y_SHO = 22.0
-Y_ELB = 34.0
-Y_WRI = 46.0
-Y_HAND = 74.0
+Y_ELB = 46.0   # the arm bends where the red rod bundle meets the gold gauntlet (sprite punches/thrusts)
+Y_WRI = 74.0   # gauntlet root..tip; the hand bone is only the (empty) tip stub
+Y_HAND = 80.0
 X_ARM = 3.5
 X_LOW = 1.0
 
@@ -148,35 +148,37 @@ add("robe", "pelvis", body([
     (FT(46.8), 5.4, -4.8, 7.6),
 ], T, n=24, p=2.3, flute=0.05))
 
-# ---------------------------------------------------------------- arms: three stacked red tubes (front rows 16-22
-# cols 29-51) into a gold claw hand (rows 14-24 cols 0-28: cuff cols 23-28, five-six pointed claws to cols 0-3)
+# ---------------------------------------------------------------- arms (rebuilt from the sprites, 2 segments):
+# UPPER ARM = bundle of three round red rods (front rows 16-22, cols 29-55, 26 px, ~7 px thick, as the fight
+# sprites' thick S bar), ELBOW at the rod/gauntlet junction (every punch/thrust frame bends there);
+# FOREARM+HAND = one rigid gold gauntlet (rows 14-24, cols 0-28, 29 px): flared round cuff + five flat pointed
+# blades stacked vertically (HD front: layered blades, HD side: a vertical column of blades).
 Z_ARM = FR(19.0)
 
 
-def tube_y(y0, y1, z, x, r, ch, n=8):
+def tube_y(y0, y1, z, x, r, ch, n=14):
     return ploft("y", [(y0, ering(z, x, r, r, n)), (y1, ering(z, x, r, r, n))], ch)
 
 
 for _k, _r in enumerate((16.6, 19.0, 21.4)):
-    add(f"upper_rod{_k}", "upperarm", tube_y(-20.0, -Y_ELB, FR(_r), X_ARM, 1.25, S), both=True)
-    add(f"fore_rod{_k}", "forearm", tube_y(-Y_ELB, YR(27), FR(_r), X_ARM, 1.25, S), both=True)
-add("cuff", "hand", ploft("y", [
-    (YR(29), ering(Z_ARM, X_ARM, 4.6, 4.6, 12)),
-    (YR(27.5), ering(Z_ARM, X_ARM, 5.6, 5.6, 12)),
-    (YL(22.5), ering(Z_ARM, X_ARM, 5.6, 5.6, 12)),
-    (YL(21.5), ering(Z_ARM, X_ARM, 4.8, 4.8, 12)),
+    add(f"rod{_k}", "upperarm", tube_y(-20.0, -Y_ELB - 2.0, FR(_r), X_ARM, 1.3, S), both=True)
+add("cuff", "forearm", ploft("y", [
+    (-Y_ELB + 0.8, ering(Z_ARM, X_ARM, 3.8, 4.2, 16)),
+    (YR(27.5), ering(Z_ARM, X_ARM, 4.8, 5.4, 16)),
+    (YL(23.3), ering(Z_ARM, X_ARM, 5.0, 5.8, 16)),
+    (YL(22.0), ering(Z_ARM, X_ARM, 4.0, 4.8, 16)),
 ], P), both=True)
-for _k, (_a, _tip) in enumerate(((90, 2.0), (30, 0.0), (-30, 1.0), (-90, 1.5), (-150, 0.0), (150, 2.5))):
-    _t = math.radians(_a)
-    _z, _x = Z_ARM + 3.4 * math.sin(_t), X_ARM + 3.4 * math.cos(_t)
-    _zt, _xt = Z_ARM + 4.0 * math.sin(_t), X_ARM + 4.0 * math.cos(_t)
-    add(f"claw{_k}", "hand", ploft("y", [
-        (YL(22.0), ering(_z, _x, 1.9, 1.9, 6)),
-        (YL(8.0), ering(_zt, _xt, 1.6, 1.6, 6)),
-        (YL(_tip) + 0.3, ering(_zt, _xt, 0.25, 0.25, 6)),
+# five flat blades (thin in z, wide in x), slightly fanned, pointing outward to col 0-3
+for _k, (_dz, _tz, _tip, _w) in enumerate(((-3.9, -5.0, 0.2, 4.6), (-2.0, -2.5, 1.0, 5.4), (0.0, 0.0, 0.0, 5.8),
+                                             (2.0, 2.5, 1.0, 5.4), (3.9, 5.0, 0.2, 4.6))):
+    _t = 1.0   # blade thickness (z)
+    _z0, _z1 = Z_ARM + _dz, Z_ARM + _tz
+    add(f"blade{_k}", "forearm", ploft("y", [
+        (YL(23.0), ering(_z0, X_ARM, _t * 0.85, _w * 0.55, 8, 2.4)),
+        (YL(14.0), ering(0.5 * (_z0 + _z1), X_ARM, _t * 0.8, _w * 0.5, 8, 2.4)),
+        (YL(6.0), ering(_z1, X_ARM, _t * 0.6, _w * 0.32, 8, 2.4)),
+        (YL(_tip) + 0.2, ering(_z1, X_ARM, 0.12, 0.12, 8)),
     ], P), both=True)
-add("palm", "hand", ploft("y", [(YL(23.0), ering(Z_ARM, X_ARM, 3.2, 3.2, 8)),
-                                (YL(9.0), ering(Z_ARM, X_ARM, 3.0, 3.0, 8))], P), both=True)
 
 # ---------------------------------------------------------------- lower staff: red rod rows 35-38 cols 42-65
 # through the waist, flared gold end caps rows 33-40 cols 37-41. The two flame tubes pivot at the belt centre

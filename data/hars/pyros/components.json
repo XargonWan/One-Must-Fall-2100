@@ -112,8 +112,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "secondary": 564,
-    "primary": 1888
+    "secondary": 1014,
+    "primary": 1756
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -135,8 +135,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "secondary": 564,
-    "primary": 1888
+    "secondary": 1014,
+    "primary": 1756
    },
    "material": "pyros_arm_l_paint",
    "stats": {}

@@ -54,3 +54,16 @@ Known gaps: sprite arms are longer than the model's (fight sprites), so idle arm
 direction jumps >90 deg between consecutive frames remain (mostly moves where the sprite itself changes violently);
 tube length is fixed (sprite tubes look up to ~8 px longer in thrusts); flame texture follows sprite layout, tongue
 tips are rounded; idle twist sign/amount chosen by eye (silhouette IoU cannot judge it).
+
+## v3 (owner: arms and hands wrong)
+- Sprite reading: the arm is TWO rigid segments, not three bones: a bundle of three round red rods (upper arm, ~26 px,
+  ~7 px thick, the thick S bar of every fight sprite) and, after the bend, a gold gauntlet (flared round cuff + five
+  flat pointed blades stacked vertically, ~29 px, rows 14-24 in front view). Every punch/thrust bends at the rod/gauntlet
+  junction; the old model bent inside the rods (elbow at 34) and used six round claws.
+- Skeleton (arms only): upperarm 22->46 (rods), forearm 46->74 (gauntlet), hand = empty tip stub 74->80. Rest of the skeleton unchanged.
+- Parts: `rod0-2` (r 1.3), `cuff` (16-sided flared), `blade0-4` (flat, slight fan). Shared smooth shading now applies (feat(har) smooth shading).
+- Poses: `tools/blender/fit_pyros_arms.py` re-solves upperarm/forearm/hand of all 257 frames (rod pixels S, gauntlet pixels P,
+  coverage of unexplained arm pixels, lateral prior for the depth sign, 125 deg elbow limit, continuity, roll keeps the
+  blades vertical); tubes re-solved afterwards with fit_pyros_tubes.py. Idle mean IoU 0.76 -> 0.82, m42 0.74 -> 0.79.
+- Known gaps: knockdown/spin frames (m2, m20/25, m34, m56 effect frames) still have body-pose mismatches from the old body
+  trace; HD side view shows the gauntlet as a wider flat block than ours; no finger detail beyond the five blades.
