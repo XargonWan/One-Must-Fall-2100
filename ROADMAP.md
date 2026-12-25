@@ -48,3 +48,4 @@ Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, crac
 
 ## Queue (owner, one HAR at a time)
 1. Jaguar joints: the grey joint pieces (shoulders, elbows, wrists, waist/hips, knees, ankles) must be like the original: BALLS or SPRING/coil-like segments, and ATTACHED (touching both limb parts, no gaps), see owner screenshot with arrows at shoulders, elbows, belt, hips, knees, ankles. Compare with sprites and HD.
+2. Chronos: arms/hands rebuilt from the sprites (elbow bend, fists in front), idle/punch/kick poses, kick leg, and HEAD POSITION wrong in some frames (owner). Use the original-game capture method (docs/comparison/RUNNING_ORIGINAL.md) to compare.
