@@ -43,3 +43,64 @@ func test_player_colour_spec() -> void:
 	fx.palette = pal
 	assert_eq(fx.color("p2", 1), Color.RED, "pN = owner's HAR colour channel")
 	assert_eq(fx.color("#00ff00", 0), Color(0, 1, 0), "hex colour")
+
+
+## Bone names a preset attaches emitters to must exist in the HAR's current GLB (a rig rebuild once
+## renamed them and silently disabled Pyros' flames). Same lookup as HarFx.bone_ids: name, name_l, name_r.
+func _glb_bones(har: String) -> PackedStringArray:
+	var ps: PackedScene = load("res://assets/hars/%s/models/%s.glb" % [har, har]) as PackedScene
+	if ps == null:
+		return PackedStringArray()
+	var root: Node = ps.instantiate()
+	var out: PackedStringArray = []
+	for n: Node in root.find_children("*", "Skeleton3D", true, false):
+		var sk: Skeleton3D = n as Skeleton3D
+		for i: int in sk.get_bone_count():
+			out.append(sk.get_bone_name(i))
+	root.free()
+	return out
+
+
+func test_pyros_nozzle_bones_resolve_in_glb() -> void:
+	var d: Dictionary = HarFx.load_data()
+	var bones: PackedStringArray = _glb_bones("pyros")
+	assert_eq(bones.size() > 0, true, "pyros.glb has a skeleton")
+	var presets: Dictionary = {}
+	for k: String in (d.body as Dictionary).pyros.keys():
+		presets[str((d.body as Dictionary).pyros[k])] = true
+	assert_eq(presets.size() > 0, true, "pyros has body presets")
+	for pn: String in presets.keys():
+		var cfg: Dictionary = (d.presets as Dictionary)[pn]
+		var emitters: int = 0
+		for key: String in HarFx.PART_KEYS:
+			if not cfg.has(key) or not (cfg[key] as Dictionary).has("bones"):
+				continue
+			var found: int = 0
+			for b: Variant in (cfg[key] as Dictionary).bones:
+				for cand: String in [str(b), str(b) + "_l", str(b) + "_r"]:
+					if cand in bones:
+						found += 1
+			assert_eq(found >= 2, true, "%s.%s resolves both tube nozzle bones (found %d)" % [pn, key, found])
+			emitters += found
+		assert_eq(emitters > 0, true, "%s has bone emitters" % pn)
+
+
+func test_bone_emitter_presets_resolve_for_every_har() -> void:
+	var d: Dictionary = HarFx.load_data()
+	for har: String in (d.get("body", {}) as Dictionary).keys():
+		var bones: PackedStringArray = _glb_bones(har)
+		if bones.is_empty():
+			continue
+		for k: String in (d.body as Dictionary)[har].keys():
+			var pv: Variant = (d.body as Dictionary)[har][k]
+			var pn: String = str((pv as Dictionary).get("preset", "")) if pv is Dictionary else str(pv)
+			var cfg: Dictionary = (d.presets as Dictionary).get(pn, {})
+			for key: String in HarFx.PART_KEYS:
+				if not cfg.has(key) or not (cfg[key] as Dictionary).has("bones"):
+					continue
+				var found: int = 0
+				for b: Variant in (cfg[key] as Dictionary).bones:
+					for cand: String in [str(b), str(b) + "_l", str(b) + "_r"]:
+						if cand in bones:
+							found += 1
+				assert_eq(found > 0, true, "%s/%s: %s.%s bones %s exist in the GLB" % [har, k, pn, key, str((cfg[key] as Dictionary).bones)])
