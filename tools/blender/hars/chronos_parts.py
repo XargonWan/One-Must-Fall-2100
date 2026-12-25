@@ -55,8 +55,10 @@ Z_NECK = FR(11.0)
 Z_SHO = FR(16.0)
 Z_WAIST = FR(40.0)
 Z_HIPJ = FR(50.0)
-Z_KNEE = FR(60.0)
-Z_ANKLE = FR(75.5)
+Z_HIPL = FR(43.0)  # hip ball centre: leg bones start HERE (was row 50: thigh bone only 10 long, kicks fell 15 px short)
+THIGH, SHIN = 18.0, 18.0  # sprite kick: thigh ~19-22, shin ~20-24; standing 18.5 / 16.5 (docs/comparison/CHRONOS_DETAILS.md)
+Z_KNEE = Z_HIPL - THIGH
+Z_ANKLE = Z_KNEE - SHIN
 Z_SOLE = FB(80)
 Y_SHO = 15.0
 Y_ELB = 35.5
@@ -77,7 +79,7 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"upperarm_{_s}": ((0, _g * Y_SHO, Z_SHO), (0, _g * Y_ELB, Z_SHO)),
         f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_WRI, Z_SHO)),
         f"hand_{_s}": ((0, _g * Y_WRI, Z_SHO), (0, _g * Y_HAND, Z_SHO)),
-        f"thigh_{_s}": ((0, _g * Y_LEG, Z_HIPJ), (0, _g * Y_LEG, Z_KNEE)),
+        f"thigh_{_s}": ((0, _g * Y_LEG, Z_HIPL), (0, _g * Y_LEG, Z_KNEE)),
         f"shin_{_s}": ((0, _g * Y_LEG, Z_KNEE), (0, _g * Y_LEG, Z_ANKLE)),
         f"foot_{_s}": ((0, _g * Y_LEG, Z_ANKLE), (4.0, _g * Y_LEG, Z_SOLE + 1.0)),
     })
@@ -175,9 +177,10 @@ def leg_z(secs, ch, n=12):
 add("hip_ring", "thigh", leg_z([(FB(46.4), 3.4), (FB(45.4), 4.8), (FB(43.5), 5.4), (FT(42.0), 5.0), (FT(40.8), 3.6)], P),
     both=True)  # gold hip balls (round from the back)
 add("thigh", "thigh", leg_z([(FB(58.5), 4.0), (FB(50.0), 4.2), (FT(45.5), 4.5)], T), both=True)
-add("knee_ring", "shin", leg_z([(FB(62.0), 4.1), (FB(61.4), 4.6), (FT(58.6), 4.6), (FT(58.0), 4.2)], P), both=True)
-add("shin", "shin", leg_z([(FB(75.4), 3.1), (FB(71.0), 3.3), (FT(62.5), 3.6)], T), both=True)
-add("ankle_ring", "foot", leg_z([(FB(76.6), 3.5), (FB(76.2), 3.9), (FT(75.0), 3.9), (FT(74.8), 3.5)], P),
+add("knee_ring", "shin", leg_z([(Z_KNEE - 2.6, 4.1), (Z_KNEE - 2.1, 4.6), (Z_KNEE + 2.0, 4.6), (Z_KNEE + 2.5, 4.2)], P),
+    both=True)
+add("shin", "shin", leg_z([(Z_ANKLE + 1.2, 3.1), (Z_KNEE - 6.0, 3.3), (Z_KNEE - 2.0, 3.6)], T), both=True)
+add("ankle_ring", "foot", leg_z([(Z_ANKLE - 1.2, 3.5), (Z_ANKLE - 0.8, 3.9), (Z_ANKLE + 1.2, 3.9), (Z_ANKLE + 1.5, 3.5)], P),
     both=True)
 _ft = [(-5.2, -3.6), (2.0, -4.0), (5.6, 0.0), (2.0, 4.0), (-5.2, 3.6)]
 add("foot", "foot", ploft("z", [

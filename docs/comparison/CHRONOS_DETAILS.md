@@ -49,3 +49,7 @@ Step 1, measurement (m41 f2/f3 channel sprites vs model, px in fight scale, 1 mo
 - Model BEFORE (chronos_parts.py BONES): thigh Z_HIPJ(row 50)->Z_KNEE(row 60) = 10.4, shin 60->75.5 = 16.0, foot ~4 + toe 4:
   reach hip->toe ~34. The thigh bone started far below the hip ball (rows 41-45), so a kicked leg was ~15 px short
   (m41 mean IoU 0.68: f0 .70 f1 .69 f2 .69 f3 .63; sheet `~/.hermes/cache/scratch/chr_m41_before.png`).
+Step 2, geometry: leg bones now start at the hip ball (`Z_HIPL` = row 43): thigh 18.0, shin 18.0 (was 10.4 / 16.0), foot unchanged;
+knee/ankle rings follow their bones. Hip->ankle 36 (sprite kick 44, standing 35): a compromise, since bones are rigid and the
+sprite's kicking leg is drawn longer than its standing leg. Same-scale MECHLAB leg overlay IoU 0.93 (f00/f05). Pose library legs
+re-solved in step 3.

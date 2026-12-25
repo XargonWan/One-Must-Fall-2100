@@ -138,7 +138,7 @@
    ],
    "faces_per_channel": {
     "primary": 570,
-    "tertiary": 754
+    "tertiary": 778
    },
    "material": "chronos_leg_r_paint",
    "stats": {}
@@ -185,7 +185,7 @@
    ],
    "faces_per_channel": {
     "primary": 570,
-    "tertiary": 754
+    "tertiary": 778
    },
    "material": "chronos_leg_l_paint",
    "stats": {}
