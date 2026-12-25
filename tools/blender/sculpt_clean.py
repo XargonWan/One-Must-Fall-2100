@@ -26,6 +26,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 P, S, T, F, W = 1, 2, 3, 4, 5  # W = fixed white (eyes)
+G = 6  # glow: crystal/eye material (secondary hue, fresnel + inner glow in har_recolor.gdshader)
 _AX = {"x": 0, "y": 1, "z": 2}
 
 
@@ -223,7 +224,7 @@ def writer(har):
             ob = bpy.data.objects[ci["mesh"]]
             at = ob.data.attributes.get("ch")
             if at is not None:
-                names = {1: "primary", 2: "secondary", 3: "tertiary", 4: "fixed", 5: "white"}
+                names = {1: "primary", 2: "secondary", 3: "tertiary", 4: "fixed", 5: "white", 6: "glow"}
                 cnt = {}
                 for d in at.data:
                     k = names.get(d.value, "fixed")

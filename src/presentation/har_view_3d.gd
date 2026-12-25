@@ -84,6 +84,12 @@ static func make_blob(w: float, h: float) -> MeshInstance3D:
 	return mi
 
 
+## Optional painted-decal mask next to the model (Pyros' smooth flames): null when the HAR has none.
+static func decal_for(har_name: String) -> Texture2D:
+	var p: String = "res://assets/hars/%s/models/%s_decal.png" % [har_name, har_name]
+	return load(p) as Texture2D if ResourceLoader.exists(p) else null
+
+
 static func model_path(har_name: String) -> String:
 	return "res://assets/hars/%s/models/%s.glb" % [har_name, har_name]
 
@@ -162,6 +168,9 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 		mat.shader = SHADER
 		mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, i)))
 		materials.append(mat)
+		var decal: Texture2D = decal_for(har_names[i])
+		if decal != null:
+			mat.set_shader_parameter("decal_mask", decal)
 		for mi: Node in m.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = mat
 		var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -303,11 +312,14 @@ static func _blend_bone(sk: Skeleton3D, a: Array, b: Array, t: float, k: int, ou
 
 
 ## Recolour material for player slot `player` of `palette` (also used by the 3D main menu).
-static func make_material(palette: PackedColorArray, player: int) -> ShaderMaterial:
+static func make_material(palette: PackedColorArray, player: int, har_name: String = "") -> ShaderMaterial:
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, player)))
 	return mat
+	var decal: Texture2D = decal_for(har_name) if har_name != "" else null
+	if decal != null:
+		mat.set_shader_parameter("decal_mask", decal)
 
 
 static func rest_of(sk: Skeleton3D) -> Array:

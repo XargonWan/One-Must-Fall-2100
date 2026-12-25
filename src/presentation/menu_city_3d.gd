@@ -429,7 +429,7 @@ func _build_har() -> void:
 	# side-plane (format 1) poses stay ~side-on; 3D libraries use their fitted three-quarter yaw
 	var yaw: float = HarView3D.library_yaw(HarView3D.load_library(name))
 	har.basis = HarView3D.view_basis(yaw if yaw > 0.0 else 18.0, true).scaled(Vector3.ONE * 1.3)
-	var mat: ShaderMaterial = HarView3D.make_material(sc.base_palette, 0)
+	var mat: ShaderMaterial = HarView3D.make_material(sc.base_palette, 0, name)
 	for mi: Node in har.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
 	var ap: AnimationPlayer = har.find_child("AnimationPlayer", true, false) as AnimationPlayer

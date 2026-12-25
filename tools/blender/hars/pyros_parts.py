@@ -12,11 +12,16 @@ Checklist: docs/comparison/PYROS_DETAILS.md.
 """
 import math
 import sys
+
+import numpy as np
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder  # noqa: E402
+from sculpt_clean import P, S, T, G, _orient, adder  # noqa: E402
 from sculpt_paint import ering, paint, ploft  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pyros_flames  # noqa: E402
 
 AX = 155.31
 COS = math.cos(math.radians(15))
@@ -69,7 +74,7 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"upperarm_{_s}": ((X_ARM, _g * Y_SHO, Z_SHO), (X_ARM, _g * Y_ELB, Z_SHO)),
         f"forearm_{_s}": ((X_ARM, _g * Y_ELB, Z_SHO), (X_ARM, _g * Y_WRI, Z_SHO)),
         f"hand_{_s}": ((X_ARM, _g * Y_WRI, Z_SHO), (X_ARM, _g * Y_HAND, Z_SHO)),
-        f"x_pyros_lowerarm_{_s}": ((X_LOW, _g * 9.0, Z_LOW), (X_LOW, _g * 32.0, Z_LOW)),
+        f"x_pyros_lowerarm_{_s}": ((X_LOW, _g * 2.0, Z_LOW), (X_LOW, _g * 32.0, Z_LOW)),
         f"x_pyros_lowerhand_{_s}": ((X_LOW, _g * 32.0, Z_LOW), (X_LOW, _g * 38.0, Z_LOW)),
         f"thigh_{_s}": ((0, _g * 4.0, Z_HIPJ), (0, _g * 4.0, FR(63.0))),
         f"shin_{_s}": ((0, _g * 4.0, FR(63.0)), (0, _g * 4.0, FR(79.0))),
@@ -174,9 +179,11 @@ add("palm", "hand", ploft("y", [(YL(23.0), ering(Z_ARM, X_ARM, 3.2, 3.2, 8)),
                                 (YL(9.0), ering(Z_ARM, X_ARM, 3.0, 3.0, 8))], P), both=True)
 
 # ---------------------------------------------------------------- lower staff: red rod rows 35-38 cols 42-65
-# through the waist, flared gold end caps rows 33-40 cols 37-41
+# through the waist, flared gold end caps rows 33-40 cols 37-41. The two flame tubes pivot at the belt centre
+# (the sprites show them crossing there and swinging freely), so each rod starts at the middle (y -1) and its bone
+# head sits at y +-2; the pose pass (fit_pyros_tubes.py) aims every tube at the flame jets of the original frames.
 Z_ST = FR(36.5)
-add("lower_rod", "x_pyros_lowerarm", tube_y(-8.0, YL(41.5), Z_ST, X_LOW, 1.9, S, 10), both=True)
+add("lower_rod", "x_pyros_lowerarm", tube_y(-1.0, YL(41.5), Z_ST, X_LOW, 1.9, S, 10), both=True)
 add("lower_cap", "x_pyros_lowerhand", ploft("y", [
     (YL(42.0), ering(Z_ST, X_LOW, 2.2, 2.2, 10)),
     (YL(39.5), ering(Z_ST, X_LOW, 2.9, 2.9, 10)),
@@ -184,6 +191,58 @@ add("lower_cap", "x_pyros_lowerhand", ploft("y", [
     (YL(37.0), ering(Z_ST, X_LOW, 4.1, 4.1, 10)),
 ], P), both=True)
 
+# ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).
+# Two slanted lens-shaped domes following the head surface, along the sprite's slit (inner low at the nose line,
+# outer high at the temple; polyline measured on the painted S region of the old head). Authored right side.
+EYE_LINE = [(6.9, -1.9, 49.3), (6.55, -3.8, 49.8), (5.95, -5.6, 50.5), (5.05, -7.1, 51.1), (3.95, -8.2, 51.6),
+            (2.7, -8.8, 52.0)]
+EYE_W = [0.25, 0.8, 1.05, 1.0, 0.75, 0.25]   # half-widths along the surface
+EYE_H = [0.35, 0.85, 0.95, 0.95, 0.8, 0.35]  # dome heights (centre sunk 0.3 into the hood)
+
+
+def eye_part(line, widths, heights, n=10, bury=0.3):
+    pts = np.asarray(line, float)
+    rings = []
+    for i, p in enumerate(pts):
+        t = pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]
+        t /= np.linalg.norm(t)
+        nr = np.array([(p[0] - 1.15) / 5.85 ** 2, (p[1] + 0.3) / 8.9 ** 2, 0.0])
+        nr /= np.linalg.norm(nr)
+        nr = nr - (nr @ t) * t
+        nr /= np.linalg.norm(nr)
+        b = np.cross(t, nr)
+        c = p - bury * nr
+        rings.append([c + widths[i] * math.cos(a) * b + heights[i] * math.sin(a) * nr
+                      for a in (2 * math.pi * k / n for k in range(n))])
+    V = [list(map(float, v)) for r in rings for v in r]
+    F = []
+    for i in range(len(rings) - 1):
+        for k in range(n):
+            k2 = (k + 1) % n
+            F.append([i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k])
+    for ring_i, rev in ((0, True), (len(rings) - 1, False)):  # triangle-fan end caps
+        base = ring_i * n
+        for k in range(1, n - 1):
+            tri = [base, base + k, base + k + 1]
+            F.append(tri[::-1] if rev else tri)
+    V, F, C = _orient(V, F, [G] * len(F))
+    return V, F, C
+
+
+add("eye", "head", eye_part(EYE_LINE, EYE_W, EYE_H), both=True)
+
 # ---------------------------------------------------------------- paint the markings from the sprites
-PARTS = paint(PARTS, "pyros", AX, {"head", "chest", "waist", "robe"},
-              allowed={"head": "TS", "chest": "PT", "waist": "PT", "robe": "PT"})
+PARTS = paint(PARTS, "pyros", AX, {"head"}, allowed={"head": "T"})
+# chest, belt and robe: body colour (tertiary) everywhere, the gold flames/belt are a smooth texture mask
+# (pyros_flames.py: UVs = loft grid, mask baked from the sprite votes, recoloured by the primary paint channel)
+PARTS = [(n, b, (V, F, [T] * len(F))) if n in pyros_flames.NAMES else (n, b, (V, F, C)) for n, b, (V, F, C) in PARTS]
+FLAME_LAYOUT = pyros_flames.layout(PARTS)
+
+
+def bake_flames(out_png):
+    """Needs the git-ignored turntable sprites: python tools/blender/hars/pyros_parts.py <out.png>."""
+    return pyros_flames.bake(PARTS, out_png, AX)
+
+
+if __name__ == "__main__":
+    bake_flames(sys.argv[1])

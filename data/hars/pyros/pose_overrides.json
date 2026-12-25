@@ -1,0 +1,165 @@
+{
+ "_doc": "Manual tracing overrides for trace_pose_3d.py (see its docstring). Pyros idle m11 targets read from the original sprites.",
+ "11": {
+  "0": {
+   "targets": {
+    "forearm_r": [
+     3,
+     36
+    ],
+    "hand_r": [
+     15,
+     37
+    ],
+    "hand_l": [
+     52,
+     35
+    ],
+    "tip_l": [
+     63,
+     34
+    ]
+   },
+   "prerot": {
+    "spine": [
+     0,
+     0,
+     -0.0
+    ],
+    "chest": [
+     0,
+     0,
+     -0.0
+    ]
+   }
+  },
+  "1": {
+   "targets": {
+    "forearm_r": [
+     1,
+     37
+    ],
+    "hand_r": [
+     13,
+     38
+    ],
+    "hand_l": [
+     52,
+     35
+    ],
+    "tip_l": [
+     62,
+     35
+    ]
+   },
+   "prerot": {
+    "spine": [
+     0,
+     0,
+     -1.5
+    ],
+    "chest": [
+     0,
+     0,
+     -1.5
+    ]
+   }
+  },
+  "2": {
+   "targets": {
+    "forearm_r": [
+     1,
+     37
+    ],
+    "hand_r": [
+     13,
+     38
+    ],
+    "hand_l": [
+     51,
+     34
+    ],
+    "tip_l": [
+     59,
+     34
+    ]
+   },
+   "prerot": {
+    "spine": [
+     0,
+     0,
+     -3.0
+    ],
+    "chest": [
+     0,
+     0,
+     -3.0
+    ]
+   }
+  },
+  "3": {
+   "targets": {
+    "forearm_r": [
+     0,
+     40
+    ],
+    "hand_r": [
+     12,
+     40
+    ],
+    "hand_l": [
+     49,
+     35
+    ],
+    "tip_l": [
+     56,
+     36
+    ]
+   },
+   "prerot": {
+    "spine": [
+     0,
+     0,
+     -4.5
+    ],
+    "chest": [
+     0,
+     0,
+     -4.5
+    ]
+   }
+  },
+  "4": {
+   "targets": {
+    "forearm_r": [
+     0,
+     40
+    ],
+    "hand_r": [
+     12,
+     40
+    ],
+    "hand_l": [
+     47,
+     34
+    ],
+    "tip_l": [
+     52,
+     33
+    ]
+   },
+   "prerot": {
+    "spine": [
+     0,
+     0,
+     -6.0
+    ],
+    "chest": [
+     0,
+     0,
+     -6.0
+    ]
+   }
+  }
+ }
+}

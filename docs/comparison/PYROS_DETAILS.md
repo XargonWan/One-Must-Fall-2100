@@ -16,18 +16,18 @@ Channels (default scheme = sprite): T = blue body/robe, S = red rods and eyes, P
 |---|---|---|---|
 | front/back | hooded head, wide at rows 2-5, narrowing to the chin rows 8-11 | `head` superellipse loft | yes |
 | front/back | two cat-ear points on the outer top corners (rows 0-1) | `ear_r/l` tapered lofts | yes (a bit smaller than HD) |
-| front | red slanted eye slits (S rows 5-8) | painted on `head` | yes |
+| front | red slanted eye slits (S rows 5-8) | `eye_r/l`: real 3D slit domes on the hood, glow channel G (emissive, secondary hue) | yes |
 | front/3-4 | flat yoke with square shoulder corners, hw 22.5 rows 13-16 | `chest` top sections (p 6) | yes |
 | front | torso tapering in a V to the waist (rows 17-38) | `chest` loft | yes |
 | 3-4/back | vertical pleats on the torso | fluted `chest` rings | partly (HD pleats deeper) |
-| front/back | gold flame tongues rising on the chest | painted on `chest` | yes in place; edges stepped at sprite pixels |
+| front/back | gold flame tongues rising on the chest | smooth decal texture (`pyros_decal.png`) on `chest` | yes, smooth edges + core gradient |
 | all | gold belt with blue drips (rows 39-46) | `waist` loft, painted | yes |
 | all | three stacked red rods per arm (rows 16-22) | `upper_rod0-2`, `fore_rod0-2` cylinders | yes |
 | all | gold claw hand: cuff + pointed claws (rows 14-24 cols 0-28) | `cuff`, `palm`, `claw0-5` | yes |
 | all | lower red staff through the waist (rows 35-38) | `lower_rod` cylinder | yes |
 | all | flared gold end caps (rows 33-40 cols 37-41) | `lower_cap` | yes |
 | front/side/back | robe narrow under the belt, bulge rows 53-58, flare to the flat hem row 79 | `robe` loft (24 sides, fluted) | yes |
-| all | blue robe with gold flames licking up from the hem | painted on `robe` | yes in place; HD tongues are smoother |
+| all | blue robe with gold flames licking up from the hem | smooth decal texture on `robe` | yes |
 | all | scalloped hem edge | none (flat hem) | no (only readable in HD) |
 
 Same-scale silhouette IoU f00/f03/f05/f10/f15: 0.88 / 0.78 / 0.85 / 0.90 / 0.83 (guide only, not evidence).
@@ -36,3 +36,21 @@ same skeleton); melee HAR page clean for Crystal and Jean-Paul colours.
 Known gaps: painted flames follow the sprite pixels, so their edges are stepped at 1 MECHLAB px; the 3/4 view
 (f03) still reads slightly wide at the yoke; head ears a little small; the pose library is the previous trace
 (some arm poses, e.g. m42 f0, only roughly follow the sprite).
+
+## v2 (owner notes: tubes, smooth flames, 3D eyes, idle)
+- Flames: `hars/pyros_flames.py`. chest/waist/robe have UVs = their loft grid (atlas 2048x1472, 16 texels per cell,
+  padded, seam-continuous). The mask is baked from the same sprite votes as a soft field (grid blur, cubic upsample,
+  smoothstep, specks removed): R = coverage, G = heat. `har_recolor.gdshader` paints it with the PRIMARY ramp over the
+  tertiary body (`decal_mask` uniform, mipmaps + anisotropic filtering), so paint schemes still recolour it.
+  Rebuild: `python tools/blender/hars/pyros_parts.py assets/hars/pyros/models/pyros_decal.png` (needs local sprites).
+  HarView3D.decal_for() loads `<har>_decal.png` for any HAR that has one.
+- Eyes: `eye_part` lens-shaped domes along the sprite slit, channel G (glow, shared with Chronos' crystal).
+- Tubes: lower tube bones now pivot at the belt centre (head y +-2, rod from y -1). `tools/blender/fit_pyros_tubes.py`
+  re-solves the 4 tube bones of EVERY pose frame from the sprites (channel match of rod S / cap P points + flame blobs
+  '#', nozzles of the two tubes kept apart, idle hang direction as prior/fallback) and rewrites only those bones.
+- Idle (m11): hand targets in `data/hars/pyros/pose_overrides.json` + 12 deg torso twist ramp A..E (`prerot`
+  spine/chest z), re-traced with `trace_pose_3d.py`, then tubes re-solved.
+Known gaps: sprite arms are longer than the model's (fight sprites), so idle arm joints only approximate; 25 tube
+direction jumps >90 deg between consecutive frames remain (mostly moves where the sprite itself changes violently);
+tube length is fixed (sprite tubes look up to ~8 px longer in thrusts); flame texture follows sprite layout, tongue
+tips are rounded; idle twist sign/amount chosen by eye (silhouette IoU cannot judge it).
