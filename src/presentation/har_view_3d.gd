@@ -168,10 +168,10 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = SHADER
 		mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, i)))
-		materials.append(mat)
 		var decal: Texture2D = decal_for(har_names[i])
 		if decal != null:
 			mat.set_shader_parameter("decal_mask", decal)
+		materials.append(mat)
 		for mi: Node in m.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_override = mat
 		var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -317,10 +317,10 @@ static func make_material(palette: PackedColorArray, player: int, har_name: Stri
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, player)))
-	return mat
 	var decal: Texture2D = decal_for(har_name) if har_name != "" else null
 	if decal != null:
 		mat.set_shader_parameter("decal_mask", decal)
+	return mat
 
 
 static func rest_of(sk: Skeleton3D) -> Array:
