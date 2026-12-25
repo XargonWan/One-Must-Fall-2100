@@ -938,9 +938,10 @@ func _draw_hud() -> void:
 	var ty: float = CUT_Y0 + 4.0
 	var tp: PackedVector2Array = PackedVector2Array([Vector2(_cut_x(ty, false) + 2.0, ty), Vector2(_cut_x(ty, true) - 2.0, ty),
 		Vector2(_cut_x(42.0, true) - 2.0, 42.0), Vector2(_cut_x(42.0, false) + 2.0, 42.0), Vector2(_cut_x(ty, false) + 2.0, ty)])
-	draw_colored_polygon(tp, MenuHud.PANEL)
-	MenuHud.glow_line(self, tp, GD, 1.0)
-	_text(small_font, Vector2(160, 32), "INF" if training != null else "%02d" % mini(secs, 99), G, true)
+	if training == null: # training has no round timer: hide the box instead of showing INF
+		draw_colored_polygon(tp, MenuHud.PANEL)
+		MenuHud.glow_line(self, tp, GD, 1.0)
+		_text(small_font, Vector2(160, 32), "%02d" % mini(secs, 99), G, true)
 	draw_set_transform(_origin(), 0.0, Vector2(hs, hs))
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)
