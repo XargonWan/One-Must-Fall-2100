@@ -100,17 +100,18 @@ add("face", "head", loft("x", [
 # (row 17 cols 55-87, row 25 cols 56-85, row 35 cols 57-84 incl. flanks, row 45 cols 61-82, row 52 cols 65-77,
 # row 61 col 71); side: thin (x -3..+4), the lower V deeper toward the front (side cols 2-14)
 add("body", "chest", loft("z", [
-    (FB(45), rect(XF(4), XB(13), YL(61), YR(82), 1.0)),
-    (FT(35), rect(XF(4), XB(13), YL(57), YR(84), 1.2)),
-    (FT(25), rect(XF(6), XB(13), YL(55), YR(86), 1.2)),
-    (FT(17), rect(XF(7), XB(13), YL(55), YR(87), 1.2)),
-    (FT(15), rect(XF(8), XB(13), YL(63), YR(78), 1.0)),
+    (FB(45), rect(XF(5.5), XB(10), YL(61), YR(82), 1.0)),
+    (FT(35), rect(XF(5.5), XB(10), YL(57), YR(84), 1.2)),
+    (FT(25), rect(XF(6), XB(10), YL(55), YR(86), 1.2)),
+    (FT(17), rect(XF(7), XB(10), YL(55), YR(87), 1.2)),
+    (FT(15), rect(XF(8), XB(10), YL(63), YR(78), 1.0)),
 ], S))
+# lower V (S): rows 46-61, two halves with the 1-col slit (col 72) down the middle, in front of the thighs
 add("pelvis_v", "pelvis", loft("z", [
-    (FB(61), rect(XF(7), XB(11), -0.8, 0.8, 0.3)),
-    (FT(52), rect(XF(4), XB(13), YL(65), YR(77), 1.0)),
-    (FT(45.5), rect(XF(3), XB(13), YL(61), YR(82), 1.0)),
-], S))
+    (FB(61), rect(XF(5), XB(9), -0.9, -0.3, 0.2)),
+    (FT(52), rect(XF(2.5), XB(10), YL(65), -0.3, 1.0)),
+    (FT(45.5), rect(XF(2), XB(10), YL(61), -0.3, 1.0)),
+], S), both=True)
 # blue chest triangle T (rows 14-45, apex row 45 col 71) proud of the cream body
 add("chest_t", "chest", loft("z", [
     (FB(45), rect(XF(3.4), XB(13.6), -0.6, 0.6, 0.2)),
@@ -145,25 +146,29 @@ add("bolt", "hand", loft("y", [
 # ---------------------------------------------------------------- legs: red spikes (P) with an outer fin
 # right leg: row 52 cols 60-70, row 62 cols 62-70, row 66 cols 64-70, rows 70-74 cols 66-70 (gap col 71);
 # side cols 4-14 (x 6.6..-3.4); outer fin rows 46-56 cols 59-63
+# owner rebuild: the red legs are the outer bands beside the cream V (row 46 cols 59-63 widening to row 61
+# cols 62-70), then separate legs (1-col gap) narrowing to cols 66-70 at row 74; side cols 4-13
 add("thigh", "thigh", loft("z", [
-    (FB(63), rect(XF(5), XB(12), YL(62), YR(70) - 0.3, 1.0)),
-    (FT(52), rect(XF(4), XB(13), YL(60), YR(70) - 0.3, 1.0)),
-    (FT(47), rect(XF(5), XB(12), YL(62), YR(68), 1.0)),
+    (FB(63), rect(XF(5.5), XB(11), YL(62), -0.6, 1.0)),
+    (FT(52), rect(XF(6), XB(10.5), YL(60), -0.6, 1.0)),
+    (FT(46), rect(XF(6), XB(11), YL(59), YL(65), 1.0)),
 ], P), both=True)
-add("leg_fin", "thigh", prism("x", XB(10), XF(7), [(YL(59), FT(46)), (YR(60), FT(46)), (YR(63), FB(56)),
-                                                   (YL(61), FB(56))], P), both=True)
 add("shin", "shin", loft("z", [
-    (FB(74.5), rect(XF(6), XB(11), YL(66), YR(70) - 0.3, 0.8)),
-    (FT(66), rect(XF(5), XB(12), YL(64), YR(70) - 0.3, 0.9)),
-    (FT(63), rect(XF(5), XB(12), YL(62), YR(70) - 0.3, 1.0)),
+    (FB(74.5), rect(XF(6.5), XB(10), YL(66), -0.6, 0.8)),
+    (FT(66), rect(XF(6), XB(10.5), YL(64), -0.6, 0.9)),
+    (FT(63), rect(XF(5.5), XB(11), YL(62), -0.6, 1.0)),
 ], P), both=True)
 _yc = -Y_LEG
-for _k, (dx, dy) in enumerate(((7.0, -1.0), (-5.0, -0.5), (0.5, -3.0), (0.5, 3.5))):  # splayed foot points
+# splayed foot points (side view rows 74-80: one to the front to x 8.6, one back to x -6.4; front view: one
+# straight down at col 66), thin spikes from the ankle
+for _k, (tx, ty) in enumerate(((8.6, _yc + 1.0), (-6.4, _yc + 1.0), (1.2, _yc - 0.5))):
     add(f"toe{_k}", "foot", loft("z", [
-        (Z_SOLE, rect(XF(8) * 0 + 2.0 + dx - 0.4, 2.0 + dx + 0.4, _yc + dy - 0.4, _yc + dy + 0.4)),
-        (FT(74.5), rect(0.5, 3.5, _yc - 1.5, _yc + 1.5)),
+        (FT(74.5), rect(-0.5, 2.8, _yc - 0.8, _yc + 2.2)),
+        (FT(76.5), rect(0.4 + 0.5 * tx - 0.9, 0.4 + 0.5 * tx + 0.9, 0.5 * (ty + _yc + 0.7) - 0.8,
+                        0.5 * (ty + _yc + 0.7) + 0.8)),
+        (FB(79.5), rect(tx - 0.25, tx + 0.25, ty - 0.25, ty + 0.25)),
     ], P), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'toe0': 'shin', 'toe1': 'shin', 'toe2': 'shin', 'toe3': 'shin', 'chest_t': 'body', 'face': 'crown'}
-PARTS = apply_tune(PARTS, load_tune("electra"), CARRIER)
+CARRIER = {}
+# no silhouette tune: the measured numbers rule (the old electra_tune.json moved/scaled whole parts off the sprite)

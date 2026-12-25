@@ -87,7 +87,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "secondary": 18
+    "secondary": 36
    },
    "material": "electra_pelvis_paint",
    "stats": {}
