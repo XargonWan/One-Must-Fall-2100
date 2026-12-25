@@ -45,3 +45,6 @@ Robots must not look like plain plastic: per-part materials inside the recolour 
 
 ## Later: location-based HAR damage (owner, after materials)
 Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, cracked/chipped paint exposing bare metal, sparks/smoke from heavily damaged parts. Hit location from the sim hit point mapped to the nearest bone/part; per-part damage accumulates during the match (presentation only, sim untouched) via shader damage masks (dent normal + scorch/scratch decals) per part. In tournament mode it can persist between fights and be cleared by the Mechlab repair (links with the HAR damage value).
+
+## Queue (owner, one HAR at a time)
+1. Jaguar joints: the grey joint pieces (shoulders, elbows, wrists, waist/hips, knees, ankles) must be like the original: BALLS or SPRING/coil-like segments, and ATTACHED (touching both limb parts, no gaps), see owner screenshot with arrows at shoulders, elbows, belt, hips, knees, ankles. Compare with sprites and HD.
