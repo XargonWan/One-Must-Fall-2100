@@ -115,3 +115,8 @@ Owner: imagine a KNIGHT'S HELMET; the red part is the HEAD UNDERNEATH; the eyes 
 - No cheek plates, no brow band, no nasal bar.
 Model: `head` = C-ring loft (outer + inner arc, open at the front, slot half-width per ring 0 at the crown, 4.4 behind the eyes, 2.5-3.3 at the stem; wall 0.9 px), `mouth` (name kept for CARRIER/paint P) = red inner head, a lofted ellipsoid recessed ~0.6 px behind the rim and wider than the slot, `eye` = cream spheres r 2.7 attached to it. Cheek/brow removed. Bones unchanged.
 Remaining differences: the stem reads narrower/pointier than the sprite's 6 cols; the red in the in-game unlit renders is darker than the sprite red (shading); the sheet's head crops are bbox-scaled, not a true same-scale overlay.
+
+## Head v4 (owner: top must be closed, red lower part straighter)
+- Slot half-width is now 0 from the eye line (row ~3) up: the dome is closed over the eyes and crown (v3 left it open to row ~0.7).
+- Red inner head: stem half-width constant ~3.2 px (6.4 cols) from the chin up to the eyes instead of tapering 2.5-3.3; widens to ~5 only behind the eyes (hidden by the rim). Eyes stay on the red piece.
+- Checked on MECHLAB model renders (front/3-4/side, 5x crops) by eye. NOT done: true 8x sprite|model|blend crops of each view, in-game screenshot.

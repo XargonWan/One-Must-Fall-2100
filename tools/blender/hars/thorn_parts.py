@@ -110,9 +110,9 @@ def _ell(k, n=24, cx=_HX, a=_HA, b=_HB):
 _T_SHELL = 0.9  # shell wall thickness (px)
 # (z, k = ring scale, slot half-width): dome rows 0-2, eye rows 3-7 (slot hidden behind the lenses), stem rows 8-10
 _SHELL = [
-    (FB(10.5), 0.96, 3.3), (FT(10), 0.97, 3.1), (FT(8.5), 1.0, 2.5), (FT(7.5), 1.0, 3.6), (FT(6), 1.0, 4.4),
-    (FT(3.6), 1.0, 4.4), (FT(3), 1.0, 3.8), (FT(2.4), 0.95, 2.9), (FT(1.8), 0.88, 2.0), (FT(1.2), 0.80, 1.2),
-    (FT(0.7), 0.62, 0.5), (FT(0.3), 0.50, 0.0), (Z_TOP - 0.15, 0.34, 0.0), (Z_TOP, 0.12, 0.0),
+    (FB(10.5), 0.96, 3.2), (FT(10), 0.97, 3.1), (FT(8.5), 1.0, 3.0), (FT(7.5), 1.0, 3.8), (FT(6), 1.0, 4.4),
+    (FT(3.6), 1.0, 4.4), (FT(3.1), 1.0, 3.0), (FT(2.8), 1.0, 0.0), (FT(2.0), 0.9, 0.0), (FT(1.0), 0.7, 0.0),
+    (Z_TOP - 0.15, 0.34, 0.0), (Z_TOP, 0.12, 0.0),
 ]
 
 
@@ -129,8 +129,8 @@ def _cring(k, sw, n=14):
 add("head", "head", loft("z", [(z, _cring(k, sw)) for z, k, sw in _SHELL], T))
 # red inner head: ellipsoid-ish capsule recessed in the slot (front ~0.6 px behind the rim), wider than the slot so
 # its edges hide behind the shell, widest toward the chin like the sprite's tongue/teardrop
-_RZ = [(FB(10.5), 0.95, 4.4), (FT(10), 1.0, 4.6), (FT(8.5), 1.0, 4.2), (FT(7), 1.0, 5.4), (FT(4), 1.0, 5.4),
-       (FT(2.6), 0.95, 4.2), (FT(1.6), 0.8, 3.2), (FT(0.9), 0.5, 2.0)]
+_RZ = [(FB(10.5), 0.95, 3.2), (FT(10), 1.0, 3.2), (FT(8.5), 1.0, 3.3), (FT(7), 1.0, 5.0), (FT(4), 1.0, 5.2),
+       (FT(2.8), 0.95, 4.0), (FT(2.0), 0.8, 2.5), (FT(1.4), 0.5, 1.0)]
 add("mouth", "head", loft("z", [(z, [(_HX - 0.3 + 4.9 * k * math.cos(2 * math.pi * i / 20), b * math.sin(2 * math.pi * i / 20))
                                       for i in range(20)]) for z, k, b in _RZ], P))
 # HD detail: big ROUND eye lenses (spheres r 2.7) proud of the face, centred on the S clusters cols 68-72
