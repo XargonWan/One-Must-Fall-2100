@@ -243,7 +243,7 @@ add("abdomen", "spine", loft("z", [
     (FR(30.5), rect(-5.0, 4.4, -8.6, 8.6, 1.0)),
 ], T))
 for _g in (-1, 1):  # hip joints: vertical drums (HD) (front rows 41-42, cols 54-57 / 63-65)
-    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", ball((0.0, _g * 4.2, Z_HIPJ), 3.3, "z"))
+    add(f"hip_ball_{'l' if _g > 0 else 'r'}", "pelvis", drum((0.0, _g * 3.6, Z_HIPJ), 2.0, "z", 1.1))
 # pelvis: one solid block rows 42-51 (hw 8.5 -> 6.5) down to where the thighs split at row 52; no separate
 # crotch wedge (it read as extra pieces between the thigh tops). Side rows 42-53 cols 7-15.
 # Owner: the old block down to row 51.6 overlapped the thigh tops by 10 rows and, once the thighs swung apart
@@ -259,23 +259,23 @@ for _g in (-1, 1):  # hip joints: vertical drums (HD) (front rows 41-42, cols 54
 # Side (f05, x = 10.71 - col): thigh rows 45-56 cols 7-15 -> x 4.2..-4.8; shin cols 8-14 -> 3.2..-3.8, rows
 # 70-74 cols 9-14 -> 2.2..-3.8. Leg tune entries are identity: the authored numbers are the fit.
 _yc = -Y_LEG
-_YI, _YO = -0.55, -6.4
+_YI, _YO = -0.05, -6.9
 add("thigh", "thigh", loft("z", [
-    (FR(57.6), rect(-4.3, 3.3, -5.6, _YI, 0.8)),
-    (FR(50.0), rect(-4.8, 4.0, -6.2, _YI, 0.9)),
-    (Z_HIPJ - 0.5, rect(-4.8, 4.2, _YO, _YI, 0.9)),
+    (FR(57.6), rect(-4.6, 3.6, -6.0, _YI, 0.8)),
+    (FR(50.0), rect(-5.2, 4.3, -6.7, _YI, 0.9)),
+    (Z_HIPJ - 0.5, rect(-5.2, 4.5, _YO, _YI, 0.9)),
 ], T), both=True)
 # knee pad: a flat red block on the joint (front rows 58-59 over the whole leg width, side cols 10-12)
 # HD reference: the knee is a metal cylinder across the leg in the thigh/shin gap, not a flat pad
 # Owner: no knee rings/lip (HD-only): back to the original flat red knee pad in the thigh/shin gap
-add("knee", "shin", ball((-0.5, -3.1, Z_KNEE), 3.1, "z"), both=True)
+add("knee", "shin", ball((-0.5, -3.1, Z_KNEE), 2.5, "z"), both=True)
 add("shin", "shin", loft("z", [
-    (FR(74.0), rect(-3.8, 2.2, -5.3, -1.2, 0.7)),
-    (FR(67.0), rect(-3.8, 3.0, -5.4, -0.9, 0.8)),
-    (FR(60.0), rect(-3.8, 3.2, -5.5, -0.7, 0.8)),
+    (FR(74.0), rect(-3.9, 2.3, -5.45, -1.15, 0.7)),
+    (FR(67.0), rect(-3.9, 3.1, -5.55, -0.85, 0.8)),
+    (FR(60.0), rect(-3.9, 3.3, -5.65, -0.65, 0.8)),
 ], T), both=True)
 # HD reference: the ankle is a flared metal ring round the leg
-add("ankle", "foot", ball((-0.5, -3.1, (FR(76.6) + FR(73.8)) / 2), 2.9, "z"), both=True)
+add("ankle", "foot", ball((-0.5, -3.1, (FR(76.6) + FR(73.8)) / 2), 2.45, "z"), both=True)
 # HD back view: a small metal spur points down from the ankle ring behind the heel (kept behind the heel block,
 # x < -3.8, so it is not buried in the foot)
 add("heel_spur", "foot", loft("z", [
@@ -291,18 +291,18 @@ add("foot", "foot", loft("x", [
 # ---------------------------------------------------------------- arms (right authored, mirrored)
 # shoulder pad + upper arm: front rows 12-19 cols 27-44 (row 12 starts at col 33: sloped top)
 add("upperarm", "upperarm", loft("y", [
-    (-17.4, rect(FR(19.5), FR(11.8), -5.4, 5.4, 1.5)),
-    (-22.0, rect(FR(19.5), FR(12.0), -5.4, 5.4, 1.5)),
-    (-32.9, rect(FR(19.0), FR(13.0), -4.4, 4.4, 1.3)),
+    (-17.4, rect(FR(19.9), FR(11.4), -5.9, 5.9, 1.5)),
+    (-22.0, rect(FR(19.7), FR(11.8), -5.7, 5.7, 1.5)),
+    (-32.9, rect(FR(18.4), FR(13.6), -3.9, 3.9, 1.1)),
 ], T), both=True)
-add("shoulder_ball", "upperarm", ball((0, -Y_SHO - 0.6, Z_SHO), 3.4, "y"), both=True)
-add("elbow", "forearm", ball((0, -Y_ELB, Z_SHO), 2.9, "y"), both=True)
+add("shoulder_ball", "upperarm", drum((0, -Y_SHO - 0.6, Z_SHO), 2.4, "y", 1.7), both=True)
+add("elbow", "forearm", drum((0, -Y_ELB, Z_SHO), 1.6, "y", 1.7), both=True)
 # forearm: front rows 13-18 cols 8-24 (wider toward the elbow)
 add("forearm", "forearm", loft("y", [
     (-35.4, rect(FR(18.5), FR(12.6), -3.8, 3.8, 1.2)),
     (-52.0, rect(FR(18.0), FR(13.5), -3.2, 3.2, 1.0)),
 ], T), both=True)
-add("wrist", "hand", ball((0, -Y_WRI + 0.8, Z_SHO - 0.4), 2.3, "y"), both=True)
+add("wrist", "hand", ball((0, -Y_WRI + 0.8, Z_SHO - 0.4), 1.4, "y"), both=True)
 # hand: the "+" claw cross: vertical blade (cols 4-6 rows 12-20) and an outward prong (cols 0-3 rows 15-16)
 add("claw_v", "hand", box((-1.3, -Y_WRI - 1.6, FR(20.5)), (1.3, -Y_WRI + 0.2, FR(11.8)), T, chamfer=0.5), both=True)
 add("claw_h", "hand", box((-1.1, -Y_HAND, FR(16.6)), (1.1, -Y_WRI, FR(14.6)), T, chamfer=0.4), both=True)

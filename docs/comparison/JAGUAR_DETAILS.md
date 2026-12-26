@@ -157,3 +157,13 @@ not thicker than the sprite (thigh/shin 5-10% thinner, hip span 10% narrower). W
 | `upperarm` | 1.1x thickness at the root, taper to 0.75x at the elbow; `forearm` 0.9x at the elbow end, 1.0x at the wrist |
 | chest, head, spikes | unchanged (within 1-5%) |
 Then re-measure with the same script and check the fight idle (yaw view) before re-tracing poses.
+
+## Slim joints (step 2, per the measured table)
+Joints rebuilt in `jaguar_parts.py`, still STEEL, overlapping both limb parts. Before -> after (radius px, MECHLAB front):
+- Shoulder: ball r3.4 -> short band (drum r2.4, 3.4 long, ~0.7x); upper arm root 1.1x taller (7.7 -> 8.5 rows), tapering to the elbow (half-width 4.4 -> 3.9).
+- Elbow: ball r2.9 (5.8 wide) -> pin drum r1.6 x 3.4 long (3.2 tall, 0.55x), upper arm/forearm taper into it.
+- Wrist: ball r2.3 -> hub r1.4 (0.6x); claw cross unchanged (9 tall).
+- Hip: ball r3.3 -> flat drum r2.0 x 2.2 tall (0.6x), pads moved 4.2 -> 3.6 off-axis; thigh gap closed (inner edge -0.55 -> -0.05, thighs touch).
+- Knee ring r3.1 -> 2.5 (0.8x); ankle ring r2.9 -> 2.45 (0.85x).
+- Thigh x1.08, shin x1.03.
+Verified by eye: HD | ours | blend 3x crops (arm, hips, knees/ankles) and idle m11 / punch m42 / kick m41 pose strips with palette: joints attached, no gaps; unit tests green; CPU match 3D_FALLBACK_TOTAL 0. Remaining: hip pads sit slightly lower/darker than HD's gold pads; ankle ring slightly narrower than the HD band; shoulder collar a bit smaller than HD. Poses.json untouched, no re-solve yet.
