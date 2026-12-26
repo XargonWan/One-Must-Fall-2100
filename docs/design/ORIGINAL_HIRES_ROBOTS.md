@@ -57,3 +57,44 @@ Question (owner): are the HARs available at higher resolution/quality than the f
 3. Front-view fit: scale the model so the front silhouette matches the VS a5 sprite (~1.7x of fight scale; arms are lowered ~48 deg, not T-pose: pose the rig like `HarStage3D.set_repair_pose`), IoU + blend + colour diff per region, same acceptance rules as the turntable (blend reads as one solid).
 4. Do not expect more views: no other original asset rotates the HARs, so the 20-view turntable plus the VS front is the complete original reference set; back/side detail beyond that must come from the fight frames.
 5. END.BK/END1.BK robot identity remains open; if the owner wants it, identify the HAR by comparing against the turntable top-down and add it as a one-off reference.
+
+## Tools (implemented)
+
+All outputs are git-ignored under `reference/local/` (original art, never commit). Run with
+`nice -n 19 env -u PYTHONPATH -u VIRTUAL_ENV uv run -q --no-project --with pillow python <script>`.
+
+```
+tools/extraction/extract_turntable.py <id> <har>        # MECHLAB turntable (existing)
+tools/extraction/extract_vs_front.py [har ...]          # VS.BK anim 5 -> reference/local/vs_front/<har>.png + <har>.json + index.json
+tools/comparison/har_reference_sheet.py [har ...] [--views 0,3,5,10,15]   # -> reference/local/ref_sheets/<har>.png
+tools/extraction/scan_bk_sprite_sizes.py [min_height]   # table of every BK anim with sprites >= min_height px
+```
+
+- `<har>.json` has the same convention as the turntable `fNN.json` (`rows`: `.` empty, `P/S/T` colour ranges 0x00-0x2F, `#` fixed).
+  The PNG uses VS.BK palette 0, so the HAR is grey (player-colour ranges are unmapped) and the hazard stripes/cage fragments
+  around it are part of the sprite: read colour regions from the json channels or from the HD column.
+- Sheet columns (all 4x native, bottom aligned): VS front original | HD VS front | MECHLAB views 0,3,5,10,15 original | the same HD.
+  HD columns need the local Remastered clone and are tagged "AI: may have artifacts" (original wins). Sheets are ~4000-5000 px
+  wide: open them at 100% or crop; the VS pair is the leftmost ~1100 px.
+- Judged on Jaguar, Thorn, Nova, Chronos: all columns present and aligned, VS front shows panel/claw/skirt detail the 80 px
+  turntable lacks; usable as a detail checklist source.
+
+## How to use for modelling (angle-aligned fits)
+
+1. Turntable views (0 front, 5 side, 10 back, 15 side) are the T-pose blueprints (see skill: parts_overlay, clean_sheet).
+2. The VS front is a single high-detail view (~1.7x fight scale) with the arms lowered ~48 degrees, NOT a T-pose. To fit
+   it: pose the rig like the plug report (`HarStage3D.set_repair_pose`: T-pose, upper arms lowered ~48 deg, orthographic camera on
+   the sprite rect), render at the VS sprite pixel scale, and compare at the same crop (blend + per-region colour diff; the
+   same "blend reads as one solid" acceptance rule). Do not rescale model and sprite independently.
+3. Read features first on the sheet (original VS + turntable), use the HD columns only to read what the original already shows,
+   and list ignored HD-only features in `<HAR>_DETAILS.md`.
+
+## Extra survey checks
+
+- `OMF-END.BIN` / `OMF_END.BIN` (4000 bytes each): not images, DOS 80x25 text-mode screens (char+attribute pairs, CP437) shown
+  on exit: "Thank you for playing / How to order" (Epic MegaGames) and the v2.1 order page. No robot art.
+- `scan_bk_sprite_sizes.py 100` over all `*.BK` (sprites >= 100 px tall): the only HAR renders larger than fight scale are
+  VS.BK anim 5 (11 sprites, 129-139 x 119-150). Others are not larger HARs: END.BK a1 / END1.BK a1-2 (137x127 ending helmet/top
+  view, unidentified, dark), INTRO.BK a11-13 (lightning bolts), a15-17/25 (logo, stars, ropes), MECHLAB a29 (63x100 item),
+  WAR.BK a9 (29-39 x 120 pilot strips), ARENA2/4 scenery, and KATUSHAI/NORTH_AM/WORLD anims 10-20 and 45-47 (pilot
+  portraits/tournament screens up to 320x150). Nothing shows a HAR larger than VS a5.
