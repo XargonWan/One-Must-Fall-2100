@@ -1,0 +1,411 @@
+{
+ "_note": "Electra limb targets read by eye from reference/local/hars/4/channels/mMM_fFF.png (sprite px col,row in the frame crop). Legs: hip/knee/ankle/toe; arms: elbow/hand. Side assigned by proximity of the current end bone. Keys starting with _ are skipped (41:1 rejected: IoU -0.09 vs old, short legs cannot reach).",
+ "41:2": {
+  "legs": [
+   {
+    "hip": [
+     48,
+     33
+    ],
+    "knee": [
+     80,
+     39
+    ],
+    "ankle": [
+     96,
+     42
+    ],
+    "toe": [
+     101,
+     41
+    ],
+    "slide": 24
+   },
+   {
+    "hip": [
+     33,
+     35
+    ],
+    "knee": [
+     43,
+     60
+    ],
+    "ankle": [
+     35,
+     78
+    ],
+    "toe": [
+     26,
+     82
+    ],
+    "slide": 10
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     66,
+     17
+    ],
+    "hand": [
+     82,
+     12
+    ]
+   },
+   {
+    "elbow": [
+     8,
+     42
+    ],
+    "hand": [
+     3,
+     50
+    ]
+   }
+  ]
+ },
+ "41:3": {
+  "legs": [
+   {
+    "hip": [
+     42,
+     27
+    ],
+    "knee": [
+     72,
+     30
+    ],
+    "ankle": [
+     100,
+     29
+    ],
+    "toe": [
+     104,
+     28
+    ],
+    "slide": 24
+   },
+   {
+    "hip": [
+     30,
+     32
+    ],
+    "knee": [
+     42,
+     52
+    ],
+    "ankle": [
+     33,
+     70
+    ],
+    "toe": [
+     24,
+     74
+    ],
+    "slide": 10
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     55,
+     9
+    ],
+    "hand": [
+     85,
+     15
+    ]
+   },
+   {
+    "elbow": [
+     8,
+     35
+    ],
+    "hand": [
+     3,
+     44
+    ]
+   }
+  ]
+ },
+ "42:0": {
+  "legs": [
+   {
+    "hip": [
+     30,
+     50
+    ],
+    "knee": [
+     30,
+     64
+    ],
+    "ankle": [
+     10,
+     80
+    ],
+    "toe": [
+     2,
+     86
+    ],
+    "slide": 6
+   },
+   {
+    "hip": [
+     40,
+     52
+    ],
+    "knee": [
+     61,
+     63
+    ],
+    "ankle": [
+     56,
+     78
+    ],
+    "toe": [
+     58,
+     84
+    ],
+    "slide": 6
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     62,
+     31
+    ],
+    "hand": [
+     78,
+     34
+    ]
+   }
+  ]
+ },
+ "42:1": {
+  "legs": [
+   {
+    "hip": [
+     30,
+     50
+    ],
+    "knee": [
+     30,
+     64
+    ],
+    "ankle": [
+     10,
+     80
+    ],
+    "toe": [
+     2,
+     86
+    ],
+    "slide": 6
+   },
+   {
+    "hip": [
+     40,
+     52
+    ],
+    "knee": [
+     61,
+     63
+    ],
+    "ankle": [
+     56,
+     78
+    ],
+    "toe": [
+     58,
+     84
+    ],
+    "slide": 6
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     66,
+     33
+    ],
+    "hand": [
+     80,
+     36
+    ]
+   }
+  ]
+ },
+ "42:2": {
+  "legs": [
+   {
+    "hip": [
+     30,
+     50
+    ],
+    "knee": [
+     30,
+     64
+    ],
+    "ankle": [
+     10,
+     80
+    ],
+    "toe": [
+     2,
+     86
+    ],
+    "slide": 6
+   },
+   {
+    "hip": [
+     40,
+     52
+    ],
+    "knee": [
+     61,
+     63
+    ],
+    "ankle": [
+     56,
+     78
+    ],
+    "toe": [
+     58,
+     84
+    ],
+    "slide": 6
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     68,
+     34
+    ],
+    "hand": [
+     84,
+     38
+    ]
+   }
+  ]
+ },
+ "42:3": {
+  "legs": [
+   {
+    "hip": [
+     30,
+     50
+    ],
+    "knee": [
+     30,
+     64
+    ],
+    "ankle": [
+     10,
+     80
+    ],
+    "toe": [
+     2,
+     86
+    ],
+    "slide": 6
+   },
+   {
+    "hip": [
+     40,
+     52
+    ],
+    "knee": [
+     61,
+     63
+    ],
+    "ankle": [
+     56,
+     78
+    ],
+    "toe": [
+     58,
+     84
+    ],
+    "slide": 6
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     68,
+     34
+    ],
+    "hand": [
+     84,
+     38
+    ]
+   }
+  ]
+ },
+ "_41:1_rejected": {
+  "legs": [
+   {
+    "hip": [
+     52,
+     42
+    ],
+    "knee": [
+     80,
+     44
+    ],
+    "ankle": [
+     64,
+     53
+    ],
+    "toe": [
+     58,
+     55
+    ],
+    "slide": 24
+   },
+   {
+    "hip": [
+     40,
+     45
+    ],
+    "knee": [
+     42,
+     66
+    ],
+    "ankle": [
+     33,
+     82
+    ],
+    "toe": [
+     21,
+     89
+    ],
+    "slide": 10
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     62,
+     22
+    ],
+    "hand": [
+     76,
+     17
+    ]
+   },
+   {
+    "elbow": [
+     22,
+     44
+    ],
+    "hand": [
+     8,
+     53
+    ]
+   }
+  ]
+ }
+}
