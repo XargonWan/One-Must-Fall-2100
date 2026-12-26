@@ -204,6 +204,7 @@ add("waist", "spine", box((XF(10), YL(68.5), FB(37)), (XB(13), YR(78.5), FTX(33,
 # thin shins, wide red feet with three cream claws
 _hip, _kn = (0.0, -Y_HIP, FB(37.5)), (0.0, -Y_KNEE, FT(48))
 add("thigh", "thigh", loft("z", [
+    (FT(53), rect(XF(11), XB(14), YL(62), YR(65), 0.6)),  # thigh tail runs on into the knee block so the joint overlaps
     (FT(48), rect(XF(11), XB(14), YL(62), YR(65), 0.6)),
     (FT(37), rect(XF(11), XB(14), YL(67), YR(70), 0.6)),
     (FT(28), rect(XF(11), XB(14), YL(70.5), YR(73.5), 0.6)),  # upper thigh runs up inside the V tip to the hip ball
@@ -212,6 +213,7 @@ add("knee", "shin", loft("z", [  # rows 48-59 cols 58-67, side x 4.5..-6.5
     (FB(59.5), rect(XF(9), XB(17), YL(59), YR(67), 1.5)),
     (FT(50), rect(XF(7.5), XB(18), YL(58), YR(67), 1.5)),
     (FT(48), rect(XF(8), XB(17), YL(59), YR(66), 1.2)),
+    (FT(45), rect(XF(8), XB(17), YL(59.5), YR(65.5), 1.2)),  # block wraps the pivot (row 48.5): overlaps the thigh end
 ], P), both=True)
 add("knee_t", "shin", prism("x", XF(9) - 0.6, XF(7.5) + 0.5, [(YL(61), FT(53)), (YR(64), FT(53)), (YR(64), FB(59)),
                                                               (YL(61), FB(59))], T), both=True)
@@ -224,8 +226,9 @@ for _nm, _x0, _x1 in (("kspike_f", XF(8), XF(3.5)), ("kspike_b", XB(16), XB(21.5
         (_x1, [(_ky - 0.25, _kz - 0.25), (_ky + 0.25, _kz - 0.25), (_ky + 0.25, _kz + 0.25), (_ky - 0.25, _kz + 0.25)]),
     ], S), both=True)
 add("shin", "shin", loft("z", [  # rows 60-70 cols 61-64, side cols 8-15
-    (FB(71), rect(XF(9), XB(14), YL(62), YR(64), 0.6)),
+    (FB(72.5), rect(XF(9), XB(14), YL(62), YR(64), 0.6)),  # shin tail runs into the foot wedge (ankle overlap)
     (FT(59), rect(XF(8.5), XB(15), YL(61), YR(64), 0.6)),
+    (FT(50), rect(XF(8.5), XB(15), YL(61), YR(64), 0.6)),  # shin head runs up inside the knee block
 ], T), both=True)
 _yc = -Y_ANK
 # owner zoom: bird foot. Front: red wedge row 71 cols 59-66 widening to row 74 cols 53-73; side: cols 1-14
@@ -262,8 +265,10 @@ add("arm_band", "upperarm", loft("y", [
 ], T), both=True)
 # forearm T rows 23-36 cols 31-37 (P stripe cols 33-35)
 add("forearm", "forearm", loft("z", [
+    (FB(39.5), rect(-2.0, 2.0, YL(32), YR(36), 0.6)),  # forearm tail runs into the hand box (wrist overlap)
     (FB(36.5), rect(-2.0, 2.0, YL(32), YR(36), 0.6)),
     (FT(22.5), rect(-2.5, 2.5, YL(31), YR(37), 0.8)),
+    (FT(18.5), rect(-2.5, 2.5, YL(31), YR(37), 0.8)),  # forearm head runs up into the upper arm (elbow overlap)
 ], T), both=True)
 add("fore_stripe", "forearm", prism("x", 1.8, 2.8, [(YL(33), FT(23)), (YR(34), FT(23)), (YR(34), FB(33)),
                                                     (YL(33), FB(33))], P), both=True)

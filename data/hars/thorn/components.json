@@ -118,7 +118,7 @@
    ],
    "faces_per_channel": {
     "primary": 105,
-    "tertiary": 20,
+    "tertiary": 36,
     "secondary": 32
    },
    "material": "thorn_arm_r_paint",
@@ -142,8 +142,8 @@
     "talon_r"
    ],
    "faces_per_channel": {
-    "tertiary": 34,
-    "primary": 36,
+    "tertiary": 50,
+    "primary": 44,
     "secondary": 36
    },
    "material": "thorn_leg_r_paint",
@@ -167,7 +167,7 @@
    ],
    "faces_per_channel": {
     "primary": 105,
-    "tertiary": 20,
+    "tertiary": 36,
     "secondary": 32
    },
    "material": "thorn_arm_l_paint",
@@ -191,8 +191,8 @@
     "talon_l"
    ],
    "faces_per_channel": {
-    "tertiary": 34,
-    "primary": 36,
+    "tertiary": 50,
+    "primary": 44,
     "secondary": 36
    },
    "material": "thorn_leg_l_paint",
