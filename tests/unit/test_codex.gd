@@ -68,13 +68,22 @@ func test_view_clamps_and_wraps() -> void:
 	assert_true(v.pitch >= CodexView.PITCH_MIN and v.zoom >= CodexView.ZOOM_MIN - 0.0001, "lower clamps")
 	v.zoom_by(100.0)
 	assert_true(v.zoom_target <= CodexView.ZOOM_MAX, "wheel clamps")
-	v.drag(0, 100000, 0.016)
+	v.drag(0, -100000, 0.016)
 	assert_eq(v.pitch, CodexView.PITCH_MAX, "drag pitch clamps")
 	v.index = 10
 	v.cycle(1)
 	assert_eq(v.index, 0, "wrap forward")
 	v.cycle(-1)
 	assert_eq(v.index, 10, "wrap back")
+
+
+func test_drag_direction_inverted() -> void:
+	var v: CodexView = CodexView.new(11)
+	var y0: float = v.yaw
+	var p0: float = v.pitch
+	v.drag(100, 20, 0.016)
+	assert_true(v.yaw < y0 and v.yaw_v < 0.0, "drag right turns yaw the other way")
+	assert_true(v.pitch < p0, "drag positive dy lowers pitch")
 
 
 func test_view_reset_and_inertia() -> void:

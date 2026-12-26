@@ -41,12 +41,12 @@ func hold(yaw_dir: float, pitch_dir: float, zoom_dir: float, dt: float) -> void:
 		zoom_target = clampf(zoom_target * pow(ZOOM_STEP, zoom_dir * dt * 8.0), ZOOM_MIN, ZOOM_MAX)
 
 
-## Direct drag (pixels moved): rotates 0.35 deg/px and keeps the speed as inertia.
+## Direct drag (pixels moved, grab-the-model: both axes opposite to the pointer): rotates 0.35 deg/px and keeps the speed as inertia.
 func drag(dx: float, dy: float, dt: float = 0.016) -> void:
 	_idle = 0.0
-	yaw += dx * 0.35
-	pitch = clampf(pitch + dy * 0.25, PITCH_MIN, PITCH_MAX)
-	yaw_v = dx * 0.35 / maxf(dt, 0.001)
+	yaw -= dx * 0.35
+	pitch = clampf(pitch - dy * 0.25, PITCH_MIN, PITCH_MAX)
+	yaw_v = -dx * 0.35 / maxf(dt, 0.001)
 	pitch_v = 0.0
 
 
