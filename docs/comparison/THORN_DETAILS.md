@@ -73,7 +73,8 @@ Tool: `tools/blender/fit_thorn_limbs.py` re-solves chosen frames with `fit_pose_
 | 39:4, 39:5, 50:4, 50:5 | new kept (0.47->0.54, 0.54->0.59): leg no longer folded under the body, arm + leg both reach left |
 | 48:1, 48:2 | new kept (0.60->0.60, 0.59->0.63): both feet on the ground, arms raised |
 | 15:2, 15:3 | new kept (0.54->0.57, 0.49->0.50): single vertical limb above the head gone; still not exact |
-| 41:2, 41:3, 42:0, 42:2 | STILL WRONG, old poses kept (re-solve was worse: 0.67->0.59, 0.66->0.61, 0.61->0.50, 0.56->0.52). The guard never binds there (penalty 0, also at weight 1.5) because the confusion is not about height: the silhouette fits an arm-driven kick as well as a leg kick. Needs hand-authored overrides or the solver's chain-reach/length priors. |
+| 41:2, 41:3 | hand-authored IK (tools/blender/thorn_kick_overrides.py + thorn_kick_targets.json): the kick leg (thigh_l/shin_l) is solved to the sprite ankle with the model's bone lengths, hip slid up to 20 px toward the sprite hip because the sprite leg (~50 px) is longer than the model leg (~38 px). IoU 0.67->0.64, 0.66->0.68. The arm-like pink block no longer drives the kick; the leg is still shorter than the sprite's. |
+| 42:0, 42:2 | STILL WRONG, old poses kept. IK on arms (readings in the targets json under arms_read) scored IoU -0.15, legs-only changed nothing useful; the sprite's limb roles are ambiguous at this size. |
 
 Poses.json: 12 frames changed, same 299 keys (sprite fallbacks unchanged).
 

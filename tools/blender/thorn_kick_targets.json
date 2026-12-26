@@ -1,0 +1,254 @@
+{
+ "_note": "Read from the original sprites (reference/local/hars/2/channels/mMM_fFF.png), sprite pixel (col,row) inside the frame crop. Each limb lists hip/shoulder-less targets: legs knee+ankle (toe informational), arms elbow+hand. Limb side (l/r) is assigned by proximity to the current pose unless 'side' is given.",
+ "41:2": {
+  "legs": [
+   {
+    "knee": [
+     106,
+     31
+    ],
+    "ankle": [
+     124,
+     44
+    ],
+    "toe": [
+     123,
+     59
+    ],
+    "hip": [
+     80,
+     30
+    ],
+    "slide": 20
+   }
+  ],
+  "arms_read": [
+   {
+    "elbow": [
+     103,
+     15
+    ],
+    "hand": [
+     130,
+     28
+    ]
+   },
+   {
+    "elbow": [
+     38,
+     16
+    ],
+    "hand": [
+     16,
+     32
+    ]
+   }
+  ],
+  "legs_planted_read": {
+   "knee": [
+    53,
+    45
+   ],
+   "ankle": [
+    48,
+    64
+   ],
+   "toe": [
+    42,
+    70
+   ],
+   "hip": [
+    62,
+    32
+   ]
+  }
+ },
+ "41:3": {
+  "legs": [
+   {
+    "knee": [
+     110,
+     41
+    ],
+    "ankle": [
+     141,
+     40
+    ],
+    "toe": [
+     143,
+     42
+    ],
+    "hip": [
+     85,
+     40
+    ]
+   }
+  ],
+  "arms_read": [
+   {
+    "elbow": [
+     104,
+     17
+    ],
+    "hand": [
+     130,
+     17
+    ]
+   },
+   {
+    "elbow": [
+     35,
+     33
+    ],
+    "hand": [
+     12,
+     45
+    ]
+   }
+  ],
+  "legs_planted_read": {
+   "knee": [
+    54,
+    55
+   ],
+   "ankle": [
+    51,
+    80
+   ],
+   "toe": [
+    44,
+    84
+   ],
+   "hip": [
+    65,
+    45
+   ]
+  }
+ },
+ "42:0": {
+  "legs_read": [
+   {
+    "knee": [
+     41,
+     44
+    ],
+    "ankle": [
+     38,
+     66
+    ],
+    "toe": [
+     30,
+     70
+    ],
+    "hip": [
+     52,
+     33
+    ]
+   },
+   {
+    "knee": [
+     92,
+     45
+    ],
+    "ankle": [
+     92,
+     66
+    ],
+    "toe": [
+     100,
+     70
+    ],
+    "hip": [
+     72,
+     33
+    ]
+   }
+  ],
+  "arms_read": [
+   {
+    "elbow": [
+     33,
+     20
+    ],
+    "hand": [
+     28,
+     6
+    ]
+   },
+   {
+    "elbow": [
+     90,
+     30
+    ],
+    "hand": [
+     102,
+     40
+    ]
+   }
+  ],
+  "status": "left on the solver pose: arm/leg IK scored worse (IoU -0.15) and the sprite limb reading is ambiguous"
+ },
+ "42:2": {
+  "legs_read": [
+   {
+    "knee": [
+     14,
+     42
+    ],
+    "ankle": [
+     14,
+     65
+    ],
+    "toe": [
+     8,
+     70
+    ],
+    "hip": [
+     40,
+     30
+    ]
+   },
+   {
+    "knee": [
+     64,
+     42
+    ],
+    "ankle": [
+     65,
+     65
+    ],
+    "toe": [
+     75,
+     70
+    ],
+    "hip": [
+     52,
+     30
+    ]
+   }
+  ],
+  "arms_read": [
+   {
+    "elbow": [
+     62,
+     25
+    ],
+    "hand": [
+     84,
+     23
+    ]
+   },
+   {
+    "elbow": [
+     42,
+     18
+    ],
+    "hand": [
+     46,
+     28
+    ]
+   }
+  ],
+  "status": "left on the solver pose: arm/leg IK scored worse (IoU -0.15) and the sprite limb reading is ambiguous"
+ }
+}
