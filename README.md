@@ -20,6 +20,7 @@ Status: v0.4 prototype, not final (source builds need your own OMF:2097 data; th
 | <a href="docs/showcase/09_plug_report.png"><img src="docs/showcase/09_plug_report.png" width="480" alt="Plug report with Dr. Lynn Yarr"></a><br>Plug report with Dr. Lynn Yarr | <a href="docs/showcase/10_training.png"><img src="docs/showcase/10_training.png" width="480" alt="Training mode"></a><br>Training mode |
 | <a href="docs/showcase/11_pause_movelist.png"><img src="docs/showcase/11_pause_movelist.png" width="480" alt="Pause menu with the move list"></a><br>Pause menu with the move list | <a href="docs/showcase/12_story.png"><img src="docs/showcase/12_story.png" width="480" alt="The story so far"></a><br>The story so far |
 | <a href="docs/showcase/13_configuration.png"><img src="docs/showcase/13_configuration.png" width="480" alt="Configuration"></a><br>Configuration | <a href="docs/showcase/14_touch_fight.png"><img src="docs/showcase/14_touch_fight.png" width="480" alt="Fight with on-screen touch controls"></a><br>Fight with on-screen touch controls |
+| <a href="docs/showcase/15_codex.png"><img src="docs/showcase/15_codex.png" width="480" alt="Codex: every robot in 3D with story and description"></a><br>Codex: every robot in 3D with story and description |  |
 
 **Work in progress: screenshots are not final and may differ from the game.**
 

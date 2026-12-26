@@ -1,6 +1,6 @@
 {
-  "commit": "b322d19b60034cab09ae0162c05c950bfc97a944",
-  "generated": "2026-12-26T18:13:57Z",
+  "commit": "4d9a179013a511f85ae80b09ece9bc03c0a7ed51",
+  "generated": "2026-12-26T19:56:39Z",
   "not_final": true,
   "note": "Work in progress: screenshots are not final and may differ from the game.",
   "images": [
@@ -17,6 +17,7 @@
     "11_pause_movelist.png",
     "12_story.png",
     "13_configuration.png",
-    "14_touch_fight.png"
+    "14_touch_fight.png",
+    "15_codex.png"
   ]
 }
