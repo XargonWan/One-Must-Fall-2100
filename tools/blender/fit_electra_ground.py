@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MAXD = 12.0
+MAXD = 4.5   # larger offsets are kicks/effects/short-legged frames where the lowest pixel is not the planted foot; shifting them wrecked IoU (m41 f2/f3: 0.53 -> 0.33)
 g = json.loads(Path(sys.argv[1]).read_text())
 an = json.loads((ROOT / "reference/local/hars/4/animations.json").read_text())["moves"]
 pf = ROOT / "data/hars/electra/poses.json"

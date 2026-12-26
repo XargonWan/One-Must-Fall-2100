@@ -66,3 +66,17 @@ wide shield, so treat a share of 1.0 on forearms as certain and below 0.3 as to-
 1. Re-measure leg/arm lengths and the crown height from the 8x sprite, lengthen thigh/shin (problems 1, 7, 8, 10).
 2. Smooth chest/body plus appliqué plates, colour channels P/S (9, 11).
 3. Hand-authored IK overrides for kick/punch limb roles, then lint to zero on idle/walk/punch/kick (1-6).
+
+## Visual audit, step 2 (poses only, no model changes)
+
+Tools: `tools/blender/electra_pose_overrides.py` + `electra_kick_targets.json` (2-bone IK to sprite pixels, adapted from
+Thorn), `fit_electra_ground.py` (ground contact, MAXD 4.5 px). Commits: limb roles, ground contact. Tests: 180 tests, 0 failures.
+
+| # | Result |
+|---|---|
+| 1 kick leg role | PARTLY fixed: m41 f2, f3 now use a leg towards the target (IoU 0.560->0.531, 0.526->0.515); the thigh/shin are only ~55% of the sprite's length, so the kicking leg reads as a short stub, not the long red leg. m41 f1 override rejected (IoU -0.09), m31 f1, m34-m37, m40 f1 NOT done (not read/overridden). Needs longer leg bones (model step). |
+| 2 punch leg across torso | FIXED visually for m42 f0-f3 (one arm forward, legs apart in the strip); IoU 0.475/0.500/0.453/0.464 -> 0.474/0.490/0.429/0.436, torso hunch persists (no torso pitch). |
+| 3 idle/walk arm clipping | NOT fixed. IK to the sprite hands (m11 f3-f9) was rejected: the shoulder bones sit inside the shield, so the arms become a grey bar across the chest and IoU drops 0.03. m10 f3-f4: the sprite itself draws the forearm across the chest, left as is. Lint: m11 f3-f9 forearm still flagged. Needs wider shoulders in the model. |
+| 4 whole-move clipping | NOT touched. |
+| 5 head, 6 hands, 7 joints, 9 chest, 10 proportions, 11 colours, 12 mirroring, 13 fallbacks | NOT fixed (model/paint work, outside this step). |
+| 8 ground contact | FIXED for planted frames: re-measure leaves 1 frame (m1 f0, -1.0 px). Training screenshot: feet touch the floor. Frames whose lowest pixel is not a planted foot (kicks m34-m41 f1, m41 f2-f3, m18/19, m32, m38/39, m45 f3, m49, m55-57) were deliberately NOT shifted (a 8 px shift cut IoU 0.53->0.33). |
