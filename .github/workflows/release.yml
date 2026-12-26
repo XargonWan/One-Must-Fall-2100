@@ -113,7 +113,7 @@ jobs:
       - run: godot --headless --path . --import || true
       - name: AppImage
         run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
-      - name: Windows exe version metadata (best effort: needs wine + rcedit)
+      - name: Windows exe version metadata (best effort, wine + rcedit)
         continue-on-error: true
         run: |
           sudo apt-get install -y -q wine64
