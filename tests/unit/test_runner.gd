@@ -14,6 +14,14 @@ func _init() -> void:
 		if f.begins_with("test_") and f.ends_with(".gd") and f != "test_runner.gd":
 			files.append(f)
 	files.sort()
+	for a: String in OS.get_cmdline_user_args(): # `-- --only=test_touch_controls` runs one file (CI gate)
+		if a.begins_with("--only="):
+			var only: String = a.get_slice("=", 1) + ".gd"
+			files = PackedStringArray(Array(files).filter(func(f: String) -> bool: return f == only))
+			if files.is_empty():
+				printerr("no test file ", only)
+				quit(1)
+				return
 	for f: String in files:
 		var script: GDScript = load("res://tests/unit/" + f)
 		var t: RefCounted = script.new()

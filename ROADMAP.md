@@ -27,6 +27,9 @@ Phases follow the project brief (§23). Checked = done and verified.
   - [x] Pilot/HAR selection (melee.c, MELEE.BK), VS screen (vs.c, VS.BK), arena choice ARENA0-4 (v0.2.0)
 - [ ] Phase 5 Validation
 
+## Done: Android on-screen touch controls (2026-12-26)
+Overlay autoload shown automatically without a gamepad, CONFIGURATION > TOUCH, APK gate in release.yml: docs/design/TOUCH_CONTROLS.md. Open: test on a real phone.
+
 ## Owner decision 2026-12-22
 After Jaguar, implement all original HARs: movesets first (from original AF data, HAR-agnostic sim), then 3D models. Goal: working Versus with every HAR. This overrides the brief rule "no HAR other than Jaguar in the first milestone".
 

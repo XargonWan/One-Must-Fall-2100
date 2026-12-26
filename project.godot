@@ -12,6 +12,7 @@ config/icon="res://assets/ui/logo/icon.png"
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
+window/handheld/orientation=4
 
 [filesystem]
 
@@ -36,3 +37,4 @@ Sfx="*res://src/audio/sfx.gd"
 Music="*res://src/audio/music.gd"
 SceneTiming="*res://src/presentation/scene_timing.gd"
 AssetPreload="*res://src/presentation/asset_preload.gd"
+TouchOverlay="*res://scenes/ui/touch_controls.tscn"

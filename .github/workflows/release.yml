@@ -69,8 +69,20 @@ jobs:
         run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
       - name: Windows exe
         run: mkdir -p build/windows && godot --headless --path . --export-release Windows build/windows/omf2100.exe
-      - name: Android apk (debug-signed)
-        run: mkdir -p build/android && godot --headless --path . --export-debug Android build/android/omf2100.apk
+      - name: Touch controls gate (overlay scene + touch->action tests)
+        # the Android apk must ship the on-screen controls (auto-shown without a gamepad):
+        # fail before the export if the overlay scene or its input mapping is broken
+        run: godot --headless --path . -s tests/unit/test_runner.gd -- --only=test_touch_controls
+      - name: Android apk (debug-signed, with on-screen touch controls)
+        run: |
+          mkdir -p build/android
+          godot --headless --path . --export-debug Android build/android/omf2100.apk
+          APK=build/android/omf2100.apk
+          test -f "$APK" || { echo "::error::apk missing"; exit 1; }
+          SIZE=$(stat -c %s "$APK"); echo "apk size: $SIZE bytes"
+          [ "$SIZE" -ge 15000000 ] || { echo "::error::apk too small ($SIZE bytes)"; exit 1; }
+          unzip -l "$APK" | grep -q 'scenes/ui/touch_controls.tscn' || { echo "::error::touch overlay scene not in the apk"; exit 1; }
+          unzip -l "$APK" | grep -q 'src/input/touch_controls.gd' || { echo "::error::touch overlay script not in the apk"; exit 1; }
       - name: Collect release files
         run: |
           VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"

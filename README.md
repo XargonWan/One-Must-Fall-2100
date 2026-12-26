@@ -7,6 +7,9 @@ Unofficial fan-made sequel to One Must Fall 2097 (Diversions Entertainment, 1994
 
 Status: v0.4 prototype, not final (needs your own OMF:2097 data). Playable: Tournament mode with the 2100 circuit, Mechlab (hangar, tuning, paint job), Dr. Lynn Yarr and the WRDE newsroom, One Player and Two Player versus, THE STORY SO FAR, CONFIGURATION, all 11 HARs in 3D (several still being refined). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
 
+## Android and touch controls
+The Android APK (rolling prerelease / releases) ships on-screen touch controls: D-PAD, PUNCH/KICK, PAUSE, and OK/BACK in menus. They appear on their own when no gamepad is connected on a touch device, and hide when a controller or keyboard is used. Options in CONFIGURATION > TOUCH; see docs/design/TOUCH_CONTROLS.md. Not yet tested on a real phone.
+
 ## Play
 Put the original game files in `reference/omf2097-data/_raw/` and run `python3 tools/extraction/extract_local.py` (copies FIGHTR*.AF, ARENA*.BK, ALTPALS.DAT and the other originals into git-ignored `assets/original/unlicensed/`); they are temporary fallbacks until our own assets replace them. Linux build: `tools/build/build_appimage.sh` produces an AppImage in `build/`.
 

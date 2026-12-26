@@ -9,7 +9,7 @@ extends Control
 
 signal closed
 
-const SECTIONS: Array[String] = ["video", "graphics", "audio", "gameplay"]
+const SECTIONS: Array[String] = ["video", "graphics", "audio", "gameplay", "touch"]
 const ROW_APPLY: String = "__apply"
 const ROW_BACK: String = "__back"
 
@@ -209,7 +209,7 @@ func _draw() -> void:
 	var tab_row: Rect2 = Rect2(x0 + 10 * s, tab_y, w - 20 * s, tab_h - 6 * s)
 	_rows.append(tab_row)
 	_value_rects.append(Rect2())
-	var tw: float = (tab_row.size.x - 2 * 8 * s) / SECTIONS.size()
+	var tw: float = (tab_row.size.x - (SECTIONS.size() - 1) * 8 * s) / SECTIONS.size()
 	var tpx2: int = int(15 * s)
 	for k: int in SECTIONS.size():
 		var r: Rect2 = Rect2(tab_row.position.x + k * (tw + 8 * s), tab_y, tw, tab_row.size.y)

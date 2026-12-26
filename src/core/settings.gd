@@ -70,6 +70,11 @@ const OPTIONS: Array[Dictionary] = [
 	{"key": "audio/stereo_reversed", "label": "STEREO REVERSED", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "audio/mute_unfocused", "label": "MUTE WHEN UNFOCUSED", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	# GAMEPLAY (menu_gameplay.c + settings.c defaults; names from common_defines.c)
+	# TOUCH (on-screen controls overlay, src/input/touch_controls.gd; AUTO = only without a gamepad)
+	{"key": "touch/mode", "label": "ON-SCREEN CONTROLS", "values": [0, 1, 2], "labels": ["AUTO", "ALWAYS", "OFF"], "active": true},
+	{"key": "touch/opacity", "label": "CONTROLS OPACITY", "values": [20, 30, 45, 60, 80], "labels": ["20%", "30%", "45%", "60%", "80%"], "active": true},
+	{"key": "touch/size", "label": "CONTROLS SIZE", "values": [70, 85, 100, 120, 140], "labels": ["70%", "85%", "100%", "120%", "140%"], "active": true},
+	{"key": "touch/left_handed", "label": "LEFT-HANDED LAYOUT", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "gameplay/speed", "label": "SPEED", "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
 		"labels": ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"], "active": true},
 	{"key": "gameplay/fight_mode", "label": "FIGHT MODE", "values": [0, 1], "labels": ["NORMAL", "HYPER"], "active": true},
@@ -114,6 +119,7 @@ static func defaults(low_end: bool = low_end_device()) -> Dictionary:
 		"audio/master": 100, "audio/music": 80, "audio/sfx": 100, "audio/stereo_reversed": false,
 		"audio/mute_unfocused": false,
 		"gameplay/speed": 5, "gameplay/fight_mode": 0, "gameplay/power1": 5, "gameplay/power2": 5,
+		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false,
 		"gameplay/hazards": true, "gameplay/difficulty": 1, "gameplay/rounds": 1, "gameplay/dynamic_camera": true, "gameplay/camera_speed": 0, "gameplay/crowd_cheering": true,
 	}
 	if low_end:
