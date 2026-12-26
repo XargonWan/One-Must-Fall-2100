@@ -63,3 +63,5 @@ Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, crac
 2. THEN build the 2100 ARCADE mode (separate chapter after 2097: stage 9 Rekku, stage 10 Chimera).
 3. Rekku/Rei/Zero stay selectable only in TEST builds for now; the decision to lock them behind an Arcade clear applies to the later release builds (not now).
 Codex pages for pilots/Plug/Kreissack/arenas wait for the owner's lore decisions (docs/design/LORE_CONFLICTS.md).
+
+Kreissack lines (owner, 2026-12-26): the live-Kreissack prefight lines in data/pilots/prefight_lines.json and the Arcade ending on Kreissack belong to the 2097-replica Arcade. For 2100 (Kreissack dead, 3 years later) they must be EXAMINED AND REWRITTEN when the 2100 Arcade is built; the 2100 Arcade does not include him. Not now.
