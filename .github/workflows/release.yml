@@ -54,9 +54,13 @@ jobs:
           chmod +x appimagetool
           sudo apt-get update -q && sudo apt-get install -y -q libfuse2
       - name: Android debug keystore and editor settings
+        env: { KS_B64: "${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}" }
         run: |
+          # stable signature across builds (in-place APK updates): persistent keystore from the repo secret,
+          # per-run keystore only as a fallback (then updates need an uninstall/reinstall)
+          if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > "$PWD/debug.keystore"; else
           keytool -genkeypair -v -keystore "$PWD/debug.keystore" -storepass android -keypass android \
-            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000; fi
           mkdir -p ~/.config/godot
           {
             echo '[gd_resource type="EditorSettings" format=3]'
@@ -81,11 +85,16 @@ jobs:
           ssh-agent -k >/dev/null
           python3 tools/dev/original_data.py install "$RUNNER_TEMP/omf2100-data"
           rm -rf "$RUNNER_TEMP/omf2100-data"
+      - name: Stamp build identity + Android version code
+        # kind enables the in-game updater (src/updater); local builds are kind=local and have none
+        run: |
+          echo "OMF_BUILD_KIND=${{ github.ref == 'refs/heads/main' && 'official' || 'rolling' }}" >> "$GITHUB_ENV"
+          sed -i "s/^version\/code=.*/version\/code=$((GITHUB_RUN_NUMBER + 1000))/; s/^version\/name=.*/version\/name=\"$(sed -n 's/^config\/version=\"\(.*\)\"/\1/p' project.godot)-$(git rev-parse --short HEAD)\"/" export_presets.cfg
       - run: godot --headless --path . --import || true
       - name: AppImage
         run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
       - name: Windows exe
-        run: mkdir -p build/windows && godot --headless --path . --export-release Windows build/windows/omf2100.exe
+        run: tools/build/write_build_info.sh windows && mkdir -p build/windows && godot --headless --path . --export-release Windows build/windows/omf2100.exe
       - name: Touch controls gate (overlay scene + touch->action tests)
         # the Android apk must ship the on-screen controls (auto-shown without a gamepad):
         # fail before the export if the overlay scene or its input mapping is broken
@@ -93,6 +102,7 @@ jobs:
       - name: Android apk (debug-signed, with on-screen touch controls)
         run: |
           mkdir -p build/android
+          tools/build/write_build_info.sh android
           godot --headless --path . --export-debug Android build/android/omf2100.apk
           APK=build/android/omf2100.apk
           test -f "$APK" || { echo "::error::apk missing"; exit 1; }
@@ -107,7 +117,7 @@ jobs:
           echo "$OUT" | grep '^data ' | sed 's/-> .*res_exists/res_exists/'
           [ "$(echo "$OUT" | grep -c 'res_exists=true')" -eq 4 ] || { echo "::error::AppImage lacks the original data"; exit 1; }
           grep -aq 'assets/original/unlicensed/FIGHTR0.AF' build/windows/omf2100.exe || { echo "::error::exe lacks the original data"; exit 1; }
-          unzip -p build/android/omf2100.apk assets/main.pck | grep -aq 'assets/original/unlicensed/FIGHTR0.AF' || { echo "::error::apk lacks the original data"; exit 1; }
+          unzip -p build/android/omf2100.apk | grep -aq 'assets/original/unlicensed/FIGHTR0.AF' || { echo "::error::apk lacks the original data"; exit 1; }
           echo "original data present in AppImage, exe and apk"
       - name: Collect release files
         run: |
@@ -117,6 +127,7 @@ jobs:
           cp build/*.AppImage "dist/OMF2100-${VERSION}-${REV}-linux-x86_64.AppImage"
           cp build/windows/omf2100.exe "dist/OMF2100-${VERSION}-${REV}-windows-x86_64.exe"
           cp build/android/omf2100.apk "dist/OMF2100-${VERSION}-${REV}-android.apk"
+          (cd dist && sha256sum OMF2100-* > SHA256SUMS)
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "REV=$REV" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
