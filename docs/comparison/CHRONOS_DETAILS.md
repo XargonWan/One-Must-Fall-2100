@@ -65,3 +65,6 @@ Result on 246 frames with a head window: IoU old 0.727, new 0.722, merged 0.733 
 the sprite head is drawn nearly frontal, so the head turns toward the camera. Frames with head-window IoU < 0.2 (m8 f2-3, m12 f8-12, m37 f0-2,
 m38/m39 f1-2) are knockdown/throw frames whose BODY trace is off: head cannot be fixed there without re-tracing the body.
 Honest: the metric is silhouette-only, so a forward lean in depth (m42 f3-f4) cannot be measured; the gain is small.
+Step 5, ground: `tools/dev/pose_ground.gd --har=chronos` + `tools/blender/fit_chronos_ground.py` (copy of the Pyros one, hars/9): 276 frames
+shifted vertically (max 11 px; the longer legs moved the soles) so the model's lowest pixel row equals the sprite's; re-measured:
+2 frames still off (4 px max, airborne frames the flat measurement skips).
