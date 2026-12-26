@@ -167,3 +167,12 @@ Joints rebuilt in `jaguar_parts.py`, still STEEL, overlapping both limb parts. B
 - Knee ring r3.1 -> 2.5 (0.8x); ankle ring r2.9 -> 2.45 (0.85x).
 - Thigh x1.08, shin x1.03.
 Verified by eye: HD | ours | blend 3x crops (arm, hips, knees/ankles) and idle m11 / punch m42 / kick m41 pose strips with palette: joints attached, no gaps; unit tests green; CPU match 3D_FALLBACK_TOTAL 0. Remaining: hip pads sit slightly lower/darker than HD's gold pads; ankle ring slightly narrower than the HD band; shoulder collar a bit smaller than HD. Poses.json untouched, no re-solve yet.
+
+## Pose library re-fitted to the slim model (joints smaller, thighs/shins thicker)
+Proxy re-exported from the slim blend; `trace_pose_3d.py jaguar --from <old poses>` (4 jobs, ~25 min, hand overrides kept),
+then per frame the better of old/new by silhouette IoU on the slim proxy (43 of 305 frames kept old), then ground
+contact (`fit_jaguar_ground.py` + `tools/dev/pose_ground.gd`: 191 frames shifted, max 12 px, re-measure: 2 frames 2 px left).
+Mean silhouette IoU (old poses scored on the slim model -> merged): all 305 frames 0.476 -> 0.487;
+body frames (h>=40, 189) 0.665 -> 0.678. Sheet IoU: idle m11 0.74, walk m10 0.72, punch m42 0.66, kick m41 0.64, cannon m21 0.54
+(sprite-channel reference, not HD). In-game strips (m11/10/42/41/21) show no flips or clipping; CPU match 0 sprite fallbacks;
+unit tests 166/0 failures.
