@@ -191,6 +191,7 @@ func _start_fight() -> void:
 	if bk != null:
 		sim.attach_bk(bk.anims, bk.sound_table)
 	sim.player_is_ai = [mode == 2, mode == 0 or mode == 2]
+	CodexEvents.emit_fight_start(pilots, har_ids, mode, arena, [not sim.player_is_ai[0], not sim.player_is_ai[1] and mode != MatchSetup.MODE_TRAINING])
 	if mode == MatchSetup.MODE_TRAINING:
 		sim.training = true
 		training = TrainingSession.new()
@@ -429,6 +430,7 @@ func _leave_arena() -> void:
 			TournamentRun.record_result(w, hp, mx, [0, 0], [0, 0])
 		else:
 			ArcadeRun.record_result(w, hp[w] * 100 / maxi(1, mx[w]) if w >= 0 else 0)
+		CodexEvents.emit_run_result(w, pilots, har_ids)
 		get_tree().change_scene_to_file("res://scenes/modes/newsroom.tscn")
 		return
 	if mode == MatchSetup.MODE_DEMO or not MatchSetup.configured:
@@ -477,6 +479,7 @@ func _handle_events() -> void:
 			"match_over":
 				if e.winner >= 0 and e.winner < 2:
 					MatchSetup.wins[e.winner] += 1
+				CodexEvents.emit_match(sim, pilots, har_ids, mode, arena) # state + toast queue only; the toast shows after the match
 				if sim.has_announcements():
 					continue # YOU WIN / YOU LOSE came from the BK
 				banner = "PLAYER %d WINS" % (e.winner + 1)

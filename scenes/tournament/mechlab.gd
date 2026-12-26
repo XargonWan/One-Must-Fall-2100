@@ -66,6 +66,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
+	CodexToast.show_pending(self) # discoveries from the last match, never during a fight
 	font = UiKit.font_small()
 	big_font = UiKit.font_big()
 	bk = BkFile.load_path(OriginalData.find("MECHLAB.BK"))

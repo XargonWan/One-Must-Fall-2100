@@ -64,6 +64,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	InputSetup.ensure()
+	CodexToast.show_pending(self) # discoveries from the last match, never during a fight
 	rng.randomize()
 	if "--melee-2p" in OS.get_cmdline_user_args():
 		MatchSetup.mode = MatchSetup.MODE_TWO_PLAYERS

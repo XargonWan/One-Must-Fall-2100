@@ -42,6 +42,7 @@ func _ready() -> void:
 			MatchSetup.pilot_ids = [ps[0].to_int(), ps[ps.size() - 1].to_int()]
 	training = MatchSetup.mode == MatchSetup.MODE_TRAINING
 	two_players = MatchSetup.mode == MatchSetup.MODE_TWO_PLAYERS or training
+	CodexEvents.emit_pilot_met(MatchSetup.pilot(1), MatchSetup.mode)
 	small_font = OmfBitmapFont.load_font(LOCAL_UI + "fonts/charsmal.png", 6)
 	bk = BkFile.load_path(OriginalData.find("VS.BK"))
 	if bk == null or bk.palettes.is_empty():

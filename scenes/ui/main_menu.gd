@@ -78,6 +78,8 @@ func _ready() -> void:
 	else:
 		_play_music()
 		_start_har_pose()
+	CodexEvents.apply_dev_flags(OS.get_cmdline_user_args())
+	CodexToast.show_pending(self) # discoveries made during the last match
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
 			_open_config(a.get_slice("=", 1) if "=" in a else "video")
@@ -87,7 +89,7 @@ func _ready() -> void:
 				if b.begins_with("--story-page="):
 					pg = maxi(0, b.get_slice("=", 1).to_int() - 1)
 			StoryPlayer.play(self, a.get_slice("=", 1), Callable(), pg)
-		elif a.begins_with("--codex") and not a.begins_with("--codex-help"): # dev: --codex or --codex-har=<name> [--codex-help]
+		elif a.begins_with("--codex") and not a.begins_with("--codex-help") and not a.begins_with("--codex-emit") and a != "--codex-unlock-all": # dev: --codex or --codex-har=<name> [--codex-help]
 			_open_codex(a.get_slice("=", 1) if "=" in a else "", "--codex-help" in OS.get_cmdline_user_args())
 
 
