@@ -35,6 +35,9 @@ jobs:
   build:
     needs: test
     runs-on: ubuntu-24.04
+    env:
+      # forks / PRs have no secret: the build then stays data-less (and the gate is skipped)
+      HAVE_DATA_KEY: ${{ secrets.OMF_DATA_DEPLOY_KEY != '' && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@v4
         with: { lfs: true }
@@ -64,6 +67,20 @@ jobs:
             echo 'export/android/debug_keystore_user = "androiddebugkey"'
             echo 'export/android/debug_keystore_pass = "android"'
           } > ~/.config/godot/editor_settings-4.7.tres
+      - name: Original OMF 2097 data (private repo, deploy key)
+        # copied into assets/ BEFORE import/export: the export presets already pack
+        # assets/original/unlicensed/* into the pck of the AppImage, exe and apk (res:// works on every OS)
+        if: ${{ env.HAVE_DATA_KEY == 'true' }}
+        env:
+          DATA_KEY: ${{ secrets.OMF_DATA_DEPLOY_KEY }}
+        run: |
+          eval "$(ssh-agent -s)" >/dev/null
+          printf '%s\n' "$DATA_KEY" | tr -d '\r' | ssh-add - >/dev/null 2>&1
+          mkdir -p ~/.ssh && ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
+          git clone -q --depth 1 git@github.com:XargonWan/omf2100-data.git "$RUNNER_TEMP/omf2100-data"
+          ssh-agent -k >/dev/null
+          python3 tools/dev/original_data.py install "$RUNNER_TEMP/omf2100-data"
+          rm -rf "$RUNNER_TEMP/omf2100-data"
       - run: godot --headless --path . --import || true
       - name: AppImage
         run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
@@ -83,6 +100,15 @@ jobs:
           [ "$SIZE" -ge 15000000 ] || { echo "::error::apk too small ($SIZE bytes)"; exit 1; }
           unzip -l "$APK" | grep -q 'scenes/ui/touch_controls.tscn' || { echo "::error::touch overlay scene not in the apk"; exit 1; }
           unzip -l "$APK" | grep -q 'src/input/touch_controls.gd' || { echo "::error::touch overlay script not in the apk"; exit 1; }
+      - name: Original data gate (fails if data is expected but missing from a package)
+        if: ${{ env.HAVE_DATA_KEY == 'true' }}
+        run: |
+          OUT="$(build/AppDir/usr/bin/omf2100 --headless -- --check-data 2>&1 || true)"
+          echo "$OUT" | grep '^data ' | sed 's/-> .*res_exists/res_exists/'
+          [ "$(echo "$OUT" | grep -c 'res_exists=true')" -eq 4 ] || { echo "::error::AppImage lacks the original data"; exit 1; }
+          grep -aq 'assets/original/unlicensed/FIGHTR0.AF' build/windows/omf2100.exe || { echo "::error::exe lacks the original data"; exit 1; }
+          unzip -p build/android/omf2100.apk assets/main.pck | grep -aq 'assets/original/unlicensed/FIGHTR0.AF' || { echo "::error::apk lacks the original data"; exit 1; }
+          echo "original data present in AppImage, exe and apk"
       - name: Collect release files
         run: |
           VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
@@ -111,7 +137,7 @@ jobs:
           gh release delete rolling --cleanup-tag --yes || true
           gh release create rolling dist/* --prerelease --target "$GITHUB_SHA" \
             --title "Rolling build (develop ${GITHUB_SHA::7})" \
-            --notes "Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data is not included: point the game to your own copy."
+            --notes "Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data files are bundled in this unstable build and will be replaced by own assets."
 
   official:
     # manual only, from main
