@@ -62,6 +62,8 @@
    "socket_bone": "spine",
    "bones": [
     "chest",
+    "shoulder_l",
+    "shoulder_r",
     "spine"
    ],
    "parts": [
@@ -69,7 +71,7 @@
     "waist"
    ],
    "faces_per_channel": {
-    "secondary": 34,
+    "secondary": 54,
     "tertiary": 48
    },
    "material": "electra_torso_paint",
@@ -108,8 +110,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "secondary": 20,
-    "primary": 34
+    "secondary": 30,
+    "primary": 44
    },
    "material": "electra_arm_r_paint",
    "stats": {}
@@ -152,8 +154,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "secondary": 20,
-    "primary": 34
+    "secondary": 30,
+    "primary": 44
    },
    "material": "electra_arm_l_paint",
    "stats": {}

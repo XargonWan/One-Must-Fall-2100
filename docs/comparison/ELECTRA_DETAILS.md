@@ -108,3 +108,30 @@ m11 f0 0.634 -> 0.616, m10 f0 0.598 -> 0.577, m41 f2 0.531 -> 0.533, m41 f3 0.51
 the kick gains ~0.01. Mechlab f00 front mismatch spr-only 7% / model-only 14%, P channel 4%. Tests: 180 tests, 0 failures.
 Strips (m11, m10, m42, m41 with colours) show attached thigh-knee-shin; the m41 kick leg is attached but still shorter
 than the sprite's.
+
+## Shoulders, arms, hands per sprite (model only; poses NOT rebased yet)
+
+Measured on MECHLAB f00 (front, frame cols; `c00.png` 142x80) and the model build (`electra_parts.py`), same frame.
+
+| Measure (sprite px) | Sprite | Old model | New model |
+|---|---|---|---|
+| shield edge at the shoulder row (rows 17-25) | cols ~55-56 / 86-87 = \|y\| ~15.5 (fin tip col 49 = 20.6) | shoulder bone Y_SHO=16 = AT the edge, arm rod started at y=-14.6 INSIDE the shield | shoulder pivot Y_SHO=20 (fin tip), cap from y=-13 (3 px inside the shield) to -23.5 |
+| shoulder blob | cols 40-49, rows 17-24 (8 thick) | none (rod 8 thick from the shield) | `shoulder_cap` 7.2->6.8 rows, bone `shoulder_*` |
+| upper arm (shoulder to elbow) | cols ~49-40 thick 7-8 -> 5 (elbow ~ col 40, y -30) | 16 -> 36 = 20 (thick 8 -> 5) | 20 -> 32 = 12 (6.4 -> 4.2 rows) |
+| forearm (elbow to wrist) | cols 40-28 = 12, 5 rows, narrowest (3) at col 30 | 36 -> 46 = 10 | 32 -> 42 = 10 (4.0 -> 3.2 rows) |
+| hand | red bolt cols 28-0 = 28 long, lobes cols 19-24 (7 rows) and 6-12, point col 0; wrist collar at col 28-30 | 46 -> 70 | 42 -> 70 = 28, new `wrist` collar band (4.4 rows, red, bone hand) |
+| overlaps (elbow/wrist) | n/a | 0 | elbow block 1.8/1.7 px, wrist collar 2.0/2.0 px with both neighbours; cap overlaps the shield 3 px and the rod 1.5+ px |
+| cream arm thickness | | 8 / 5 / 3.4 rows | 6.4 / 4.2 / 3.2 (about 20% thinner) |
+
+Checks: MECHLAB render vs sprite (`parts_overlay.py ... --render`): IoU 0/3/5/10 = 0.824/0.740/0.726/0.837 (mean 0.782; turntable mean 0.770);
+the arms are on the sprite's rows in the rest render.
+Hangar overlay (`hangar_overlay.py electra`), before -> after: arms mismatch of total, view 0 26.1 -> 25.1%, view 3 6.7 -> 6.4%,
+view 10 21.8 -> 20.6%; IoU view 0 0.605 -> 0.613, view 10 0.649 -> 0.659; REPAIR VS (arms lowered 48 deg) 0.649 -> 0.590 (poses/arm
+bones changed length: expected until the pose rebase). Open: the hangar T-pose still draws the arm/hand band ~3 px lower than the
+sprite (arms bbox top 22.25 vs 19, hands 31.75 vs 28 logical px) although the rest render matches; cause = hangar T-pose/camera, to check in the pose job.
+
+### Pose rebase for arms (NEXT job, not started)
+Bone lengths changed: shoulder joint 16 -> 20 (+4), upperarm 20 -> 12, forearm 10 -> 10 (elbow 36 -> 32, wrist 46 -> 42), hand unchanged (28).
+`data/hars/electra/poses.json` was fitted to the old arms: rebase arms with a 2-bone IK to the old WRIST/hand targets
+(as `electra_leg_rebase.py` for legs) with the new lengths, moving the shoulder pivot out by 4 px; re-check m11 f3-f9 (forearm
+through chest/head, audit #3), m42 punch, then `fit_electra_ground.py`; hand-roll the new wrist collar against the forearm.

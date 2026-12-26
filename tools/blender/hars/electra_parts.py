@@ -58,9 +58,9 @@ Z_KNEE = FR(62.5)
 Z_ANKLE = FR(74.5)
 Z_SOLE = FB(79)
 X_ARM = 2.5
-Y_SHO = 16.0
-Y_ELB = 36.0
-Y_WRI = 46.0
+Y_SHO = 20.0  # outside the shield edge (|y| ~15.5), at the fin tip (sprite shoulder blob cols 40-49)
+Y_ELB = 32.0
+Y_WRI = 42.0
 Y_HAND = 70.0
 Y_LEG = 5.5
 
@@ -127,17 +127,38 @@ add("fin", "chest", prism("x", XB(12), XF(8), [(YL(49), FT(11)), (YR(50), FT(11)
 
 # ---------------------------------------------------------------- arms (right authored, mirrored)
 # cream rod S rows 17-24 at the shoulder (col 54) tapering to rows 20-22 at col 28
+def ZA(t):
+    """z range of an arm part t rows thick, centred on the arm axis (row 21)."""
+    return FT(21) - t / 2 / COS, FT(21) + t / 2 / COS
+
+
+# Shoulder joint now OUTSIDE the shield (edge |y| ~15.5, fin tip 20.6): cap rows 17-25 from inside the shield (y -13)
+# to y -24 (sprite: 8-row shoulder blob at cols 40-49), cream arms ~20% thinner than before (8 -> 6.4 rows upper,
+# 5 -> 4 elbow/forearm), elbow block and wrist collar overlap both neighbours by >= 1.5 px.
+add("shoulder_cap", "shoulder", loft("y", [
+    (-13.0, rect(*ZA(7.2), X_ARM - 3.2, X_ARM + 3.2, 0.8)),
+    (-Y_SHO - 3.5, rect(*ZA(6.8), X_ARM - 2.8, X_ARM + 2.8, 0.8)),
+], S), both=True)
 add("arm_rod", "upperarm", loft("y", [
-    (YR(55), rect(FB(24), FT(17), X_ARM - 3.0, X_ARM + 3.0, 0.8)),
-    (-Y_ELB, rect(FB(23), FT(19), X_ARM - 2.3, X_ARM + 2.3, 0.7)),
+    (-Y_SHO - 2.0, rect(*ZA(6.4), X_ARM - 2.4, X_ARM + 2.4, 0.7)),
+    (-Y_ELB - 0.3, rect(*ZA(4.2), X_ARM - 1.8, X_ARM + 1.8, 0.6)),
+], S), both=True)
+add("elbow", "forearm", loft("y", [
+    (-Y_ELB + 1.5, rect(*ZA(4.8), X_ARM - 2.1, X_ARM + 2.1, 0.6)),
+    (-Y_ELB - 3.0, rect(*ZA(4.8), X_ARM - 2.1, X_ARM + 2.1, 0.6)),
 ], S), both=True)
 add("fore_rod", "forearm", loft("y", [
-    (-Y_ELB, rect(FB(23), FT(19), X_ARM - 2.3, X_ARM + 2.3, 0.7)),
-    (YL(25), rect(FB(22.5), FT(20), X_ARM - 1.6, X_ARM + 1.6, 0.5)),
+    (-Y_ELB - 1.3, rect(*ZA(4.0), X_ARM - 1.7, X_ARM + 1.7, 0.5)),
+    (-Y_WRI - 0.5, rect(*ZA(3.2), X_ARM - 1.4, X_ARM + 1.4, 0.4)),
 ], S), both=True)
+# wrist collar (hand bone): a red band slightly wider than the forearm, overlaps forearm rod and bolt by 2 px
+add("wrist", "hand", loft("y", [
+    (-Y_WRI + 1.5, rect(*ZA(4.4), X_ARM - 1.9, X_ARM + 1.9, 0.5)),
+    (-Y_WRI - 4.0, rect(*ZA(4.4), X_ARM - 1.9, X_ARM + 1.9, 0.5)),
+], P), both=True)
 # red lightning bolt P rows 18-24 cols 0-28: lobes at cols 19-24 (rows 18-24) and 6-12 (rows 20-23), point col 0
 add("bolt", "hand", loft("y", [
-    (YR(28), rect(FB(22), FT(20.5), X_ARM - 1.2, X_ARM + 1.2, 0.3)),
+    (-Y_WRI - 2.0, rect(FB(22), FT(20.5), X_ARM - 1.2, X_ARM + 1.2, 0.3)),
     (YL(22), rect(FB(24), FT(18), X_ARM - 2.5, X_ARM + 2.5, 0.6)),
     (YL(15), rect(FB(22), FT(20.5), X_ARM - 1.4, X_ARM + 1.4, 0.4)),
     (YL(9), rect(FB(23), FT(20), X_ARM - 2.0, X_ARM + 2.0, 0.5)),
