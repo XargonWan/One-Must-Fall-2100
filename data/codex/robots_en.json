@@ -1,0 +1,63 @@
+{
+ "_comment": "DRAFT texts written by an agent for the owner to edit. Keys = lowercase HAR name (data/codex/pages.json refers to them). story ~80-120 words, description ~50-80 words; stats come from the game's ROBOT DATA text (never invented here). known_pilots lists only canon pilots (docs/story/CHARACTERS.md).",
+ "robots": {
+  "jaguar": {
+   "role": "Balanced all-rounder",
+   "story": "The Jaguar is the machine most people picture when they hear the words One Must Fall. A WAR design from the era when human-assisted robots first left the factories for the arenas, it was never the strongest or the fastest HAR, only the one with no weak side. Its slender gold-jointed frame hides a reinforced core, and its visor houses the emitters of the concussion cannon. Mechanics like it because almost any part fits it, and rookies like it because it forgives mistakes. Many careers began in a Jaguar bay, and many veterans still keep one in the hangar as a reference machine.",
+   "description": "A well-rounded fighter with reach, a fast leaping approach and a ranged option. The Jaguar Leap closes distance, the Concussion Cannon fired from the visor punishes careless jumps, and the Overhead Throw ends a clinch. Its strength is that it has an answer to everything. Its weakness is that it has no signature trick: against specialists it must out-think the opponent, because it will not out-muscle one."
+  },
+  "shadow": {
+   "role": "Fast infiltrator",
+   "story": "Shadow was built for pilots who preferred to be somewhere else when the blow landed. The domed head carries a sensor suite tuned for movement, and the light, angular chassis trades armour for speed. Its name comes from the afterimages the machine leaves when it moves at full tilt: a trail of dark echoes that confuses spectators and opponents alike. Engineers call it a cheap trick of timing and lighting, pilots call it an advantage. Shadow is rarely the favourite in the betting, and rarely in the front row of the promotional posters, which suits the people who choose it.",
+   "description": "A hit-and-run fighter that lives on speed and angles. Shadow Dive and Shadow Slide cross the arena before the opponent can react, Shadow Punch attacks from an unexpected distance, and Shadow Grab turns a mistake into damage. It is fragile when cornered and punishes patience poorly: a pilot who stands still in a Shadow loses most of what the machine offers."
+  },
+  "thorn": {
+   "role": "Aggressive close-range brawler",
+   "story": "Thorn looks like a machine that does not want to be touched, and the impression is accurate. Its shoulders, forearms and back carry hardened spikes, originally anti-ram plates for work in collapsing structures, later turned into weapons by pilots with a taste for the arena. The body is lean and low, built around legs that can throw it across the ring in a heartbeat. Opponents learn quickly that a clean hit on Thorn can cost them as much as it costs the machine. Pilots who choose it are rarely subtle, and the crowd has never asked them to be.",
+   "description": "A rushdown robot that wins by pressure. Speed-Kick covers the floor in one burst, Off-Wall Attack uses the arena edge as a launch point, and Spike-Charge turns the whole body into a weapon. Its defence is thin, so mistakes are costly. Against patient opponents who keep their distance it must take risks, and every risk it takes is visible from the stands."
+  },
+  "pyros": {
+   "role": "Fire-based heavy attacker",
+   "story": "Pyros began as an industrial HAR: a machine for cutting, welding and clearing wreckage, with thrusters and heat nozzles built into the body. The conversion for the arena was brief. The tools became weapons, the nozzles became flame jets, and the bright markings painted over its plates helped the crowd read it from the back rows. It is loud, hot and slow to cool, and maintenance crews keep a safe distance after a long bout. Pilots who pick it usually say the same thing: the machine does half of the intimidation on its own.",
+   "description": "A strong, mid-speed fighter built around flame attacks. Fire Spin guards the area around the body, Super Thrust Attack crosses the ring in a straight line, and Jet Swoop attacks from above. It hits hard and burns stamina quickly. Its weakness is predictability: once the opponent knows where the jets will fire, Pyros has few quiet options left."
+  },
+  "electra": {
+   "role": "Energy specialist",
+   "story": "Electra carries its power plant on the outside. Capacitor banks sit along the arms and torso, and the discharge channels are visible as bright lines on its frame. Designed for power-grid maintenance and later adapted for combat, it stores charge between exchanges and releases it in attacks that spread across the arena. Technicians treat it with ceremony: nobody opens a panel on an Electra until the charge is verified safe. In the stands it is a favourite, because its attacks are easy to follow and hard to avoid.",
+   "description": "A ranged fighter that controls space with electricity. Ball Lightning travels across the arena, Rolling Thunder attacks along the floor, and Electric Shards fill the air in front of the robot. Its melee options are modest and its body is not heavily armoured. Pressure up close is the usual answer, and an Electra pilot must keep the opponent at the right distance."
+  },
+  "katana": {
+   "role": "Swift blade fighter",
+   "story": "Katana is the most elegant machine in the circuit, and its designers wanted it that way. The long forearm blades, the narrow torso and the high crest give it the profile of a duelling sword on legs. It was first demonstrated as a precision cutting platform, then entered the arena once the blades proved they could do more than cut steel. Its pilots tend to be disciplined and a little theatrical, and tradition-minded fans like to say the machine rewards technique over strength. Its upkeep is expensive, because every blade must be perfectly aligned.",
+   "description": "A technical fighter with strong reach and fast attacks. Rising Blade punishes jumps, Head Stomp attacks from above, and Razor Spin cuts around the body at close range. Katana is easy to start with and hard to master. Its armour is light, so a mistake in distance often costs more than it would on a heavier machine."
+  },
+  "shredder": {
+   "role": "Heavy grappler with detachable hands",
+   "story": "Shredder was designed for demolition and recycling plants, where its crushing hands could take apart a vehicle in minutes. The arena version kept the armoured frame and the oversized fists, and added a locking mechanism that lets the hands leave the arms. Technicians still argue whether that was a feature or a mistake, but crowds noticed at once. The head carries a thick crest that survives impacts which would crack lighter helmets. Pilots who use it describe a machine that is never graceful, always heavy and rarely stopped by a single blow.",
+   "description": "A heavy fighter with strong close-range attacks and one unusual weapon. Head-Butt breaks the guard, Flip Kick attacks from above, and Flying Hands fire the fists across the arena like projectiles. It is slow to turn and slow to recover. Pilots must plan each attack, because a missed Shredder attack leaves it open for a long moment."
+  },
+  "flail": {
+   "role": "Chain-armed controller",
+   "story": "Flail started as a dockyard loader. Heavy chains replaced its cranes and magnetic grips in the arena conversion, and the chains stayed on its arms. The result is a machine that fights as much with the space around it as with its body: it swings, spins and throws with ropes of steel. Its pilots are patient and rhythmic, and its matches often look like a dance in which one partner is armed. Opponents who stay at a distance learn that the chain is longer than it looks. Those who rush in learn that the body behind it is also solid.",
+   "description": "A mid-range fighter that controls the ring with its chains. Swinging Chains hit at long reach, Charging Punch closes the gap in one rush, and Spinning Throw ends a successful grab. It is strong in the middle of the arena and weaker at point-blank range, where the chains lose much of their value. Timing matters more than speed."
+  },
+  "gargoyle": {
+   "role": "Aerial striker",
+   "story": "Gargoyle is a winged HAR, and the wings are not decoration: they are articulated flight surfaces, powered by actuators built into the shoulders. Its designers aimed for a machine that could leave the ground and strike from above, and the arena gave them the perfect test. The sharp talons on hands and feet reflect that goal. The pilots who choose it are often attracted by the silhouette alone, a dark winged shape against the lights, and soon find that it demands a good sense of height and timing in every exchange.",
+   "description": "An agile fighter that wins from the air. Diving Claw and Flying Talon strike from above, and Wing Charge crosses the ring at speed. It jumps farther than most machines and loses little time in the air. On the ground it is only average, and a pilot who stays down in a Gargoyle gives up the best part of the robot."
+  },
+  "chronos": {
+   "role": "Experimental time-field machine",
+   "story": "Chronos is the strangest HAR in the circuit, and the one with the fewest public documents. Its chest holds a faceted crystal around which the machine seems to bend the space around it. Official sources describe a prototype of a short-range displacement system, and those who fight against it describe something far less comfortable. The Doctor is known to pilot a Chronos. Little else has been confirmed: the machine appears rarely, wins in ways that are difficult to explain, and leaves technicians with notes that disagree with each other.",
+   "description": "A tricky fighter built on displacement. Small-Scale Teleportation moves it across the arena in an instant, Matter Phasing lets it avoid a hit, and the Stasis Activator freezes an opponent in place for a short moment. It rewards pilots who read the match, and it is not strongly armoured. Without a plan its tricks only delay the next blow.",
+   "known_pilots": [
+    "The Doctor"
+   ]
+  },
+  "nova": {
+   "role": "Combat-built prototype",
+   "story": "Nova is the machine WAR built when it decided that its HARs did not need to be useful for anything except fighting. Unlike every other model in the circuit, it was designed from the ground up for combat, with no industrial predecessor to inherit from. The project was run in secret and its purpose was known to few inside the corporation. Today Nova is flown by pilots like any other HAR, and the weapons that once made it a frightening prototype are part of the standard arena rules. It remains the most advanced frame on the circuit.",
+   "description": "A powerful fighter with explosive options. Mini Grenade attacks at a distance, Missile Launcher covers the whole ring, and Earthquake Smash punishes opponents who stay on the ground. Its strength is the range of tools it carries. Its weakness is that each tool has a cost, and an opponent who survives the opening salvo often finds the machine slower to recover than expected."
+  }
+ }
+}

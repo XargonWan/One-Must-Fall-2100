@@ -285,6 +285,30 @@ func _setup_turntable() -> void:
 	_cam.far = 200.0
 
 
+## Interactive viewer (CODEX): the turntable driven from outside. yaw/pitch in degrees, zoom 1 = the
+## whole spin (radius AND projected height) fits a viewport of `px` at the default pitch.
+var view_manual: bool = false
+var _view_yaw: float = 0.0
+
+
+## Square-free fit: orthographic camera height (world units) that holds `radius` across and `span` up.
+static func view_extent(radius: float, span: float, aspect: float) -> float:
+	return maxf(span, 2.0 * radius / maxf(aspect, 0.1)) * TT_MARGIN
+
+
+func set_view(yaw_deg: float, pitch_deg: float, zoom: float, px: Vector2i) -> void:
+	if not spin or _model == null:
+		return
+	view_manual = true
+	_view_yaw = yaw_deg
+	if size != px:
+		size = px
+	_cam.size = view_extent(tt_radius, _tt_top - _tt_lo, float(px.x) / float(px.y)) / maxf(zoom, 0.05)
+	var pr: float = deg_to_rad(pitch_deg)
+	var bs: Basis = Basis(Vector3.RIGHT, -pr)
+	_cam.transform = Transform3D(bs, Vector3(0, _tt_vc * cos(pr), -_tt_vc * sin(pr)) + bs.z * 40.0)
+
+
 ## Logical rect for the turntable texture so the whole spin (radius AND projected height) fits
 ## inside `area` with the model as big as possible, centred on area, feet/pedestal on its bottom.
 func turntable_fit_rect(area: Rect2) -> Rect2:
@@ -421,5 +445,7 @@ func _process(delta: float) -> void:
 	if spin:
 		var fy: float = dev_yaw()
 		_pivot.rotation.y = -_t * 0.6 if is_nan(fy) else -deg_to_rad(fy)
+		if view_manual:
+			_pivot.rotation.y = -deg_to_rad(_view_yaw)
 	else:
 		_pivot.rotation.y = deg_to_rad((1.0 if mirror else -1.0) * (16.0 + 10.0 * sin(_t * 0.7)))

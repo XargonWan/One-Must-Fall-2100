@@ -30,6 +30,7 @@ var items: Array[Array] = [
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", true, "config"],
 	["THE STORY SO FAR", true, "story"],
+	["CODEX", true, "codex"], # HD only: hidden (greyed) in the 2D fallback menu
 	["HELP", false, ""],
 	["DEMO", true, "vs_demo"],
 	["SCOREBOARD", false, ""],
@@ -86,15 +87,25 @@ func _ready() -> void:
 				if b.begins_with("--story-page="):
 					pg = maxi(0, b.get_slice("=", 1).to_int() - 1)
 			StoryPlayer.play(self, a.get_slice("=", 1), Callable(), pg)
+		elif a.begins_with("--codex") and not a.begins_with("--codex-help"): # dev: --codex or --codex-har=<name> [--codex-help]
+			_open_codex(a.get_slice("=", 1) if "=" in a else "", "--codex-help" in OS.get_cmdline_user_args())
 
 
 var _config: ConfigMenu
+var _codex: Codex
+
+
+func _open_codex(har_name: String = "", with_help: bool = false) -> void:
+	_codex = (load("res://scenes/ui/codex.tscn") as PackedScene).instantiate() as Codex
+	add_child(_codex)
+	_codex.open(har_name, with_help)
+	_codex.closed.connect(func() -> void: _codex = null)
 
 
 ## True when nothing but the plain main menu is up (no intro, config, story or submenu): the updater
 ## may then ask/count down and install.
 func _menu_idle() -> bool:
-	if _config != null or not main_items.is_empty():
+	if _config != null or _codex != null or not main_items.is_empty():
 		return false
 	for c: Node in get_children():
 		if c is IntroOverlay or c is StoryPlayer:
@@ -111,6 +122,9 @@ func _open_config(page: String = "video") -> void:
 
 func _set_3d(on: bool) -> void:
 	use_3d = on
+	for it: Array in items:
+		if it[2] == "codex":
+			it[1] = on # the CODEX is an HD screen: disabled in the 2D fallback menu
 	if on and city == null:
 		# kept alive across scene changes: rebuilding it costs ~0.5 s, freeing ~0.1 s
 		city = MenuCity3D.shared()
@@ -156,7 +170,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _config != null:
+	if _config != null or _codex != null:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
 		_set_3d(not use_3d)
@@ -234,6 +248,9 @@ func _activate() -> void:
 	if action == "versus":
 		_open_submenu(VERSUS_ITEMS)
 		return
+	if action == "codex":
+		_open_codex()
+		return
 	if action == "story": # THE STORY SO FAR: prologue slideshow over the menu, menu music keeps playing
 		StoryPlayer.play(self, "prologue")
 		return
@@ -308,7 +325,7 @@ func _item_at(p: Vector2) -> int:
 
 
 func _draw() -> void:
-	if _config != null and use_3d:
+	if (_config != null or _codex != null) and use_3d:
 		return # the CONFIGURATION panel replaces the menu HUD over the 3D city
 	if use_3d:
 		hud.draw(self, size, "MAIN MENU", items, selected, _t, main_items.is_empty())

@@ -121,8 +121,17 @@ func mode() -> int:
 	return int(st.get_value("touch/mode")) if st != null else MODE_AUTO
 
 
+## A full-screen viewer that handles raw touch gestures itself (CODEX) hides the overlay while open.
+var suppressed: bool = false
+
+
+func set_suppressed(on: bool) -> void:
+	suppressed = on
+	_refresh()
+
+
 func shown() -> bool:
-	return should_show(Input.get_connected_joypads().size(), _touch_available, mode(), _hidden_by_input)
+	return not suppressed and should_show(Input.get_connected_joypads().size(), _touch_available, mode(), _hidden_by_input)
 
 
 func _refresh() -> void:

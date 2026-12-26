@@ -1,0 +1,71 @@
+{
+ "_comment": "CODEX page model. A category has `unlocked_by` (null = always open) and `pages`; a page has `id`, optional `unlocked_by` ({type:'pilot_met'|'event', id:...}) and a `source`. Robot texts: data/codex/robots_en.json; see docs/design/CODEX.md.",
+ "categories": [
+  {
+   "id": "robots",
+   "title": "ROBOTS",
+   "unlocked_by": null,
+   "kind": "har",
+   "pages": [
+    {
+     "id": "jaguar",
+     "har_id": 0
+    },
+    {
+     "id": "shadow",
+     "har_id": 1
+    },
+    {
+     "id": "thorn",
+     "har_id": 2
+    },
+    {
+     "id": "pyros",
+     "har_id": 3
+    },
+    {
+     "id": "electra",
+     "har_id": 4
+    },
+    {
+     "id": "katana",
+     "har_id": 5
+    },
+    {
+     "id": "shredder",
+     "har_id": 6
+    },
+    {
+     "id": "flail",
+     "har_id": 7
+    },
+    {
+     "id": "gargoyle",
+     "har_id": 8
+    },
+    {
+     "id": "chronos",
+     "har_id": 9
+    },
+    {
+     "id": "nova",
+     "har_id": 10
+    }
+   ]
+  },
+  {
+   "id": "pilots",
+   "title": "PILOTS",
+   "unlocked_by": null,
+   "kind": "pilot",
+   "pages": []
+  },
+  {
+   "id": "events",
+   "title": "EVENTS",
+   "unlocked_by": null,
+   "kind": "event",
+   "pages": []
+  }
+ ]
+}
