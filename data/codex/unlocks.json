@@ -1,0 +1,521 @@
+{
+ "_comment": "Codex unlock rules, schema in docs/design/CODEX.md 'Unlock rules'.",
+ "rules": [
+  {
+   "id": "jaguar_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "jaguar"
+   },
+   "unlocks": [
+    "jaguar_pilot_notes"
+   ]
+  },
+  {
+   "id": "jaguar_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "jaguar",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "jaguar_veteran_log"
+   ]
+  },
+  {
+   "id": "jaguar_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "jaguar"
+   },
+   "unlocks": [
+    "jaguar_champion_file"
+   ]
+  },
+  {
+   "id": "jaguar_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "jaguar",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "jaguar_flawless"
+   ]
+  },
+  {
+   "id": "shadow_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "shadow"
+   },
+   "unlocks": [
+    "shadow_pilot_notes"
+   ]
+  },
+  {
+   "id": "shadow_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "shadow",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "shadow_veteran_log"
+   ]
+  },
+  {
+   "id": "shadow_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "shadow"
+   },
+   "unlocks": [
+    "shadow_champion_file"
+   ]
+  },
+  {
+   "id": "shadow_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "shadow",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "shadow_flawless"
+   ]
+  },
+  {
+   "id": "thorn_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "thorn"
+   },
+   "unlocks": [
+    "thorn_pilot_notes"
+   ]
+  },
+  {
+   "id": "thorn_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "thorn",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "thorn_veteran_log"
+   ]
+  },
+  {
+   "id": "thorn_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "thorn"
+   },
+   "unlocks": [
+    "thorn_champion_file"
+   ]
+  },
+  {
+   "id": "thorn_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "thorn",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "thorn_flawless"
+   ]
+  },
+  {
+   "id": "pyros_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "pyros"
+   },
+   "unlocks": [
+    "pyros_pilot_notes"
+   ]
+  },
+  {
+   "id": "pyros_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "pyros",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "pyros_veteran_log"
+   ]
+  },
+  {
+   "id": "pyros_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "pyros"
+   },
+   "unlocks": [
+    "pyros_champion_file"
+   ]
+  },
+  {
+   "id": "pyros_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "pyros",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "pyros_flawless"
+   ]
+  },
+  {
+   "id": "electra_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "electra"
+   },
+   "unlocks": [
+    "electra_pilot_notes"
+   ]
+  },
+  {
+   "id": "electra_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "electra",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "electra_veteran_log"
+   ]
+  },
+  {
+   "id": "electra_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "electra"
+   },
+   "unlocks": [
+    "electra_champion_file"
+   ]
+  },
+  {
+   "id": "electra_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "electra",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "electra_flawless"
+   ]
+  },
+  {
+   "id": "katana_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "katana"
+   },
+   "unlocks": [
+    "katana_pilot_notes"
+   ]
+  },
+  {
+   "id": "katana_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "katana",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "katana_veteran_log"
+   ]
+  },
+  {
+   "id": "katana_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "katana"
+   },
+   "unlocks": [
+    "katana_champion_file"
+   ]
+  },
+  {
+   "id": "katana_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "katana",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "katana_flawless"
+   ]
+  },
+  {
+   "id": "shredder_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "shredder"
+   },
+   "unlocks": [
+    "shredder_pilot_notes"
+   ]
+  },
+  {
+   "id": "shredder_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "shredder",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "shredder_veteran_log"
+   ]
+  },
+  {
+   "id": "shredder_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "shredder"
+   },
+   "unlocks": [
+    "shredder_champion_file"
+   ]
+  },
+  {
+   "id": "shredder_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "shredder",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "shredder_flawless"
+   ]
+  },
+  {
+   "id": "flail_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "flail"
+   },
+   "unlocks": [
+    "flail_pilot_notes"
+   ]
+  },
+  {
+   "id": "flail_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "flail",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "flail_veteran_log"
+   ]
+  },
+  {
+   "id": "flail_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "flail"
+   },
+   "unlocks": [
+    "flail_champion_file"
+   ]
+  },
+  {
+   "id": "flail_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "flail",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "flail_flawless"
+   ]
+  },
+  {
+   "id": "gargoyle_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "gargoyle"
+   },
+   "unlocks": [
+    "gargoyle_pilot_notes"
+   ]
+  },
+  {
+   "id": "gargoyle_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "gargoyle",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "gargoyle_veteran_log"
+   ]
+  },
+  {
+   "id": "gargoyle_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "gargoyle"
+   },
+   "unlocks": [
+    "gargoyle_champion_file"
+   ]
+  },
+  {
+   "id": "gargoyle_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "gargoyle",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "gargoyle_flawless"
+   ]
+  },
+  {
+   "id": "chronos_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "chronos"
+   },
+   "unlocks": [
+    "chronos_pilot_notes"
+   ]
+  },
+  {
+   "id": "chronos_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "chronos",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "chronos_veteran_log"
+   ]
+  },
+  {
+   "id": "chronos_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "chronos"
+   },
+   "unlocks": [
+    "chronos_champion_file"
+   ]
+  },
+  {
+   "id": "chronos_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "chronos",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "chronos_flawless"
+   ]
+  },
+  {
+   "id": "nova_pilot_notes",
+   "when": {
+    "event": "match_won",
+    "mode": "arcade",
+    "difficulty": ">=2",
+    "opponent_har": "nova"
+   },
+   "unlocks": [
+    "nova_pilot_notes"
+   ]
+  },
+  {
+   "id": "nova_veteran_log",
+   "when": {
+    "event": "har_used",
+    "har": "nova",
+    "count": {
+     "n": 3
+    }
+   },
+   "unlocks": [
+    "nova_veteran_log"
+   ]
+  },
+  {
+   "id": "nova_champion_file",
+   "when": {
+    "event": "tournament_won",
+    "har": "nova"
+   },
+   "unlocks": [
+    "nova_champion_file"
+   ]
+  },
+  {
+   "id": "nova_flawless",
+   "when": {
+    "event": "match_won",
+    "har": "nova",
+    "perfect_streak": ">=3"
+   },
+   "unlocks": [
+    "nova_flawless"
+   ]
+  },
+  {
+   "id": "arcade_clear",
+   "when": {
+    "event": "arcade_completed",
+    "difficulty": ">=2"
+   },
+   "unlocks": [
+    "nova_arcade_clear"
+   ]
+  }
+ ]
+}

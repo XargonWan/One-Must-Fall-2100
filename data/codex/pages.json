@@ -1,5 +1,5 @@
 {
- "_comment": "CODEX page model. A category has `unlocked_by` (null = always open) and `pages`; a page has `id`, optional `unlocked_by` ({type:'pilot_met'|'event', id:...}) and a `source`. Robot texts: data/codex/robots_en.json; see docs/design/CODEX.md.",
+ "_comment": "CODEX page model. A category has `unlocked_by` (null = always open) and `pages`; a page has `id`, optional `unlocked_by` ({type:'pilot_met'|'event', id:...}) and a `source`. Robot texts: data/codex/robots_en.json; see docs/design/CODEX.md. Pages may carry `details` [{id,title,text,unlocked_by}], hidden (shown as '??? NOT DISCOVERED') until unlocked; unlock rules: data/codex/unlocks.json.",
  "categories": [
   {
    "id": "robots",
@@ -9,47 +9,474 @@
    "pages": [
     {
      "id": "jaguar",
-     "har_id": 0
+     "har_id": 0,
+     "details": [
+      {
+       "id": "jaguar_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "jaguar_pilot_notes"
+       }
+      },
+      {
+       "id": "jaguar_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "jaguar_veteran_log"
+       }
+      },
+      {
+       "id": "jaguar_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "jaguar_champion_file"
+       }
+      },
+      {
+       "id": "jaguar_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "jaguar_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "shadow",
-     "har_id": 1
+     "har_id": 1,
+     "details": [
+      {
+       "id": "shadow_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shadow_pilot_notes"
+       }
+      },
+      {
+       "id": "shadow_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shadow_veteran_log"
+       }
+      },
+      {
+       "id": "shadow_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shadow_champion_file"
+       }
+      },
+      {
+       "id": "shadow_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shadow_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "thorn",
-     "har_id": 2
+     "har_id": 2,
+     "details": [
+      {
+       "id": "thorn_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "thorn_pilot_notes"
+       }
+      },
+      {
+       "id": "thorn_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "thorn_veteran_log"
+       }
+      },
+      {
+       "id": "thorn_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "thorn_champion_file"
+       }
+      },
+      {
+       "id": "thorn_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "thorn_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "pyros",
-     "har_id": 3
+     "har_id": 3,
+     "details": [
+      {
+       "id": "pyros_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "pyros_pilot_notes"
+       }
+      },
+      {
+       "id": "pyros_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "pyros_veteran_log"
+       }
+      },
+      {
+       "id": "pyros_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "pyros_champion_file"
+       }
+      },
+      {
+       "id": "pyros_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "pyros_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "electra",
-     "har_id": 4
+     "har_id": 4,
+     "details": [
+      {
+       "id": "electra_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "electra_pilot_notes"
+       }
+      },
+      {
+       "id": "electra_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "electra_veteran_log"
+       }
+      },
+      {
+       "id": "electra_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "electra_champion_file"
+       }
+      },
+      {
+       "id": "electra_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "electra_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "katana",
-     "har_id": 5
+     "har_id": 5,
+     "details": [
+      {
+       "id": "katana_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "katana_pilot_notes"
+       }
+      },
+      {
+       "id": "katana_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "katana_veteran_log"
+       }
+      },
+      {
+       "id": "katana_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "katana_champion_file"
+       }
+      },
+      {
+       "id": "katana_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "katana_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "shredder",
-     "har_id": 6
+     "har_id": 6,
+     "details": [
+      {
+       "id": "shredder_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shredder_pilot_notes"
+       }
+      },
+      {
+       "id": "shredder_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shredder_veteran_log"
+       }
+      },
+      {
+       "id": "shredder_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shredder_champion_file"
+       }
+      },
+      {
+       "id": "shredder_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "shredder_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "flail",
-     "har_id": 7
+     "har_id": 7,
+     "details": [
+      {
+       "id": "flail_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "flail_pilot_notes"
+       }
+      },
+      {
+       "id": "flail_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "flail_veteran_log"
+       }
+      },
+      {
+       "id": "flail_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "flail_champion_file"
+       }
+      },
+      {
+       "id": "flail_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "flail_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "gargoyle",
-     "har_id": 8
+     "har_id": 8,
+     "details": [
+      {
+       "id": "gargoyle_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "gargoyle_pilot_notes"
+       }
+      },
+      {
+       "id": "gargoyle_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "gargoyle_veteran_log"
+       }
+      },
+      {
+       "id": "gargoyle_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "gargoyle_champion_file"
+       }
+      },
+      {
+       "id": "gargoyle_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "gargoyle_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "chronos",
-     "har_id": 9
+     "har_id": 9,
+     "details": [
+      {
+       "id": "chronos_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "chronos_pilot_notes"
+       }
+      },
+      {
+       "id": "chronos_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "chronos_veteran_log"
+       }
+      },
+      {
+       "id": "chronos_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "chronos_champion_file"
+       }
+      },
+      {
+       "id": "chronos_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "chronos_flawless"
+       }
+      }
+     ]
     },
     {
      "id": "nova",
-     "har_id": 10
+     "har_id": 10,
+     "details": [
+      {
+       "id": "nova_pilot_notes",
+       "title": "PILOT NOTES",
+       "text": "Field notes from a won Arcade bout (difficulty 2+) against a pilot of this HAR: it falls back on its signature specials once the first exchange fails, so the opening move decides the round.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "nova_pilot_notes"
+       }
+      },
+      {
+       "id": "nova_veteran_log",
+       "title": "VETERAN LOG",
+       "text": "Logged after three fights in this HAR: its timing windows are shorter than they look, and the best pilots practise the same three-move opening until it becomes reflex.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "nova_veteran_log"
+       }
+      },
+      {
+       "id": "nova_champion_file",
+       "title": "CHAMPION FILE",
+       "text": "Archived after a tournament won with this HAR: the circuit mechanics keep a file on every machine that carried a champion to the final.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "nova_champion_file"
+       }
+      },
+      {
+       "id": "nova_flawless",
+       "title": "FLAWLESS RECORD",
+       "text": "Three consecutive perfect matches in this HAR (no damage taken): the technicians now treat the unit as a reference machine.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "nova_flawless"
+       }
+      },
+      {
+       "id": "nova_arcade_clear",
+       "title": "FINAL OPPONENT FILE",
+       "text": "Unlocked by finishing Arcade Mode at difficulty 2 or higher: the last machine on the Arcade ladder is a Nova, and the engineers who maintain it have never been allowed to publish its test logs.",
+       "unlocked_by": {
+        "type": "event",
+        "id": "nova_arcade_clear"
+       }
+      }
+     ]
     }
    ]
   },

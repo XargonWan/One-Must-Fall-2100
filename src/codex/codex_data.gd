@@ -30,11 +30,23 @@ static func category(id: String) -> Dictionary:
 	return {}
 
 
-## Unlock state: {"pilots_met": [ids], "events": [ids]}.
+## Unlock state: {"pilots_met": [ids], "events": [ids], "counters": {name: int}} (counters feed CodexEvents rules).
 static func state() -> Dictionary:
 	var cf: ConfigFile = ConfigFile.new()
 	cf.load(state_path)
-	return {"pilots_met": Array(cf.get_value("codex", "pilots_met", [])), "events": Array(cf.get_value("codex", "events", []))}
+	var cs: Dictionary = {}
+	for k: String in (cf.get_section_keys("counters") if cf.has_section("counters") else PackedStringArray()):
+		cs[k] = int(cf.get_value("counters", k))
+	return {"pilots_met": Array(cf.get_value("codex", "pilots_met", [])), "events": Array(cf.get_value("codex", "events", [])), "counters": cs}
+
+
+static func save_state(st: Dictionary) -> void:
+	var cf: ConfigFile = ConfigFile.new()
+	cf.set_value("codex", "pilots_met", st["pilots_met"])
+	cf.set_value("codex", "events", st["events"])
+	for k: String in st.get("counters", {}):
+		cf.set_value("counters", k, int(st.counters[k]))
+	cf.save(state_path)
 
 
 ## Records a discovery (type "pilot_met" or "event"); other systems call this when it happens.
@@ -44,10 +56,26 @@ static func discover(type: String, id: String) -> void:
 	if id in st[key]:
 		return
 	st[key].append(id)
-	var cf: ConfigFile = ConfigFile.new()
-	cf.set_value("codex", "pilots_met", st["pilots_met"])
-	cf.set_value("codex", "events", st["events"])
-	cf.save(state_path)
+	save_state(st)
+
+
+## Title for the 'CODEX UPDATED' toast: the detail or page whose unlocked_by is this id, else the id.
+static func title_of(id: String) -> String:
+	for c: Dictionary in categories():
+		for pg: Dictionary in c.get("pages", []):
+			for d: Dictionary in pg.get("details", []):
+				if String((d.get("unlocked_by", {}) as Dictionary).get("id", "")) == id:
+					return "%s: %s" % [String(MatchSetup.HAR_NAMES[int(pg.har_id)]) if pg.has("har_id") else String(pg.id).to_upper(), String(d.get("title", id))]
+			if String((pg.get("unlocked_by", {}) as Dictionary).get("id", "")) == id:
+				return String(pg.get("title", pg.id)).to_upper()
+	return id.replace("_", " ").to_upper()
+
+
+## Hidden details of a page: [{id, title, text, locked}] (text empty while locked; the view draws '??? NOT DISCOVERED').
+static func details(page: Dictionary, st: Dictionary) -> Array:
+	return (page.get("details", []) as Array).map(func(d: Dictionary) -> Dictionary:
+		var open: bool = is_unlocked(d.get("unlocked_by"), st)
+		return {"id": d.id, "title": String(d.get("title", "")), "text": String(d.get("text", "")) if open else "", "locked": not open})
 
 
 static func is_unlocked(unlocked_by: Variant, st: Dictionary) -> bool:

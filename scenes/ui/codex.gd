@@ -8,7 +8,7 @@ extends Control
 
 signal closed
 
-const TABS: PackedStringArray = ["STORY", "DESCRIPTION", "STATS"]
+const TABS: PackedStringArray = ["STORY", "DESCRIPTION", "STATS", "DETAILS"]
 const NOTE: String = "CODEX: robots only for now. Pilots and events will be added as you progress"
 const HINTS: Array = [["←→", "ROTATE"], ["↑↓", "TILT"], ["WHEEL", "ZOOM"], ["Q/E", "ROBOT"], ["R", "RESET"],
 	["SPACE", "AUTO"], ["TAB", "PAGE"], ["H", "HELP"], ["ESC", "BACK"]]
@@ -78,6 +78,10 @@ func _set_category(i: int) -> void:
 
 func _page() -> Dictionary:
 	return CodexData.robot_page(_pages[view.index]) if cat == 0 and not _pages.is_empty() else {}
+
+
+func _raw_page() -> Dictionary:
+	return _pages[view.index] if cat == 0 and not _pages.is_empty() else {}
 
 
 func _load_robot() -> void:
@@ -320,6 +324,9 @@ func _draw_info(r: Rect2, s: float) -> void:
 	match tab:
 		0: txt = String(pg.get("story", ""))
 		1: txt = String(pg.get("description", ""))
+		3:
+			for d: Dictionary in CodexData.details(_raw_page(), CodexData.state()):
+				txt += "%s\n%s\n\n" % [String(d.title) if not d.locked else "???", "??? NOT DISCOVERED" if d.locked else String(d.text)]
 		2:
 			var lines: PackedStringArray = pg.get("stats", PackedStringArray())
 			txt = "CLASS: %s\n" % String(pg.get("role", "")).to_upper()

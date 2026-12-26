@@ -37,3 +37,36 @@ Logic lives in `src/codex/`: `CodexView` (yaw/pitch/zoom, inertia, clamps `PITCH
 
 ## Dev flags
 `-- --codex` (open), `--codex-har=<name>` (open on a robot, auto-rotation off for stable screenshots), `--codex-help` (help overlay open). Screenshots: `docs/screenshots/codex_*` (1366x768 and 2400x1080) and showcase image 15 (`tools/dev/regen_showcase.sh`).
+
+## Unlock rules (`data/codex/unlocks.json`)
+Game points call `CodexEvents.emit(event, params)` (`src/codex/codex_events.gd`). The PURE `CodexEvents.evaluate(rules, event, params, counters, known)` returns `{unlocked, counters}`; `emit` loads the rules, saves new ids as `events` in `user://codex.cfg` (cumulative counters in `[counters]`) and queues a toast title. Re-emitting never unlocks twice.
+
+```json
+{"rules": [
+  {"id": "jaguar_pilot_notes",
+   "when": {"event": "match_won", "mode": "arcade", "difficulty": ">=2", "opponent_har": "jaguar"},
+   "unlocks": ["jaguar_pilot_notes"]},
+  {"id": "shadow_veteran_log", "when": {"event": "har_used", "har": "shadow", "count": {"n": 3}}, "unlocks": ["shadow_veteran_log"]},
+  {"id": "x_flawless", "when": {"event": "match_won", "har": "thorn", "perfect_streak": ">=3"}, "unlocks": ["thorn_flawless"]}
+]}
+```
+- `when.event`: `match_won match_lost arcade_stage_cleared arcade_completed tournament_won tournament_round_won pilot_met arena_visited har_used perfect_streak secret_fight`.
+- Every other `when` key is a filter on the param of the same name: `pilot opponent har opponent_har mode (arcade|versus|tournament|training) difficulty tournament stage arena rounds perfect perfect_streak`. Value forms: scalar (`==`, case-insensitive), `">=2"` / `"<=2"` / `">"` / `"<"` / `"==2"`, list or `"in:a,b"` (in), `{"op": ">=", "value": 2}`. A missing param never matches.
+- `count: {"n": N}`: cumulative, fires on the Nth matching event (counter per rule id).
+- `unlocks`: ids matching a page's or detail's `unlocked_by: {"type": "event", "id": ...}`. Pages may carry `details: [{id, title, text, unlocked_by}]`; the robot page DETAILS tab shows locked ones as `??? NOT DISCOVERED`.
+- `perfect_streak` is a persistent counter: `match_won` with `perfect` = +1, `match_lost` or a non-perfect win resets it; a perfect win also emits the `perfect_streak` event.
+
+### Hooks (what emits)
+| Event | Where |
+|---|---|
+| `match_won` / `match_lost` (human sides only; pilot, har, opponent, opponent_har, mode, difficulty, rounds, arena, perfect) | `versus_proto._handle_events` `match_over` -> `CodexEvents.emit_match` |
+| `har_used`, `arena_visited`, `secret_fight` (tournament enemy with `secret`) | `versus_proto._start_fight` -> `emit_fight_start` |
+| `pilot_met` (also `CodexData.discover("pilot_met")`) | `vs_screen._ready` -> `emit_pilot_met` |
+| `arcade_stage_cleared`, `arcade_completed`, `tournament_round_won`, `tournament_won` | `versus_proto._leave_arena` after `ArcadeRun/TournamentRun.record_result` -> `emit_run_result` |
+Not hooked: forfeits (no result), training and demo (nothing emitted), simulated tournament fights, `perfect` is approximated as "winner's health full at match end".
+
+### Toast
+`CodexToast.show_pending(parent)` shows `CODEX UPDATED: <title>` (HoloUi panel + TextFit, slide/hold/fade, queue `CodexEvents.pending`). Called from the main menu, melee select and mechlab `_ready` only, never during a fight.
+
+### Dev flags (main menu)
+`--codex-emit=match_won,har=jaguar,difficulty=2,perfect=true` (repeatable; numbers and true/false are typed), `--codex-unlock-all`. Tests: `tests/unit/test_codex_events.gd`.
