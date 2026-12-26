@@ -101,6 +101,16 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None):
                 if n @ hint < 0: n = -n
                 K = S + u * a_ + n * h
                 Aa = S + u * D
+                if t.get("depth"):
+                    # foreshortened limb (wide squat / guard arm seen 3/4): the 2D readings of knee/elbow and ankle/hand are
+                    # exact, the bones keep their real length by moving the joint in depth (screen-plane IK would bulge it).
+                    sg = float(t["depth"])
+                    Ks = spx(t["knee" if grp == 0 else "elbow"]); Ks[1] = S[1]
+                    dh = np.hypot(*(Ks - S)[[0, 2]])
+                    Ks[1] = S[1] + sg * np.sqrt(max(L1 ** 2 - dh ** 2, 0.0))
+                    As = spx(t[end]); dl = np.hypot(*(As - Ks)[[0, 2]])
+                    As[1] = Ks[1] - sg * np.sqrt(max(L2 ** 2 - dl ** 2, 0.0))
+                    K, Aa = Ks, As
                 R1[n1] = arc(H[n2] - H[n1], V.T @ (K - S))
                 P1[n1] = V.T @ S
                 R1[n2] = arc(H[n3] - H[n2], V.T @ (Aa - K))
