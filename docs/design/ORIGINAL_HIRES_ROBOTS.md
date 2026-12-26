@@ -98,3 +98,24 @@ tools/extraction/scan_bk_sprite_sizes.py [min_height]   # table of every BK anim
   view, unidentified, dark), INTRO.BK a11-13 (lightning bolts), a15-17/25 (logo, stars, ropes), MECHLAB a29 (63x100 item),
   WAR.BK a9 (29-39 x 120 pilot strips), ARENA2/4 scenery, and KATUSHAI/NORTH_AM/WORLD anims 10-20 and 45-47 (pilot
   portraits/tournament screens up to 320x150). Nothing shows a HAR larger than VS a5.
+
+## Addendum: hangar / workshop / tournament screens (second pass)
+
+Owner question: do the hangar/workshop screens show the robots larger and more detailed? Scan with `scan_bk_sprite_sizes.py 60` over every BK, contact sheets of all sprites >= 60 px per BK and 1:1 compositions of the screens (local only, `~/.hermes/cache/scratch/hires_survey/hangar/`: `sheet_<BK>.png`, `comp_mechlab.png`, `comp_vs.png`). Result: no new larger art. The original game draws everything 1:1 at 320x200, so on-screen size = sprite size.
+
+| BK / anim | Sprites | Size | Content | Bigger/more detailed than fight sprites? |
+|---|---|---|---|---|
+| MECHLAB.BK 15..25 | 20 each (11 HARs) | 111-150 x 77-93, HAR 80-91 px tall | grey T-pose turntable, drawn at x=95,y=7 on the main console, 1:1 | NO (same ~80 px; already extracted) |
+| MECHLAB.BK 14 | 3 | 320x63-71 | console floor/frame, no HAR | no HAR |
+| MECHLAB.BK 29 | 5 | 66x99 | a pointing hand (cursor), no HAR | no HAR |
+| VS.BK 5 | 11 (one per HAR) + 1 | 129-139 x 119-150 | HAR hanging in the repair cage (front, colour); slides in from x=-141 | YES, ~1.6-1.8x fight height (already extracted by `extract_vs_front.py`) |
+| VS.BK 2/4/11 | 2/2/1 | 76x62, 88x69, 149x67 | pilot portraits, green HUD stat boxes with tiny green HAR silhouettes | no |
+| MELEE.BK 18..27 | 5-10 | 48-120 x 76-88 | green selection silhouettes | no |
+| MAIN.BK 10 | 9 | up to 126x80 | menu items, no HAR art above fight scale | no |
+| NEWSROOM.BK 4/6, ARENA*.BK, KATUSHAI/WORLD/WAR/NORTH_AM | | <=121x64 or non-HAR | portraits, arena props | no HAR |
+
+Findings:
+- VS.BK contains NO engineer sprites: the "plug report" screen is the cage (anim 5) plus pilot portraits; there are no workers with a HAR on a platform in any BK.
+- The hangar console HAR is the same 80-90 px turntable (1:1, not scaled up), so the owner's impression of "larger" most likely comes from the VS cage view (up to 150 px) or from the Remastered HD (scene-MECHLAB entries are up to ~610 px tall frames at x6, i.e. ~100 px original incl. padding; the same pixels upscaled).
+- Not checked: runtime screenshots of our `--menu-2d` / HD mechlab (Godot not run in this pass; composition built directly from the BK data instead); upgrade/tuning screens use the same MECHLAB assets (no other BK has robot art).
+- No new extractor needed: VS front and the turntable are already covered by `extract_vs_front.py` / `extract_turntable.py`.
