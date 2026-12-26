@@ -1,11 +1,12 @@
-"""Re-express Thorn's leg poses for the longer thigh bone (hip ball moved up into the V tip).
+"""Re-express a HAR's leg poses after its thigh/shin/foot bones changed length or the hip moved (Thorn, Nova).
 
-    uv run -q --no-project --with numpy python tools/blender/thorn_leg_rebase.py OLD_PROXY.json [--out poses.json]
+    uv run -q --no-project --with numpy python tools/blender/leg_rebase.py <har> OLD_PROXY.json [--out poses.json]
+    (thorn_leg_rebase.py / nova_leg_rebase.py are one-line wrappers fixing <har>; knee_dir forces the bend side)
 
-For every frame of data/hars/thorn/poses.json and each leg: the old pose gives the world knee and ankle; the new hip
+For every frame of data/hars/<har>/poses.json and each leg: the old pose gives the world knee and ankle; the new hip
 (rigidly following the posed pelvis) is joined to the old ankle by a 2-bone IK with the NEW bone lengths (reach
 clamped, knee bends to the side of the old knee), and the foot keeps its old rotation. Non-leg bones are untouched.
-Run thorn_kick_overrides.py afterwards (hand IK for m41/m42 kick frames).
+Run the HAR's kick overrides afterwards (thorn_kick_overrides.py / nova_pose_overrides.py).
 """
 import json, sys
 from pathlib import Path
@@ -32,10 +33,11 @@ def fk(proxy, ent):
     return H, R, P
 
 
-def main(old_path, out):
+def main(har, old_path, out=None, knee_dir=None):
+    out = out or str(ROOT / f"data/hars/{har}/poses.json")
     old = json.loads(Path(old_path).read_text())
-    new = json.loads((ROOT / "build/thorn/proxy.json").read_text())
-    lib = json.loads((ROOT / "data/hars/thorn/poses.json").read_text())
+    new = json.loads((ROOT / f"build/{har}/proxy.json").read_text())
+    lib = json.loads((ROOT / f"data/hars/{har}/poses.json").read_text())
     Hn = {b: np.array(new["head"][b], float) for b in new["bones"]}
     n = 0
     for m, frames in lib["poses"].items():
@@ -55,6 +57,9 @@ def main(old_path, out):
                 a_ = (L1 ** 2 - L2 ** 2 + Dc ** 2) / (2 * Dc)
                 h = np.sqrt(max(L1 ** 2 - a_ ** 2, 0))
                 hint = (K0 - S) - u * ((K0 - S) @ u)
+                if knee_dir is not None:  # knees always bend toward this model direction (Nova: forward)
+                    kd = np.asarray(knee_dir, float)
+                    hint = kd - u * (kd @ u)
                 if np.linalg.norm(hint) < 1e-6:
                     hint = np.array([0, 0, 0.0]) - np.array([u[2], 0, -u[0]])
                 nrm = hint / np.linalg.norm(hint)
@@ -81,5 +86,5 @@ def main(old_path, out):
 
 
 if __name__ == "__main__":
-    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else str(ROOT / "data/hars/thorn/poses.json")
-    main(sys.argv[1], out)
+    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
+    main(sys.argv[1], sys.argv[2], out)

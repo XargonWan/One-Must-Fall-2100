@@ -48,9 +48,12 @@ Z_NECK = FR(13.0)
 Z_SHO = FR(18.0)
 Z_WAIST = FR(40.0)
 Z_HIPJ = FR(51.0)
-Z_KNEE = FR(61.0)
-Z_ANKLE = FR(72.0)
-Z_SOLE = FB(88)
+# Legs (sprite kick, nova_kick_targets.json m42 f2): hip-to-ankle reach ~58 px (thigh ~30, shin ~27), boot ~11 px tall.
+# The hip BALL sits up in the pelvis (skirt top, row 45) while pelvis/spine keep Z_HIPJ, so only leg bones change.
+Z_HIPL = FR(45.0)
+Z_KNEE = Z_HIPL - 30.0
+Z_ANKLE = Z_KNEE - 27.0
+Z_SOLE = Z_ANKLE - 11.0
 Y_SHO = 21.0   # shoulder joint at the shoulder plate edge (red upper arm starts col 48)
 Y_ELB = 34.0   # gold elbow ring cols 33-36
 Y_WRI = 61.0   # gold fist cols 0-7
@@ -72,7 +75,7 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_WRI, Z_SHO)),
         f"hand_{_s}": ((0, _g * Y_WRI, Z_SHO), (0, _g * Y_HAND, Z_SHO)),
         f"x_nova_fin_{_s}": ((0.0, _g * 13.0, FR(12.5)), (3.0, _g * 44.0, FR(3.5))),
-        f"thigh_{_s}": ((XL, _g * Y_LEG, Z_HIPJ), (XL, _g * Y_LEG, Z_KNEE)),
+        f"thigh_{_s}": ((XL, _g * Y_LEG, Z_HIPL), (XL, _g * Y_LEG, Z_KNEE)),
         f"shin_{_s}": ((XL, _g * Y_LEG, Z_KNEE), (XL, _g * Y_LEG, Z_ANKLE)),
         f"foot_{_s}": ((XL, _g * Y_LEG, Z_ANKLE), (6.0, _g * Y_LEG, Z_SOLE + 1.0)),
     })
@@ -175,18 +178,19 @@ def leg(secs, ch, n=12, p=2.0, dx=0.0):
     return ploft("z", [(z, ering(XL + dx, -Y_LEG, rx, ry, n, p)) for z, rx, ry in secs], ch)
 
 
-add("thigh", "thigh", leg([(FB(59.0), 2.8, 3.7), (FB(52.0), 3.0, 4.0), (FT(43.5), 3.6, 4.2)], S), both=True)
-add("knee", "shin", ploft("z", [(FB(63.4), rect(XL + 1.8, XL + 4.0, -Y_LEG - 1.8, -Y_LEG + 1.8, 0.6)),
-                                (FT(58.0), rect(XL + 2.0, XL + 4.4, -Y_LEG - 2.2, -Y_LEG + 2.2, 0.7))], P),
+add("thigh", "thigh", leg([(Z_KNEE - 1.5, 4.4, 5.2), (Z_KNEE + 12.0, 4.8, 5.6), (Z_HIPL + 2.5, 5.2, 5.8)], T), both=True)
+# knee block: overlaps the thigh bottom and the shin top (rooted in both), gold pad proud at the front
+add("knee", "shin", ploft("z", [(Z_KNEE - 4.0, rect(XL - 3.8, XL + 5.0, -Y_LEG - 3.9, -Y_LEG + 3.9, 1.0)),
+                                (Z_KNEE + 5.0, rect(XL - 4.0, XL + 5.4, -Y_LEG - 4.4, -Y_LEG + 4.4, 1.2))], P),
     both=True)
-add("shin", "shin", leg([(FB(72.4), 3.4, 3.8), (FT(60.0), 3.2, 4.0)], T, p=2.4), both=True)
-add("cuff", "foot", leg([(FB(80.6), 6.2, 6.4), (FT(76.0), 5.4, 5.4), (FT(72.0), 4.2, 4.4)], S, n=14, p=3.2),
+add("shin", "shin", leg([(Z_ANKLE - 0.5, 4.2, 4.6), (Z_KNEE + 2.5, 4.8, 5.2)], T, p=2.4), both=True)
+add("cuff", "foot", leg([(Z_ANKLE - 5.0, 5.4, 5.4), (Z_ANKLE - 1.5, 5.0, 5.0), (Z_ANKLE + 1.5, 4.0, 4.2)], S, n=14, p=3.2),
     both=True)
 add("boot", "foot", ploft("z", [
-    (FB(88.2), rect(XL - 9.8, XL + 10.2, -Y_LEG - 5.4, -Y_LEG + 5.4, 2.0)),
-    (FB(84.0), rect(XL - 9.6, XL + 9.4, -Y_LEG - 5.6, -Y_LEG + 5.6, 2.0)),
-    (FT(81.0), rect(XL - 8.0, XL + 5.2, -Y_LEG - 5.6, -Y_LEG + 5.6, 2.0)),
-    (FT(80.0), rect(XL - 6.6, XL + 4.6, -Y_LEG - 5.0, -Y_LEG + 5.0, 1.6)),
+    (Z_SOLE, rect(XL - 6.4, XL + 8.6, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.8)),
+    (Z_SOLE + 4.0, rect(XL - 6.2, XL + 8.0, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.8)),
+    (Z_SOLE + 8.0, rect(XL - 5.2, XL + 4.6, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.6)),
+    (Z_ANKLE - 2.0, rect(XL - 4.6, XL + 4.2, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.4)),
 ], T), both=True)
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it

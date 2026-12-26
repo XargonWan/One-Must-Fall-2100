@@ -64,3 +64,26 @@ Caveat: the torso capsule uses chest/spine points, so the idle `torso shin` hits
 - torso <- shin/foot/forearm/hand: m1: f0,1,2,3; m2: f0,1,2; m3: f2; m4: f0; m7: f0,1,2,3,4; m8: f0,1,2,3; m9: f1,8,9,10,11,13,14,15,17,18,19,21,22,23; m10: f0,2; m11: f0,1,2,3,4; m13: f0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24; m15: f0,1,2; m16: f0,1,2,3,4,5,6,7,8,9; m17: f0,1,2; m18: f0,1,2; m19: f0,1,2,3; m21: f1,2; m23: f0,1,2,3; m24: f1,5,6; m25: f0,1,2,3,4,5,6,7,8,9; m26: f0; m27: f0,1,2,3,4,5,6,7,8,9,10; m28: f0; m29: f0,1,2,3,4,5,6,7,8,9; m30: f0; m31: f0,6; m32: f0,2,3,4; m33: f0,1; m34: f2; m35: f0,1,2; m36: f0,1,2; m37: f0,1,2,3,4,5; m38: f0; m39: f0,1,2; m40: f0,1,2; m42: f0,1,2; m43: f2; m44: f0,1,2; m45: f0,1,2,3; m47: f0,2,3,4,5,6,7,8,9,10; m48: f0,2; m49: f0; m50: f0,1,2,4,5,6,7,8,9; m51: f0,1,2,3,4,5,6,8,9,10; m55: f0,1,2,3,4,5; m57: f0,1,2,3,4,5
 - head <- foot/shin/forearm/hand: m7: f0,1,2,3,4; m8: f0; m9: f13,14,17,19,21,22; m13: f0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24; m19: f3; m25: f0,1,2,3,4,5,6,7,8,9; m26: f0; m27: f2,3,4,5,6,7,8,9,10; m28: f0; m29: f0,2,3,4,5,7; m30: f0; m32: f0; m35: f0,1,2; m36: f0,1,2; m37: f0,3,4,5; m38: f0; m47: f2,10; m51: f0,6; m55: f0,3,4,5; m57: f0,3,4,5
 - wrist/ankle roll > 75 deg: m3: f2; m6: f0; m9: f10,12,19; m13: f3,10,11,12,13,14,15,16,17,18,19,20,23,24; m15: f0; m16: f4; m17: f0; m18: f0; m19: f2,3; m22: f1; m23: f3; m24: f1; m25: f0,1,2; m29: f9; m31: f5; m32: f4; m34: f1,2; m39: f0; m40: f0,1,2; m41: f0; m42: f2; m44: f2; m47: f3,6; m48: f1,2,3; m50: f7; m51: f1,2,3,4,6,9,10
+
+
+## Leg proportions per sprite (step 3, problem 12 / 3)
+
+Sprite (kick targets m42, sprite px): thigh 29-36, shin 24-25, foot 16-19, hip-to-ankle reach 60 (f2); legs ~10-12 px thick.
+Model before: thigh 10.4, shin 11.5 (mechlab T-pose proportions), 12 px boot-to-ankle cuff+boot 16 px tall and 20 px long.
+Model now (`nova_parts.py`): hip ball up in the pelvis (Z_HIPL row 45; pelvis/spine bones unchanged so non-leg poses
+stay valid), thigh 30, shin 27, boot+cuff 11 px tall, boot narrower/shorter, thigh/shin thicker (rx 4.4-5.2, ry 5.2-5.8,
+thighs now T like the sprite), knee block overlapping thigh and shin. Poses: `leg_rebase.py nova` (shared with Thorn,
+knees forced forward) + `nova_pose_overrides.py` for m42 f0-2.
+
+| IoU (fight, 3D vs sprite) | before | after |
+|---|---|---|
+| m11 f0-4 | .58 .66 .65 .66 .67 (mean .643) | .58 .60 .60 .61 .64 (.605) |
+| m10 f0-2 | .60 .67 .74 (.671) | .58 .60 .66 (.614) |
+| m41 f0-2 | .62 .62 .61 (.617) | .59 .59 .58 (.587) |
+| m42 f0-2 | .44 .47 .46 (.457) | .47 .54 .48 (.496) |
+| mechlab 0/3/5/10 | .845 / .808 / .762 / .769 | .800 / .775 / .701 / .729 |
+
+Kick leg now reaches the sprite's foot; remaining m42 error is arms/foot shape. Idle/walk/punch legs lost ~0.03-0.06 because
+the rebase only follows the OLD ankle positions (fitted to short legs, narrow stance): the wide-squat stance (problem 3)
+needs its own IK pass from sprite readings. Mechlab T-pose legs now extend ~10% below the turntable sprite (trade-off for the
+kick reach).
