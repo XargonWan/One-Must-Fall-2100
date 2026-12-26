@@ -119,3 +119,19 @@ Findings:
 - The hangar console HAR is the same 80-90 px turntable (1:1, not scaled up), so the owner's impression of "larger" most likely comes from the VS cage view (up to 150 px) or from the Remastered HD (scene-MECHLAB entries are up to ~610 px tall frames at x6, i.e. ~100 px original incl. padding; the same pixels upscaled).
 - Not checked: runtime screenshots of our `--menu-2d` / HD mechlab (Godot not run in this pass; composition built directly from the BK data instead); upgrade/tuning screens use the same MECHLAB assets (no other BK has robot art).
 - No new extractor needed: VS front and the turntable are already covered by `extract_vs_front.py` / `extract_turntable.py`.
+
+## Third pass: hangar drawings for coherent 3D modelling (owner request)
+
+Re-scan with `scan_bk_sprite_sizes.py 50` over every `*.BK` (HAR drawings >= 50 px). Result: the hangar/workshop screens contain exactly two HAR drawing sets, both already extracted; there is no third drawing.
+
+| Screen | File / anim | Sprite | Frames | Pose | Different from turntable / VS front? |
+|---|---|---|---|---|---|
+| Hangar main console (HAR display, also used by tuning/paint/shop) | MECHLAB.BK 15+har_id | 111-150 x 77-93 | 20 | T-pose turntable, 18 deg steps | IS the turntable (1:1, not scaled up on screen) |
+| Repair bay / plug report | VS.BK 5 [har_id] | 129-139 x 119-150 | 1 per HAR | front, arms lowered ~48 deg | IS the VS front |
+| VS.BK 2/4/11 | pilot portraits, HUD stat boxes with tiny green HAR silhouettes | <=149x67 | | | no (not usable) |
+| MELEE.BK 18..27 | green selection silhouettes | 48-120 x 76-88 | 5-10 | action poses | no detail |
+| Tournament purchase/selection, shop, tuning/paint | reuse MECHLAB assets; no other BK has HAR art | | | | none |
+
+Per-HAR hangar extraction and sheets were deliberately NOT built: there is no additional drawing to extract, so the existing `reference/local/turntable/`, `vs_front/` and `ref_sheets/` (`har_reference_sheet.py`) are the complete set. The hangar console shows the same ~80 px turntable at 1:1; the "larger" impression comes from the VS cage view (up to 150 px) or the Remastered HD upscale. No engineers/platform sprites exist in VS.BK.
+
+Which view for which part: turntable 0/10 (front/back) and 5/15 (sides) for silhouette and proportions of every part in T-pose; VS front for panel lines, claws, shoulder/chest detail and the lower body/skirt at ~1.7x, posed with `HarStage3D.set_repair_pose`. Underside/top views do not exist in the original (END.BK top view is unidentified).
