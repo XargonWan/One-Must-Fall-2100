@@ -164,13 +164,26 @@ add("yoke", "chest", loft("z", [
 add("yoke_tip", "chest", prism("x", XF(5.8) - 2.0, XF(3.2), [(y, z + XF(3.2) * math.tan(math.radians(15))) for y, z in [
     (YL(60), FT(17.5)), (YR(86), FT(17.5)), (YR(81), FB(19)), (YR(75), FB(21)), (YL(72), FB(21)), (YL(67), FB(19))]], T))
 # chest V (P): inverted triangle rows 13-33 on the front (row 22 cols 61-86, row 28 cols 69-78, row 33 cols 73-75)
-add("chest_v", "chest", loft("z", [  # front rows (FTX: measured on the front face)
-    (FTX(33.5, XF(7)), rect(XF(7), XB(12), -1.5, 1.5, 0.5)),
-    (FTX(28, XF(6)), rect(XF(6), XB(14), YL(69), YR(78), 1.0)),
-    (FTX(22, XF(4.5)), rect(XF(4.5), XB(17), YL(60), YR(88), 1.5)),
-    (FTX(18, XF(3.6)), rect(XF(3.6), XB(18), YL(53), YR(95), 1.5)),
+# Smooth chest shell (T, the armour) with the V as a thin plate (P) laid ON TOP like an applique: plate back face stays
+# 0.3 px clear of the shell front, plate 0.6 thick, so there is no coplanar or intersecting geometry from any yaw.
+_SH, _PT, _GAP = 0.9, 0.6, 0.3
+_VROWS = ((33.5, 7, -1.5, 1.5, 0.5), (28, 6, None, None, 1.0), (22, 4.5, None, None, 1.5), (18, 3.6, None, None, 1.5))
+_VY = {28: (YL(69), YR(78)), 22: (YL(60), YR(88)), 18: (YL(53), YR(95))}
+
+
+
+
+add("chest_shell", "chest", loft("z", [
+    (FTX(33.5, XF(7) + _SH), rect(XF(7) + _SH, XB(12), -1.5, 1.5, 0.5)),
+    (FTX(28, XF(6) + _SH), rect(XF(6) + _SH, XB(14), YL(69), YR(78), 1.0)),
+    (FTX(22, XF(4.5) + _SH), rect(XF(4.5) + _SH, XB(17), YL(60), YR(88), 1.5)),
+    (FTX(18, XF(3.6) + _SH), rect(XF(3.6) + _SH, XB(18), YL(53), YR(95), 1.5)),
     (FTX(17.5, XF(6.5)), rect(XF(6.5), XB(18), YL(54), YR(94), 1.5)),  # stays behind the yoke front above
     (FT(14), rect(XF(6.5), XB(18), YL(56), YR(92), 1.5)),
+], T))
+add("chest_v", "chest", loft("z", [
+    (FTX(r, XF(c) + _SH - _GAP - _PT), rect(XF(c) + _SH - _GAP - _PT, XF(c) + _SH - _GAP, *( (y0, y1) if y0 is not None else _VY[r]), rd * 0.5))
+    for r, c, y0, y1, rd in _VROWS
 ], P))
 # side struts (T) of the V torso: row 23 cols 55-68 -> row 33 cols 66-72, joining at the waist (rows 34-36)
 add("strut", "chest", loft("z", [  # back faces kept in front of the V's back (f10 shows red between them)

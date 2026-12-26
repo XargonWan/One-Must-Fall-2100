@@ -74,8 +74,8 @@
     "spike"
    ],
    "faces_per_channel": {
-    "tertiary": 96,
-    "primary": 42,
+    "tertiary": 138,
+    "primary": 26,
     "secondary": 40
    },
    "material": "thorn_torso_paint",
