@@ -1,0 +1,22 @@
+{
+  "commit": "b322d19b60034cab09ae0162c05c950bfc97a944",
+  "generated": "2026-12-26T18:13:57Z",
+  "not_final": true,
+  "note": "Work in progress: screenshots are not final and may differ from the game.",
+  "images": [
+    "01_main_menu.png",
+    "02_har_select.png",
+    "03_vs_screen.png",
+    "04_fight.png",
+    "05_tournament.png",
+    "06_sim_hub.png",
+    "07_hangar_paint.png",
+    "08_newsroom.png",
+    "09_plug_report.png",
+    "10_training.png",
+    "11_pause_movelist.png",
+    "12_story.png",
+    "13_configuration.png",
+    "14_touch_fight.png"
+  ]
+}

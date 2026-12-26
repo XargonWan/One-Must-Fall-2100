@@ -7,6 +7,24 @@ Unofficial fan-made sequel to One Must Fall 2097 (Diversions Entertainment, 1994
 
 Status: v0.4 prototype, not final (source builds need your own OMF:2097 data; the rolling prerelease bundles it, see below). Playable: Tournament mode with the 2100 circuit, Mechlab (hangar, tuning, paint job), Dr. Lynn Yarr and the WRDE newsroom, One Player and Two Player versus, THE STORY SO FAR, CONFIGURATION, all 11 HARs in 3D (several still being refined). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
 
+## Screenshots
+
+<!-- showcase:start -->
+
+| | |
+|---|---|
+| <a href="docs/showcase/01_main_menu.png"><img src="docs/showcase/01_main_menu.png" width="480" alt="Main menu: the Jaguar in Crystal's colours"></a><br>Main menu: the Jaguar in Crystal's colours | <a href="docs/showcase/02_har_select.png"><img src="docs/showcase/02_har_select.png" width="480" alt="HAR select (Crystal, Jaguar)"></a><br>HAR select (Crystal, Jaguar) |
+| <a href="docs/showcase/03_vs_screen.png"><img src="docs/showcase/03_vs_screen.png" width="480" alt="VS screen with pilot quotes"></a><br>VS screen with pilot quotes | <a href="docs/showcase/04_fight.png"><img src="docs/showcase/04_fight.png" width="480" alt="A fight: Jaguar in Crystal's colours"></a><br>A fight: Jaguar in Crystal's colours |
+| <a href="docs/showcase/05_tournament.png"><img src="docs/showcase/05_tournament.png" width="480" alt="Tournament select"></a><br>Tournament select | <a href="docs/showcase/06_sim_hub.png"><img src="docs/showcase/06_sim_hub.png" width="480" alt="SIM / mechlab hub"></a><br>SIM / mechlab hub |
+| <a href="docs/showcase/07_hangar_paint.png"><img src="docs/showcase/07_hangar_paint.png" width="480" alt="Hangar tuning and paint job"></a><br>Hangar tuning and paint job | <a href="docs/showcase/08_newsroom.png"><img src="docs/showcase/08_newsroom.png" width="480" alt="WRDE newsroom"></a><br>WRDE newsroom |
+| <a href="docs/showcase/09_plug_report.png"><img src="docs/showcase/09_plug_report.png" width="480" alt="Plug report with Dr. Lynn Yarr"></a><br>Plug report with Dr. Lynn Yarr | <a href="docs/showcase/10_training.png"><img src="docs/showcase/10_training.png" width="480" alt="Training mode"></a><br>Training mode |
+| <a href="docs/showcase/11_pause_movelist.png"><img src="docs/showcase/11_pause_movelist.png" width="480" alt="Pause menu with the move list"></a><br>Pause menu with the move list | <a href="docs/showcase/12_story.png"><img src="docs/showcase/12_story.png" width="480" alt="The story so far"></a><br>The story so far |
+| <a href="docs/showcase/13_configuration.png"><img src="docs/showcase/13_configuration.png" width="480" alt="Configuration"></a><br>Configuration | <a href="docs/showcase/14_touch_fight.png"><img src="docs/showcase/14_touch_fight.png" width="480" alt="Fight with on-screen touch controls"></a><br>Fight with on-screen touch controls |
+
+**Work in progress: screenshots are not final and may differ from the game.**
+
+<!-- showcase:end -->
+
 ## Android and touch controls
 The Android APK (rolling prerelease / releases) ships on-screen touch controls: D-PAD, PUNCH/KICK, PAUSE, and OK/BACK in menus. They appear on their own when no gamepad is connected on a touch device, and hide when a controller or keyboard is used. Options in CONFIGURATION > TOUCH; see docs/design/TOUCH_CONTROLS.md. Not yet tested on a real phone.
 
