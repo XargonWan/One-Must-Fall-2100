@@ -68,3 +68,10 @@ Honest: the metric is silhouette-only, so a forward lean in depth (m42 f3-f4) ca
 Step 5, ground: `tools/dev/pose_ground.gd --har=chronos` + `tools/blender/fit_chronos_ground.py` (copy of the Pyros one, hars/9): 276 frames
 shifted vertically (max 11 px; the longer legs moved the soles) so the model's lowest pixel row equals the sprite's; re-measured:
 2 frames still off (4 px max, airborne frames the flat measurement skips).
+Step 6, in game: `tools/dev/pose_strip.gd --colors=a,b,c` now takes ALTPALS ids (the melee/fight recolour path, `SpriteCache.setup`) instead of an
+empty palette; strips m11/m10/m42/m41/m48/m49 with colours 5,11,8 look clean (no limb flips, feet on one ground line, kick reaches).
+Fight screenshot (Crystal's colours): crystal visible in the open chest frame, cream/white, facets differ between frames 40 and 100
+(spin is wall-time 0.9 rad/s, so it is slow: ~7 s per turn). Tests: 141, 2 failures (test_dialogue_box, known). Local sheet
+`~/.hermes/cache/scratch/chronos_v2_sheet.png`.
+Still open: kinked/short rear leg in some walk frames (rigid bones), knockdown/throw frames' BODY trace (m8/m12/m37-39) is old,
+head lean in depth is not measurable from silhouettes, no RUNNING_ORIGINAL comparison, crystal glow is soft (colour = pilot secondary).

@@ -11,6 +11,7 @@ var view: HarView3D
 var har: String = "jaguar"
 var moves: PackedStringArray = []
 var out_dir: String = ""
+var colors: Array = []  # --colors=a,b,c: ALTPALS ids (primary, secondary, tertiary); empty = grey ramps like before
 
 
 func _initialize() -> void:
@@ -21,8 +22,16 @@ func _initialize() -> void:
 			moves = a.substr(8).split(",")
 		elif a.begins_with("--out="):
 			out_dir = a.substr(6)
+		elif a.begins_with("--colors="):
+			for c: String in a.substr(9).split(","):
+				colors.append(int(c))
+	var pal: PackedColorArray = PackedColorArray()
+	if colors.size() == 3:
+		var sc: SpriteCache = SpriteCache.new()
+		sc.setup(PackedColorArray(), SpriteCache.load_altpal(), [colors, colors])
+		pal = sc.base_palette
 	view = HarView3D.new()
-	view.setup(root, [har, har], PackedColorArray(), "")
+	view.setup(root, [har, har], pal, "")
 	view.blend_enabled = false
 	_run.call_deferred()
 
