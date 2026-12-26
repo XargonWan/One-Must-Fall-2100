@@ -1,6 +1,7 @@
 """Re-express a HAR's leg poses after its thigh/shin/foot bones changed length or the hip moved (Thorn, Nova).
 
     uv run -q --no-project --with numpy python tools/blender/leg_rebase.py <har> OLD_PROXY.json [--out poses.json]
+    limb="arm" does the same for upperarm/forearm/hand (elbow = knee, wrist = ankle, root = shoulder_<side>; --arm on CLI).
     (thorn_leg_rebase.py / nova_leg_rebase.py are one-line wrappers fixing <har>; knee_dir forces the bend side)
 
 For every frame of data/hars/<har>/poses.json and each leg: the old pose gives the world knee and ankle; the new hip
@@ -18,6 +19,7 @@ from thorn_kick_overrides import q2R, arc  # noqa: E402
 
 ROOT, C = fp.ROOT, fp.C
 LEG = ("thigh", "shin", "foot")
+ARM = ("upperarm", "forearm", "hand")  # root = shoulder_<side> (arm pivot moves with it)
 
 
 def fk(proxy, ent):
@@ -33,7 +35,7 @@ def fk(proxy, ent):
     return H, R, P
 
 
-def main(har, old_path, out=None, knee_dir=None):
+def main(har, old_path, out=None, knee_dir=None, limb="leg"):
     out = out or str(ROOT / f"data/hars/{har}/poses.json")
     old = json.loads(Path(old_path).read_text())
     new = json.loads((ROOT / f"build/{har}/proxy.json").read_text())
@@ -47,8 +49,8 @@ def main(har, old_path, out=None, knee_dir=None):
             R1, P1 = dict(R0), dict(P0)
             changed = set()
             for s in ("l", "r"):
-                t, sh, ft = (f"{b}_{s}" for b in LEG)
-                p = "pelvis"
+                t, sh, ft = (f"{b}_{s}" for b in (ARM if limb == "arm" else LEG))
+                p = f"shoulder_{s}" if limb == "arm" else "pelvis"
                 S = P0[p] + R0[p] @ (Hn[t] - Ho[p])
                 K0, A0 = P0[sh], P0[ft]
                 L1 = np.linalg.norm(Hn[sh] - Hn[t]); L2 = np.linalg.norm(Hn[ft] - Hn[sh])
@@ -87,4 +89,4 @@ def main(har, old_path, out=None, knee_dir=None):
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
-    main(sys.argv[1], sys.argv[2], out)
+    main(sys.argv[1], sys.argv[2], out, limb="arm" if "--arm" in sys.argv else "leg")
