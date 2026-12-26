@@ -103,26 +103,36 @@ def _ell(k, n=24, cx=_HX, a=_HA, b=_HB):
     return [(cx + a * k * math.cos(2 * math.pi * i / n), b * k * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-# owner: 'head malformed, protrusions the original lacks'. The original is a smooth BELL helmet: straight cylinder
-# (front rows 3-10 = 19 cols, side 13) with a rounded dome, no flat top, no corner chamfers, no flared rim.
-add("head", "head", loft("z", [
-    (FB(10.5), _ell(0.96)),
-    (FT(8), _ell(1.0)),
-    (FT(3), _ell(1.0)),
-    (FT(2), _ell(0.95)),
-    (FT(1.2), _ell(0.84)),
-    (FT(0.5), _ell(0.62)),
-    (Z_TOP - 0.15, _ell(0.34)),
-    (Z_TOP, _ell(0.12)),
-], T))
-# knight's helmet (owner): front rows 8-10 widen by ~1 col per side (cheek guards flanking the red nasal bar), side
-# view shows a 15-col jaw at row 7-8: rounded cheek plates on both sides, plus a thin brow band above the lenses.
-_cz = FR(8.0)
-_cs = []
-for _j, (_dy, _k) in enumerate([(0.0, 0.9), (0.8, 1.0), (1.4, 0.8), (1.7, 0.3)]):
-    _cs.append((-_HB + 0.6 - _dy, [(_cz + 2.3 * _k * math.sin(2 * math.pi * i / 16), _HX + 4.6 * _k * math.cos(2 * math.pi * i / 16)) for i in range(16)]))
-add("cheek", "head", loft("y", _cs[::-1] if False else _cs, T), both=True)
-add("brow", "head", loft("z", [(FT(2.9), _ell(1.0)), (FT(2.7), _ell(1.045)), (FT(2.3), _ell(1.045)), (FT(2.1), _ell(1.0))], T))
+# owner (v3): the head is a KNIGHT'S HELMET: a blue dome shell with a vertical keyhole slot at the front (rounded top,
+# widening toward the chin); the RED part is the inner head seen through the slot, recessed behind the rim, and the
+# cream eyes are attached to the red piece (proud of it, overlapping the blue rim). Boolean-free: the shell is a loft
+# of C-shaped rings (outer arc + inner arc, open at the front, slot half-width sw(z) per ring).
+_T_SHELL = 0.9  # shell wall thickness (px)
+# (z, k = ring scale, slot half-width): dome rows 0-2, eye rows 3-7 (slot hidden behind the lenses), stem rows 8-10
+_SHELL = [
+    (FB(10.5), 0.96, 3.3), (FT(10), 0.97, 3.1), (FT(8.5), 1.0, 2.5), (FT(7.5), 1.0, 3.6), (FT(6), 1.0, 4.4),
+    (FT(3.6), 1.0, 4.4), (FT(3), 1.0, 3.8), (FT(2.4), 0.95, 2.9), (FT(1.8), 0.88, 2.0), (FT(1.2), 0.80, 1.2),
+    (FT(0.7), 0.62, 0.5), (FT(0.3), 0.50, 0.0), (Z_TOP - 0.15, 0.34, 0.0), (Z_TOP, 0.12, 0.0),
+]
+
+
+def _cring(k, sw, n=14):
+    ao, bo = _HA * k, _HB * k
+    ai, bi = max(ao - _T_SHELL, 0.05), max(bo - _T_SHELL, 0.05)
+    th = math.asin(min(sw / bo, 1.0)) if sw > 0 else 0.0
+    out = [th + (2 * math.pi - 2 * th) * i / (n - 1) for i in range(n)]
+    ring = [(_HX + ao * math.cos(t), bo * math.sin(t)) for t in out]
+    ring += [(_HX + ai * math.cos(t), bi * math.sin(t)) for t in reversed(out)]
+    return ring
+
+
+add("head", "head", loft("z", [(z, _cring(k, sw)) for z, k, sw in _SHELL], T))
+# red inner head: ellipsoid-ish capsule recessed in the slot (front ~0.6 px behind the rim), wider than the slot so
+# its edges hide behind the shell, widest toward the chin like the sprite's tongue/teardrop
+_RZ = [(FB(10.5), 0.95, 4.4), (FT(10), 1.0, 4.6), (FT(8.5), 1.0, 4.2), (FT(7), 1.0, 5.4), (FT(4), 1.0, 5.4),
+       (FT(2.6), 0.95, 4.2), (FT(1.6), 0.8, 3.2), (FT(0.9), 0.5, 2.0)]
+add("mouth", "head", loft("z", [(z, [(_HX - 0.3 + 4.9 * k * math.cos(2 * math.pi * i / 20), b * math.sin(2 * math.pi * i / 20))
+                                      for i in range(20)]) for z, k, b in _RZ], P))
 # HD detail: big ROUND eye lenses (spheres r 2.7) proud of the face, centred on the S clusters cols 68-72
 _ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # +1: the front face projects 1 row low
 
@@ -138,10 +148,6 @@ def _sph(y0, z0, r, x0, n=16):
 
 
 add("eye", "head", loft("x", _sph(_ey, _ez, 2.7, _HX + _HA - 1.4), S), both=True)
-# red face strip: 2 cols between the eyes (rows 3-7), widening to cols 72-77 at the chin (rows 8-12)
-add("mouth", "head", prism("x", XF(7) - 0.7, XF(7) + 0.6, [(y, z + 1.0) for y, z in [(YL(73), FT(3)), (YR(74), FT(3)), (YR(74), FT(7.5)),
-                                                            (YR(77), FT(8.5)), (YR(77), FB(10.5)), (YL(72), FB(10.5)),
-                                                            (YL(72), FT(8.5)), (YL(73), FT(7.5))]], P))
 
 # ---------------------------------------------------------------- shoulder yoke (T): rows 11-22 cols 52-95,
 # side rows 8-17 cols 4-23 (deep plate)

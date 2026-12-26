@@ -103,14 +103,15 @@ OLD ankle position, knee on the old knee's side, foot rotation kept); then `thor
 Still not right: m42 f0/f2 limb roles (unchanged), 41:3 kick leg a little short/low, standing leg frames only IK-rebased, not re-traced from the
 sprite (a full leg re-trace as for Chronos was not run).
 
-## Head = knight's helmet (owner correction)
+## Head = blue helmet shell with the red head and eyes inside (owner correction v3, replaces the cheek-guard text)
 
-8x crops of sprite f00/f02/f03/f05/f08/f10/f15 + HD (sheet `thorn_helmet_sheet.png`, local only). Sprite measurements (native px):
-crown rounded (rows 0-2 = 9/14/18 cols), straight sides rows 3-9 = 17-19 cols (front) / 13 cols (side, 15 at row 7),
-rows 9-10 widen by ~1 col per side (cheek guards, 21 cols at row 10) flanking the dark/red nasal bar; two round eyes
-rows 3-7 separated by the vertical bar, which widens toward the chin (Spartan/Corinthian look). No flat top, no flared rim, no side ridges.
-Model: smooth bell + brow band above the lenses (`brow`), rounded lens-shaped cheek plates on both sides (`cheek`, ~1 px proud),
-round proud eyes, red nasal bar (`mouth`, painted P as in the sprite). Bones unchanged.
-Ignored HD features (probable AI artifacts / not in sprite): the gold bracket/bar between the lenses (sprite shows a red/dark bar),
-the gold collar and rim at the helmet base, the glossy top ring/cap on the crown (seen only in some views).
-Remaining differences: sprite lower cheek flare is subtler than a visible 3D plate in 3/4 and side views; side-view paint split (S/P) mismatch stays ~30-45%.
+Owner: imagine a KNIGHT'S HELMET; the red part is the HEAD UNDERNEATH; the eyes are attached to the red part.
+8x nearest crops of sprite turntable views 0/3/5/8/10/15 (local sheet `thorn_head_sprite8x.png`). Measurements (native px, front view):
+- Blue shell: dome, rows 0-2 = 9/14/18 cols, straight sides rows 3-10 about 19 cols front, 13 deep (side). Back view (10, 15): plain blue dome, no opening.
+- Opening: a vertical keyhole slot at the front. Red shows as a small patch at the top between the eyes (rows 2-3, ~5 cols), then
+  the two cream eyes (rows 3-7, each ~6 cols, spanning ~14 cols, overlapping the blue rim), then a red stem under them,
+  rows 8-10, ~6 cols wide (wider than the 2-col red between the eyes), ending at the chin line.
+- The red is recessed behind the rim; the eyes sit on the red piece and stand proud (in side view 5 only a cream sliver in front of the shell is seen, in the 3/4 view the eyes project past the front edge with a thin red line next to them).
+- No cheek plates, no brow band, no nasal bar.
+Model: `head` = C-ring loft (outer + inner arc, open at the front, slot half-width per ring 0 at the crown, 4.4 behind the eyes, 2.5-3.3 at the stem; wall 0.9 px), `mouth` (name kept for CARRIER/paint P) = red inner head, a lofted ellipsoid recessed ~0.6 px behind the rim and wider than the slot, `eye` = cream spheres r 2.7 attached to it. Cheek/brow removed. Bones unchanged.
+Remaining differences: the stem reads narrower/pointier than the sprite's 6 cols; the red in the in-game unlit renders is darker than the sprite red (shading); the sheet's head crops are bbox-scaled, not a true same-scale overlay.

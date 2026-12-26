@@ -52,9 +52,9 @@
     "beak"
    ],
    "faces_per_channel": {
-    "tertiary": 344,
-    "secondary": 260,
-    "primary": 10
+    "tertiary": 366,
+    "primary": 142,
+    "secondary": 260
    },
    "material": "thorn_head_paint",
    "stats": {}
