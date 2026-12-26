@@ -57,3 +57,11 @@ Step 3, legs re-solved: `tools/blender/fit_chronos_legs.py` (3-segment chain thi
 reverse chamfer, backward-only knee, continuity) on all 313 frames of 45 moves (~25 min, 3 procs, nice 19). Spot IoU after:
 m41 0.678 -> 0.713 (f3 0.63 -> 0.68, the extended kick now reaches the sprite's toe within ~3 px), m11 idle 0.77, m1 walk 0.73.
 Known: a bent rear leg in walk f0 hangs shorter than the sprite's (bones are rigid, sprite legs vary in length).
+Step 4, head: `tools/blender/fit_chronos_head.py` re-solves neck+head of every frame (3-axis local angles, limits neck 20 / head 25 deg,
+3 starts, head pixels + eye pixels + unexplained-pixel chamfer, continuity); `tools/comparison/chronos_head_eval.py` renders both
+libraries, scores the head window (26x26 px) and keeps the old neck/head where the new one is worse by > 0.01 IoU.
+Result on 246 frames with a head window: IoU old 0.727, new 0.722, merged 0.733 (61 frames kept old). m42 f0-f4 head window
+0.77/0.83/0.81/0.78/0.81 -> 0.79/0.84/0.82/0.80/0.84. The head hits the 20+25 deg limit in ~40% of frames: the body is yawed 65 deg and
+the sprite head is drawn nearly frontal, so the head turns toward the camera. Frames with head-window IoU < 0.2 (m8 f2-3, m12 f8-12, m37 f0-2,
+m38/m39 f1-2) are knockdown/throw frames whose BODY trace is off: head cannot be fixed there without re-tracing the body.
+Honest: the metric is silhouette-only, so a forward lean in depth (m42 f3-f4) cannot be measured; the gain is small.
