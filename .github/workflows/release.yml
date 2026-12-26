@@ -19,6 +19,23 @@ env:
   GODOT_VERSION: "4.7.2"
   GODOT_URL: "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable"
 jobs:
+  version:
+    # ONE version for every platform (GitVersion.yml, docs/design/VERSIONING.md)
+    runs-on: ubuntu-24.04
+    outputs:
+      semver: ${{ steps.gv.outputs.fullSemVer }}
+      mmp: ${{ steps.gv.outputs.majorMinorPatch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gittools/actions/gitversion/setup@v3.1.11
+        with: { versionSpec: "6.x" }
+      - id: gv
+        uses: gittools/actions/gitversion/execute@v3.1.11
+      - name: Never 1.x
+        run: |
+          case "${{ steps.gv.outputs.fullSemVer }}" in 0.*) ;; *) echo "::error::major must stay 0"; exit 1;; esac
+
   test:
     runs-on: ubuntu-24.04
     steps:
@@ -33,7 +50,9 @@ jobs:
         run: godot --headless --path . -s tests/unit/test_runner.gd
 
   build:
-    needs: test
+    needs: [test, version]
+    env:
+      OMF_SEMVER: ${{ needs.version.outputs.semver }}
     runs-on: ubuntu-24.04
     env:
       # forks / PRs have no secret: the build then stays data-less (and the gate is skipped)
@@ -88,11 +107,21 @@ jobs:
       - name: Stamp build identity + Android version code
         # kind enables the in-game updater (src/updater); local builds are kind=local and have none
         run: |
+          sed -i "s/^config\/version=.*/config\/version=\"$OMF_SEMVER\"/" project.godot
           echo "OMF_BUILD_KIND=${{ github.ref == 'refs/heads/main' && 'official' || 'rolling' }}" >> "$GITHUB_ENV"
-          sed -i "s/^version\/code=.*/version\/code=$((GITHUB_RUN_NUMBER + 1000))/; s/^version\/name=.*/version\/name=\"$(sed -n 's/^config\/version=\"\(.*\)\"/\1/p' project.godot)-$(git rev-parse --short HEAD)\"/" export_presets.cfg
+          sed -i "s/^version\/code=.*/version\/code=$((GITHUB_RUN_NUMBER + 1000))/; s/^version\/name=.*/version\/name=\"$OMF_SEMVER\"/" export_presets.cfg
       - run: godot --headless --path . --import || true
       - name: AppImage
         run: GODOT=godot APPIMAGETOOL=./appimagetool tools/build/build_appimage.sh
+      - name: Windows exe version metadata (best effort: needs wine + rcedit)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -q wine64
+          curl -fsSL -o /tmp/rcedit.exe https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe
+          MMP="$(echo "$OMF_SEMVER" | sed 's/[-+].*//')"
+          echo "export/windows/rcedit = \"/tmp/rcedit.exe\"" >> ~/.config/godot/editor_settings-4.7.tres
+          echo "export/windows/wine = \"$(command -v wine64 || command -v wine)\"" >> ~/.config/godot/editor_settings-4.7.tres
+          sed -i "s/^application\/modify_resources=false/application\/modify_resources=true\napplication\/file_version=\"$MMP.0\"\napplication\/product_version=\"$MMP.0\"\napplication\/product_name=\"One Must Fall 2100\"/" export_presets.cfg
       - name: Windows exe
         run: tools/build/write_build_info.sh windows && mkdir -p build/windows && godot --headless --path . --export-release Windows build/windows/omf2100.exe
       - name: Touch controls gate (overlay scene + touch->action tests)
@@ -121,7 +150,7 @@ jobs:
           echo "original data present in AppImage, exe and apk"
       - name: Collect release files
         run: |
-          VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+          VERSION="$OMF_SEMVER"
           REV="$(git rev-parse --short HEAD)"
           mkdir -p dist
           cp build/*.AppImage "dist/OMF2100-${VERSION}-${REV}-linux-x86_64.AppImage"
@@ -136,7 +165,7 @@ jobs:
   rolling:
     # every push on develop -> the single moving 'rolling' prerelease
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
-    needs: build
+    needs: [build, version]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -147,13 +176,13 @@ jobs:
         run: |
           gh release delete rolling --cleanup-tag --yes || true
           gh release create rolling dist/* --prerelease --target "$GITHUB_SHA" \
-            --title "Rolling build (develop ${GITHUB_SHA::7})" \
-            --notes "Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data files are bundled in this unstable build and will be replaced by own assets."
+            --title "Rolling build ${{ needs.version.outputs.semver }} (develop ${GITHUB_SHA::7})" \
+            --notes "Version ${{ needs.version.outputs.semver }}. Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data files are bundled in this unstable build and will be replaced by own assets."
 
   official:
     # manual only, from main
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.official
-    needs: build
+    needs: [build, version]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -162,7 +191,7 @@ jobs:
       - name: Official release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+          VERSION="${{ needs.version.outputs.mmp }}"
           TAG="v${VERSION}"
           if gh release view "$TAG" >/dev/null 2>&1; then TAG="v${VERSION}-${GITHUB_SHA::7}"; fi
           gh release create "$TAG" dist/* --target "$GITHUB_SHA" --generate-notes \

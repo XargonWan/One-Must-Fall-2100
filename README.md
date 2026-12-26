@@ -60,3 +60,7 @@ Code: GPL-3.0 (see `LICENSE`). OpenOMF-derived parts keep their MIT notice (`THI
 
 ## Distribution
 The finished game will be distributed for free (non-commercial). Non-commercial asset licenses (e.g. CC BY-NC-SA) are therefore compatible, as long as attribution and share-alike are respected.
+
+## Updates
+
+Rolling/official builds from GitHub check for a newer rolling build at launch and update themselves (CONFIGURATION > GAMEPLAY > UPDATES: AUTO / ASK / OFF). Locally built binaries have no updater. See `docs/design/UPDATER.md`; Android users with an older APK must uninstall once (signing key changed).

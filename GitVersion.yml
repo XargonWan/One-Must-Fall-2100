@@ -1,0 +1,23 @@
+# ONE version for every platform (docs/design/VERSIONING.md). Major stays 0 until the owner publishes 1.0
+# by hand: the major-bump message never matches. feat commits bump minor, everything else patch.
+workflow: GitHubFlow/v1
+tag-prefix: '[vV]?'
+next-version: 0.4.0
+assembly-versioning-scheme: MajorMinorPatch
+commit-message-incrementing: Enabled
+major-version-bump-message: '(?!x)x'
+minor-version-bump-message: '(\+semver:\s?(feature|minor))|^feat(\([^)]*\))?:'
+patch-version-bump-message: '(\+semver:\s?(fix|patch))|^(fix|perf|refactor|docs|test|ci|build|chore)(\([^)]*\))?:'
+no-bump-message: '\+semver:\s?(none|skip)'
+branches:
+  main:
+    regex: ^main$
+    label: ''
+    increment: Patch
+    is-main-branch: true
+  develop:
+    regex: ^develop$
+    label: alpha
+    increment: Patch
+    is-main-branch: false
+    source-branches: [main]

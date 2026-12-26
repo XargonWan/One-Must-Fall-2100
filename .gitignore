@@ -12,3 +12,4 @@ __pycache__/
 /assets/audio/unlicensed/*
 !/assets/audio/unlicensed/README.md
 /assets/*/unlicensed/
+/data/build_info.json

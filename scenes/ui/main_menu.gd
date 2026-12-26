@@ -64,6 +64,10 @@ func _ready() -> void:
 	_load_colors()
 	use_3d = not ("--menu-2d" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
 	_set_3d(use_3d)
+	if UpdateLogic.available(UpdateLogic.build_info()) or UpdateLogic.test_override(UpdateLogic.build_info(), OS.get_cmdline_user_args()) != "":
+		var up: Updater = Updater.new() # CI rolling/official builds only; frees itself otherwise
+		up.idle_check = _menu_idle
+		add_child(up)
 	if IntroOverlay.should_show():
 		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
 		intro.logo_struck.connect(_play_music) # owner: the theme starts with the first lightning on the logo
@@ -85,6 +89,17 @@ func _ready() -> void:
 
 
 var _config: ConfigMenu
+
+
+## True when nothing but the plain main menu is up (no intro, config, story or submenu): the updater
+## may then ask/count down and install.
+func _menu_idle() -> bool:
+	if _config != null or not main_items.is_empty():
+		return false
+	for c: Node in get_children():
+		if c is IntroOverlay or c is StoryPlayer:
+			return false
+	return true
 
 
 func _open_config(page: String = "video") -> void:

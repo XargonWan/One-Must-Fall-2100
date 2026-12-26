@@ -93,6 +93,11 @@ func _accept() -> void:
 		_close()
 	elif key == ROW_BACK:
 		back()
+	elif key == "gameplay/update_check":
+		Sfx.play_simple(20)
+		var u: Node = get_tree().root.find_child("Updater", true, false)
+		if u != null:
+			u.check_now()
 	else:
 		_change(1)
 
@@ -326,6 +331,8 @@ func _hint_text(key: String) -> String:
 		"graphics/preset": return "LOW IS TUNED FOR ANDROID / STEAM DECK"
 		"graphics/screen_shake", "audio/stereo_reversed": return "ORIGINAL OMF:2097 OPTION"
 		"graphics/fighters_3d": return "F2 STILL CYCLES IN THE FIGHT"
+		"gameplay/updates": return "AUTO DOWNLOADS, ASK PROMPTS, OFF NEVER CHECKS"
+		"gameplay/update_check": return "LOOK FOR A NEWER ROLLING BUILD NOW"
 		"gameplay/speed": return "OVERALL GAME SPEED (ORIGINAL OMF:2097)"
 		"gameplay/fight_mode": return "HYPER ENHANCES SPECIAL MOVES"
 		"gameplay/power1", "gameplay/power2": return "HIT POWER, VERSUS MODE ONLY"
