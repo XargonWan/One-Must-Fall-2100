@@ -57,3 +57,9 @@ Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, crac
    Thorn: some animation frames confuse an ARM with a LEG (owner): re-check every pose frame by frame (sprite|3D|blend), limb assignment per frame, then re-solve.
    Thorn (owner, 12-26): (1) a LEG seems to go into the MOUTH in some frames (leg chain posed up to the head: limb swap, see THORN_DETAILS.md limb swaps; check m16/m17/m20 and kicks); (2) the HEAD is malformed: it has protrusions/spikes that the original does not have: re-measure the head against sprite/HD at 8x and rebuild thorn_parts.py head to the original silhouette (no extra bumps). Queue after the Jaguar: Thorn kicks (hand IK overrides), then these two.
    Thorn animation bug (owner screenshot, training mode, crouched/spread pose with the spiked arm across the torso): a LEG/limb clips through the FACE/torso (circled) and a HAND is bent crooked (arrow on the right foot/hand block). Screenshot kept local: ~/.hermes/cache/scratch/thorn_bug_leg_in_face.jpg. To fix after the head pass: identify the move/frame, fix limb placement + hand orientation.
+
+## Order of work (owner, 2026-12-26)
+1. Redo the ROBOTS (all 11, one at a time), the ARENAS and the PARTICLE EFFECTS.
+2. THEN build the 2100 ARCADE mode (separate chapter after 2097: stage 9 Rekku, stage 10 Chimera).
+3. Rekku/Rei/Zero stay selectable only in TEST builds for now; the decision to lock them behind an Arcade clear applies to the later release builds (not now).
+Codex pages for pilots/Plug/Kreissack/arenas wait for the owner's lore decisions (docs/design/LORE_CONFLICTS.md).
