@@ -80,3 +80,31 @@ Thorn), `fit_electra_ground.py` (ground contact, MAXD 4.5 px). Commits: limb rol
 | 4 whole-move clipping | NOT touched. |
 | 5 head, 6 hands, 7 joints, 9 chest, 10 proportions, 11 colours, 12 mirroring, 13 fallbacks | NOT fixed (model/paint work, outside this step). |
 | 8 ground contact | FIXED for planted frames: re-measure leaves 1 frame (m1 f0, -1.0 px). Training screenshot: feet touch the floor. Frames whose lowest pixel is not a planted foot (kicks m34-m41 f1, m41 f2-f3, m18/19, m32, m38/39, m45 f3, m49, m55-57) were deliberately NOT shifted (a 8 px shift cut IoU 0.53->0.33). |
+
+## Legs per sprite (model + pose rebase)
+
+Measured on the MECHLAB turntable (f00 front, f05 side), idle m11 f0 and kick m41 f2-f3 (P channel rows).
+
+| Measure (sprite px) | Sprite | Old model | New model |
+|---|---|---|---|
+| hip (leg start inside the V) to knee (widest row) | rows 47.5 to 62.5 = 15 | 52 to 63 = 11 | 47.5 to 62.5 = 15 |
+| knee to ankle (toes start) | rows 62.5 to 74.5 = 12 | 63 to 74 = 11 | 62.5 to 74.5 = 12 |
+| hip to ankle (total) | 27 (idle m11 f0 rows 47-74, same) | 22 | 27 |
+| foot (claws) | rows 74-79/82 = 5-8 | 5 | unchanged |
+| leg band width per leg: knee / thigh row 52 / ankle | 9 / 4.5 P (+V) / 5 | 8 / 9 / 4 (85%) | 9 / 9 / 5 (100%) |
+| side depth (cols 4-13) | 9-10 | 5.5-6.5 | 8.5-9 |
+| kick m41 f3 hip to toe tip (screen) | ~51 (hip col 53, tip col 104) | | reach clamped to 27 + foot |
+
+The sprite's kicking leg is stretched to ~1.5x its idle length (hip to toe 51 vs 35), so the bone lengths follow the
+idle measure; the kick cannot reach the sprite's full extension without a longer idle leg (open, animation stretch).
+Changes: `thigh`/`shin` are separate lofts, new `knee` block (bone shin) overlaps the thigh tail by 3 px and the shin
+head by 4 px; leg hip bone head moved up to row 47.5 (`Z_LHIP`; pelvis/spine pivot unchanged), knee row 62.5, ankle 74.5.
+Poses: `tools/blender/electra_leg_rebase.py` (2-bone IK to the old ankles with the new lengths, adapted from
+`thorn_leg_rebase.py`), then `electra_pose_overrides.py` (m41 f2-f3, m42), then `fit_electra_ground.py` (131 frames).
+
+Silhouette IoU (render_pose3d_batch at 8x vs sprite, indicative only), before -> after:
+m11 f0 0.634 -> 0.616, m10 f0 0.598 -> 0.577, m41 f2 0.531 -> 0.533, m41 f3 0.515 -> 0.525, m42 f0-f3
+0.474/0.478/0.429/0.433 -> 0.478/0.480/0.428/0.434. Idle/walk drop ~0.02 (ground shift + longer legs vs the old fit);
+the kick gains ~0.01. Mechlab f00 front mismatch spr-only 7% / model-only 14%, P channel 4%. Tests: 180 tests, 0 failures.
+Strips (m11, m10, m42, m41 with colours) show attached thigh-knee-shin; the m41 kick leg is attached but still shorter
+than the sprite's.

@@ -131,7 +131,7 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "primary": 66
+    "primary": 92
    },
    "material": "electra_leg_r_paint",
    "stats": {}
@@ -175,7 +175,7 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "primary": 66
+    "primary": 92
    },
    "material": "electra_leg_l_paint",
    "stats": {}

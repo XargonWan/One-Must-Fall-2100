@@ -53,8 +53,9 @@ Z_NECK = FR(15.0)
 Z_SHO = FR(20.5)
 Z_WAIST = FR(40.0)
 Z_HIPJ = FR(52.0)
-Z_KNEE = FR(63.0)
-Z_ANKLE = FR(74.0)
+Z_LHIP = FR(47.5)  # leg hip joint inside the V (sprite leg starts at row ~47); pelvis/spine pivot stays at Z_HIPJ
+Z_KNEE = FR(62.5)
+Z_ANKLE = FR(74.5)
 Z_SOLE = FB(79)
 X_ARM = 2.5
 Y_SHO = 16.0
@@ -76,7 +77,7 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"upperarm_{_s}": ((X_ARM, _g * Y_SHO, Z_SHO), (X_ARM, _g * Y_ELB, Z_SHO)),
         f"forearm_{_s}": ((X_ARM, _g * Y_ELB, Z_SHO), (X_ARM, _g * Y_WRI, Z_SHO)),
         f"hand_{_s}": ((X_ARM, _g * Y_WRI, Z_SHO), (X_ARM, _g * Y_HAND, Z_SHO)),
-        f"thigh_{_s}": ((0, _g * Y_LEG, Z_HIPJ), (0, _g * Y_LEG, Z_KNEE)),
+        f"thigh_{_s}": ((0, _g * Y_LEG, Z_LHIP), (0, _g * Y_LEG, Z_KNEE)),
         f"shin_{_s}": ((0, _g * Y_LEG, Z_KNEE), (0, _g * Y_LEG, Z_ANKLE)),
         f"foot_{_s}": ((0, _g * Y_LEG, Z_ANKLE), (4.0, _g * Y_LEG, Z_SOLE + 1.0)),
     })
@@ -149,14 +150,22 @@ add("bolt", "hand", loft("y", [
 # owner rebuild: the red legs are the outer bands beside the cream V (row 46 cols 59-63 widening to row 61
 # cols 62-70), then separate legs (1-col gap) narrowing to cols 66-70 at row 74; side cols 4-13
 add("thigh", "thigh", loft("z", [
-    (FB(63), rect(XF(5.5), XB(11), YL(62), -0.6, 1.0)),
-    (FT(52), rect(XF(6), XB(10.5), YL(60), -0.6, 1.0)),
-    (FT(46), rect(XF(6), XB(11), YL(59), YL(65), 1.0)),
+    (FB(65), rect(XF(4.5), XB(12.5), YL(61), -0.6, 1.0)),  # thigh tail runs on into the knee block
+    (FT(58), rect(XF(4.5), XB(12.5), YL(60.5), -0.6, 1.0)),
+    (FT(52), rect(XF(4.5), XB(12), YL(60), -0.6, 1.0)),
+    (FT(46), rect(XF(5), XB(11), YL(59), YL(65), 1.0)),
+], P), both=True)
+# sprite legs (docs/comparison/ELECTRA_DETAILS.md): hip row 47.5, knee 62.5 (9 cols per leg), ankle 74.5 (5 cols),
+# side cols 4-13. Knee block overlaps the thigh tail and the shin head by >= 1.5 px.
+add("knee", "shin", loft("z", [
+    (FB(66), rect(XF(4.5), XB(12.5), YL(61.5), -0.6, 1.0)),
+    (FT(62), rect(XF(4), XB(13), YL(61), -0.6, 1.0)),
+    (FT(60), rect(XF(4.5), XB(12.5), YL(61.5), -0.6, 1.0)),
 ], P), both=True)
 add("shin", "shin", loft("z", [
-    (FB(74.5), rect(XF(6.5), XB(10), YL(66), -0.6, 0.8)),
-    (FT(66), rect(XF(6), XB(10.5), YL(64), -0.6, 0.9)),
-    (FT(63), rect(XF(5.5), XB(11), YL(62), -0.6, 1.0)),
+    (FB(75), rect(XF(5.5), XB(11.5), YL(65.6), -0.6, 0.8)),
+    (FT(68), rect(XF(5), XB(12), YL(64), -0.6, 0.9)),
+    (FT(61), rect(XF(4.5), XB(12.5), YL(61.5), -0.6, 1.0)),  # shin head runs up inside the knee block
 ], P), both=True)
 _yc = -Y_LEG
 # splayed foot points (side view rows 74-80: one to the front to x 8.6, one back to x -6.4; front view: one
