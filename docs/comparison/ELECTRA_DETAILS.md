@@ -22,3 +22,47 @@ pre-rendered shading against flat colours.
 In game: the blank strips from the interrupted run (4-13 KB PNGs) were an environment problem, not the model.
 The Wayland session was not rendering overnight, and a Katana strip taken at the same time was blank too. With
 the display back, the same scripts produce normal screenshots.
+
+
+## Visual audit, step 1 (poses.json e00cf19, model a946c4c; nothing changed in this step)
+
+Evidence (local only, they contain original sprites): sprite | 3D | 50% blend sheets from `tools/comparison/audit_sheet.py`
+(`render_pose3d_batch.py` renders, 180 frames of 29 moves incl. all frames of idle m11, walk m10, punch m42, kick m41),
+in-game strips from `tools/dev/pose_strip.gd --colors=0,1,2` (m11, m10, m42, m41), a wide TRAINING screenshot
+(`versus_proto.tscn -- --training --versus-hars=4,0 --versus-view=2`) and `har_sheet.py` MECHLAB views 0/3/5/10 at 8x
+(`--px 2`). Every sheet was viewed. Per-frame IoU: idle 0.65-0.67, walk 0.66-0.77, punch m42 0.45-0.50, kick m41
+0.53-0.63 (f3 0.53), m8 0.11-0.26, m32 f1 0.14, m38 f1 0.44 (effect/tiny sprites included, IoU is only a guide).
+IoU 0.46 is mostly one wrong-ish idle body plus limbs that are the wrong length, see below.
+
+### Problem table
+
+| # | Class | Moves / frames | What is wrong (seen in the blend) | Probable cause |
+|---|---|---|---|---|
+| 1 | Limb-role swap / missing kick leg | m41 f1-f3 (kick), m31 f1, m34-m37, m40 f1 | Sprite kicks with a LEG: long red horizontal limb out of the lower body (f2/f3). In 3D both legs hang down and the ARM is stretched sideways (teal arm in the strip, in all 4 frames and the mirrored P2 row). Lint also flags m41 f2/f3 shin_l inside the torso and f3 foot_r roll 85 deg. | Silhouette fits an arm as well as a leg; legs too short to reach the target |
+| 2 | Limb-role swap / wrong limb | m42 f0-f3 (punch) | Sprite: ONE arm punches straight forward at chest height. 3D: arm punches lower and short, and a LEG (shin_r/foot_r) crosses the front of the torso (lint 1.0 on all 4 frames). Whole body leans forward as a hunched shield, head hidden. IoU 0.45-0.50 | arm/leg ambiguity, no torso pitch limit |
+| 3 | Limb clipping through torso/head | m11 f3-f9 (idle), m10 f3-f4 | forearm_r/forearm_l inside the chest shield (lint 0.8-1.0) and head (0.24-0.37): the raised right forearm is drawn as a red spear crossing the blue chest (f7) or poking up beside the crown (f8, f9). Sprite: forearm outside the chest, hand with the dark electric arc beside it | arm bones rotated across the chest plane because the model chest is much deeper than the sprite |
+| 4 | Limbs through torso (whole moves) | see lint list below | m13 all 25 frames, m9 f1,f6-f23 (jump), m25, m34-m37, m40, m16-m19, m55, m57, m38/m39 are the worst | mixed: true clipping and lint false positives (m55/m57 are the round effect sprites, IoU 0.89) |
+| 5 | Head position | m11 all, m10 f2-f4, m42, m41 | Sprite head = two cream V horns with a small red wedge, sitting ON TOP of the chest triangle at the shoulder line. The model crown is a tall flat grey fan that rises ~15-20% higher than the sprite horns, its red patch is smaller, and in punch/kick the head is lost behind the shield or tilts sideways (m42, m41 f2). In-game (training) the crown reads as an orange cone above a big blue plate | crown/face parts too tall; no head rotation limit |
+| 6 | Hands crooked / wrong shape | m11 f3-f9, m42, m41 | Hand = tiny pointed spear (red) that in idle f3-f9 points up/forward off-axis and in f7 lies across the chest. Sprite hands are small red wedges at the end of a horizontal red forearm with a dark arc. Strips show a flat teal rod with no wrist | `hand` bone roll up to 85 deg vs forearm (lint roll), hand part is a rod |
+| 7 | Joints disconnected / clipping | m10 f2-f4, m9 jump, m1 f4-f5 | Thigh is hidden in the pelvis V, the red shin starts at the pelvis tip: the leg reads as ONE short stub; sprite has a long cream thigh then red shin with a knee. In walk f3/f4 the lower leg is a separate dark block beside the body, in f2 a grey slab hangs under the chest (belt gap). Shoulder spike and arm start at different heights (spike on the shield, arm below it) | `thigh`/`shin` lengths ~55% of the sprite; parts overlap but no knee |
+| 8 | Ground contact | idle m11 f0-f2 (-1.9/-1.8/-2.8 sprite px), m10 f0 (-2.4), m1 f4-f5 (-3.9), m4 f1-f4 (-2.6), m9 f16 (-4.0), m20 f5 (-3.6), m25 f0 (-4.2), m34/m40 f1 (-6.2), m16 f0-f2 (-2.5) | Lowest model pixel above the lowest sprite pixel (negative = floating). In game the feet are 1-3 px high and the claw toes spread thin, so Electra seems to hover a little in the TRAINING shot | pose root height not re-fitted to the sprite's lowest row |
+| 9 | Chest/armour: geometry that should be smooth, details as plates | MECHLAB 0/3/5/10 and all frames | Sprite/HD chest = one smooth blue triangle shield (flat colour, dark dot). Model = faceted shield with a raised bevel/edge and a second blue slab behind it, in side view a full-height deep blue box (side blue 24% mismatch vs sprite blue strip). Cream body is a faceted wedge with seams (side view S 43% mismatch). HD ornaments (rivets, ridges, gold trims) are not wanted as geometry: the chest/body should be a clean smooth surface and the ornaments (V crest line, dot, rivets) appliqué plates | chest_t/body made from chamfered boxes |
+| 10 | Proportions vs sprite (8x, MECHLAB) | v0 / v5 / v10 | Front width model 141 px vs sprite 142 (arm span OK). Height 83 vs 80 (+4%) at alpha 127 vs 40. Side depth 16 vs 18 px at the bbox, but the model is thicker at the chest (blue slab) and thinner at the legs. Torso/chest in front: model shield ~15% wider than the sprite's inverted triangle and 10% shorter; cream shoulder arms 20% thicker; legs: red shin band ~85% of sprite width, V gap 1 px vs sprite 1-2 px. Frame mismatch: spr-only 7-13%, model-only 13-24% | measured numbers in `electra_parts.py` fitted on the front only |
+| 11 | Colour / materials | in game | Sprite channels: cream torso+arms (secondary), red legs/forearms (primary), blue chest. In the strips (`--colors=0,1,2`) the body shows red (primary), legs teal and chest blue, i.e. cream/red channels are swapped between torso and legs vs the sprite; in the training shot the legs are GREY steel. Model flat grey-beige in the Blender render vs the sprite's warm cream; HD gloss/gold (HD shows gold lower legs, an AI recolour of the red legs: ignore, sprite wins). Electric arcs are painted in the sprite (dark grey spiky star next to the hand): no particle/arc effect on the 3D hand | paint channels P/S assigned on the wrong parts; joint paint = steel |
+| 12 | Mirroring / facing | m11-m42 strips, third row | Mirrored P2 row shows the body facing the camera but the arms/legs mirrored: crown tilts away and the punch arm points left correctly; no popping seen, but the shield is rotated ~15 deg between the right-facing and the mirrored rows | yaw 60 deg library vs mirror |
+| 13 | Fallback frames / empty renders | m8 f0-f2 (IoU 0.11-0.26), m32 f1 (0.14), m38 f1 (0.44) | Tiny/strip sprites (arc effect, thin horizontal bar): 3D draws a body or a floor-lying slab that does not match; check `--log-3d-fallbacks` before the poses are traced | effect sprites in the pose library |
+
+### Pose lint (`tools/blender/electra_pose_lint.py`, adapted from thorn_pose_lint.py; spine has no proxy points)
+
+225 violating (move, frame) in the 340-pose library, worst: m38 f0-f2, m39 f0-f2, m32 f0, m9 f20. Violations per move (all frames
+flagged): m1: f0,1,2,3,4,5,6,7; m2: f0,1,2; m4: f0,1,2,3,4; m6: f0; m7: f0,1,2,3,4; m8: f0,1,2,3; m9: f1,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23; m10: f1,2,3,4; m11: f3,4,5,6,7,8,9; m13: f0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24; m16: f0,1,2,3; m17: f0,1,2,3; m18: f0,1,2,3; m19: f0,1,2,3; m20: f0,1,2,3,4,5,6,7; m22: f0,1,2,3,4,5; m23: f1,2,3; m24: f1,2,3; m25: f0,1,2,3,4,5,6,7,8,9; m26: f0,3; m27: f4,5; m28: f4,5; m29: f0; m30: f4,5; m31: f0,1,2,3; m32: f0,1,2; m33: f0,1,2,3; m34: f0,1,2,3,4,5,6; m35: f0,1,2,3,4,5,6; m36: f0,1,2,3,4,5,6; m37: f0,1,2,3,4,5,6; m38: f0,1,2,3; m39: f0,1,2,3; m40: f0,1,2,3,4,5,6; m41: f1,2,3; m42: f0,1,2,3; m44: f0,1,2,3; m45: f0,1,2,3; m49: f0,1,2,3,4; m50: f1,2,3; m55: f0,1,2,3,4,5; m57: f0,1,2,3,4,5.
+Core moves: m11 idle f3-f9 (forearm through chest+head), m10 walk f1-f4 (shin/forearm in torso), m42 punch f0-f3 (shin_r
+through torso 1.0), m41 kick f1-f3 (shin_l/foot_l in torso, f3 foot_r roll 85). Run: `uv run -q --no-project --with numpy python
+tools/blender/electra_pose_lint.py [--moves 11,41]` (exit code 1 while violations remain). The torso capsule is generous for this
+wide shield, so treat a share of 1.0 on forearms as certain and below 0.3 as to-be-checked by eye.
+
+### Order of fixing (next steps)
+
+1. Re-measure leg/arm lengths and the crown height from the 8x sprite, lengthen thigh/shin (problems 1, 7, 8, 10).
+2. Smooth chest/body plus appliqué plates, colour channels P/S (9, 11).
+3. Hand-authored IK overrides for kick/punch limb roles, then lint to zero on idle/walk/punch/kick (1-6).
