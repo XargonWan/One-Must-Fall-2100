@@ -79,3 +79,26 @@ Tool: `tools/blender/fit_thorn_limbs.py` re-solves chosen frames with `fit_pose_
 Poses.json: 12 frames changed, same 299 keys (sprite fallbacks unchanged).
 
 Further frames seen on the "judged OK" moves (viewed 1-8, 10, 11, 16-20; 12-14 are tiny effect-like frames, unreadable at this scale): not fixed, possible limb confusion at 16 f3 and f6 and 17 f3 and f6 (sprite raises arms with a long trailing leg; 3D shows folded short limbs), 20 f0 and f4 (arm/leg tangle at the head, ambiguous). Moves 1-8, 10, 11, 18, 19 read fine.
+
+## Head and leg proportions pass (owner: "head malformed, protrusions the original does not have")
+
+Method: 8x nearest crops of the original sprite, HD and our MECHLAB render, front / 3-4 / side, plus 50% blend, all viewed.
+
+Head, original: a smooth BELL helmet, straight cylinder (front rows 3-10 = ~19 cols wide, side ~13 deep) with a rounded dome top
+(rows 0-2 narrowing), two round lenses on the front, a thin red strip between them. Ours before: a chamfered box slab with a flat top,
+hard corner bevels and a flared base (the bevel corners read as protrusions in the 3-4 and side views), octagon plates for eyes.
+Ours had that extra, the original lacks: flat top, four chamfer ridges up the sides, flared lower rim; lacks nothing (the gold
+bracket between the HD lenses is HD-only, not in the sprite, not added).
+Rebuilt: 24-sided elliptical loft (half width 9, half depth 6, centre x -0.5), dome sections from row 3 to the top, smooth shaded;
+eyes = spheres r 2.7 proud 0.8 px (S paint), red face strip kept.
+
+Legs, sprite (px, reading targets in thorn_kick_targets.json): kick m41 f2 thigh 26 + shin 22 (hip->ankle 46-48), f3 thigh 25 + shin ~31
+(reading less certain); standing thigh 15-16, shin 19-25 (bent). Model before: thigh bone 12, shin 24 (~38 total). Now: hip ball moved up
+into the V tip (Z_HIPL = row 27, Y_HIP 2.0), thigh bone ~24, shin unchanged 24, knee/ankle/foot parts and MECHLAB look unchanged,
+upper thigh strut extended up inside the V.
+Poses: `tools/blender/thorn_leg_rebase.py <old proxy>` re-expresses all 299 frames (hip follows pelvis, 2-bone IK with the new lengths to the
+OLD ankle position, knee on the old knee's side, foot rotation kept); then `thorn_kick_overrides.py` re-solves m41 f2/f3 with slide 4
+(was 20: the longer leg reaches without sliding the hip). Test frame IoU old->new: 41:2 .624->.640, 41:3 .639->.621, 11:0 .632->.652,
+42:2 .520->.561, 1:2 .636->.638, 18:2 .642->.641.
+Still not right: m42 f0/f2 limb roles (unchanged), 41:3 kick leg a little short/low, standing leg frames only IK-rebased, not re-traced from the
+sprite (a full leg re-trace as for Chronos was not run).
