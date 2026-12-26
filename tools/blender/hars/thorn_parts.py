@@ -67,7 +67,8 @@ Y_SHO = 16.5  # owner: shoulder pivot under the yoke plate (was 22 = yoke edge: 
 Y_ELB = 40.0
 Z_WRI = FR(37.0)
 Z_HAND = FR(44.0)
-Y_HIP = 3.5
+Y_HIP = 2.0  # hip BALL now sits up in the V tip (row 27): thigh bone ~24 long (was 12; sprite kick thigh 25-26 px)
+Z_HIPL = FR(27.0)
 Y_KNEE = 11.5
 Y_ANK = 11.0
 
@@ -84,7 +85,7 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"upperarm_{_s}": ((0, _g * Y_SHO, Z_SHO), (0, _g * Y_ELB, Z_SHO)),
         f"forearm_{_s}": ((0, _g * Y_ELB, Z_SHO), (0, _g * Y_ELB, Z_WRI)),
         f"hand_{_s}": ((0, _g * Y_ELB, Z_WRI), (0, _g * (Y_ELB - 1.0), Z_HAND)),
-        f"thigh_{_s}": ((0, _g * Y_HIP, Z_HIPJ), (0, _g * Y_KNEE, Z_KNEE)),
+        f"thigh_{_s}": ((0, _g * Y_HIP, Z_HIPL), (0, _g * Y_KNEE, Z_KNEE)),
         f"shin_{_s}": ((0, _g * Y_KNEE, Z_KNEE), (0, _g * Y_ANK, Z_ANKLE)),
         f"foot_{_s}": ((0, _g * Y_ANK, Z_ANKLE), (7.0, _g * Y_ANK, Z_SOLE + 1.0)),
     })
@@ -94,18 +95,41 @@ add = adder(PARTS)
 
 # ---------------------------------------------------------------- head: dome, front rows 0-10 cols 64-83,
 # side rows 0-7 cols 7-19; cream eyes rows 3-7, red nose/mouth between them
-add("head", "head", loft("z", [  # rounded dome: front rows 0/1/2 are 9/14/18 cols wide, side 6/11/13 deep
-    (FB(10.5), rect(XF(6.5), XB(19.5), YL(65), YR(82), 2.0)),
-    (FT(4), rect(XF(7), XB(19), YL(65), YR(82), 2.0)),
-    (FT(2.5), rect(XF(8), XB(18), YL(66.5), YR(80.5), 2.0)),
-    (FT(1.2), rect(XF(10), XB(15.5), YL(69), YR(78), 1.5)),
-    (Z_TOP, rect(XF(12), XB(14), YL(71), YR(76), 1.0)),
+_HX, _HA, _HB = -0.5, 6.0, 9.0  # head centre x, half depth, half width (front cols 65-82, side cols 7-19)
+
+
+def _ell(k, n=24, cx=_HX, a=_HA, b=_HB):
+    """Elliptical ring of the z-lofts: points (x, y), a = half depth, b = half width, scaled by k."""
+    return [(cx + a * k * math.cos(2 * math.pi * i / n), b * k * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+# owner: 'head malformed, protrusions the original lacks'. The original is a smooth BELL helmet: straight cylinder
+# (front rows 3-10 = 19 cols, side 13) with a rounded dome, no flat top, no corner chamfers, no flared rim.
+add("head", "head", loft("z", [
+    (FB(10.5), _ell(0.96)),
+    (FT(8), _ell(1.0)),
+    (FT(3), _ell(1.0)),
+    (FT(2), _ell(0.95)),
+    (FT(1.2), _ell(0.84)),
+    (FT(0.5), _ell(0.62)),
+    (Z_TOP - 0.15, _ell(0.34)),
+    (Z_TOP, _ell(0.12)),
 ], T))
-# HD detail: big ROUND eyes (octagons, r 2.7) proud of the face, centred on the S clusters cols 68-72
+# HD detail: big ROUND eye lenses (spheres r 2.7) proud of the face, centred on the S clusters cols 68-72
 _ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # +1: the front face projects 1 row low
-add("eye", "head", prism("x", XF(7) - 0.7, XF(7) + 0.9,
-                         [(_ey + 2.7 * math.cos(math.radians(22.5 + 45 * _k)),
-                           _ez + 2.7 * math.sin(math.radians(22.5 + 45 * _k))) for _k in range(8)], S), both=True)
+
+
+def _sph(y0, z0, r, x0, n=16):
+    secs = []
+    for j in range(9):
+        t = math.pi * (j / 8.0)
+        rr = max(r * math.sin(t), 0.08)
+        secs.append((x0 + r * 0.8 * math.cos(t),
+                     [(y0 + rr * math.cos(2 * math.pi * i / n), z0 + rr * math.sin(2 * math.pi * i / n)) for i in range(n)]))
+    return secs
+
+
+add("eye", "head", loft("x", _sph(_ey, _ez, 2.7, _HX + _HA - 1.4), S), both=True)
 # red face strip: 2 cols between the eyes (rows 3-7), widening to cols 72-77 at the chin (rows 8-12)
 add("mouth", "head", prism("x", XF(7) - 0.7, XF(7) + 0.6, [(y, z + 1.0) for y, z in [(YL(73), FT(3)), (YR(74), FT(3)), (YR(74), FT(7.5)),
                                                             (YR(77), FT(8.5)), (YR(77), FB(10.5)), (YL(72), FB(10.5)),
@@ -155,6 +179,7 @@ _hip, _kn = (0.0, -Y_HIP, FB(37.5)), (0.0, -Y_KNEE, FT(48))
 add("thigh", "thigh", loft("z", [
     (FT(48), rect(XF(11), XB(14), YL(62), YR(65), 0.6)),
     (FT(37), rect(XF(11), XB(14), YL(67), YR(70), 0.6)),
+    (FT(28), rect(XF(11), XB(14), YL(70.5), YR(73.5), 0.6)),  # upper thigh runs up inside the V tip to the hip ball
 ], T), both=True)
 add("knee", "shin", loft("z", [  # rows 48-59 cols 58-67, side x 4.5..-6.5
     (FB(59.5), rect(XF(9), XB(17), YL(59), YR(67), 1.5)),

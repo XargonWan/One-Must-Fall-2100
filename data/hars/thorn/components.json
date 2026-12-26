@@ -52,8 +52,8 @@
     "beak"
    ],
    "faces_per_channel": {
-    "tertiary": 34,
-    "secondary": 20,
+    "tertiary": 170,
+    "secondary": 260,
     "primary": 10
    },
    "material": "thorn_head_paint",
@@ -117,7 +117,7 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "primary": 75,
+    "primary": 105,
     "tertiary": 20,
     "secondary": 32
    },
@@ -142,7 +142,7 @@
     "talon_r"
    ],
    "faces_per_channel": {
-    "tertiary": 26,
+    "tertiary": 34,
     "primary": 36,
     "secondary": 36
    },
@@ -166,7 +166,7 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 75,
+    "primary": 105,
     "tertiary": 20,
     "secondary": 32
    },
@@ -191,7 +191,7 @@
     "talon_l"
    ],
    "faces_per_channel": {
-    "tertiary": 26,
+    "tertiary": 34,
     "primary": 36,
     "secondary": 36
    },
