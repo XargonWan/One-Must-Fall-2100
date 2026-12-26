@@ -87,3 +87,25 @@ Kick leg now reaches the sprite's foot; remaining m42 error is arms/foot shape. 
 the rebase only follows the OLD ankle positions (fitted to short legs, narrow stance): the wide-squat stance (problem 3)
 needs its own IK pass from sprite readings. Mechlab T-pose legs now extend ~10% below the turntable sprite (trade-off for the
 kick reach).
+
+
+## Stance and guard-arm poses (audit #3, #4) + ground contact
+
+Targets read from the sprite channels (`tools/blender/nova_kick_targets.json`, keys 11:0-4, 10:0, 41:0-2, 51:0; hip/knee/ankle/toe of both legs,
+elbow/hand of both arms; applied with `nova_pose_overrides.py --only ...` on the pre-stance poses.json). The leg rebuild made the bones
+(thigh 30 px + shin 27 px) much longer than the squatting sprite's projected legs (~17 + 18 px), so the old screen-plane IK bulged the knees
+sideways. New target flag `"depth": 1` (thorn_kick_overrides.py, optional, other HARs unaffected) keeps the 2D readings of knee/elbow and
+ankle/hand exact and moves the joint in depth so the bones keep their length: that gives the wide deep squat and the raised guard arm
+(upper arm up-out, elbow ring at (13,31), forearm bent back to the fist in front of the belt).
+Kept old poses (new targets scored lower and are not visibly better): m10 f1, m10 f2, m16 f0. m10 f3/f4 and m41 f0 wrist/ankle roll
+reduced to <= 70 deg by slerping hand/foot toward their parent bone.
+
+Ground: `tools/blender/fit_nova_ground.py` (from fit_thorn_ground.py, MAXD 4.5 px, planted frames only; measured with `tools/dev/pose_ground.gd`):
+9 of the m11/m10/m41 frames shifted (max 3.25 px), re-measure shifts 0.
+
+Silhouette IoU (3D vs sprite, same scale, before -> after): m11 f0-4 0.576/0.596/0.601/0.609/0.645 -> 0.615/0.641/0.589/0.587/0.522;
+m10 f0-2 0.575/0.605/0.661 -> 0.632/0.605/0.661; m41 f0-2 0.589/0.594/0.578 -> 0.639/0.618/0.618; m42 f0-2 unchanged 0.474/0.539/0.475.
+Mean m11 0.605 -> 0.591 (idle f4 and f2/f3 lose a few points: boots are shorter/tilted vs the sprite's long feet), m10 0.614 -> 0.633, m41 0.587 -> 0.625.
+IoU is only a guide: the in-game strips (`pose_strip.gd --colors=0,1,2`) now read as the sprite's squat with the raised near guard arm, no pops.
+Mechlab front IoU unchanged (model not touched, 0.845). Lint: m11/m10/m41 roll clean; remaining m11 `torso hand_r` is the guard fist in front of the belt,
+as in the sprite. Open: m42 hand/foot rolls (kick frames), boots read short/tilted in the 3/4 view, head position (#5).
