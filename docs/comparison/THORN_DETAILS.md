@@ -61,3 +61,20 @@ Method: every move in data/hars/thorn/poses.json (all frames) rendered with `ren
 | 15 (jump) | f2, f3 | Sprite raised arms; 3D shows a single vertical limb above the head (reads like a leg/spike) and a leg-like block on the other side. |
 
 Judged OK or too ambiguous to call: moves 1-8, 10-14, 16-20, 23, 24, 29, 30, 32, 33, 35-38, 40, 44, 49, 55-57, and the other frames of 9.
+
+### Limb swap pass (step 2)
+
+Tool: `tools/blender/fit_thorn_limbs.py` re-solves chosen frames with `fit_pose_library_3d.GUARD` (arm tips above the hip line, foot tips below the shoulder line, no crossing); sheets from `tools/comparison/limb_sheet.py` (sprite | old 3D | new 3D | blend). Per frame the better of old/new by rendered silhouette IoU was kept, then judged by eye.
+
+| move:frame | result |
+|---|---|
+| 43:2 | new kept (IoU 0.60 -> 0.62): bent planted leg and raised arm now read right |
+| 34:2, 34:3, 34:4 | new kept (0.50->0.52, 0.51->0.54, 0.49->0.56): rear leg now stretches down-left, arm on top; still only roughly matches |
+| 39:4, 39:5, 50:4, 50:5 | new kept (0.47->0.54, 0.54->0.59): leg no longer folded under the body, arm + leg both reach left |
+| 48:1, 48:2 | new kept (0.60->0.60, 0.59->0.63): both feet on the ground, arms raised |
+| 15:2, 15:3 | new kept (0.54->0.57, 0.49->0.50): single vertical limb above the head gone; still not exact |
+| 41:2, 41:3, 42:0, 42:2 | STILL WRONG, old poses kept (re-solve was worse: 0.67->0.59, 0.66->0.61, 0.61->0.50, 0.56->0.52). The guard never binds there (penalty 0, also at weight 1.5) because the confusion is not about height: the silhouette fits an arm-driven kick as well as a leg kick. Needs hand-authored overrides or the solver's chain-reach/length priors. |
+
+Poses.json: 12 frames changed, same 299 keys (sprite fallbacks unchanged).
+
+Further frames seen on the "judged OK" moves (viewed 1-8, 10, 11, 16-20; 12-14 are tiny effect-like frames, unreadable at this scale): not fixed, possible limb confusion at 16 f3 and f6 and 17 f3 and f6 (sprite raises arms with a long trailing leg; 3D shows folded short limbs), 20 f0 and f4 (arm/leg tangle at the head, ambiguous). Moves 1-8, 10, 11, 18, 19 read fine.

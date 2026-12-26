@@ -47,6 +47,7 @@ DEPTH_PENALTY = 0.002  # IoU per rad of out-of-plane rotation (silhouettes barel
 W_CH = {1: 0.35, 2: 0.2}
 DEPTH_PENALTY_BONE = {"thigh_r": 0.012, "thigh_l": 0.012, "shin_r": 0.008, "shin_l": 0.008}
 G = None  # per-process state
+GUARD = None  # optional callable(M, ang, off) -> penalty subtracted from every score (limb-assignment guard)
 
 
 def rot(axis, a):
@@ -168,6 +169,8 @@ def fit_frame(M, ch, starts):
         uni = (m | Tp).sum()
         pen = sum((abs(a[1]) + abs(a[2])) * DEPTH_PENALTY_BONE.get(b, DEPTH_PENALTY) for b, a in ang.items())
         sc = inter / max(uni, 1) - pen
+        if GUARD is not None:
+            sc -= GUARD(M, ang, off)
         if True:
             cm = M.chmasks(ang, off, ch["x"] - pad, ch["y"] - pad, W + 2 * pad, H + 2 * pad)
             for k, t in TC.items():
