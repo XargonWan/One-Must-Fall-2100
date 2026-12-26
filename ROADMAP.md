@@ -68,3 +68,5 @@ Kreissack lines (owner, 2026-12-26): the live-Kreissack prefight lines in data/p
 
 ## Final pass after models and animations: SCALE CHECK (owner, 2026-12-26)
 Put the HARs in correct relative SCALE. For every pair (Jaguar+Pyros, Jaguar+Thorn, Pyros+Thorn, Gargoyle+Jaguar, ... all 55 pairs, grouped in contact sheets): render both 3D models with a FIXED camera (the old fixed one, not the dynamic camera) overlaid on their original SPRITES at the same scale and positions (standing idle, both facings), and check heights/widths/feet line/head line against the sprites; fix scale factors per HAR (single scale constant per HAR in data) until all pairs match. Also check in-game against the sprite fallback. Tool: tools/comparison/scale_pairs.py (to write), report sheets in ~/.hermes/cache/scratch/scale/.
+
+HAR queue (owner, 2 at a time until 07:00, then 1; follow docs/comparison/HAR_PASS_PLAYBOOK.md): Electra (step 2 poses running), Nova (audit running), Gargoyle, Flail, Shadow v2, Katana, Chronos, Pyros, Shredder (detachable hands), Jaguar and Thorn (re-verify with the hangar overlay).
