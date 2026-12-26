@@ -65,3 +65,6 @@ Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, crac
 Codex pages for pilots/Plug/Kreissack/arenas wait for the owner's lore decisions (docs/design/LORE_CONFLICTS.md).
 
 Kreissack lines (owner, 2026-12-26): the live-Kreissack prefight lines in data/pilots/prefight_lines.json and the Arcade ending on Kreissack belong to the 2097-replica Arcade. For 2100 (Kreissack dead, 3 years later) they must be EXAMINED AND REWRITTEN when the 2100 Arcade is built; the 2100 Arcade does not include him. Not now.
+
+## Final pass after models and animations: SCALE CHECK (owner, 2026-12-26)
+Put the HARs in correct relative SCALE. For every pair (Jaguar+Pyros, Jaguar+Thorn, Pyros+Thorn, Gargoyle+Jaguar, ... all 55 pairs, grouped in contact sheets): render both 3D models with a FIXED camera (the old fixed one, not the dynamic camera) overlaid on their original SPRITES at the same scale and positions (standing idle, both facings), and check heights/widths/feet line/head line against the sprites; fix scale factors per HAR (single scale constant per HAR in data) until all pairs match. Also check in-game against the sprite fallback. Tool: tools/comparison/scale_pairs.py (to write), report sheets in ~/.hermes/cache/scratch/scale/.
