@@ -100,3 +100,60 @@ spikes; VS screen and menu close-up checked; 80 tests green.
 ## Joint colour (fixed steel)
 - Joint balls (shoulder, elbow, wrist, hip, knee, ankle) and the waist/neck drums use paint channel 8 = STEEL (`sculpt_clean.STEEL`, vertex colour 0.62 grey): `har_recolor.gdshader` draws it light grey (bright half of the metal ramp + fresnel rim) for every colour scheme, like the original/HD grey rings. Before, they took paint channel P (red).
 - Verified: melee HAR page (blue scheme) joints grey/white, armour blue, balls touch both limb parts; pose strips idle/walk/punch/kick/cannon show no floating balls; CPU match `--log-3d-fallbacks`: 0 fallbacks. Note: pose_strip uses an empty palette, so it cannot show colour; colour checked on the melee page only (one scheme). Not done: per-joint HD zoom comparison sheets and a P2 mirrored colour check beyond the strip's mirrored row.
+
+## Proportions: original vs model (measurement, no model change)
+
+Method: MECHLAB turntable view 0 (front, T-pose, calibrated camera, same pixel scale; `reference/local/turntable/jaguar/f00.json`
+sprite mask, HD `f00.png`, model `build/jaguar/mech/m00.png`), masks at 4x, all values in native px of the 83 px tall figure
+(`/83` = normalised to height). The in-game fight idle (3/4 yaw) was NOT measured here: it needs a Godot render; do it as the
+next step. Joint crops (8x nearest, sprite | HD | ours) are local only (scratch `jp/joints.png`).
+
+| Measure (row/col) | Sprite | HD | Ours | Ours/sprite |
+|---|---|---|---|---|
+| Figure height | 83 | 83 | 83 | 1.00 |
+| Head width (row 5 / row 1) | 14 / 19 (.17 / .23) | 13.8 / 19.8 | 14.8 / 19.2 | 1.06 / 1.01 |
+| Shoulder spike to spike (row 10) | 36 | 36 | 36.6 | 1.0 |
+| Chest width at arm level (row 22) | 22 (.27) | 22 | 21.5 | 0.98 |
+| Chest/waist (row 25 / 30 / 36) | 20 / 19 / 17 | 19.8 / 19 / 16.8 | 19 / 18 / 16.2 | 0.95 |
+| Hip span, both legs (row 42 / 48) | 17 / 15 | 16.8 / 14.5 | 14.8 / 13.6 (split by a gap) | 0.88-0.9 |
+| Thigh, each (row 55 / 62) | 6 / 5-6 | 6 / 5.5 | 5.5 / 4.9 | 0.92 / 0.9 |
+| Shin, each (row 70 / 78) | 4-5 / 5-6 | 4.8 / 6.3 | 4.5-4.8 / 5 | 0.95 |
+| Upper arm thickness (col 34 / 30) | 8 / 6 (.10) | 7 / 6.2 | 7.2 / 6.8 | 0.9 / 1.1 |
+| Forearm thickness (col 15 / 100) | 6 | 5.5 / 6 | 6.5 / 7 | 1.1 |
+| Elbow joint (col 25) | 3 (limb 6-8: 0.4-0.5x) | 3.5 | 5.8 (ball, ~1.0x limb) | 1.9 |
+| Wrist hub (col 5) | 9 tall cross, hub ~3 | 9.2 | 5.5 ball (no cross) | ball 1.8x hub |
+| Shoulder joint (col 43) | 3 red band in a 6 tall arm root | 3.5 | ball 11 tall incl. spike root, ~1.8x | ~1.8 |
+
+Result: in the T-pose front the silhouette is within ~1 px nearly everywhere (head, spikes, chest, arms, legs); limbs are
+not thicker than the sprite (thigh/shin 5-10% thinner, hip span 10% narrower). What reads 'bulky' is the JOINTS:
+- Elbow, wrist, shoulder are 1.8-1.9x the sprite's joint, balls as wide as the limb or wider; the original joint is a
+  short thin pin/collar, 0.4-0.5x the limb thickness at the elbow.
+- Hip: drums are wider than the thigh (red ~7 px balls) against the sprite's small red pads ~4 px wide x 2 high.
+- Knee/ankle rings stick out sideways beyond the leg (sprite: leg-wide red pad/band, 5-6 px).
+- Hips: our two legs are separated by a gap from row 42, the sprite's thighs touch down to row ~52 (merged 17 px).
+
+### Original joints in words (8x crops)
+- Shoulder: no ball; a short red band (~3 px wide) between arm root and chest side, arm root a flat-ended block; the
+  spike sweeps up from the chest corner. HD: small gold collar ring.
+- Elbow: a narrow red pin/collar (3 px wide, half the limb height) between two tapered blocks; upper arm tapers to it,
+  forearm widens away from it. HD: small gold ring, limbs visibly pinched toward it.
+- Wrist: small red hub (~3 px) with a thin cross (claw bars: long vertical, short horizontal); the forearm tapers
+  toward it. No ball larger than the forearm end.
+- Hip: two small red pads/drums, flat, ~4 px wide, under the abdomen at the thigh tops; thighs start right below, the
+  two thighs touching. HD: small gold drums.
+- Knee: red pad ~4 px wide on the leg front, leg-width at most, small lip below; HD: gold ring flush with the leg.
+- Ankle: red band at the leg bottom, leg-width (slightly wider than shin), sitting on the foot; no protruding ring.
+
+### Recommended numeric changes (scale factors on `tools/blender/hars/jaguar_parts.py`, nothing applied)
+| Part | Change |
+|---|---|
+| `elbow` | 0.55x diameter, keep at least 1 px overlap into both limbs; make it a short collar along the arm axis |
+| `wrist` | 0.55x ball diameter, add/keep the cross (`claw_v` 9 px, `claw_h`) as the dominant element |
+| `shoulder_ball` | 0.55-0.6x; keep root buried in the chest side |
+| hip joint drums | 0.6x diameter, flatten (height 2 px), thighs 1.1x width (5.5 -> 6) and pulled together so they touch |
+| `knee` | ring 0.8x radius, never wider than the leg |
+| `ankle` | ring 0.85x radius, flush with shin width |
+| `thigh` / `shin` | thigh 1.08x, shin 1.03x width (silhouette is 5-10% thin) |
+| `upperarm` | 1.1x thickness at the root, taper to 0.75x at the elbow; `forearm` 0.9x at the elbow end, 1.0x at the wrist |
+| chest, head, spikes | unchanged (within 1-5%) |
+Then re-measure with the same script and check the fight idle (yaw view) before re-tracing poses.
