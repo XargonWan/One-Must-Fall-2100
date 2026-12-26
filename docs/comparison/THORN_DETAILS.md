@@ -120,3 +120,13 @@ Remaining differences: the stem reads narrower/pointier than the sprite's 6 cols
 - Slot half-width is now 0 from the eye line (row ~3) up: the dome is closed over the eyes and crown (v3 left it open to row ~0.7).
 - Red inner head: stem half-width constant ~3.2 px (6.4 cols) from the chin up to the eyes instead of tapering 2.5-3.3; widens to ~5 only behind the eyes (hidden by the rim). Eyes stay on the red piece.
 - Checked on MECHLAB model renders (front/3-4/side, 5x crops) by eye. NOT done: true 8x sprite|model|blend crops of each view, in-game screenshot.
+
+## Pose lint (tools/blender/thorn_pose_lint.py) and idle limb-through-face fix
+
+Bug seen in game (training, wide crouch): a clawed limb crosses the torso into the face. Cause: **move 11 (idle) frames 0-4**: the fit swapped limb roles, the left LEG (foot_l, rolled 144-179 deg against the shin) was folded up to chest/head height to cover the sprite's belly arm, while the left ARM stood on the ground in place of the leg. Fixed with IK (`thorn_kick_overrides.py`, targets `11:0`..`11:4` in `thorn_kick_targets.json`, new `level_foot` flag levels the foot): legs planted, back arm raised, belly arm hanging forward; lint reports 0 violations for move 11 afterwards, in-game strip viewed.
+
+Lint (head sphere / torso capsule penetration by forearm, hand, shin, foot points, wrist/ankle roll > 75 deg; moves 12, 14, 56 ignored). Before: 187 violating (move, frame); after: 182 violating (move, frame); worst: m13f14, m13f12, m13f13, m13f24, m7f0, m13f15, m7f1, m13f22
+
+Moves with violations before: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 16, 17, 18, 19, 20, 24, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 48, 49, 50, 55, 57]. Moves with violations after: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 15, 16, 17, 18, 19, 20, 24, 29, 30, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 48, 49, 50, 55, 57]. Full per-frame list: run the tool. NOT fixed: all frames other than m11 f0-4 (mostly foot roll from the same limb-role confusion; worst m13, m7, m44, m43, m49).
+
+Owner bugs 3-5 (chest ornament decal, knee/joint overlaps, foot ground contact) are NOT done yet.

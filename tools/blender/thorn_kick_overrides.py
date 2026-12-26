@@ -105,6 +105,14 @@ def main(out):
                 R1[n2] = arc(H[n3] - H[n2], V.T @ (Aa - K))
                 P1[n2] = P1[n1] + R1[n1] @ (H[n2] - H[n1])
                 done |= {n1, n2}
+                if grp == 0 and t.get("level_foot", False):
+                    # plant the foot: undo the old pose's roll/tilt by levelling the foot's forward axis in the screen plane
+                    e = np.array([1.0, 0, 0])
+                    cur = V @ (R1[n2] @ e)
+                    tgt = cur * np.array([1, 1, 0]); tgt /= max(np.linalg.norm(tgt), 1e-9)
+                    R1[n3] = V.T @ arc(cur, tgt) @ V @ R1[n2]
+                    P1[n3] = P1[n2] + R1[n2] @ (H[n3] - H[n2])
+                    done.add(n3)
         changed = set(done)
         for b in order:  # rigid follow of everything below an edited bone
             p = par[b]

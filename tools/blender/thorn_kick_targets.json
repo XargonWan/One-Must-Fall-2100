@@ -251,5 +251,245 @@
    }
   ],
   "status": "left on the solver pose: arm/leg IK scored worse (IoU -0.15) and the sprite limb reading is ambiguous"
+ },
+ "11:0": {
+  "legs": [
+   {
+    "knee": [
+     36,
+     49
+    ],
+    "ankle": [
+     36,
+     72
+    ],
+    "level_foot": true
+   },
+   {
+    "knee": [
+     88,
+     50
+    ],
+    "ankle": [
+     89,
+     74
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     23,
+     22
+    ],
+    "hand": [
+     21,
+     34
+    ]
+   },
+   {
+    "elbow": [
+     82,
+     48
+    ],
+    "hand": [
+     62,
+     57
+    ]
+   }
+  ]
+ },
+ "11:1": {
+  "legs": [
+   {
+    "knee": [
+     38,
+     43
+    ],
+    "ankle": [
+     37,
+     68
+    ],
+    "level_foot": true
+   },
+   {
+    "knee": [
+     88,
+     44
+    ],
+    "ankle": [
+     90,
+     68
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     25,
+     20
+    ],
+    "hand": [
+     22,
+     32
+    ]
+   },
+   {
+    "elbow": [
+     80,
+     45
+    ],
+    "hand": [
+     65,
+     55
+    ]
+   }
+  ]
+ },
+ "11:2": {
+  "legs": [
+   {
+    "knee": [
+     44,
+     43
+    ],
+    "ankle": [
+     39,
+     66
+    ],
+    "level_foot": true
+   },
+   {
+    "knee": [
+     92,
+     45
+    ],
+    "ankle": [
+     94,
+     68
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     26,
+     19
+    ],
+    "hand": [
+     23,
+     30
+    ]
+   },
+   {
+    "elbow": [
+     82,
+     47
+    ],
+    "hand": [
+     72,
+     55
+    ]
+   }
+  ]
+ },
+ "11:3": {
+  "legs": [
+   {
+    "knee": [
+     42,
+     42
+    ],
+    "ankle": [
+     40,
+     66
+    ],
+    "level_foot": true
+   },
+   {
+    "knee": [
+     92,
+     42
+    ],
+    "ankle": [
+     96,
+     66
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     27,
+     19
+    ],
+    "hand": [
+     24,
+     30
+    ]
+   },
+   {
+    "elbow": [
+     84,
+     48
+    ],
+    "hand": [
+     74,
+     57
+    ]
+   }
+  ]
+ },
+ "11:4": {
+  "legs": [
+   {
+    "knee": [
+     42,
+     40
+    ],
+    "ankle": [
+     40,
+     64
+    ],
+    "level_foot": true
+   },
+   {
+    "knee": [
+     96,
+     36
+    ],
+    "ankle": [
+     96,
+     64
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     28,
+     19
+    ],
+    "hand": [
+     26,
+     30
+    ]
+   },
+   {
+    "elbow": [
+     86,
+     47
+    ],
+    "hand": [
+     76,
+     57
+    ]
+   }
+  ]
  }
 }
