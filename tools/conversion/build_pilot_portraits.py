@@ -121,6 +121,8 @@ HEAD_BOTTOM = HEAD_TOP + HEAD_H
 # fraction of the crop height). The crop is centred on the head.
 KIND_BOX = {"big": (0.74, 0.07), "thumb": (0.80, 0.06), "vs": (0.70, 0.07),
             "hd": (0.70, 0.07), "cell": (0.66, 0.06)}
+# Per-pilot crop-box overrides: Crystal's wide hair is cut by the narrow 2:3 cell box.
+KIND_BOX_FIX = {("crystal", "cell"): (0.47, 0.05)}
 
 
 def head_box(img: Image.Image) -> tuple[float, float, float]:
@@ -176,8 +178,8 @@ def normalize(img: Image.Image, fix: dict | None = None) -> Image.Image:
     return out
 
 
-def std_crop(norm: Image.Image, w: int, h: int, kind: str) -> Image.Image:
-    f, m = KIND_BOX[kind]
+def std_crop(norm: Image.Image, w: int, h: int, kind: str, name: str = "") -> Image.Image:
+    f, m = KIND_BOX_FIX.get((name, kind), KIND_BOX[kind])
     ch = HEAD_H * STD / f
     cw = ch * w / h
     top = HEAD_TOP * STD - m * ch
@@ -242,7 +244,7 @@ def main() -> None:
                 continue
             if kind in MELEE_KINDS and slug(f.stem) not in roster:
                 continue
-            crop = std_crop(norm, w, h, kind)
+            crop = std_crop(norm, w, h, kind, slug(f.stem))
             crop.save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
         print(f.name, "->", slug(f.stem))
 
