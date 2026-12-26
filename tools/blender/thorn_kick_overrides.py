@@ -36,10 +36,11 @@ def arc(a, b):
     return np.eye(3) + K + K @ K / (1 + c)
 
 
-def main(out):
-    proxy = json.loads((ROOT / "build/thorn/proxy.json").read_text())
-    lib = json.loads((ROOT / "data/hars/thorn/poses.json").read_text())
-    tg = json.loads((ROOT / "tools/blender/thorn_kick_targets.json").read_text())
+def main(out, har="thorn", targets=None, flag="kick_override", only=None):
+    """HAR name and paths are parameters (nova_pose_overrides.py is a thin wrapper)."""
+    proxy = json.loads((ROOT / f"build/{har}/proxy.json").read_text())
+    lib = json.loads((ROOT / f"data/hars/{har}/poses.json").read_text())
+    tg = json.loads(Path(targets or ROOT / f"tools/blender/{har}_kick_targets.json").read_text())
     M = fp.Model(proxy, lib["yaw_deg"])
     V = M.V
     H = {b: np.array(proxy["head"][b], float) for b in proxy["bones"]}  # metres, model frame
@@ -51,7 +52,7 @@ def main(out):
         seen.add(b); order.append(b)
     for b in proxy["bones"]: visit(b)
     for key, spec in tg.items():
-        if key.startswith("_"): continue
+        if key.startswith("_") or (only and key not in only): continue
         m, f = key.split(":")
         ch = json.loads((ROOT / f"reference/local/hars/{lib['id']}/channels/m{int(m):02d}_f{int(f):02d}.json").read_text())
         ent = lib["poses"][m][f]["b"]
@@ -129,7 +130,7 @@ def main(out):
             if np.allclose(R, np.eye(3), atol=1e-4) and np.abs(dd).max() < 1e-6: continue
             new[b] = [round(float(v), 4) for v in (*fp.quat(C @ R @ C.T), *(C @ dd))]
         lib["poses"][m][f]["b"] = new
-        lib["poses"][m][f]["kick_override"] = True
+        lib["poses"][m][f][flag] = True
         print(key, "overridden", sorted(set(done)))
     Path(out).write_text(json.dumps(lib, separators=(",", ":")))
 

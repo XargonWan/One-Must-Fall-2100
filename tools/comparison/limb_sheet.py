@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 hid, od, nd, out, picks = sys.argv[1:6]
 chd = Path(f"reference/local/hars/{hid}/channels")
-S = 3
+S = int(__import__("os").environ.get("LS_SCALE","3"))
 rows = []
 for p in picks.split(","):
     m, f = (int(v) for v in p.split(":"))

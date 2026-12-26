@@ -1,0 +1,195 @@
+{
+ "_note": "Nova (HAR 10) m42 leg kick, read from reference/local/hars/10/channels/m42_fNN.png, sprite px (col,row) in the frame crop. Legs: hip/knee/ankle/toe; arms: shoulder-less elbow/hand.",
+ "42:0": {
+  "legs": [
+   {
+    "hip": [
+     52,
+     44
+    ],
+    "knee": [
+     82,
+     42
+    ],
+    "ankle": [
+     90,
+     66
+    ],
+    "toe": [
+     108,
+     66
+    ],
+    "slide": 14
+   },
+   {
+    "hip": [
+     48,
+     50
+    ],
+    "knee": [
+     42,
+     62
+    ],
+    "ankle": [
+     28,
+     84
+    ],
+    "toe": [
+     12,
+     88
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     50,
+     32
+    ],
+    "hand": [
+     58,
+     40
+    ]
+   },
+   {
+    "elbow": [
+     34,
+     26
+    ],
+    "hand": [
+     24,
+     27
+    ]
+   }
+  ]
+ },
+ "42:1": {
+  "legs": [
+   {
+    "hip": [
+     55,
+     40
+    ],
+    "knee": [
+     82,
+     29
+    ],
+    "ankle": [
+     102,
+     43
+    ],
+    "toe": [
+     120,
+     37
+    ],
+    "slide": 14
+   },
+   {
+    "hip": [
+     52,
+     50
+    ],
+    "knee": [
+     48,
+     60
+    ],
+    "ankle": [
+     35,
+     86
+    ],
+    "toe": [
+     22,
+     90
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     62,
+     30
+    ],
+    "hand": [
+     72,
+     26
+    ]
+   },
+   {
+    "elbow": [
+     34,
+     30
+    ],
+    "hand": [
+     25,
+     28
+    ]
+   }
+  ]
+ },
+ "42:2": {
+  "legs": [
+   {
+    "hip": [
+     62,
+     42
+    ],
+    "knee": [
+     98,
+     42
+    ],
+    "ankle": [
+     122,
+     45
+    ],
+    "toe": [
+     135,
+     36
+    ],
+    "slide": 14
+   },
+   {
+    "hip": [
+     62,
+     50
+    ],
+    "knee": [
+     60,
+     62
+    ],
+    "ankle": [
+     55,
+     85
+    ],
+    "toe": [
+     40,
+     92
+    ],
+    "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "elbow": [
+     62,
+     30
+    ],
+    "hand": [
+     72,
+     26
+    ]
+   },
+   {
+    "elbow": [
+     38,
+     31
+    ],
+    "hand": [
+     28,
+     32
+    ]
+   }
+  ]
+ }
+}
