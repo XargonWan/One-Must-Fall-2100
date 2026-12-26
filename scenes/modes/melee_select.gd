@@ -2,7 +2,8 @@
 ## (MIT, (C) OpenOMF Project): 5x2 cursor grid for P1 (red) / P2 (blue, violet when both on
 ## the same cell), pilot page with stats/bio, HAR page with idle animations, ESC back to the
 ## pilot page, punch selects, punch+kick undoes, 1P mode picks a random CPU pilot/HAR, the
-## Nova cheat (visit all cells, press down 11 times on Katana, select Flail).
+## Nova cheat (visit all cells, press down 11 times on Katana, select Flail): kept ONLY on the
+## 2D fallback (5x2 BK grid has no Nova cell); the HD HAR page lists Nova as a normal 11th cell.
 ## Deviations (docs/KNOWN_ISSUES.md): page fade darkens the whole screen instead of palette
 ## range 0..0x5F; the pilot-stat cheat and colour hotkeys are not ported.
 extends Control
@@ -45,6 +46,11 @@ var har_tick: Array[int] = [0, 0]
 var har_script: Array = [null, null]
 var cheat_selected: Array = [[], []]
 var katana_down_count: Array[int] = [0, 0]
+## HD HAR page: selected HAR id per player (0..10) on the HAR_COLS grid (6 + 5 cells); the 2D
+## page keeps the original 5x2 `cursor`.
+const HAR_COLS: int = MatchSetup.HAR_COLS
+var har_sel: Array[int] = [0, 0]
+var _hd_prev: int = -1 # last HD/2D state seen by _set_hd (-1 = none yet)
 var _acc: float = 0.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## HD pilot page: 23-pilot roster (10 originals + OMF:2100 pilots) in a ROSTER_COLS grid; sel = roster index.
@@ -74,7 +80,7 @@ func _ready() -> void:
 	pal = bk_pal.duplicate()
 	for i: int in 2:
 		cheat_selected[i] = []
-		cheat_selected[i].resize(10)
+		cheat_selected[i].resize(11)
 		cheat_selected[i].fill(0)
 	for a: String in OS.get_cmdline_user_args():
 		if a == "--melee-har-page":
@@ -83,11 +89,17 @@ func _ready() -> void:
 			var ids: PackedStringArray = a.get_slice("=", 1).split(",")
 			for k: int in mini(2, ids.size()):
 				MatchSetup.pilot_ids[k] = int(ids[k])
+	for a2: String in OS.get_cmdline_user_args():
+		if a2.begins_with("--melee-hars="): # dev: HAR ids for --melee-har-page, e.g. 10,10
+			var hs: PackedStringArray = a2.get_slice("=", 1).split(",")
+			for k: int in mini(2, hs.size()):
+				MatchSetup.har_ids[k] = clampi(int(hs[k]), 0, 10)
 	if MatchSetup.configured:
 		page = HAR_SELECT
 		pilot_id_a = MatchSetup.pilot_ids[0]
 		pilot_id_b = MatchSetup.pilot_ids[1]
 		_restore_cursors_to(MatchSetup.har_ids[0], MatchSetup.har_ids[1])
+		har_sel = [clampi(MatchSetup.har_ids[0], 0, 10), clampi(MatchSetup.har_ids[1], 0, 10)]
 		_create_grayscale_har_colors()
 		_load_pilot_colors(0)
 		if two_players:
@@ -166,30 +178,33 @@ func _hd_pilot_action(player: int, action: int) -> void:
 		if action == (A.ACT_PUNCH | A.ACT_KICK):
 			c[2] = false
 		return
+	if action == A.ACT_PUNCH or action == A.ACT_KICK:
+		_select(player)
+		return
 	var old: int = sel[player]
-	var n: int = roster.size()
-	var row: int = old / ROSTER_COLS
-	var col: int = old % ROSTER_COLS
-	var row_len: int = mini(ROSTER_COLS, n - row * ROSTER_COLS)
-	var rows: int = (n + ROSTER_COLS - 1) / ROSTER_COLS
-	match action:
-		A.ACT_LEFT, A.ACT_RIGHT:
-			# owner: left/right run through the roster in reading order, wrapping first <-> last
-			var nidx: int = (old + (1 if action == A.ACT_RIGHT else -1) + n) % n
-			row = nidx / ROSTER_COLS
-			col = nidx % ROSTER_COLS
-		A.ACT_UP:
-			row = maxi(0, row - 1)
-		A.ACT_DOWN:
-			row = mini(rows - 1, row + 1)
-		A.ACT_PUNCH, A.ACT_KICK:
-			_select(player)
-			return
-	var idx: int = mini(row * ROSTER_COLS + col, n - 1)
+	var idx: int = MatchSetup.grid_move(old, roster.size(), ROSTER_COLS, action)
 	_reset_cursor_blinky(player)
 	if idx != old:
 		Sfx.play_simple(19, (idx % ROSTER_COLS) * 100 / ROSTER_COLS - 50)
 		_set_roster_pilot(player, idx)
+
+
+## HD HAR page navigation over the 11 HARs (6 + 5 grid, Nova is the last cell).
+func _hd_har_action(player: int, action: int) -> void:
+	var c: Array = cursor[player]
+	if c[2]:
+		if action == (A.ACT_PUNCH | A.ACT_KICK):
+			c[2] = false
+		return
+	if action == A.ACT_PUNCH or action == A.ACT_KICK:
+		_select(player)
+		return
+	var old: int = har_sel[player]
+	var idx: int = MatchSetup.grid_move(old, MatchSetup.HAR_NAMES.size(), HAR_COLS, action)
+	_reset_cursor_blinky(player)
+	if idx != old:
+		Sfx.play_simple(19, (idx % HAR_COLS) * 100 / HAR_COLS - 50)
+		har_sel[player] = idx
 
 
 func _set_roster_pilot(player: int, idx: int) -> void:
@@ -206,11 +221,20 @@ func _set_roster_pilot(player: int, idx: int) -> void:
 	cheat_selected[player][_cursor_index(player)] = 1
 
 
+## Cell index of player p: HAR id on the HD HAR page, 5x2 pilot cell otherwise.
 func _cursor_index(p: int) -> int:
+	if _hd_har():
+		return har_sel[p]
 	return 5 * cursor[p][0] + cursor[p][1]
 
 
+func _hd_har() -> bool:
+	return HoloUi.hd and page == HAR_SELECT
+
+
 func _cursors_match() -> bool:
+	if _hd_har():
+		return har_sel[0] == har_sel[1]
 	return cursor[0][0] == cursor[1][0] and cursor[0][1] == cursor[1][1]
 
 
@@ -337,6 +361,9 @@ func handle_action(player: int, action: int) -> void:
 	if HoloUi.hd and page == PILOT_SELECT:
 		_hd_pilot_action(player, action)
 		return
+	if _hd_har():
+		_hd_har_action(player, action)
+		return
 	var c: Array = cursor[player]
 	if c[2]:
 		if action == (A.ACT_PUNCH | A.ACT_KICK):
@@ -390,6 +417,7 @@ func _select(player: int) -> void:
 	cursor[1][2] = false
 	if page == PILOT_SELECT:
 		_start_page_transition(HAR_SELECT)
+		har_sel = [_pilot_cursor(pilot_id_a), _pilot_cursor(pilot_id_b)] if HoloUi.hd else [0, 0]
 		_update_har(0)
 		if not HoloUi.hd:
 			pilot_id_a = _cursor_index(0)
@@ -404,7 +432,7 @@ func _select(player: int) -> void:
 		return
 	var nova: Array[bool] = [false, false]
 	for i: int in 2:
-		nova[i] = katana_down_count[i] >= 11 and not (0 in cheat_selected[i])
+		nova[i] = not HoloUi.hd and katana_down_count[i] >= 11 and not (0 in cheat_selected[i])
 	var hars: Array[int] = [_cursor_index(0), _cursor_index(1)]
 	for i: int in 2:
 		if nova[i] and cursor[i][0] == 1 and cursor[i][1] == 2:
@@ -713,6 +741,9 @@ var _hd_t: float = 0.0
 
 
 func _set_hd(on: bool) -> void:
+	if page == HAR_SELECT and _hd_prev != -1 and (_hd_prev == 1) != on:
+		_sync_har_cursors(on)
+	_hd_prev = 1 if on else 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if on else CanvasItem.TEXTURE_FILTER_NEAREST
 	if on and _stages.is_empty():
 		for i: int in 2:
@@ -724,6 +755,17 @@ func _set_hd(on: bool) -> void:
 			st.queue_free()
 		_stages.clear()
 	queue_redraw()
+
+
+## F4 toggle on the HAR page: carry the selection between the 6-column HD grid and the 5x2
+## 2D cursor (Nova has no 2D cell and falls back to Flail, where its cheat lives).
+func _sync_har_cursors(to_hd: bool) -> void:
+	if to_hd:
+		var a: int = 5 * cursor[0][0] + cursor[0][1]
+		var b: int = 5 * cursor[1][0] + cursor[1][1]
+		har_sel = [a, b]
+	else:
+		_restore_cursors_to(har_sel[0], har_sel[1])
 
 
 func _pilot_colors(pid: int) -> Array:
@@ -753,25 +795,47 @@ func _hd_mouse(event: InputEvent) -> bool:
 		if _cells[i].has_point(pos):
 			var c: Array = cursor[0]
 			if not c[2] and _cursor_index(0) != i:
-				c[0] = i / 5
-				c[1] = i % 5
-				Sfx.play_simple(19, c[1] * 100 / 5 - 50)
-				if page == PILOT_SELECT:
-					pilot_id_a = i
-					_load_pilot_stats(0)
-				else:
-					_update_har(0)
-				cheat_selected[0][i] = 1
+				Sfx.play_simple(19, (i % HAR_COLS) * 100 / HAR_COLS - 50)
+				har_sel[0] = i
+				_reset_cursor_blinky(0)
 			if not (event is InputEventMouseMotion):
 				handle_action(0, A.ACT_PUNCH)
 			return true
 	return false
 
 
+## HARs without a MELEE.BK portrait cell (Nova): bust crop (51:36) of the FIGHTR<id> idle sprite
+## in the arena palette with P1's colours, so the cell matches the other 51x36 thumbnails.
+func _extra_har_portrait(idx: int) -> Texture2D:
+	var af: AfFile = OriginalData.load_af(idx)
+	var arena: BkFile = BkFile.load_path(OriginalData.find("ARENA0.BK"))
+	if af == null or arena == null or arena.palettes.is_empty() or not af.moves.has(Har.ANIM_IDLE):
+		return null
+	var m: AfFile.AfMove = af.moves[Har.ANIM_IDLE]
+	if m.sprites.is_empty():
+		return null
+	var sp: AfFile.AfSprite = m.sprites[0]
+	var cache: SpriteCache = SpriteCache.new()
+	cache.setup(arena.palettes[0], altpal, [_pilot_colors(pilot_id_a), _pilot_colors(pilot_id_b)])
+	var full: ImageTexture = cache.texture(0, "melee%d" % idx, Har.ANIM_IDLE, 0, sp)
+	if full == null:
+		return null
+	var img: Image = full.get_image()
+	var ch: int = mini(sp.h, int(round(sp.w * 36.0 / 51.0)))
+	var out: Image = Image.create(51, 36, false, Image.FORMAT_RGBA8)
+	var crop: Image = img.get_region(Rect2i(0, 0, sp.w, ch))
+	crop.resize(51, 36, Image.INTERPOLATE_NEAREST)
+	out.blit_rect(crop, Rect2i(0, 0, 51, 36), Vector2i.ZERO)
+	return ImageTexture.create_from_image(out)
+
+
 func _har_portrait_tex(idx: int) -> Texture2D:
 	# MELEE.BK anim 1 cell, player colour range of P1 (bright, linear-scaled in HD)
 	var key: String = "hdharp/%d" % idx
 	if tex_cache.has(key):
+		return tex_cache[key]
+	if idx >= 10:
+		tex_cache[key] = _extra_har_portrait(idx)
 		return tex_cache[key]
 	var sheet: AfFile.AfSprite = _sprite(1, 0)
 	var t: ImageTexture = null
@@ -1026,10 +1090,16 @@ func _draw_hd_cpu(rect: Rect2, s: float, t: float, pilot_page: bool) -> void:
 func _draw_hd_grid(r: Rect2, s: float, t: float, pilot_page: bool) -> void:
 	_cells.clear()
 	var gap: float = 12 * s
-	var cw: float = (r.size.x - 4 * gap) / 5.0
-	var ch: float = (r.size.y - gap) / 2.0
-	for i: int in 10:
-		var cell: Rect2 = Rect2(r.position.x + (i % 5) * (cw + gap), r.position.y + (i / 5) * (ch + gap), cw, ch)
+	# HAR page: 6 + 5 cells (Nova last), the short row centred; pilot page: 5x2 originals only
+	var cols: int = 5 if pilot_page else HAR_COLS
+	var n: int = 10 if pilot_page else MatchSetup.HAR_NAMES.size()
+	var rows: int = (n + cols - 1) / cols
+	var cw: float = (r.size.x - (cols - 1) * gap) / cols
+	var ch: float = (r.size.y - (rows - 1) * gap) / rows
+	for i: int in n:
+		var row_len: int = mini(cols, n - (i / cols) * cols)
+		var rx: float = r.position.x + (r.size.x - (row_len * cw + (row_len - 1) * gap)) * 0.5
+		var cell: Rect2 = Rect2(rx + (i % cols) * (cw + gap), r.position.y + (i / cols) * (ch + gap), cw, ch)
 		_cells.append(cell)
 		var a: bool = _cursor_index(0) == i
 		var b: bool = two_players and _cursor_index(1) == i

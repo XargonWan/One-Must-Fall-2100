@@ -181,3 +181,24 @@ static func vs_quote(base: int, speaker: int, target: int) -> String:
 
 static func reset_stats() -> void:
 	stats = [[], []]
+
+
+const HAR_COLS: int = 6 # HD HAR grid: 6 + 5 cells (Nova last)
+const _A = preload("res://src/simulation/arena_const.gd")
+
+
+## Reading-order grid walk shared by the pilot roster and the HAR grid (last row may be short):
+## left/right run through the cells wrapping first <-> last, up/down stay in the column (a
+## missing cell below clamps to the last one).
+static func grid_move(old: int, n: int, cols: int, action: int) -> int:
+	var rows: int = (n + cols - 1) / cols
+	var row: int = old / cols
+	var col: int = old % cols
+	match action:
+		_A.ACT_LEFT, _A.ACT_RIGHT:
+			return (old + (1 if action == _A.ACT_RIGHT else -1) + n) % n
+		_A.ACT_UP:
+			row = maxi(0, row - 1)
+		_A.ACT_DOWN:
+			row = mini(rows - 1, row + 1)
+	return mini(row * cols + col, n - 1)

@@ -25,7 +25,7 @@ Versus demo with all 11 HARs (v0.2.0). Upstream = OpenOMF @ 16f10739.
 - The CPU opponent (`src/ai/basic_ai.gd`) is a simple placeholder, not a port of `ai_controller.c`.
 
 ## Selection screens
-- Melee (melee.c): the page fade darkens the whole screen; upstream darkens only palette range 0x00-0x5F. Pilot-stat cheat (kick + direction after visiting all pilots) and the 1-6 player colour hotkeys are not ported. Menu scenes run at a fixed 10 ms tick.
+- Melee (melee.c): the page fade darkens the whole screen; upstream darkens only palette range 0x00-0x5F. Nova is a normal 11th cell on the HD HAR page (6 + 5 grid, no cheat); the 2D fallback (`--menu-2d`/F4) keeps the original hidden Nova cheat because its BK grid has only 10 cells. Pilot-stat cheat (kick + direction after visiting all pilots) and the 1-6 player colour hotkeys are not ported. Menu scenes run at a fixed 10 ms tick.
 - 1-player mode picks a random CPU pilot (not the player's) and HAR as upstream, but the single-player progression (`sp_wins`, Kreissack/Nova unlock) is not ported. Punch+kick (undo) needs the other button held when pressing.
 - VS screen (vs.c): scientist, welder and gantry ambient animations and the tournament plug report are not shown. After a 1P/2P match the game returns to the melee HAR page (no scoreboard/newsroom).
 - CPU vs CPU demo picks random pilots, HARs and arena with Godot's RNG (upstream uses `rand_int`).

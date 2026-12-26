@@ -55,3 +55,6 @@ over a full turn, plus the projected top/bottom at the 15 deg pitch. The square 
 `max(span, 2*radius) * 1.05`, and `turntable_fit_rect(PAINT_GAP)` picks the largest scale where
 radius and height both fit between the side panels (hangar and paint). No fixed zoom. Dev: `--tt-yaw=DEG`
 freezes the spin. Test: tests/unit/test_turntable_fit.gd (all 11 GLBs).
+
+## Nova
+Nova is a normal HAR everywhere: 11th BUY ROBOT entry (75000, `HAR_PRICES[10]`), hangar, trade-in, paint, Training/Versus/Arcade pick. Melee HAR page (HD): 6 + 5 grid (`MatchSetup.HAR_COLS`, `grid_move`), Nova last with a bust crop of its FIGHTR10 idle sprite. Rules kept from the original: arcade/CPU-random opponent HARs are 0..9 and Nova only appears as Kreissack's final HAR (melee.c sp_wins branch); the starting random HAR (`purchase_random_har`) stays 0..9. Screenshots: `docs/screenshots/har_select_nova_*.png`.

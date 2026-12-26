@@ -24,7 +24,7 @@ Status: `planned` / `partial` / `done`. Upstream paths relative to `reference/op
 | src/game/gui/menu.c, button.c (sounds) | menu move 19 / activate 20 | scenes/ui/main_menu.gd | done |
 | src/formats/language.c | ENGLISH.DAT strings | src/presentation/omf_language.gd | done |
 | src/resources/pilots.c, game/common_defines.c | pilot stats/colours, pilot/HAR names | src/modes/match_setup.gd | done |
-| src/game/scenes/melee.c | pilot + HAR selection (MELEE.BK), 1P CPU pick, Nova cheat | scenes/modes/melee_select.gd | partial (palette-range fade approximated, stat cheat and colour hotkeys not ported) |
+| src/game/scenes/melee.c | pilot + HAR selection (MELEE.BK), 1P CPU pick, Nova cheat (2D only; HD lists Nova as a normal cell) | scenes/modes/melee_select.gd | partial (palette-range fade approximated, stat cheat and colour hotkeys not ported) |
 | src/formats/bk.c (soundtable) | BK sound translation table, used as the announcement objects' STL | src/presentation/bk_file.gd, src/simulation/sim_object.gd (`stl`) | done |
 | src/game/scenes/vs.c | VS screen, 2P arena selection, 1P insults, 1P arena cycling | scenes/modes/vs_screen.gd | partial (no scientist/welder ambient objects, no tournament plug screen) |
 | src/game/scenes/vs.c (plug branch: scientist/welder/gantry, cb_vs_spawn_object) + protos/player.c (d, m, x=/y=, r, br) | tournament plug report gantry crew | scenes/tournament/plug_report.gd, src/presentation/bk_ambient.gd | ported (spark crackle SOUNDS.DAT 14 is an OMF:2100 addition; upstream plays none) |
