@@ -51,10 +51,9 @@ jobs:
 
   build:
     needs: [test, version]
-    env:
-      OMF_SEMVER: ${{ needs.version.outputs.semver }}
     runs-on: ubuntu-24.04
     env:
+      OMF_SEMVER: ${{ needs.version.outputs.semver }}
       # forks / PRs have no secret: the build then stays data-less (and the gate is skipped)
       HAVE_DATA_KEY: ${{ secrets.OMF_DATA_DEPLOY_KEY != '' && 'true' || 'false' }}
     steps:
