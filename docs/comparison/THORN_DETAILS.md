@@ -45,3 +45,19 @@ f10 16/24/13 (was 23/27/11), f15 27/34/10. Side views stay worst: the near arm a
 horn/arm paint splits differ from the sprite there.
 Bones unchanged, so the traced pose library (poses.json) is kept. In game: 0 sprite fallbacks in 2 CPU matches,
 strips m11/10/1/42/41/18/35/4/48 clean, melee HAR page clean for Crystal and Jean-Paul colours.
+
+## Limb swaps (owner report)
+
+Method: every move in data/hars/thorn/poses.json (all frames) rendered with `render_pose3d_batch.py`, contact sheets sprite | 3D | 50% blend, every sheet viewed. The 3/4 yaw makes the model hard to read, so these are candidate frames found by eye (not measured); confirm on a re-trace. No poses were changed.
+
+| move | frame | what is wrong |
+|---|---|---|
+| 41 (kick) | f2, f3 | The kicking leg is extended horizontally in the sprite; in 3D the extended limb is a short arm-like piece (pink block) while both legs hang down. Kick is driven by an arm. |
+| 42 (kick) | f0, f2 | Sprite raises the arms (claws high) with legs planted; 3D shows a leg-like limb bent up/forward instead. |
+| 43 (kick) | f2 | Sprite bottom-left leg is bent/planted; 3D raises it horizontally with an arm-sized block. |
+| 34 (jump kick/dive) | f2, f3, f4 | Long rear leg stretched down-left in the sprite; 3D shows a short horizontal arm-like limb there with the leg folded under. |
+| 39 and 50 (same frames) | f4, f5 | Sprite has two long limbs reaching left (arm + leg); 3D has only one arm reaching, the leg is folded under the body. |
+| 48 (victory) | f1, f2 | Sprite stands on both legs with arms raised; 3D lifts a leg off the ground (foot high on one side) while the arm is lower. |
+| 15 (jump) | f2, f3 | Sprite raised arms; 3D shows a single vertical limb above the head (reads like a leg/spike) and a leg-like block on the other side. |
+
+Judged OK or too ambiguous to call: moves 1-8, 10-14, 16-20, 23, 24, 29, 30, 32, 33, 35-38, 40, 44, 49, 55-57, and the other frames of 9.
