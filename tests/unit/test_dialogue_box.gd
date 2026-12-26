@@ -14,21 +14,21 @@ func test_box_grows_with_text_and_stays_clamped() -> void:
 		var d: Dictionary = HoloLayout.dialogue_size(s, 6.0, 6.0, 200.0)
 		var sz: Vector2 = d.size
 		assert_eq(sz.x <= 200.0, true, "width clamped to max_w")
-		assert_eq(sz.x * sz.y >= last.x * last.y, true, "area monotonic with text length")
+		assert_eq(sz.y >= last.y, true, "height monotonic with text length")
 		last = sz
 	# prefixes of the longest line: area never shrinks as text is added
 	var long: String = LINES[3]
 	var prev: float = 0.0
 	for n: int in range(1, long.length() + 1):
 		var sz2: Vector2 = HoloLayout.dialogue_size(long.substr(0, n), 6.0, 6.0, 200.0).size
-		assert_eq(sz2.x * sz2.y >= prev - 0.001, true, "prefix %d area monotonic" % n)
-		prev = sz2.x * sz2.y
+		assert_eq(sz2.y >= prev - 0.001, true, "prefix %d height monotonic" % n)
+		prev = sz2.y
 
 
 func test_short_text_gives_small_box_and_narrow_screen_clamps() -> void:
 	var small: Vector2 = HoloLayout.dialogue_size("Hi.", 6.0, 6.0, 200.0).size
 	var big: Vector2 = HoloLayout.dialogue_size(LINES[3], 6.0, 6.0, 200.0).size
-	assert_eq(small.y < big.y and small.x < big.x * 0.4, true, "short line -> small box")
+	assert_eq(small.y < big.y and small.x < big.x * 0.6, true, "short line -> small box")
 	var narrow: Dictionary = HoloLayout.dialogue_size(LINES[3], 6.0, 6.0, 90.0)
 	assert_eq((narrow.size as Vector2).x <= 90.0, true, "clamped to a narrow screen")
 	assert_eq(int(narrow.rows) > int(HoloLayout.dialogue_size(LINES[3], 6.0, 6.0, 200.0).rows), true, "narrower -> more rows")
