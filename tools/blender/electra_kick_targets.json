@@ -1,5 +1,5 @@
 {
- "_note": "Electra limb targets read by eye from reference/local/hars/4/channels/mMM_fFF.png (sprite px col,row in the frame crop). Legs: hip/knee/ankle/toe; arms: elbow/hand. Side assigned by proximity of the current end bone. Keys starting with _ are skipped (41:1 rejected: IoU -0.09 vs old, short legs cannot reach).",
+ "_note": "Electra limb targets read by eye from reference/local/hars/4/channels/mMM_fFF.png (sprite px col,row in the frame crop). Legs: hip/knee/ankle/toe; arms: elbow/hand. Side assigned by proximity of the current end bone. Keys starting with _ are skipped (41:1 rejected: IoU -0.09 vs old, short legs cannot reach). 11:3-9 arm targets rejected: shoulder bones cannot follow the sprite's wider shoulders, a grey slab crosses the shield and IoU drops 0.03.",
  "41:2": {
   "legs": [
    {
@@ -405,6 +405,244 @@
      8,
      53
     ]
+   }
+  ]
+ },
+ "_11:3_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     55,
+     29
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
+   }
+  ]
+ },
+ "_11:4_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     55,
+     29
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
+   }
+  ]
+ },
+ "_11:5_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     55,
+     29
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
+   }
+  ]
+ },
+ "_11:6_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     55,
+     29
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
+   }
+  ]
+ },
+ "_11:7_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     53,
+     29
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
+   }
+  ]
+ },
+ "_11:8_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     53,
+     31
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
+   }
+  ]
+ },
+ "_11:9_rejected": {
+  "arms": [
+   {
+    "elbow": [
+     12,
+     24
+    ],
+    "hand": [
+     3,
+     30
+    ],
+    "hip": [
+     18,
+     21
+    ],
+    "slide": 10
+   },
+   {
+    "elbow": [
+     52,
+     22
+    ],
+    "hand": [
+     53,
+     31
+    ],
+    "hip": [
+     46,
+     18
+    ],
+    "slide": 10
    }
   ]
  }
