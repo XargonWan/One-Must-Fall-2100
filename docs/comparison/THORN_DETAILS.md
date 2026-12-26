@@ -102,3 +102,15 @@ OLD ankle position, knee on the old knee's side, foot rotation kept); then `thor
 42:2 .520->.561, 1:2 .636->.638, 18:2 .642->.641.
 Still not right: m42 f0/f2 limb roles (unchanged), 41:3 kick leg a little short/low, standing leg frames only IK-rebased, not re-traced from the
 sprite (a full leg re-trace as for Chronos was not run).
+
+## Head = knight's helmet (owner correction)
+
+8x crops of sprite f00/f02/f03/f05/f08/f10/f15 + HD (sheet `thorn_helmet_sheet.png`, local only). Sprite measurements (native px):
+crown rounded (rows 0-2 = 9/14/18 cols), straight sides rows 3-9 = 17-19 cols (front) / 13 cols (side, 15 at row 7),
+rows 9-10 widen by ~1 col per side (cheek guards, 21 cols at row 10) flanking the dark/red nasal bar; two round eyes
+rows 3-7 separated by the vertical bar, which widens toward the chin (Spartan/Corinthian look). No flat top, no flared rim, no side ridges.
+Model: smooth bell + brow band above the lenses (`brow`), rounded lens-shaped cheek plates on both sides (`cheek`, ~1 px proud),
+round proud eyes, red nasal bar (`mouth`, painted P as in the sprite). Bones unchanged.
+Ignored HD features (probable AI artifacts / not in sprite): the gold bracket/bar between the lenses (sprite shows a red/dark bar),
+the gold collar and rim at the helmet base, the glossy top ring/cap on the crown (seen only in some views).
+Remaining differences: sprite lower cheek flare is subtler than a visible 3D plate in 3/4 and side views; side-view paint split (S/P) mismatch stays ~30-45%.

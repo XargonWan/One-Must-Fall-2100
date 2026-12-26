@@ -115,6 +115,14 @@ add("head", "head", loft("z", [
     (Z_TOP - 0.15, _ell(0.34)),
     (Z_TOP, _ell(0.12)),
 ], T))
+# knight's helmet (owner): front rows 8-10 widen by ~1 col per side (cheek guards flanking the red nasal bar), side
+# view shows a 15-col jaw at row 7-8: rounded cheek plates on both sides, plus a thin brow band above the lenses.
+_cz = FR(8.0)
+_cs = []
+for _j, (_dy, _k) in enumerate([(0.0, 0.9), (0.8, 1.0), (1.4, 0.8), (1.7, 0.3)]):
+    _cs.append((-_HB + 0.6 - _dy, [(_cz + 2.3 * _k * math.sin(2 * math.pi * i / 16), _HX + 4.6 * _k * math.cos(2 * math.pi * i / 16)) for i in range(16)]))
+add("cheek", "head", loft("y", _cs[::-1] if False else _cs, T), both=True)
+add("brow", "head", loft("z", [(FT(2.9), _ell(1.0)), (FT(2.7), _ell(1.045)), (FT(2.3), _ell(1.045)), (FT(2.1), _ell(1.0))], T))
 # HD detail: big ROUND eye lenses (spheres r 2.7) proud of the face, centred on the S clusters cols 68-72
 _ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # +1: the front face projects 1 row low
 
