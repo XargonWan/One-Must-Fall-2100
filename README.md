@@ -5,7 +5,7 @@ Unofficial fan-made sequel to One Must Fall 2097 (Diversions Entertainment, 1994
 > [!IMPORTANT]
 > **AI-generated media are placeholders.** All media assets generated or assisted by AI in this repository (3D HAR models, announcement graphics, UI art, procedural scenes and any other AI-produced images, models or audio) are temporary placeholders and are **not final**. They will be replaced by human-made work. **Volunteer contributions from the community are warmly requested**: artists, 3D modelers, animators, musicians and sound designers are welcome to open an issue or a pull request. Contributions must be original work under a licence compatible with free redistribution (see `ASSET_LICENSES.md`).
 
-Status: v0.4 prototype, not final (source builds need your own OMF:2097 data; the rolling prerelease bundles it, see below). Playable: Tournament mode with the 2100 circuit, Mechlab (hangar, tuning, paint job), Dr. Lynn Yarr and the WRDE newsroom, One Player and Two Player versus, THE STORY SO FAR, CONFIGURATION, all 11 HARs in 3D (several still being refined). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
+Status: v0.4 prototype, not final (source builds need your own OMF:2097 data; the rolling prerelease bundles it, see below). Playable: Tournament mode with the 2100 circuit, Mechlab (hangar, tuning, paint job), Dr. Lynn Yarr and the WRDE newsroom, One Player and Two Player versus, THE STORY SO FAR, CODEX (every robot in 3D with story and description, see docs/design/CODEX.md), CONFIGURATION, all 11 HARs in 3D (several still being refined). See `ROADMAP.md`, `docs/ARCHITECTURE.md`, `docs/KNOWN_ISSUES.md`.
 
 ## Screenshots
 

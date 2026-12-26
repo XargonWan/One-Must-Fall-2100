@@ -292,8 +292,11 @@ var _view_yaw: float = 0.0
 
 
 ## Square-free fit: orthographic camera height (world units) that holds `radius` across and `span` up.
+const VIEW_MARGIN: float = 1.22 # roomier than the turntable: the CODEX draws prev/next buttons over the view edges
+
+
 static func view_extent(radius: float, span: float, aspect: float) -> float:
-	return maxf(span, 2.0 * radius / maxf(aspect, 0.1)) * TT_MARGIN
+	return maxf(span, 2.0 * radius / maxf(aspect, 0.1)) * VIEW_MARGIN
 
 
 func set_view(yaw_deg: float, pitch_deg: float, zoom: float, px: Vector2i) -> void:

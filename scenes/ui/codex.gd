@@ -15,7 +15,7 @@ const HINTS: Array = [["←→", "ROTATE"], ["↑↓", "TILT"], ["WHEEL", "ZOOM"
 const HELP: Array = [
 	["KEYBOARD", [["LEFT RIGHT / A D", "Rotate"], ["UP DOWN / W S", "Tilt"], ["+ - / PAGE UP DOWN", "Zoom"],
 		["Q E / [ ]", "Previous / next robot"], ["R / HOME", "Reset view"], ["SPACE", "Auto-rotation on / off"],
-		["TAB", "Next page: story, description, stats"], ["H / ?", "Show / hide this help"], ["ESC", "Back to the menu"]]],
+		["TAB", "Next page"], ["H / ?", "Show / hide this help"], ["ESC", "Back to the menu"]]],
 	["MOUSE", [["DRAG (LEFT)", "Rotate and tilt"], ["WHEEL", "Zoom"], ["DOUBLE CLICK", "Reset view"],
 		["CLICK A NAME", "Select the robot"], ["CLICK A TAB", "Switch page"]]],
 	["GAMEPAD", [["STICKS", "Rotate and tilt"], ["LT / RT", "Zoom out / in"], ["D-PAD ← → / LB RB", "Previous / next robot"],

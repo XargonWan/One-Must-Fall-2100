@@ -77,6 +77,7 @@ shot 11 pause_movelist  120 $M/versus_proto.tscn      "${FIGHT[@]}" --pause-at=2
 shot 12 story           60  -                         --no-intro --menu-har=jaguar --menu-pilot=crystal --story=prologue
 shot 13 configuration   60  -                         --no-intro --menu-har=jaguar --menu-pilot=crystal --config-menu=video
 shot 14 touch_fight     200 $M/versus_proto.tscn      "${FIGHT[@]}" --touch-controls=on
+shot 15 codex           60  -                         --no-intro --menu-har=jaguar --menu-pilot=crystal --codex-har=flail
 
 SHA="$(git rev-parse HEAD)"; DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 if [ "$OKN" -gt 0 ] && [ -z "${OMF_SHOWCASE_ONLY:-}" ]; then

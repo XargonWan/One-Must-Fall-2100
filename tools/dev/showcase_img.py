@@ -32,6 +32,7 @@ CAPTIONS = {
     "12_story": "The story so far",
     "13_configuration": "Configuration",
     "14_touch_fight": "Fight with on-screen touch controls",
+    "15_codex": "Codex: every robot in 3D with story and description",
 }
 
 
