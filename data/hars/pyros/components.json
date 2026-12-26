@@ -113,7 +113,8 @@
    ],
    "faces_per_channel": {
     "secondary": 502,
-    "primary": 2322
+    "primary": 384,
+    "fixed": 48
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -136,7 +137,8 @@
    ],
    "faces_per_channel": {
     "secondary": 502,
-    "primary": 2322
+    "primary": 384,
+    "fixed": 48
    },
    "material": "pyros_arm_l_paint",
    "stats": {}

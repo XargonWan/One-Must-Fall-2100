@@ -170,28 +170,7 @@ add("rod", "upperarm", ploft("y", [
     (-Y_ELB + 6.0, ering(Z_ARM, X_ARM, 3.3, 3.3, 20)),
     (-Y_ELB - 2.0, ering(Z_ARM, X_ARM, 3.1, 3.1, 20)),
 ], S), both=True)
-# v4 (owner: "a tube NARROWER AT THE WRIST with the POINTS at the far END", checked on the HD turntable T-pose and the
-# original-game capture): the gauntlet is a gold CONE. Thin wrist collar at the rod junction, neck pinched to r 3.7, then
-# widening to 6.2 x 5.2 at the far end, where a fan of five flat pointed blades (centre longest) leaves the body.
-G_RING = [  # (y, half-height z, half-depth x)
-    (-46.0, 4.0, 3.7),   # wrist collar (slightly larger than the 3.1 rod)
-    (-47.4, 4.3, 3.9),
-    (-48.6, 3.5, 3.3),   # pinched neck: narrowest point of the gauntlet
-    (-53.0, 4.2, 3.8),
-    (-58.0, 5.2, 4.5),
-    (-62.5, 6.0, 5.1),
-    (-66.0, 6.3, 5.3),   # last section of the body, the blades continue it
-]
-add("cuff", "forearm", ploft("y", [(y, ering(Z_ARM, X_ARM, rz, rx, 20, 2.6)) for y, rz, rx in G_RING], P), both=True)
-BLADES = ((-5.3, -72.4), (-2.65, -73.6), (0.0, -75.2), (2.65, -73.6), (5.3, -72.4))  # (z offset at root, tip y)
-for _k, (_dz, _ty) in enumerate(BLADES):
-    add(f"blade{_k}", "forearm", ploft("y", [
-        (-60.5, ering(Z_ARM + _dz, X_ARM, 1.7, 4.2, 12, 2.6)),
-        (-66.0, ering(Z_ARM + _dz * 1.1, X_ARM, 1.75, 4.1, 12, 2.6)),
-        (_ty + 4.2, ering(Z_ARM + _dz * 1.2, X_ARM, 1.35, 2.7, 12, 2.4)),
-        (_ty + 1.3, ering(Z_ARM + _dz * 1.24, X_ARM, 0.6, 1.0, 12, 2.2)),
-        (_ty, ering(Z_ARM + _dz * 1.26, X_ARM, 0.1, 0.1, 12, 2.0)),
-    ], P), both=True)
+# (gauntlet hand: see GAUNTLET below, built with revolve() after its definition)
 
 # ---------------------------------------------------------------- lower staff: red rod rows 35-38 cols 42-65
 # through the waist, flared gold end caps rows 33-40 cols 37-41. The two flame tubes pivot at the belt centre
@@ -251,6 +230,32 @@ NOZ = [
     (-32.0, 0.0, BORE),
 ]
 add("nozzle", "x_pyros_lowerhand", revolve("y", (Z_ST, X_LOW), NOZ, 24), both=True)
+
+# v5 (owner: "the hands are a kind of TUBE, NARROWER AT THE BASE, with the POINTS at the far end"; read on the HD fight
+# frames and the original sprites at 8x): the hand is ONE gold barrel, a short wrist collar + neck pinched to
+# r 3.5 at the red rod, then widening steadily to r 5.5 at the far end; the end face is a bored SOCKET (dark recess
+# ~2.7 px deep) and out of it stand THREE thin round gold pins/points stacked vertically (top, middle, bottom; middle
+# the longest). No five blades, no cone-with-fan. Round primitive + smooth shading; ribs/facets are texture.
+GAUNT = [
+    (-46.0, 0.0, P),
+    (-46.0, 3.9, P),     # wrist collar over the rod end
+    (-47.3, 4.0, P),
+    (-48.4, 3.6, P),     # neck: narrowest point of the hand
+    (-50.5, 4.5, P),
+    (-54.0, 4.8, P),
+    (-62.0, 5.1, P),
+    (-69.0, 5.4, P),     # barrel (1.7x the rod) widens slightly to its far end
+    (-71.0, 5.4, P),     # outer rim
+    (-71.2, 5.1, P),
+    (-71.2, 4.5, BORE),  # socket opening
+    (-68.4, 4.3, BORE),
+    (-68.4, 0.0, BORE),
+]
+add("cuff", "forearm", revolve("y", (Z_ARM, X_ARM), GAUNT, 24), both=True)
+PINS = ((-3.0, -75.6), (0.0, -77.0), (3.0, -75.6))   # (z offset, tip y)
+for _k, (_dz, _ty) in enumerate(PINS):
+    add(f"blade{_k}", "forearm", revolve("y", (Z_ARM + _dz, X_ARM), [
+        (-68.0, 0.0, P), (-68.0, 1.05, P), (_ty + 2.4, 1.05, P), (_ty + 0.8, 0.6, P), (_ty, 0.0, P)], 12), both=True)
 
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).

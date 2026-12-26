@@ -85,3 +85,19 @@ Evidence: ORIGINAL OpenOMF 0.8.6 run and captured (docs/comparison/RUNNING_ORIGI
   unchanged). Known gaps: arms in the idle sprites still reach further across the belly than the model; torso 'twist' of
   the original is a ~8 px sway of the yoke (the model keeps its ~4 deg ramp); burn flash of the victim (solid orange
   silhouette) is not reproduced yet.
+
+## v5 (owner: hands completely wrong: "a kind of TUBE, narrower at the base, with the POINTS at the far end")
+Evidence: HD fight frames + original sprites cropped at 8x (idle, m42 punch, m43/m44, m48 victory), crops side by side with
+our render (local sheet only). What the original hand IS: ONE gold barrel, ~1.7x as thick as the red rod, ~30 px long
+(about the rod's 26 px), a short collar at the wrist that pinches to a neck where it meets the red rod, then a faceted
+barrel that widens slightly to its far end; the far end face is a dark bored SOCKET (rectangular recess) and out of it
+stand a few short thin pins/points stacked vertically (3, the middle one longest). Seen from the side it reads as a
+stepped end with 2-3 small tabs. Held horizontally in idle (across the belly), forward in punches, hanging in victory.
+It is NOT a cone with a fan of five blades (our v4 error: too thin in the middle, flat blades read as a spiky claw).
+- Geometry (`cuff`, `blade0-2` in pyros_parts.py, `revolve()` solid of revolution, smooth shaded): collar r 3.9, neck 3.6,
+  barrel r 4.5 -> 5.4, rim, bored socket (BORE channel, same as the nozzles), three round pins r 1.05 with tapered tips.
+  Same P (gold) paint channel as before; decoration stays texture.
+- Poses: proxy re-exported and `fit_pyros_arms.py` re-run on ALL 257 frames (rod S / gauntlet P pixels), body/legs/tubes untouched.
+  Punch m42 and m44 now overlay the HD hand; victory L aligns.
+- Known gaps: barrel is round (HD is faceted/octagonal with a stepped slot); idle hands are foreshortened in the yawed
+  camera (they point towards it), the original idle shows them flat; tube poses not re-solved.
