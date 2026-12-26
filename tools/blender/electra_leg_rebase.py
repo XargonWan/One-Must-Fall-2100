@@ -1,84 +1,14 @@
-"""Re-express Electra's leg poses for the new leg bones (hip higher inside the V, longer thigh and shin).
+"""Electra leg rebase: thin wrapper of leg_rebase.py.
 
     uv run -q --no-project --with numpy python tools/blender/electra_leg_rebase.py OLD_PROXY.json [--out poses.json]
-
-For every frame of data/hars/electra/poses.json and each leg: the old pose gives the world ankle; the new hip
-(rigidly following the posed pelvis) is joined to the old ankle by a 2-bone IK with the NEW bone lengths (reach
-clamped, knee bends to the side of the old knee), and the foot keeps its old rotation. Non-leg bones are untouched.
 Run electra_pose_overrides.py afterwards (hand IK for m41 f2-f3 and m42), then fit_electra_ground.py.
-Adapted from thorn_leg_rebase.py (the shared leg_rebase.py was not on origin yet).
 """
-import json, sys
+import sys
 from pathlib import Path
-import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import fit_pose_library_3d as fp  # noqa: E402
-from thorn_kick_overrides import q2R, arc  # noqa: E402
-
-ROOT, C = fp.ROOT, fp.C
-LEG = ("thigh", "shin", "foot")
-
-
-def fk(proxy, ent):
-    H = {b: np.array(proxy["head"][b], float) for b in proxy["bones"]}
-    R, P = {}, {}
-    for b in proxy["bones"]:
-        e = ent.get(b)
-        if e:
-            R[b] = C.T @ q2R(e[:4]) @ C
-            P[b] = H[b] + C.T @ np.array(e[4:])
-        else:
-            R[b], P[b] = np.eye(3), H[b].copy()
-    return H, R, P
-
-
-def main(old_path, out):
-    old = json.loads(Path(old_path).read_text())
-    new = json.loads((ROOT / "build/electra/proxy.json").read_text())
-    lib = json.loads((ROOT / "data/hars/electra/poses.json").read_text())
-    Hn = {b: np.array(new["head"][b], float) for b in new["bones"]}
-    n = 0
-    for m, frames in lib["poses"].items():
-        for f, fr in frames.items():
-            ent = fr["b"]
-            Ho, R0, P0 = fk(old, ent)
-            R1, P1 = dict(R0), dict(P0)
-            for s in ("l", "r"):
-                t, sh, ft = (f"{b}_{s}" for b in LEG)
-                p = "pelvis"
-                S = P0[p] + R0[p] @ (Hn[t] - Ho[p])
-                K0, A0 = P0[sh], P0[ft]
-                L1 = np.linalg.norm(Hn[sh] - Hn[t]); L2 = np.linalg.norm(Hn[ft] - Hn[sh])
-                d = A0 - S; D = np.linalg.norm(d); u = d / D
-                Dc = np.clip(D, abs(L1 - L2) + 1e-4, L1 + L2 - 1e-4)
-                a_ = (L1 ** 2 - L2 ** 2 + Dc ** 2) / (2 * Dc)
-                h = np.sqrt(max(L1 ** 2 - a_ ** 2, 0))
-                hint = (K0 - S) - u * ((K0 - S) @ u)
-                if np.linalg.norm(hint) < 1e-6:
-                    hint = np.array([0, 0, 0.0]) - np.array([u[2], 0, -u[0]])
-                nrm = hint / np.linalg.norm(hint)
-                K = S + u * a_ + nrm * h
-                Aa = S + u * Dc
-                R1[t] = arc(Hn[sh] - Hn[t], K - S)
-                P1[t] = S
-                R1[sh] = arc(Hn[ft] - Hn[sh], Aa - K)
-                P1[sh] = K
-                # foot keeps its old absolute rotation, hangs from the new ankle
-                P1[ft] = Aa
-            out_b = {}
-            for b in new["bones"]:
-                R, p = R1[b], P1[b]
-                dd = p - Hn[b]
-                if np.allclose(R, np.eye(3), atol=1e-4) and np.abs(dd).max() < 1e-6:
-                    continue
-                out_b[b] = [round(float(v), 4) for v in (*fp.quat(C @ R @ C.T), *(C @ dd))]
-            fr["b"] = out_b
-            n += 1
-    Path(out).write_text(json.dumps(lib, separators=(",", ":")))
-    print("rebased", n, "frames")
-
+from leg_rebase import main  # noqa: E402
 
 if __name__ == "__main__":
-    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else str(ROOT / "data/hars/electra/poses.json")
-    main(sys.argv[1], out)
+    out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else None
+    main("electra", sys.argv[1], out)
