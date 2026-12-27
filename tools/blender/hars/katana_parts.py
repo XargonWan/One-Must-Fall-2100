@@ -244,14 +244,12 @@ add("shin", "shin", loft("z", [
     (FR(82.0), rect(-3, 2.5, FC(62.5), FC(68), 1.0)),
     (FR(74.0), rect(-3.3, 3, FC(60.5), FC(68), 1.2)),
     (FR(67.0), rect(-3.5, 3.3, FC(59), FC(68), 1.2)),
-    (FR(65.5), rect(-3.5, 3.3, FC(59), FC(68), 1.2)),  # 1.5 px up into the thigh
 ], S), both=True)
 # feet (T): rows 82-87, cols 60-68; side cols 5-17 (x 5.5..-6)
 add("foot", "foot", loft("z", [
     (FR(88.0), rect(-5, 5.5, FC(61), FC(68.5), 1.0)),
     (FR(84.5), rect(-5.5, 5.5, FC(60.5), FC(68.5), 1.2)),
     (FR(82.0), rect(-3.5, 3.5, FC(61.5), FC(68), 1.0)),
-    (FR(80.0), rect(-2.8, 2.3, FC(62.7), FC(67.8), 0.8)),  # 2 px up inside the shin greave
 ], T), both=True)
 
 # repair-bay chest spike pairs (R6): horizontal, wide, from the upper chest corners (repair-only)
@@ -259,8 +257,8 @@ add("rp_cspike", "x_katana_rp_cspike", prism("x", -1.6, 1.6, [(FC(56), FR(12.0))
     both=True)
 
 # ================================================================ ARMS (T-pose along -y)
-# shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side; extended 1.8 px into the chest, hl 5.3, so it overlaps chest_up by >= 1.5 px)
-add("sho_ball", "upperarm", joint((0.0, FC(48.3), FR(19.5)), 3.8, "y", S, hl=5.3), both=True)
+# shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side; round joint, NOT stretched: the chest link is a buried connector)
+add("sho_ball", "upperarm", joint((0.0, FC(46.5), FR(19.5)), 3.8, "y", S, hl=3.2), both=True)
 # shoulder spike (S): from the shoulder top (row 16.5 cols 44-49) up and out to the tip row 10 col 41. Rooted in the
 # upper arm: the MECHLAB turntable (T-pose) shows it up-and-out, and the 65-deg repair pose swings it near-horizontal
 # like the repair-bay sprite's spikes (a chest-rooted horizontal pair broke turntable view 0 by 0.03 IoU)
@@ -269,7 +267,6 @@ add("spike", "upperarm", prism("x", -1.5, 1.5, [(FC(44.5), FR(17)), (FC(49), FR(
 # upper arm (T): SMOOTH tube cols 25-44 (the sprite has no ribs): rows 15-22 (8 thick) with the sprite's slight
 # bulge at col 32 (rows 14-22) and the 7-row taper at the elbow (col 26); 16-sided-ish chamfer = round section
 add("upperarm", "upperarm", loft("y", [
-    (FC(47.5), rect(FR(22.0), FR(16.5), -3.0, 3.0, 1.3)),  # +3 px into the chest (was gap 1.6/1.2)
     (FC(44.5), rect(FR(22.0), FR(16.5), -3.0, 3.0, 1.3)),
     (FC(38.0), rect(FR(22.5), FR(15.7), -3.4, 3.4, 1.5)),
     (FC(32.0), rect(FR(22.5), FR(15.3), -3.4, 3.4, 1.5)),
@@ -290,7 +287,6 @@ add("wrist_pin", "hand", joint((0.0, FC(10.2), FR(20.0)), 3.2, "y", T, hl=2.0), 
 add("hand", "hand", box((-2.0, FC(9.2), FR(21.6)), (2.0, FC(10.8), FR(18.0)), T, chamfer=0.6), both=True)
 # hilt (S): cols 0-9 rows 18-21 through the blade
 add("hilt", "x_katana_blade", loft("y", [
-    (FC(11.5), rect(FR(21.5), FR(18.0), -1.8, 1.8, 0.5)),  # 2.5 px into the forearm cone
     (FC(9.0), rect(FR(21.5), FR(18.0), -1.8, 1.8, 0.5)),
     (FC(0.0), rect(FR(21.0), FR(18.5), -1.3, 1.3, 0.4)),
 ], S), both=True)
@@ -301,5 +297,29 @@ _BL = [(0.0, 7.5, 0.4, 0.4), (4.0, 7.3, 1.3, 1.6), (11.0, 6.8, 2.4, 2.3), (17.0,
 add("blade", "x_katana_blade", loft("z", [
     (FR(r), [(hx, FC(c)), (0.0, FC(c) + hy), (-hx, FC(c)), (0.0, FC(c) - hy)]) for r, c, hy, hx in _BL], S),
     both=True)
+
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_sho_ball_chest_up': ('chest', 'y', -21.82, -13.68, (40.865, 0.0), 1.6, S, True),
+    'conn_shin_thigh': ('thigh', 'z', -10.256, -4.836, (-0.1, -5.0), 1.6, S, True),
+    'conn_foot_shin': ('shin', 'z', -25.788, -20.368, (-0.1, -3.25), 1.6, T, True),
+    'conn_hilt_wrist_pin': ('hand', 'y', -62.52, -57.12, (41.67, 0.0), 1.05, S, True),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
 
 CARRIER = {}

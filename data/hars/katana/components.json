@@ -84,7 +84,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 156,
-    "secondary": 114,
+    "secondary": 190,
     "primary": 600
    },
    "material": "katana_torso_paint",
@@ -127,8 +127,8 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "secondary": 122,
-    "tertiary": 168
+    "secondary": 152,
+    "tertiary": 160
    },
    "material": "katana_arm_r_paint",
    "stats": {}
@@ -150,8 +150,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 52,
-    "secondary": 26
+    "tertiary": 82,
+    "secondary": 56
    },
    "material": "katana_leg_r_paint",
    "stats": {}
@@ -175,8 +175,8 @@
     "blade_l"
    ],
    "faces_per_channel": {
-    "secondary": 122,
-    "tertiary": 168
+    "secondary": 152,
+    "tertiary": 160
    },
    "material": "katana_arm_l_paint",
    "stats": {}
@@ -198,8 +198,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 52,
-    "secondary": 26
+    "tertiary": 82,
+    "secondary": 56
    },
    "material": "katana_leg_l_paint",
    "stats": {}
