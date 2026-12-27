@@ -259,6 +259,8 @@ Review image: `~/.hermes/cache/scratch/review/katana_torso_solid.png`. Test: `te
 
 ## Rounded ornaments (shape reading)
 
+> WRONG for chest/abdomen/belt/hip rows: superseded by 'Torso decorations re-reading (luminance + repair bay + HD)' at the end of this file (the channel-map reading missed the stacked plates and segments).
+
 Owner: the muscle ornaments are ROUNDED in the original, ours are boxy/angular. Reading of turntable views 0, 3, 5 (sprite | channel map | our Blender mechlab render | diff, 8x, cols 38-100, rows 10-58) and the repair bay `vs_front/katana.png` (6x). Sheet (local, contains originals): `~/.hermes/cache/scratch/review/katana_rounded_reading.png`. Sizes are MECHLAB px (frame cols/rows); depth/taper values are estimates from the channel map and the current part numbers, not measured silhouettes (view 5 is a thin edge-on strip, so bulge depth cannot be read from it directly). No model change in this step.
 
 | Ornament | Front outline word | Size px (w x h) | Side profile (bulge, taper) | Our part (katana_parts.py) | Our shape now | Channel |
@@ -281,3 +283,59 @@ Rebuilt with super-ellipse rings (`ering`, `pill` in katana_parts.py), smooth sh
 - NOT rounded (prisms): side fins, shoulder spikes, horns, chevron, repair-bay spikes/wings. `pelvis` core stays a box loft.
 - Checks: connectivity 0 floating / 0 rest gaps (worst 0.06 px); silhouette IoU vs previous build 0.990/0.978/0.991 (views 0/5/10); chan mismatch views 0/3/5/10 = 21.5/21.6/30.0/15.3 %; 195 unit tests, 0 failures.
 - Known: the repair-bay rib bands are finer (60+ thin pills); ours remain 8 + 6.
+
+## Torso decorations re-reading (luminance + repair bay + HD)
+
+Owner: "the pectoral and abdominal decorations are COMPLETELY WRONG". Cause: the earlier reading used only the red/blue channel map (it shows WHICH paint, not the shading), so red regions were read as separate teardrops/pills. Re-read from the grey LUMINANCE of the MECHLAB turntable (views 0, 2, 3, 5, 8, 10, 15, 8x nearest, row ruler, centred on the axis column 155.5 - frame x), the repair bay `vs_front/katana.png`, and the HD (4x, Lanczos to 8x; HD is AI art: used only where the sprite confirms). Sheet (local, contains originals): `~/.hermes/cache/scratch/review/katana_torso_reading2.png`. Step 1 only: no model change.
+
+Rows below are MECHLAB frame rows (row 60 = ground reference of the turntable; shoulder line ~row 16-21, hip bottom ~row 52).
+
+### Old table: wrong rows
+
+In 'Rounded ornaments (shape reading)' above, these claims are WRONG (do not build from them): `Pec plates` (pair of teardrops: wrong, they are two broad SLOPED PLATES that join in a V at the sternum and cover rows 22-33, not lobes); `Chest rib blocks` (8 isolated pills on a slab: wrong, there is no pill row, the ribbing is horizontal grooves cut into plates); `Belt rib blocks` (6 pills: wrong); `Abdomen centre plates` (two isolated rounded rectangles: wrong, the abdomen is a STACK of 4-5 horizontal segments split by a centre groove); `Belt saddle` (bow: wrong, it is one narrow band between abdomen and hip plate); `Groin/hip plate` (pair of lobes + loincloth V: wrong, one wide convex plate with a V lower edge). Reason for all: read from the red/blue channel map only. Shoulder balls and collar rows are not part of this re-reading.
+
+### Reading, top to bottom (front view, view 0)
+
+| Rows | Element | Count | Front outline | Depth / profile (views 3, 5) | Channel |
+|---|---|---|---|---|---|
+| 12-15 | neck / collar yoke | 1 | rounded horseshoe around neck base, ~8 px wide | ~10 px deep | S (blue) with T edge |
+| 15-21 | shoulder yoke: top band across both shoulders (bright), under it a darker band carrying the shoulder fins | 2 bands, full width ~45 px incl. arm roots | straight horizontal top edge, small V notch at the centre (rows 19-21) | flat shelf, ~12 px deep, no bulge | S blue; fins and spikes T cream |
+| 22-33 | CHEST PLATES: left and right plate meeting at the centre line; top lip bright (rows 22-24), grey face (rows 26-29) with 1 horizontal groove at row ~25 and 1 at ~30, bright lower lip (rows 30-31) | 2 plates (mirror), each ~15 w x 11 h, fatter at the outer shoulder, edges slope down and in to a V at row ~33 | wide trapezoid-V: outer edge curved, bottom pointing in to the sternum; tapered rib cage (30 px wide at row 22, 11 px at row 33) | front face slopes down and back; ~4 px proud of the abdomen at row 24, thins to nothing by row 33 (view 5: forward bulge rows 20-27 only) | P (red) |
+| 22-33 | sternum / centre line | 1 | 1-2 px vertical groove from the yoke notch down to row ~41 | recessed | T/S (blue strip between the two red plates) |
+| 33-41 | ABDOMEN SEGMENTS: stack of horizontal bands, each split in two halves by the centre groove; bright band at rows 33-34, then grey bands ~2 px high at rows 35, 37, 39, with a narrow brighter band at 40-41 | 4-5 segments (4 clear, 5th is the belt line) | each ~12 px wide (narrower than the chest), slightly curved: top edge arches up in the middle; whole stack tapers 14 -> 11 px | ~10 px deep, constant; front convex (rounded drum), small forward bump at row 40 in view 5 (belt) | P red segments halves; T blue gaps between them |
+| 41-43 | belt | 1 band, no buckle read | straight, ~14 px wide, 2 px high | ~11 px deep; small bump forward | S/T |
+| 43-52 | HIP SKIRT PLATE: one wide convex plate, bright, with 1 horizontal groove at row ~46 and a V-shaped lower edge (tip at row ~52); thigh tops visible left/right of the V | 1 plate (some groove lines suggest 2 stacked tiers: row 43-46 band, 46-52 V) | ~20 px wide at row 44, V tip at the centre row 52 | ~13 px deep, thin lower edge, hangs in front of the thighs | P red |
+| 50-60 | thighs | 2 | separated by a 2 px gap | full depth | T/S |
+
+Back view (view 10): no chest plates. The yoke continues as a full-width collar, then a smooth grey tapered drum (rows 28-42, 14 px wide) with faint horizontal bands, a smooth rounded hip plate with the same V below. The pecs/abdomen ribbing is FRONT-ONLY.
+
+### What is stable across views, what is not
+
+- Stable (views 0, 2, 3, 8 sprite and HD agree): two sloped chest plates; narrow tapered stacked abdomen (4-5 horizontal bands); belt; one convex hip plate with a V lower edge; centre groove.
+- Sprite only: the groove count is limited by 1 px resolution (grooves at ~2 px spacing).
+- HD only, IGNORED: bevelled gold/red edge highlights, rivets on the thigh tops, a second little V under the yoke (single frame), curved rib lines inside the chest plates.
+- The repair bay image (`vs_front/katana.png`) is a low quality 6x scramble: confirms the same stack (chest plate pair, narrow waist, wide hip plate with V) but its thin vertical "pills" in two rows at ~y 25-32 and ~y 60 are cage bars / palette-mapping streaks of the BK sprite, NOT ribs: the 8 + 6 pills of step B came from it and are wrong.
+- Side profile (view 5, 19 px wide edge-on strip): chest bulges forward rows 20-27 (~4 px), abdomen is a constant ~10 px drum, small bump at belt row 40, hip plate ~13 px.
+
+### ASCII sketch
+
+```
+ front (rows)                        side profile, facing left
+15  ====[yoke]=======                  |>>|      15-21 shelf
+19   \_____V_____/                     |>>>>|    22-27 chest bulge
+22   /=====\ /=====\    chest         |>>|      28-33 taper
+26  /  ===  V  ===  \   plates        |>|       33-39 abdomen drum
+30  \_____ | _____/    (2, V join)    |>|       (bump at 40 = belt)
+33     [==|==]          abdomen        |>|>
+35     [==|==]          4-5 bands      |>>|      43-52 hip plate
+37     [==|==]
+39     [==|==]
+41     =======  belt
+44   /=========\        hip plate
+48   \_________/        (1 plate, grooves)
+52       \V/            V tip
+```
+
+### Next step (not done): what to build
+
+Replace `rib_up*`, `rib_lo*`, pill blocks and the teardrop `pec` by: 2 sloped chest plates (V at sternum, 2 groove lines each) on the P channel; a stacked abdomen of 4-5 horizontal segments (centre-split) on `waist_core`; one belt band; one convex hip skirt plate with a V lower edge and one groove. Keep the existing silhouette (IoU gate unchanged).
