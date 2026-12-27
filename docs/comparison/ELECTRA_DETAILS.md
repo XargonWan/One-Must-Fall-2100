@@ -154,3 +154,26 @@ while the 89768e2 arms hang tidy. The owner judges by eye, so VISUAL beats IoU: 
 (only these m11 entries; the ground shift of 1b8cbf6, -0.025 for f3 and -0.0375 for f4-f9 on every bone, applied again). The 11:3..11:9 targets stay
 under `_11:N_rejected` keys in `electra_kick_targets.json`, so `electra_pose_overrides.py` does not reapply them. Known leftover: f7 shows a short thin
 bar across the shield (smaller than the overridden version); the sprite raises the right claw there, not modelled.
+
+## Head and paint channels per sprite (audit #5, #11)
+
+Head (measured at 8x on MECHLAB 0/3/5/10, row widths sprite vs model, `crown` was a flat 3 px prism): the sprite head is two
+cream V horns (tips cols 58-59 / 82-83 on row 0, ~1 px deep, widening to ~8 cols x 5 px deep at row 8), a cream head block
+(rows 8-14) and a red wedge (apex row 9, base row 13, cols 65-77, side cols 5-8). Rebuilt: `crown` = two rounded tapered
+horns (12-sided elliptic z-lofts, smooth shaded, slanting towards the centre), `skull` = chamfered cream head block,
+`face` = red wedge (unchanged), `nape` = the red diamond seen from behind (view 10 rows 9-16). Head bone and limits unchanged.
+Row-width error of the horns (rows 0-9, front view): model 7/9/11/13/16/18/20/21 px vs sprite 4/8/9/11/13/16/19/21
+(was 7/7/8/12/16/20/22/22 and 1 px too far left); the model top row equals the sprite top row in the T-pose (the
+"15-20% too high" of the audit is the old flat fan; the hangar's 4.2 px head shortfall is the whole-model hangar height,
+all HARs have +3..+6 there, not the head).
+
+Paint channels: the model already followed the sprite map (legs/forearms/wrist P = palette idx 0-15, body/arms S = 16-31,
+chest/fins T = 32-47). The "swap" in the audit strips came from the `--colors=a,b,c` order: SpriteCache puts
+cols[0] (primary) on indices 32-47 (sprite T, the chest shield), cols[1] on 16-31 (body), cols[2] (tertiary) on 0-15 (legs).
+Electra's defaults are therefore chest = primary, body = secondary, legs/bolts = tertiary. Strips with
+`--colors=0,13,1` (blue, cream, red): cream body, red legs, blue shield. No STEEL parts: the sprite has no joint metal
+('#' is 1 px), so elbow/wrist/knee blocks stay in the limb channel.
+
+Numbers, MECHLAB 0/3/5/10, before -> after: IoU .824/.740/.726/.837 -> .822/.736/.731/.832; channel mismatch P/S/T %
+f00 4/9/6 -> 6/11/6, f03 11/28/24 -> 12/28/27, f05 15/45/24 -> 15/41/35, f10 10/19/4 -> 3/21/4 (side T and the back P improve
+or stay within a few points; side T is the open chest-depth issue, audit #9, next job). Hangar overlay MECHLAB 0 IoU .61 -> .62, view 3 .50 -> .51, view 5 .77 -> .78.

@@ -88,13 +88,35 @@ add = adder(PARTS)
 # ---------------------------------------------------------------- head: cream V crown (rows 0-13, horns at cols
 # 58-59 / 82-83 row 0), red nose wedge (rows 9-14, apex col 70-71 row 9, base cols 65-77 row 13) jutting forward
 # (side rows 9-12 reach col 5)
-_crown = [(YL(58), FT(0)), (YR(59), FT(0)), (YR(61), FT(3)), (YR(66), FT(5.5)), (0.4, FT(7)), (0.4, FB(13)),
-          (YL(63), FB(13)), (YL(60), FB(7))]
-add("crown", "head", prism("x", XB(12), XF(10), _crown, S), both=True)
+def _ell(cx, cy, hx, hy, n=12):
+    """Smooth elliptic ring (x, y) for a z-loft; cx/cy are column boundaries in the side/front frame."""
+    return [(XF(cx) + hx * math.cos(2 * math.pi * k / n), YL(cy) + hy * math.sin(2 * math.pi * k / n))
+            for k in range(n)]
+
+
+# rounded tapered horns (measured at 8x on views 0/3/5/10): tips at cols 58-59 / 82-83 on row 0, 1 px deep, widening
+# to ~8 cols x 5 px deep at row 8 where they merge into the head block; each horn leans in towards the centre
+_horn = [(0, 59.0, 1.0, 12.5, 0.5), (2, 60.4, 2.0, 12.0, 1.0), (4, 62.5, 3.2, 11.8, 1.5), (6, 64.7, 4.2, 11.8, 2.0),
+         (8, 66.8, 5.0, 11.5, 2.5)]
+add("crown", "head", loft("z", [(FT(r), _ell(cx, cy, hx, hy)) for r, cy, hy, cx, hx in _horn], S), both=True)
+# cream head block rows 8-14 (cols 61-80 at the top, 63-78 at the chin), horns and wedge sit on it
+add("skull", "head", loft("z", [
+    (FB(14), rect(XF(8.5), XB(13), YL(63.5), YR(78.5), 1.2)),
+    (FT(11), rect(XF(8.5), XB(13), YL(62), YR(79.5), 1.2)),
+    (FT(8), rect(XF(9), XB(13), YL(61), YR(80), 1.5)),
+], S))
+# red wedge: apex row 9 (col 70-71), base row 13 cols 65-77, jutting forward to side col 5
 add("face", "head", loft("x", [
     (XB(12) + 0.5, [(0.4, FT(8.5)), (YL(64), FB(13.5)), (YR(77), FB(13.5))]),
     (XF(9), [(0.4, FT(9)), (YL(65), FB(13)), (YR(76), FB(13))]),
     (XF(5), [(0.4, FT(11)), (YL(68), FB(13)), (YR(73), FB(13))]),
+], P))
+# back view shows the same red patch as a diamond (rows 9-16: widths 2, 14 at row 14, 5 at row 16) on the nape
+add("nape", "head", loft("z", [
+    (FB(16), rect(XB(13) - 0.5, XB(13) + 1.5, YL(68.5), YR(72.5), 0.3)),
+    (FT(14), rect(XB(13) - 0.5, XB(13) + 1.5, YL(63), YR(77), 0.8)),
+    (FT(12), rect(XB(13) - 0.5, XB(13) + 1.5, YL(65.5), YR(75.5), 0.8)),
+    (FT(9), rect(XB(13) - 0.5, XB(13) + 1.5, YL(69), YR(72), 0.3)),
 ], P))
 
 # ---------------------------------------------------------------- body: cream inverted triangle (S) rows 17-61

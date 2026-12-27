@@ -50,8 +50,8 @@
     "crown_r"
    ],
    "faces_per_channel": {
-    "secondary": 20,
-    "primary": 8
+    "secondary": 118,
+    "primary": 34
    },
    "material": "electra_head_paint",
    "stats": {}
