@@ -278,6 +278,19 @@ for _k in range(6):
     _PSEC += [(FZ(_row + 0.4, X_PIL), ell(X_PIL, Y_PIL, 2.05, 2.05, 8)), (FZ(_row - 0.2, X_PIL), ell(X_PIL, Y_PIL, 2.5, 2.5, 8)),
               (FZ(_row - 0.8, X_PIL), ell(X_PIL, Y_PIL, 2.05, 2.05, 8))]
 add("pil_rod", "chest", loft("z", _PSEC, P), both=True)
+# SPALLINA (owner: hooded shoulder plate): a curved cap around each pillar foot, crest ~4.5 rows over the slab edge, with two
+# stepped plates sweeping outward toward the wing. T channel, buried 2 rows in the slab, pillar rod passes through the cap.
+_sy = Y_PIL - 1.5
+add("spallina", "chest", loft("z", [
+    (FZ(30.0, X_PIL), ell(X_PIL, _sy, 6.6, 7.6, 16, 0.0)), (FZ(27.5, X_PIL), ell(X_PIL, _sy, 6.3, 7.3, 16, 0.0)),
+    (FZ(25.5, X_PIL), ell(X_PIL, _sy, 5.2, 6.2, 16, 0.0)), (FZ(24.0, X_PIL), ell(X_PIL, _sy, 3.8, 4.6, 16, 0.0)),
+    (FZ(23.3, X_PIL), ell(X_PIL, _sy, 2.6, 3.2, 16, 0.0))], T), both=True)
+add("spallina_step1", "chest", loft("z", [
+    (FZ(30.5, X_PIL), rect(X_PIL - 5.0, X_PIL + 5.0, Y_PIL - 12.0, Y_PIL - 2.0, 1.2)),
+    (FZ(26.3, X_PIL), rect(X_PIL - 4.4, X_PIL + 4.4, Y_PIL - 11.2, Y_PIL - 2.0, 1.2))], T), both=True)
+add("spallina_step2", "chest", loft("z", [
+    (FZ(31.0, X_PIL), rect(X_PIL - 4.2, X_PIL + 4.2, Y_PIL - 16.0, Y_PIL - 9.0, 1.0)),
+    (FZ(27.4, X_PIL), rect(X_PIL - 3.6, X_PIL + 3.6, Y_PIL - 15.2, Y_PIL - 9.0, 1.0))], T), both=True)
 add("pil_ball", "chest", ball((X_PIL, Y_PIL, FZ(2.8, X_PIL)), 3.1, T, 10, 6), both=True)
 add("pil_collar", "chest", loft("z", [(FZ(34.0, X_PIL), ell(X_PIL, Y_PIL, 2.4, 2.4, 8)),
                                               (FZ(26.5, X_PIL), ell(X_PIL, Y_PIL, 1.9, 1.9, 8))], S), both=True)
