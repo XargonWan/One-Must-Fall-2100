@@ -169,20 +169,26 @@ add("chevron", "chest", prism("x", 5.0, 7.2, [(FC(64), FR(18.2, 7)), (FC(66.5), 
 # any angle (the sprite torso is solid). torso_core rows 17.5-38 overlaps chest_up/bands/pec/fins and waist_core
 # (rows 33.5-47.5, 4.5 px), waist_core overlaps the pelvis (rows 42-47.5) and hips; all stay inside the old silhouette
 add("torso_core", "chest", loft("z", [
-    (FR(38.0), rect(-5.5, 5.5, FC(59), FC(77), 1.5)),
-    (FR(30.0), rect(-6.0, 6.0, FC(56), FC(80), 2.0)),
+    (FR(30.6), rect(-4.7, 5.5, FC(61), FC(76), 1.2)),
+    (FR(29.4), rect(-4.7, 6.5, FC(56), FC(81), 2.0)),
     (FR(24.0), rect(-6.3, 6.3, FC(53.5), FC(82.5), 2.0)),
     (FR(17.5), rect(-6.0, 6.0, FC(54), FC(82), 1.5)),
 ], T))
 add("waist_core", "spine", loft("z", [
-    (FR(47.5), rect(-5.0, 5.0, FC(60), FC(76), 1.2)),
-    (FR(40.0), rect(-5.3, 5.3, FC(59.5), FC(76.5), 1.5)),
-    (FR(33.5), rect(-5.5, 5.5, FC(60), FC(76), 1.5)),
+    (FR(47.5), rect(-5.0, 4.5, FC(58.5), FC(78.5), 1.2)),
+    (FR(43.8), rect(-4.7, 4.5, FC(58.5), FC(78.5), 1.2)),
+    (FR(42.4), rect(-4.7, 4.8, FC(59.5), FC(77.5), 1.2)),
+    (FR(41.0), rect(-4.7, 4.4, FC(61.5), FC(75.5), 1.2)),
+    (FR(36.0), rect(-3.7, 3.4, FC(62.5), FC(74.5), 1.2)),
+    (FR(30.4), rect(-4.7, 5.0, FC(61.0), FC(76.0), 1.2)),
+    (FR(28.0), rect(-4.7, 5.0, FC(61.0), FC(76.0), 1.2)),
 ], T))
 # core of the lower chest + abdomen (T, shows as the centre line between the P plates and as the back)
 add("core", "spine", loft("z", [
-    (FR(43.0), rect(-4, 3.5, FC(62.5), FC(75), 1.5)),
-    (FR(34.0), rect(-5, 4.5, FC(61.5), FC(76), 1.5)),
+    (FR(43.0), rect(-4, 3.5, FC(62.5), FC(75), 1.2)),
+    (FR(34.0), rect(-4.2, 3.6, FC(62.5), FC(74.5), 1.2)),
+    (FR(30.6), rect(-4.7, 5.0, FC(61), FC(76), 1.2)),
+    (FR(29.4), rect(-5.0, 6.0, FC(56), FC(81), 2.0)),
     (FR(24.0), rect(-6.5, 6.3, FC(53.5), FC(84), 2.0)),
 ], T))
 # shoulder yoke (S): flat horizontal shelf rows 16-21 across both shoulders, small V notch at the centre, no bulge
@@ -190,39 +196,40 @@ add("yoke", "chest", prism("x", -5.0, 6.4, [(FC(51.5), FR(16.2, 6)), (FC(66.2), 
                                           (FC(66.2), FR(18.4, 6)), (FC(66.2), FR(21.0, 6)), (FC(51.5), FR(21.0, 6))], S), both=True)
 # chest plates (P): broad sloped mirrored plates, fat at the shoulder, curving to a V at the sternum (row 33.5); real ridges:
 # top lip rows 22-24, groove row 25, groove row 30, lower lip rows 30.6-31.5
-_CP = [(33.6, 6.4, 63.5), (32.6, 8.0, 61.5), (31.6, 9.6, 60.0), (30.6, 9.6, 59.4), (30.0, 8.3, 58.8), (29.4, 9.1, 58.0),
+_CP = [(33.6, 5.6, 63.5), (32.6, 6.2, 61.5), (31.6, 6.4, 60.0), (30.6, 7.0, 59.4), (30.0, 7.3, 58.8), (29.4, 8.3, 58.0),
        (26.0, 9.3, 55.2), (25.2, 8.2, 54.6), (24.4, 9.8, 54.0), (22.4, 9.9, 52.8), (21.9, 7.5, 54.0)]
 add("chest_plate", "chest", loft("z", [(FR(r, d), ering(0.0, d, FC(c), FC(67.3), 14, 3.0)) for r, d, c in _CP], P), both=True)
 # sternum groove strip (T): 1.2 px centre strip from the yoke notch to row 41, sunk between the plates
-add("sternum", "chest", loft("z", [(FR(41.0), rect(-4.8, 6.4, FC(67.4), FC(68.6), 0.3)), (FR(21.0), rect(-5.5, 6.6, FC(67.4), FC(68.6), 0.3))], T))
+add("sternum", "chest", loft("z", [(FR(41.0), rect(-4.0, 5.2, FC(67.4), FC(68.6), 0.3)), (FR(21.0), rect(-5.5, 6.6, FC(67.4), FC(68.6), 0.3))], T))
 # abdomen drum segments (P halves, T gaps from the cores): 4-5 horizontal arched segments, 14 -> 11 px wide
-for _i, (_r0, _r1, _hw) in enumerate([(33.2, 34.8, 7.0), (35.0, 36.4, 6.7), (36.8, 38.2, 6.3), (38.6, 40.0, 5.9), (40.1, 41.6, 5.5)]):
+for _i, (_r0, _r1, _hw) in enumerate([(33.2, 34.8, 7.2), (35.0, 36.4, 6.8), (36.8, 38.2, 6.5), (38.6, 40.0, 6.4), (40.1, 41.6, 6.7)]):
     _rm = (_r0 + _r1) / 2
+    _df = 6.3 if _i == 4 else 5.3  # drum ~10 px deep, small bump (11) at the belt row 40
     add(f"abdomen_seg{_i}", "spine", loft("z", [
-        (FR(_r1), ering(-4.2, 6.9, FC(68 - _hw + 0.4), FC(67.3), 14, 3.0)),
-        (FR(_rm), ering(-4.2, 7.4, FC(68 - _hw), FC(67.3), 14, 3.0)),
-        (FR(_r0), ering(-4.2, 6.9, FC(68 - _hw + 0.4), FC(67.3), 14, 3.0))], P), both=True)
+        (FR(_r1), ering(-3.7, _df - 0.5, FC(68.5 - _hw + 0.4), FC(67.5), 14, 3.0)),
+        (FR(_rm), ering(-3.7, _df, FC(68.5 - _hw), FC(67.5), 14, 3.0)),
+        (FR(_r0), ering(-3.7, _df - 0.5, FC(68.5 - _hw + 0.4), FC(67.5), 14, 3.0))], P), both=True)
 # belt (T): one narrow straight band rows 41.4-43, no buckle
-add("belt", "spine", loft("z", [(FR(43.0), ering(-5.5, 6.0, FC(60.0), FC(76.0), 16, 3.0)), (FR(41.4), ering(-5.5, 6.0, FC(60.0), FC(76.0), 16, 3.0))], T))
-# side fins (S): rows 24-35, cols 51-56 at the top narrowing to col 57 at row 34 (also in the back view)
-add("fin", "chest", prism("x", -4.5, 4.5, [(FC(50.5), FR(24)), (FC(55.5), FR(24.5)), (FC(58.5), FR(35)),
-                                           (FC(57.5), FR(35.5))], S), both=True)
+add("belt", "spine", loft("z", [(FR(43.0), ering(-4.7, 6.3, FC(61.0), FC(76.0), 16, 3.0)), (FR(41.4), ering(-4.7, 6.3, FC(61.0), FC(76.0), 16, 3.0))], T))
+# side fins (S): rows 24-30.8 (the sprite's rib cage ends at row 30, abdomen below is 13-15 px), cols 51-56 at the top (also in the back view)
+add("fin", "chest", prism("x", -4.5, 4.5, [(FC(50.5), FR(24)), (FC(55.5), FR(24.5)), (FC(58.0), FR(29.8)),
+                                           (FC(55.0), FR(30.0))], S), both=True)
 # ================================================================ HIPS
 # pelvis core (T): rows 42-47, the centre is blue front AND back (crotch trapezoid cols 61-75 -> col 68)
 add("pelvis", "pelvis", loft("z", [
     (FR(48.0, 5), rect(-4.5, 4.5, FC(67), FC(70.5), 1.0)),
-    (FR(42.0, 5.5), rect(-5, 5, FC(60.5), FC(77), 1.5)),
+    (FR(42.0, 5.5), rect(-4.7, 4.3, FC(60.5), FC(77), 1.5)),
 ], T))
 # hip blocks (P): rows 42-47 cols 58-61 / 76-78, full depth (side rows 44-50 P cols 5-16)
 add("hip", "pelvis", loft("z", [
-    (FR(41.8), ering(-4.8, 4.8, FC(58.6), FC(61.2), 14)),
-    (FR(43.5), ering(-5.8, 5.8, FC(58.0), FC(62.0), 14)),
-    (FR(46.0), ering(-5.8, 5.8, FC(58.0), FC(63.2), 14)),
-    (FR(47.8), ering(-4.8, 4.8, FC(58.6), FC(62.6), 14)),
+    (FR(42.8), ering(-4.7, 4.2, FC(58.6), FC(61.2), 14)),
+    (FR(43.5), ering(-5.7, 4.4, FC(58.0), FC(62.0), 14)),
+    (FR(46.0), ering(-5.7, 4.4, FC(58.0), FC(63.2), 14)),
+    (FR(47.8), ering(-4.7, 4.2, FC(58.6), FC(62.6), 14)),
 ], P), both=True)
 # hip skirt plate (P): ONE wide convex plate cols 58-78 rows 43-52, groove near row 46, V lower edge ending in a tip at row 52
-_HP = [(52.2, 0.8, 5.0), (51.0, 3.4, 5.6), (49.0, 6.0, 6.6), (47.0, 8.4, 7.0), (46.2, 8.0, 6.2), (45.4, 9.2, 7.0), (43.6, 10.0, 7.0), (42.8, 8.5, 5.6)]
-add("hip_plate", "pelvis", loft("z", [(FR(r, 0), ering(-6.0, d, FC(68 - w), FC(68 + w), 16, 3.0)) for r, w, d in _HP], P))
+_HP = [(52.2, 0.8, 4.8), (51.0, 3.4, 5.2), (49.0, 6.0, 5.6), (47.0, 8.4, 5.3), (46.2, 8.0, 4.5), (45.4, 9.2, 4.6), (43.6, 10.0, 4.4), (42.8, 8.5, 4.2)]
+add("hip_plate", "pelvis", loft("z", [(FR(r, 0), ering(-6.5 if r > 48 else -5.7, d, FC(68.5 - w), FC(68.5 + w), 16, 3.0)) for r, w, d in _HP], P))
 
 # ================================================================ LEGS
 # thighs (T): rows 48-66, cols 55-67 (1-col gap at 68), rounded; side cols 5-16

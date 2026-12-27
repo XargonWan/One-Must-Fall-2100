@@ -339,3 +339,29 @@ Back view (view 10): no chest plates. The yoke continues as a full-width collar,
 ### Next step (not done): what to build
 
 Replace `rib_up*`, `rib_lo*`, pill blocks and the teardrop `pec` by: 2 sloped chest plates (V at sternum, 2 groove lines each) on the P channel; a stacked abdomen of 4-5 horizontal segments (centre-split) on `waist_core`; one belt band; one convex hip skirt plate with a V lower edge and one groove. Keep the existing silhouette (IoU gate unchanged).
+
+### Torso decorations: status after tuning (step 3)
+
+Rebuilt in 7ccf006, tuned here against the luminance reading. Measured on the SILHOUETTE rows of the sprite (MECHLAB frame rows, front view 0 and side view 5) vs the model projected with the turntable camera (`parts_overlay` projection); colour from the Blender render. Review image (local): `~/.hermes/cache/scratch/review/katana_torso_rebuilt.png`.
+
+Fixed in this step: the cores/fins stayed 12-13 px too wide at rows 31-41 (the sprite's rib cage ends at row 30, the abdomen below is 15 -> 13 px); the back of the abdomen was 1.5 px too deep and the chest plates/hip plate ~3 px too deep in front.
+
+| Element | Rows | Sprite | Model now | Status |
+|---|---|---|---|---|
+| yoke shelf + V notch | 15-21 | flat shelf, small V | same | matches |
+| rib cage (silhouette) | 22-30 | 47 -> 27 px | 51 -> 29 px | differs +2..4 px (fins/collar) |
+| step rib cage -> abdomen | 30-31 | 27 -> 17 px | 29 -> 19 px | differs +2 px |
+| chest plates, lips/grooves | 22-33 | top lip 22-24, grooves ~25 and ~30, lower lip 30-31 | present, same rows | matches (rows); front now 7.3-5.6 px at rows 30-33 like the side profile |
+| sternum groove | 22-41 | 1-2 px | 1.2 px | matches |
+| abdomen segments | 33-41 | 5 bands, 15 -> 13 px | 5 segments, 15 -> 13 px (rows 32-38 exact) | matches; segment halves 14.4 -> 13 px with 2 px groove |
+| belt | 40-41 | 14-15 px | 17-19 px | differs +3-4 px (belt + hip top overlap in projection) |
+| hip plate | 43-52 | 21 -> 25 px, groove ~46, V tip 52 | 21 -> 25 px, groove 46, tip 52 | matches (width within 1-2 px) |
+| hip side blocks (P) | 43-48 | the sprite has P at the hip sides in views 0 and 2 | kept, depth cut from 11.6 to 10 px | matches (NOT removed: not leftovers) |
+| back | all | smooth | smooth | matches |
+| side: chest bulge | 22-27 | 16-18 px | 16-18 px | matches |
+| side: abdomen drum | 32-39 | 11 -> 9 px | 12 -> 10 px | differs +1 px; bump at belt row 40 present (12 vs 11) |
+| side: hip plate | 49-53 | 12 px | 12 px | matches |
+
+Metrics (e3c7aa1 -> now): turntable colour mismatch views 0/3/5/10 21.5/21.6/30.0/15.3 % -> 22.3/23.7/32.2/16.9 % (worse by 0.8-2.2 points: the torso is now narrower and the P segments are thinner than the earlier fat blocks); silhouette IoU .752/.758/.869/.748 -> .764/.779/.889/.761 (all up). Connectivity: floating 0, rest gaps 0 (worst 0.07 px). 195 unit tests, 0 failures, 0 SCRIPT ERROR. In-game idle strip (pose_strip m11, palette): torso reads as plates + segments + hip plate, no shards or gaps.
+
+Open: the pure-python channel metric buries the thin P segments under the T cores, the Blender render shows them; chest plate P region in the sprite has a T centre/sternum wider than ours.
