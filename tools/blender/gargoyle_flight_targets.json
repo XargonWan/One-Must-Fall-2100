@@ -1,0 +1,443 @@
+{
+ "_note": "Gargoyle m31/m48 leg targets read by eye from reference/local/hars/8/channels (6x grid sheets), sprite px; stretch<=1.3 checked Wing chain targets (gargoyle_wing_measured.json) tried on m48 f2-f6: IoU -0.1, wing_r head lint unchanged -> not applied.",
+ "31:1": {
+  "legs": [
+   {
+    "hip": [
+     56,
+     50
+    ],
+    "knee": [
+     55,
+     62
+    ],
+    "ankle": [
+     51,
+     80
+    ],
+    "toe": [
+     52,
+     86
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     70,
+     46
+    ],
+    "knee": [
+     72,
+     60
+    ],
+    "ankle": [
+     73,
+     68
+    ],
+    "toe": [
+     76,
+     72
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "31:2": {
+  "legs": [
+   {
+    "hip": [
+     56,
+     34
+    ],
+    "knee": [
+     50,
+     43
+    ],
+    "ankle": [
+     47,
+     50
+    ],
+    "toe": [
+     42,
+     52
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     68,
+     32
+    ],
+    "knee": [
+     75,
+     43
+    ],
+    "ankle": [
+     79,
+     52
+    ],
+    "toe": [
+     80,
+     58
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "31:9": {
+  "legs": [
+   {
+    "hip": [
+     50,
+     34
+    ],
+    "knee": [
+     52,
+     44
+    ],
+    "ankle": [
+     58,
+     50
+    ],
+    "toe": [
+     62,
+     52
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     66,
+     33
+    ],
+    "knee": [
+     72,
+     45
+    ],
+    "ankle": [
+     80,
+     55
+    ],
+    "toe": [
+     83,
+     60
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:0": {
+  "legs": [
+   {
+    "hip": [
+     55,
+     36
+    ],
+    "knee": [
+     51,
+     51
+    ],
+    "ankle": [
+     40,
+     62
+    ],
+    "toe": [
+     35,
+     66
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     64,
+     38
+    ],
+    "knee": [
+     71,
+     52
+    ],
+    "ankle": [
+     71,
+     64
+    ],
+    "toe": [
+     76,
+     68
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:1": {
+  "legs": [
+   {
+    "hip": [
+     42,
+     32
+    ],
+    "knee": [
+     38,
+     45
+    ],
+    "ankle": [
+     38,
+     58
+    ],
+    "toe": [
+     36,
+     62
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     52,
+     32
+    ],
+    "knee": [
+     55,
+     45
+    ],
+    "ankle": [
+     55,
+     58
+    ],
+    "toe": [
+     60,
+     62
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:2": {
+  "legs": [
+   {
+    "hip": [
+     58,
+     32
+    ],
+    "knee": [
+     52,
+     42
+    ],
+    "ankle": [
+     50,
+     58
+    ],
+    "toe": [
+     47,
+     66
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     68,
+     32
+    ],
+    "knee": [
+     72,
+     46
+    ],
+    "ankle": [
+     73,
+     60
+    ],
+    "toe": [
+     76,
+     67
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:3": {
+  "legs": [
+   {
+    "hip": [
+     68,
+     38
+    ],
+    "knee": [
+     66,
+     50
+    ],
+    "ankle": [
+     64,
+     66
+    ],
+    "toe": [
+     62,
+     70
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     78,
+     38
+    ],
+    "knee": [
+     82,
+     50
+    ],
+    "ankle": [
+     83,
+     66
+    ],
+    "toe": [
+     86,
+     70
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:4": {
+  "legs": [
+   {
+    "hip": [
+     72,
+     40
+    ],
+    "knee": [
+     72,
+     52
+    ],
+    "ankle": [
+     68,
+     70
+    ],
+    "toe": [
+     64,
+     76
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     82,
+     40
+    ],
+    "knee": [
+     85,
+     52
+    ],
+    "ankle": [
+     88,
+     72
+    ],
+    "toe": [
+     92,
+     76
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:5": {
+  "legs": [
+   {
+    "hip": [
+     71,
+     46
+    ],
+    "knee": [
+     68,
+     60
+    ],
+    "ankle": [
+     66,
+     76
+    ],
+    "toe": [
+     62,
+     84
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     80,
+     46
+    ],
+    "knee": [
+     85,
+     60
+    ],
+    "ankle": [
+     88,
+     76
+    ],
+    "toe": [
+     92,
+     84
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ },
+ "48:6": {
+  "legs": [
+   {
+    "hip": [
+     65,
+     50
+    ],
+    "knee": [
+     62,
+     66
+    ],
+    "ankle": [
+     60,
+     84
+    ],
+    "toe": [
+     57,
+     90
+    ],
+    "stretch": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     76,
+     50
+    ],
+    "knee": [
+     78,
+     66
+    ],
+    "ankle": [
+     79,
+     84
+    ],
+    "toe": [
+     82,
+     90
+    ],
+    "stretch": true,
+    "level_foot": true
+   }
+  ]
+ }
+}

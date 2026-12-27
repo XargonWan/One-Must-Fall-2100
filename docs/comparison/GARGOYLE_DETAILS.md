@@ -260,3 +260,10 @@ separate slim claws. Remaining gap: fill the crescent between the claws (web/pad
 - `tools/blender/fit_gargoyle_ground.py` (new): shifts planted frames of m11/m10/m42/m48 to the sprite's lowest row (15 frames, max 2.5 px; m11 f1 and m10 f2 restored, IoU drop > 0.03). Flight, kicks, hits untouched.
 - m41 f1-f3 re-solved from `gargoyle_kick_targets.json` (legs only; thigh/shin scale up to 1.47): kick leg no longer in the helmet (lint 16 -> 14 violating frames on core moves), IoU m41 0.665 -> 0.615 (kept by eye + lint).
 - Still open: m31 f1/f2/f9 and m48 f0-f4 shins through the head, m48 f4-f6 hand/foot roll ~80 deg, m48 wing r through head; m31 airborne frames have no planted ground.
+
+## Flight and victory legs (m31 f1/f2/f9, m48 f0-f6)
+Legs re-solved from `tools/blender/gargoyle_flight_targets.json` (hip/knee/ankle/toe read by eye on 6x grid sheets, `level_foot`, stretch <= 1.04 used):
+`gargoyle_pose_overrides.py --targets tools/blender/gargoyle_flight_targets.json`. Lint m31+m48: 11 -> 8 violating frames; all shins/feet in head/torso and
+foot rolls (m31 f1 136, m48 f4-f6) gone. By eye the new legs hang/plant like the sprite (m48 symmetric, feet parallel); IoU m48 f0 .63->.65, f4 .55->.56, f6 .55->.58,
+others -0.02..-0.06 (kept: no limb through head). Wing chain targets from gargoyle_wing_measured.json on m48 f2-f6 gave IoU -0.1 and did not clear
+`x_gargoyle_wing_r` in head (bind-pose root), so not applied. Open: m48 f2 forearm_l in head (0.71), m48 f5/f6 hand_r roll 78, wing_r head 0.2 (f2-f6), m31 f1/f7/f9 minor (<=0.1); airborne ground not addressed.
