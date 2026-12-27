@@ -122,7 +122,6 @@ for _s, _g in (("r", -1), ("l", 1)):
 BONES["x_flail_tip_r"] = ((BODY_X, FY(17.5), Z_ARM), (BODY_X, FY(7.5), Z_ARM))
 BONES["x_flail_tip_l"] = ((BODY_X, FY(97.5), Z_ARM), (BODY_X, FY(107.5), Z_ARM))
 BORE = 7  # dark mid-grey (har_recolor.gdshader)
-BONES["x_flail_rp_band"] = ((BODY_X, 0.0, FZ(33.0, BODY_X)), (BODY_X, 0.0, FZ(31.0, BODY_X)))
 # repair-bay-only strut (`_rp_`: collapsed outside the repair pose): sprite shows a long slanted strut/chain from under
 # the slab end down to below the drums, 4 points (y magnitude, z relative to the waist) read off VS.BK anim 5
 STRUT = [(32.5, 4.8), (36.3, -9.7), (38.7, -18.5), (43.2, -32.3)]
@@ -158,11 +157,8 @@ for _k in range(len(STRUT) - 1):
     _b = np.array([BODY_X, -STRUT[_k + 1][0], Z_WAIST + STRUT[_k + 1][1]])
     add(f"rp_strut{_k}", "x_flail_rp_strut", tube(_a, _b, (1.7, 1.4, 1.1)[_k], (1.4, 1.1, 0.9)[_k], T, 8), both=True)
     add(f"rp_strutj{_k}", "x_flail_rp_strut", ball((_b[0], _b[1], _b[2]), (1.9, 1.6, 1.3)[_k], T, 8, 4), both=True)
-# repair-only front band (R6): dark plate with light vertical ribs across the slab front (bone x_flail_rp_band)
-add("rp_band", "x_flail_rp_band", box((_xf - 0.2, FY(24.0), FZ(36.0, _xf)), (_xf + 0.9, FY(91.0), FZ(30.0, _xf)), BORE, chamfer=0.3))
-for _k in range(14):
-    _yb = FY(26.0) + _k * (FY(89.0) - FY(26.0)) / 13
-    add(f"rp_rib{_k}", "x_flail_rp_band", box((_xf + 0.5, _yb - 0.7, FZ(35.4, _xf)), (_xf + 1.3, _yb + 0.7, FZ(30.6, _xf)), STEEL))
+# (the dark ribbed "front band" read off VS.BK was the gantry bars crossing the sprite, not a part: removed, it showed
+# as a grey striped slab over the face; see FLAIL_DETAILS.md 'Stray slab')
 # head block: front row 23 cols 50-64, row 24 47-68, row 26 45-70, row 27 44-71; side cols 13-29
 # R5: flat dish dome (top ~1.4 rows lower, wider flat top) with a thin ridge along it
 add("head", "head", loft("z", [
@@ -174,8 +170,8 @@ add("head", "head", loft("z", [
 add("head_ridge", "head", box((SX(24.4), FY(47.5), FZ(24.6, BODY_X) - 0.2), (SX(17.6), FY(67.5), FZ(24.6, BODY_X) + 1.4), T, chamfer=0.5))
 XFF = SX(10.0)
 _xfr = SX(10.0)  # slab front face
-add("visor", "head", box((_xfr - 0.6, FY(47.5), FZ(31.6, _xfr)), (_xfr + 0.6, FY(67.5), FZ(29.6, _xfr)), S))
-add("emblem", "head", prism("x", _xfr - 0.6, _xfr + 0.7, [(FY(55.6), FZ(32.6, _xfr)), (FY(59.4), FZ(32.6, _xfr)),
+add("visor", "head", box((_xfr - 2.8, FY(47.5), FZ(31.6, _xfr)), (_xfr + 0.6, FY(67.5), FZ(29.6, _xfr)), S))
+add("emblem", "head", prism("x", _xfr - 2.4, _xfr + 0.7, [(FY(55.6), FZ(32.6, _xfr)), (FY(59.4), FZ(32.6, _xfr)),
                                                        (FY(58.8), FZ(37.4, _xfr)), (FY(56.2), FZ(37.4, _xfr))], P))
 # gold fangs under the front: big tusks (front rows 41-47, cols 46-52 / 63-69) curving down; side: forward to col 1-3
 for _n, _c, _t in (("fang", 49.0, 50.0), ("fang_l", 66.0, 65.0)):
@@ -208,10 +204,10 @@ for _k in range(9):
 
 # ---------------------------------------------------------------- arms: gold rod rows 39-41 from the slab end
 # (col 18) to the red ball (cols 2-8, rows 35-40); gold rod down (cols 6-8, rows 41-48); fist box rows 48-58
-add("arm_rod", "upperarm", loft("y", [(FY(19.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6)), (FY(7.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6))],
+add("arm_rod", "upperarm", loft("y", [(FY(19.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6)), (FY(5.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6))],
                                 P), both=True)
 add("arm_ball", "forearm", ball((BODY_X, FY(5.0), FZ(37.6, BODY_X)), 3.1, S, 8, 5), both=True)
-add("fore_rod", "forearm", loft("z", [(FZ(48.5, BODY_X), ell(BODY_X, FY(6.8), 1.4, 1.4, 6)),
+add("fore_rod", "forearm", loft("z", [(FZ(53.0, BODY_X), ell(BODY_X, FY(6.8), 1.4, 1.4, 6)),
                                       (FZ(39.5, BODY_X), ell(BODY_X, FY(6.8), 1.4, 1.4, 6))], P), both=True)
 _fy0, _fy1 = FY(0.6), FY(12.4)
 add("fist", "hand", box((BODY_X - 4.6, _fy0, FZ(58.4, BODY_X)), (BODY_X + 4.6, _fy1, FZ(47.8, BODY_X)), T, chamfer=0.7),
@@ -224,19 +220,28 @@ for _k, (_r0, _r1) in enumerate(((50.0, 51.6), (54.0, 55.6))):  # red bands roun
 # red collar on top; blue axle between the drums
 for _k in range(4):  # R9: column ~3 rows shorter, thick collar
     _r0 = 45.4 + 4.0 * _k
+    # connectivity: the top ring reaches 1.9 rows into the block above (blocks used to float 0.4 px apart)
     add(f"column{_k}", "pelvis", loft("z", [(FZ(_r0 + 3.6, BODY_X), ell(BODY_X - 1.0, 0.0, 4.4, 4.6, 8)),
                                              (FZ(_r0 + 0.6, BODY_X), ell(BODY_X - 1.0, 0.0, 4.8, 5.0, 8)),
-                                             (FZ(_r0, BODY_X), ell(BODY_X - 1.0, 0.0, 4.2, 4.4, 8))], P))
+                                             (FZ(_r0 - 1.9, BODY_X), ell(BODY_X - 1.0, 0.0, 4.0, 4.2, 8))], P))
 add("col_collar", "pelvis", loft("z", [(FZ(45.6, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8)),
-                                       (FZ(41.2, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8))], S))
+                                       (FZ(41.2, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8)),
+                                       (FZ(38.0, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8))], S))  # top buried in the slab
+# neck: the last column block stopped 2 px above the axle (see-through slit): gold stub into both
+_zc3 = FZ(45.4 + 12.0 + 3.6, BODY_X)
+add("col_neck", "pelvis", loft("z", [(_zc3 + 1.8, ell(-1.5, 0.0, 2.2, 2.2, 8)),
+                                     (Z_ANKLE - 0.5, ell(-1.5, 0.0, 2.2, 2.2, 8))], P))
+# hip beam (pelvis bone, buried inside the slab): the chains hang from the slab and the skeleton parents them to the
+# pelvis, which only owned the column far below; the beam ties the two together without changing the silhouette
+add("hip_beam", "pelvis", box((BODY_X - 3.0, Y_CHAIN - 0.7, 9.6), (BODY_X + 3.0, -Y_CHAIN + 0.7, 14.6), T, chamfer=0.3))
 add("axle", "pelvis", loft("y", [(FY(47.0), ell(Z_ANKLE - 1.0, -2.0, 2.6, 2.6, 8)), (FY(68.0), ell(Z_ANKLE - 1.0, -2.0, 2.6, 2.6, 8))], T))
 
 # ---------------------------------------------------------------- chains (blue links) from under the slab to the
 # gold clamps (front rows 42-50, cols 29-32)
 for _k in range(4):  # alternating link orientation
-    _z0 = FZ(41.5 + 2.2 * _k, BODY_X)
+    _z0 = FZ(41.5 + 2.2 * _k, BODY_X) + (4.5 if _k == 0 else 0.0)  # top link reaches 4.5 px up into the slab
     _w = (1.2, 0.5) if _k % 2 == 0 else (0.5, 1.2)
-    add(f"link{_k}", "thigh", box((BODY_X - _w[0], Y_CHAIN - _w[1], _z0 - 2.6), (BODY_X + _w[0], Y_CHAIN + _w[1], _z0), T, 0.3),
+    add(f"link{_k}", "thigh", box((BODY_X - _w[0], Y_CHAIN - _w[1], _z0 - 2.6 - (4.5 if _k == 0 else 0.0)), (BODY_X + _w[0], Y_CHAIN + _w[1], _z0), T, 0.3),
         both=True)
 # gold spiked clamp ("crown") on the drum's outer top (front rows 45-51, cols 26-34), three spikes up/out
 add("clamp", "shin", box((-5.0, FY(26.2), FZ(51.5, 2.0)), (2.5, FY(34.4), FZ(47.0, 2.0)), P, chamfer=0.8), both=True)
@@ -263,5 +268,6 @@ for _ring, _yc in enumerate((FY(33.0), FY(43.5))):
         _a = 2 * math.pi * (_k + 0.5 * _ring) / 4
         _d = np.array([math.sin(_a), 0.0, math.cos(_a)])  # (x, -, z) direction round the drum axis
         _c = np.array([-2.0, _yc, ZD])
-        add(f"spike{_ring}_{_k}", "foot", tube(_c + _d * (R_DRUM - 0.5), _c + _d * (R_DRUM + 5.2), 2.0, 0.05, P, 6),
+        _up = _ring == 0 and _k == 0  # the spike under the clamp reaches 2.4 px into it (feet used to float 0.74 px below)
+        add(f"spike{_ring}_{_k}", "foot", tube(_c + _d * (R_DRUM - 0.5), _c + _d * (R_DRUM + (7.6 if _up else 5.2)), 2.0, 0.5 if _up else 0.05, P, 6),
             both=True)

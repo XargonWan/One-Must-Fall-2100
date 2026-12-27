@@ -118,7 +118,6 @@
     "chest",
     "upperarm_l",
     "upperarm_r",
-    "x_flail_rp_band",
     "x_flail_rp_strut_l",
     "x_flail_rp_strut_r",
     "x_flail_tip_l",
@@ -130,7 +129,6 @@
    ],
    "faces_per_channel": {
     "tertiary": 918,
-    "fixed": 110,
     "primary": 324,
     "secondary": 20
    },
@@ -240,9 +238,9 @@
     "gearbox"
    ],
    "faces_per_channel": {
-    "primary": 122,
-    "secondary": 10,
-    "tertiary": 114
+    "primary": 132,
+    "secondary": 18,
+    "tertiary": 140
    },
    "material": "flail_pelvis_paint",
    "stats": {}

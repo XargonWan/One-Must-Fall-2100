@@ -126,6 +126,27 @@ that drift away from the strut ends; (3) drum position flips between neighbourin
 so blends pop; (4) roll of the slab in kick/punch is large and not in the sprite; (5) ground contact looks right in idle
 and walk, and the base is not seen sinking; it swings out only in 41 f3 and the throw.
 
+## Connectivity pass (rest audit `tools/comparison/har_connectivity.py --hars flail`)
+
+Before: 5 floating groups (drum/axle assembly of 21 parts, three column blocks), 4 rest gaps, 6 weak joints, 33 components.
+After: floating 0, rest gaps 0, weak joints 0 (posed-state gaps are the pose library's, untouched here).
+
+| joint | before gap/overlap px | after | change (all buried, silhouette change <= 0.5 px) |
+|---|---|---|---|
+| shin>foot (clamp > drum spike) | 0.74 / 0 | 0.02 / 1.8 | the up-pointing drum spike (spike0_0) is 2.4 px longer and ends 0.5 px wide, tip inside the clamp |
+| forearm>hand | 0.05 / 0.8 | 0.15 / 4.85 | `fore_rod` reaches 4.5 px further into the fist box |
+| pelvis blocks 2-5 | 0.44 apart | overlap | each column block's top ring reaches 1.9 rows into the block above; collar top buried in the slab |
+| column > axle | 2 px see-through slit | solid | new gold stub `col_neck` (r 2.2) joins the last column block and the axle |
+| upperarm>forearm | 0.01 / 1.27 | 0.02 / 2.01 | `arm_rod` ends at the red ball centre |
+| visor / emblem | visor floated 0.4 px off the chamfered slab | joined | both boxes start 2.4-2.8 px inside the slab |
+| pelvis>thigh | 20.4 / 0 | 0.05 / 1.27 | NOT a skinning artefact: the chain links hang from the slab (chest bone) while the skeleton parents the thighs to the pelvis, whose only geometry (column, axle) is 20 px below. Fixed with a hidden pelvis `hip_beam` inside the slab that crosses the top chain link (that link reaches 4.5 px up into it). Overlap is capped by the 1 px thick link. |
+
+## Stray slab (owner report: grey striped rectangle on the face)
+
+It was `rp_band` + 14 `rp_rib` (bone `x_flail_rp_band`, R6): a BORE-grey plate with steel ribs across the slab front. R6 was
+read from the VS.BK repair sprite, whose ribbed band is the gantry bars crossing the sprite (see the SOURCE LIMITS note), and
+no turntable view or fight frame has it. Removed (parts and bone); R6 is void.
+
 ### Connectivity (har_connectivity.py --hars flail, CONNECTIVITY.md restored)
 
 - 114 parts, 33 connected components at rest; 5 floating groups (largest: foot_l/foot_r/pelvis, 21 parts, 0.74 px gap at shin>foot; three pelvis plates 0.44 px; one head part 0.4 px).
