@@ -162,17 +162,92 @@ for _k in range(len(STRUT) - 1):
 # (the dark ribbed "front band" read off VS.BK was the gantry bars crossing the sprite, not a part: removed, it showed
 # as a grey striped slab over the face; see FLAIL_DETAILS.md 'Stray slab')
 # head block: front row 23 cols 50-64, row 24 47-68, row 26 45-70, row 27 44-71; side cols 13-29
-# R5: flat dish dome (top ~1.4 rows lower, wider flat top) with a thin ridge along it
-add("head", "head", loft("z", [
-    (FZ(29.0, BODY_X), rect(SX(11.5), SX(30.5), FY(43.5), FY(71.5), 2.5)),
-    (FZ(26.4, BODY_X), rect(SX(12.5), SX(29.5), FY(44.5), FY(70.5), 2.5)),
-    (FZ(24.8, BODY_X), rect(SX(14.0), SX(28.0), FY(46.0), FY(69.0), 2.0)),
-    (FZ(23.9, BODY_X), rect(SX(15.5), SX(26.5), FY(49.0), FY(66.0), 1.5)),
-], T))
-add("head_ridge", "head", box((SX(24.4), FY(47.5), FZ(24.6, BODY_X) - 0.2), (SX(17.6), FY(67.5), FZ(24.6, BODY_X) + 1.4), T, chamfer=0.5))
+# Step B (owner: the upper shell is a bulged CAR HOOD): crown ~15 x 8 px, 5 rows above the slab edge (row 28), shifted
+# rearward (cols 19-27), front ring raked 1:1 (~45 deg) down to the nose, rear edge ~0.55:1, sides roll down as smooth
+# 24-segment superellipse rings (no chamfer facets), base 22 deep x 28 wide buried in the slab.
+HOOD_YC = FY(57.5)
+HOOD_E = 2.4
+HOOD_TOP = 19.0  # owner (red outline): a prominent crowned bonnet, crest 9 rows above the slab edge; the 1:1 front rake
+# then lands exactly on the slab front (col 10) at the slab edge (row 28)
+HOOD_N = 24
+
+
+def hood_ring_par(r):  # front-frame row -> (front col, rear col, half width)
+    fc = max(10.0, 19.0 - 1.0 * (r - HOOD_TOP))
+    rc = min(32.0, 27.0 + 0.55 * (r - HOOD_TOP))
+    hw = min(14.0, 7.5 + 0.75 * (r - HOOD_TOP))
+    return fc, rc, hw
+
+
+def hood_ring(r, k=1.0):
+    fc, rc, hw = hood_ring_par(r)
+    xc, hx = SX((fc + rc) / 2), (rc - fc) / 2 * k
+    hw *= k
+    pts = []
+    for i in range(HOOD_N):
+        t = 2 * math.pi * (i + 0.5) / HOOD_N
+        c, s_ = math.cos(t), math.sin(t)
+        pts.append((xc + hx * math.copysign(abs(c) ** (2 / HOOD_E), c), HOOD_YC + hw * math.copysign(abs(s_) ** (2 / HOOD_E), s_)))
+    return pts
+
+
+def hood_surface_z(x, y):  # z of the hood top at (x, y) or None when outside the footprint
+    for i in range(0, 301):
+        r = HOOD_TOP - 0.2 + i * 0.03
+        fc, rc, hw = hood_ring_par(r)
+        xc, hx = SX((fc + rc) / 2), (rc - fc) / 2
+        v = (abs(x - xc) / hx) ** HOOD_E + (abs(y - HOOD_YC) / hw) ** HOOD_E
+        if v <= 1.0:
+            return FZ(r, BODY_X)
+    return None
+
+
+_HR = [(30.5, 1.0), (29.0, 1.0), (28.0, 1.0), (26.5, 1.0), (25.0, 1.0), (23.5, 1.0), (22.0, 1.0), (20.5, 1.0), (19.5, 0.95), (19.0, 0.8), (18.8, 0.5)]
+add("head", "head", loft("z", [(FZ(r, BODY_X), hood_ring(r, k)) for r, k in _HR], T))
+
+
+def swell(name, bone, cx, ys, surf, both=False):
+    """soft low rounded ridge along y at depth cx: elliptical rings 1.0 high / 0.9 wide, buried 0.7+ in the surface"""
+    secs = []
+    for y in ys:
+        zs = surf(cx, y)
+        if zs is None:
+            continue
+        secs.append((y, ell(zs - 0.2, cx, 1.15, 0.95, 8)))
+    add(name, bone, loft("y", secs, T), both=both)
+
+
+for _i, _c in enumerate((SX(17.0), SX(18.5), SX(20.0))):  # 3 low arcs on the raked front of the hood
+    swell(f"hood_swell_f{_i}", "head", _c, [HOOD_YC + d for d in (-7, -5, -3, -1, 1, 3, 5, 7)], hood_surface_z)
+for _i, _c in enumerate((SX(22.5), SX(24.5), SX(26.5))):  # 3 low arcs behind the crown
+    swell(f"hood_swell_b{_i}", "head", _c, [HOOD_YC + d for d in (-6, -4, -2, 0, 2, 4, 6)], hood_surface_z)
+
+
+def _slab_top(x, y):  # slab top z at (x, y<0): rows 28 -> 27.5 between the pillar and the hood
+    t = (abs(y) - 27.14) / (27.14 - 12.14) * -1.0
+    t = min(1.0, max(0.0, 1.0 + t))
+    return FZ(28.0 + (27.5 - 28.0) * t, BODY_X)
+
+
+for _i, _c in enumerate((SX(13.5), SX(16.0), SX(18.5))):  # short soft group at the slab root next to the pillar
+    swell(f"root_swell{_i}", "chest", _c, [-26.0, -24.5, -23.0, -21.5, -20.0, -18.5], _slab_top, both=True)
 XFF = SX(10.0)
 _xfr = SX(10.0)  # slab front face
-add("visor", "head", box((_xfr - 2.8, FY(47.5), FZ(31.6, _xfr)), (_xfr + 0.6, FY(67.5), FZ(29.6, _xfr)), S))
+# arced eye screen (S): 21 px wide, 2 rows high, centre ~1 px above the ends (radius ~55 px), laid ON the raked hood flank
+# (follows the hood cross-section in x), 0.2 px proud, buried 1.6 px
+def _hood_front_x(r, d):
+    fc, rc, hw = hood_ring_par(r)
+    hx = (rc - fc) / 2
+    return SX((fc + rc) / 2) + hx * (1 - min(1.0, abs(d) / hw) ** HOOD_E) ** (1 / HOOD_E)
+
+
+_sc = []
+for _d in (-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5):
+    _arc = 1.0 * (1 - (_d / 10.5) ** 2)
+    _rb, _rt = 26.4 - _arc, 24.4 - _arc
+    _sc.append((HOOD_YC + _d, [(FZ(_rb, BODY_X), _hood_front_x(_rb, _d) + 0.2), (FZ(_rb, BODY_X), _hood_front_x(_rb, _d) - 1.6),
+                              (FZ(_rt, BODY_X), _hood_front_x(_rt, _d) - 1.6), (FZ(_rt, BODY_X), _hood_front_x(_rt, _d) + 0.2)]))
+add("visor", "head", loft("y", _sc, S))
 add("emblem", "head", prism("x", _xfr - 2.4, _xfr + 0.7, [(FY(55.6), FZ(32.6, _xfr)), (FY(59.4), FZ(32.6, _xfr)),
                                                        (FY(58.8), FZ(34.4, _xfr)), (FY(56.2), FZ(34.4, _xfr))], P))
 # MUZZLE (owner: the sprite's snout protrudes): side view 5 shows a red wedge in front of the slab, front edge from col 10

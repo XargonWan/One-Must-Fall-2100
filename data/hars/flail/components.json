@@ -128,7 +128,7 @@
     "strut_r"
    ],
    "faces_per_channel": {
-    "tertiary": 918,
+    "tertiary": 1170,
     "primary": 324,
     "secondary": 20
    },
@@ -146,8 +146,8 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 52,
-    "secondary": 32,
+    "tertiary": 566,
+    "secondary": 56,
     "primary": 6
    },
    "material": "flail_head_paint",

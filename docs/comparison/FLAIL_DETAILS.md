@@ -292,3 +292,10 @@ hood is bulged); red circle = ball tip of the left pillar.
 
 Next step (B, model change): rebuild `head` as the hood (rear-offset crown 15 x 8, front rake 1:1, smooth rings), add the
 soft swell bands, arc the screen onto it, then re-check views 17, 16, 18, 19, 0, 5 with the 50% blend.
+
+### Hood rebuild (step B) - status
+- `head` = hood: 24-segment superellipse rings (smooth shaded, no chamfer facets), crest 9 rows above the slab edge (owner's red outline overrode the 5-row reading: the hood must be prominent), crown ~15 x 8 px shifted rearward (cols 19-27), front rake 1:1 landing on the slab front (col 10) at the slab edge (row 28), rear 0.55:1, base 28 x 22 buried 2.5 rows in the slab. Done.
+- `head_ridge` box replaced by `hood_swell_f0-2` / `hood_swell_b0-2` (three soft low arcs each side of the screen) plus `root_swell0-2` (both slab roots, next to the pillars); each 1 px high, overlap >= 0.9 px. Done.
+- `visor` = arced S panel (21 px wide, 2 rows, centre 1 px above the ends, r~55) laid on the hood front flank, 0.2 px proud. Done.
+- Turntable IoU before -> after (views 0/3/5/10/17): 0.741/0.728/0.718/0.751/0.752 -> 0.724/0.711/0.719/0.741/0.738 (max drop 0.017). Connectivity: floating 0, rest gaps 0, weak joints 0.
+- Not matching: hood does not yet arch over the whole front-right half like the owner's outline (it is a crowned raised shell, narrower than his canopy); wing plates/rim untouched (step C).
