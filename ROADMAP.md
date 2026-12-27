@@ -81,3 +81,5 @@ Owner status review (2026-12-27): Nova still has wrong animations, missing/wrong
 - Shadow: still shows the SPRITES of the shadows instead of really sending his own shadow (3D shadow copies must be the effect, not sprite shadows).
 
 - Katana (owner, 2026-12-27): the "muscular" decorations (chest/pec plates, rib blocks on the chest band and belt) are ROUNDED in the original, not boxy: model them with rounded forms (capsules/lofts with rounded sections), check the sprite first.
+
+- Shredder (owner, 2026-12-27): the RED chest part is connected to the BACK and includes part of the SHOULDERS (re-check the sprites, turntable views 0/3/10): it reads like an open 1970s V-neck SHIRT wrapping the torso (a garment shell with a V opening), not a flat triangle plate on the chest.
