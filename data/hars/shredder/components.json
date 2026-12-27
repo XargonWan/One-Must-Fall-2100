@@ -111,8 +111,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 40,
-    "primary": 124,
-    "secondary": 50
+    "primary": 98,
+    "secondary": 88
    },
    "material": "shredder_arm_r_paint",
    "stats": {}
@@ -135,7 +135,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 20,
-    "primary": 74,
+    "primary": 112,
     "secondary": 38
    },
    "material": "shredder_leg_r_paint",
@@ -159,8 +159,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 40,
-    "primary": 124,
-    "secondary": 50
+    "primary": 98,
+    "secondary": 88
    },
    "material": "shredder_arm_l_paint",
    "stats": {}
@@ -183,7 +183,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 20,
-    "primary": 74,
+    "primary": 112,
     "secondary": 38
    },
    "material": "shredder_leg_l_paint",
