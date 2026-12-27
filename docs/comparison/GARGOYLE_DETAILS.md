@@ -132,3 +132,30 @@ Same bones, so poses stay valid. Result: view 0/3/5/10/15 IoU 0.751/.715/.798/.7
 channel mismatch 35.7% -> 37.3% (not improved). Deeper notches (12-30%) lowered IoU (0.72/0.70), so kept shallow.
 Not done: hangar overlay / strips rerun, true white spikes, ribs not yet matched to the sprite's chevron layout; pose re-pick produced
 no new geometry-dependent targets (solver aims the same bones), poses.json left unchanged.
+
+## HANDS + FEET (big pincers, crescent talons)
+
+Measured at 8x on MECHLAB views 0/5/10 (`tools/comparison/gargoyle_hand_foot.py out.png 0,5,10 [--ascii] [--render=build/gargoyle/mech]`:
+sprite channel map | model | 50% blend, crops grown 7 px round the model part pixels). Channel of both parts per the json masks: **S (red)**
+only (hand pixels: S; foot pixels: S, the thin blue shin T enters from above).
+
+| Part | View | Sprite | Model before | Model after |
+|---|---|---|---|---|
+| hand (red px, whole view) | f00 front | 309 px (both hands + elbow discs), pincer ~10 px long, jaws 8-9 rows apart, C opening outward | 80 | 175 |
+| hand | f05 side (end-on) | 11-56 px, 5 x 12 box | 27 | 46 (5 x 34 incl. arm) |
+| hand | f10 back | 68 px | 56 | 101 |
+| foot (red px, both feet) | f00 | 139 px, hollow crescent 14 wide x 12 tall per foot: pad on top, tips curl down at both ends | 138 | 197 (13 rows) |
+| foot | f05 | 105 px, 12 x 17, talons fan forward | ~37 | 122 (17 x 16) |
+| foot | f10 | 98 px, 35 x 6 | 119 | 173 |
+
+Hangar overlay (`hangar_overlay.py gargoyle --no-hd`, region px sprite / model before -> after, mismatch % before -> after):
+hands f00 39 / 14 -> 67 (78 -> 69%); f03 37 / 15 -> 21 (64 -> 48%); f05 41 / 2 -> 0 (95 -> 98%, end-on hand still hidden behind the
+forearm); f10 141 / 5 -> 26 (97 -> 90%; the sprite region also counts wing pixels, unreachable by hands); feet f00 36 / 26 -> 58 (70 -> 76%),
+f05 69 / 37 -> 16 (58 -> 83%), f10 28 / 41 -> 36 (87 -> 93%) - the sprite-pixel-box "feet" region is a crude row band, the crop above
+(S px, hollow crescent) is the better gauge. IoU f00 0.699 -> 0.743, f03 0.623 -> 0.663, f05 0.769 -> 0.774, f10 0.710 -> 0.743, f15 0.613 -> 0.626;
+channel mismatch f00 39.5 -> 35.2, f03 37.7 -> 36.0, f05 36.2 -> 37.3, f10 36.5 -> 37.2.
+
+Model: `wrist` (S box overlapping the forearm end, 5.2 x 5.4 x 5.6) + `pincer0/1_*` (two tapered 8-sided claws, r 2.6, C curl, tips ~11 px out)
+on bone `hand_*`; `foot_pad` (loft, overlaps the shin end and ankle disc) + three tapered claws `talon0-2_*` (outer/inner curl down at the pad
+ends, middle one forward) + heel spur on bone `foot_*`. Bone names unchanged, poses unchanged. Honest gaps: the sprite's crescent is hollow
+under the pad and thinner than ours; the side/back hand numbers do not move much because the sprite "hand" region there is mostly arm/wing.
