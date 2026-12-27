@@ -265,3 +265,30 @@ Review image: `~/.hermes/cache/scratch/review/flail_wheels_rebuilt.png` (sprite 
 | ground contact | tip radius fell 13.8 -> 12: re-ran `fit_flail_ground.py --apply` (21 frames shifted, max 4.0 px; re-measure 0 frames to shift) |
 | connectivity (`har_connectivity.py --hars flail`) | floating 0, rest gaps 0, weak 0 (min rest overlap 1.27 px at pelvis>thigh, pre-existing); bad posed states 32 -> 23; CONNECTIVITY.md restored |
 | turntable IoU views 0/3/5/10 (parts_overlay) | 0.746/0.765/0.716/0.761 -> 0.764/0.771/0.742/0.775; channel mismatch 30.0 -> 29.7 % |
+
+## Head/slab shell per owner annotation: reading
+
+Step A (read + compare only, no model change). Sources: owner's annotated turntable luminance view 17 (local only,
+never committed), `reference/local/turntable/flail/f17.png`/`c17.png` and views 16, 18, 19, 0, 1, 3, 5 at 4-8x; our
+model through `parts_overlay.py flail out.png 17 1` (flat paint, same camera, IoU 0.751 in view 17). Sheet (local):
+`~/.hermes/cache/scratch/review/flail_shell_reading.png` = sprite f17 | owner annotation | channel map c17 | ours | diff, 7x.
+The annotation was registered to the sprite by mask correlation (scale 6.85, offset 22,30), so green/light-blue
+strokes map to sprite pixels (px = turntable frame pixels; cols/rows inside the 76x89 f17 box unless noted).
+
+Owner reading: WHITE = upper shell (domed hull), seen as a CAR HOOD (cofano): a smoothly domed top plane, crowned
+across, with a soft raised swell on it (LIGHT BLUE) and an arced screen/eyes band across it (GREEN, arced because the
+hood is bulged); red circle = ball tip of the left pillar.
+
+| element | the sprite shows | ours now | what to change |
+|---|---|---|---|
+| Hood (upper shell) crown | View 0 (front): hood top row 23 (15 px flat crown, cols 50-64), widening 1.6 px/row to 28 px (cols 44-71) at row 27; the slab top edge is row 28 (81 px wide, cols 18-98) -> crown ~5 rows above the slab edge. Seen from view 17 the white outline covers the hood plus swept wing plates: cols ~12-65, rows ~24-47, i.e. one long smoothly curved top plane, no panel seams on the crown | `head` loft (4 rings, z rows 29 -> 23.9): height 5.1 OK, but top 17 px wide (sprite 15) and 11 px deep (sprite ~8), base 28 x 19 (sprite 28 x 22); reads as a flat dish | keep height 5; narrow the crown to ~15 x 8, add a 5th ring so the shoulder rounds (circular section, not chamfered rect); base depth 22 |
+| Hood length / front rake | View 5 (side): top row 24 is cols 19-28 (8 px), rows 27/29/33 are cols 16-32 / 14-32 / 10-32: front edge rakes 1:1 (~45 deg) over 9 cols, rear edge ~0.55:1 (steeper). The hood is a long wedge-like bonnet sloping DOWN to the nose, not a symmetric dome | rings centred on the slab: symmetric, rear and front slope equal, nose reaches the slab front only at the base | offset the crown toward the rear (x cols ~19-28), slope the front ring forward to col 10; this is what gives the bonnet look in view 17 |
+| Side curvature (crowned) | Views 0/19: the sides roll down smoothly from the 15 px crown to the slab edge (rim highlight band continuous with the wing plates in view 17); no vertical flanks | chamfer 2.0-2.5 flat facets, visible edge line | smooth-shaded ring set (24+ segments or 35-50 deg autosmooth), sides curve over ~6 px of y per row of drop |
+| Soft raised swell (light blue) | Strokes: 3 parallel arcs on each side of the screen on the hood (cols ~30-53, rows 31-47 in f17, red-mask lum 204, mostly T, ~2 S/P pixels) plus a short group at the slab root near the left pillar (cols 18-30, rows 40-47). They run ACROSS the hood parallel to the screen, i.e. the surface swells gently in bands each side of the eyes, ~1-2 px high. Colour stays T (a shading swell, not a part) | `head_ridge`: one hard box along y, x cols 17.6-24.4, 20 long, 1.6 high | replace by a soft low swell (lofted bump ~1.5 px, rounded) following the hood crown on both sides of the screen; no hard box edge |
+| Screen = eyes (green) | f17 green mask: cols 43-52, rows 32-38 (10 x 7 px diagonal band, ~12 px long in the view) across the hood; channel S (9 px) with T edge (10, stroke slack). In view 0 it is the S band rows 30-31, cols 46-67 (21 y wide, 2 rows high), the centre one row higher than the flanks (sag ~1 px over 21 -> arc radius ~55 px); view 19 shows it as a dark rounded-rectangle window with a V mark (front plate recessed below the hood rim) | `visor`: flat box S, y 47.5-67.5, rows 29.6-31.6 at the slab front face (x -2.8..0.6): right width/rows but flat and on the front face | bend the band to the hood cross-section (centre up, ends 1 px lower, radius ~55 px), lay it ON the dome surface, 2 px high, 21 px wide, S channel; keep the V emblem (P) under it |
+| Wing plates / rim | The shell edge flares into two plates swept up/back (cream S tips at cols ~60-75, rows 24-36 in c17, rim lum ~230) | slab ends are flat thin tips (`slab_tip_*`) | outside this step; note for the next one |
+| Left pillar ball tip (red circle) | Ball at cols 19-26, rows 11-17 (7 px wide, centre ~22.5, 14), channel T (grey-blue), stalk 4-5 px wide P/T rising from the slab root at cols ~20-25 | `pil_ball` r 3.1 on T, `pil_rod` P; ball centre falls on the sprite's in the diff (green only at the ring) | no change needed; just keep T on the ball |
+| Channels (c17 under the strokes) | green: S 9 / T 10; light blue: T 58 / S 17 / P 2; whole hood is T, with S only on the screen and wing tips | head/ridge T, visor/muzzle S, emblem P | same assignment, screen stays the only S on the hood top |
+
+Next step (B, model change): rebuild `head` as the hood (rear-offset crown 15 x 8, front rake 1:1, smooth rings), add the
+soft swell bands, arc the screen onto it, then re-check views 17, 16, 18, 19, 0, 5 with the 50% blend.
