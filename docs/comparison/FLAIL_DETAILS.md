@@ -94,3 +94,41 @@ repair pose) and `REPAIR_PART_ADJ[7]` in `har_stage_3d.gd`.
 | R8 | partly | axle follows the drums (1 px lower) |
 | R9 | fixed | column 4 rings (was 5), thicker collar (4.4 rows, r 5.8) |
 | R10 | not fixed | clamps/chains unchanged |
+
+## Pose library format 2: first look
+
+Library committed in 0d19940 (370 poses, fit mean IoU 0.437, unvalidated). This is a LOOK only: no pose was changed.
+In-game strips (`tools/dev/pose_strip.gd --har=flail --colors=2,5,8`, rows: P1 / 50% blend / P2 mirrored) and
+sprite | 3D | blend sheets (`render_pose3d_batch.py` + `limb_sheet.py`) for the moves below were inspected by eye.
+IoU = mean over the move's frames, format 1 (cee9e6e) vs format 2 (0d19940); the format-1 values are from an older,
+different model and were fitted in a different camera, so the comparison is indicative only.
+
+| move | frames | what looks right | what is wrong | severity | IoU f1 -> f2 |
+|---|---|---|---|---|---|
+| 11 idle | 10 | slab, two pillar rods, spiked drums and axle column read as Flail; base sits at the ground point, no visible sinking | pose changes frame to frame (slab tilt, drum offset flips between frames: popping in the blend row); fists are boxes beside the drums instead of at the strut ends; chain/strut hanging from the slab ends is a short stiff rod, sprite has a long slanted chain | M | 0.648 -> 0.652 |
+| 10 walk | 5 | slab + pillars + drums coherent in f2-f4 | f0 and f1 (and the blend between them): drum ball detached to the side, slab turned edge-on, fist box floats away from the arm; drums bob up/down more than the sprite | H | 0.715 -> 0.734 |
+| 41 kick | 5 | slab lifts and tilts like the sprite in f2-f4; drums stay under the slab | f0-f1 slab/drums intertwined with arms (limbs through the body); the sprite's long chain arc above the slab is missing; fists float below the slab ends, not attached to a strut; base not planted in f3 (drums swing out) | M | 0.605 -> 0.630 |
+| 42 punch | 4 | f0-f1 compact guard fine | f2-f3 slab swings flat and wide, one drum goes up beside the slab (drum on the strut at the wrong place), the other drum stays under; fists box out of reach of the strut | H | 0.599 -> 0.585 |
+| 48 victory | 6 | steady slab with drums; no flips | drums and fists alternate side between frames; slab nearly edge-on in blend frames; fists dangle on thin rods instead of the sprite's arms | M | 0.551 -> 0.593 |
+| 20 (cat 2, long attack) | 9 | slab horizontal with drum pair, base planted | the thin strut rods hang as stiff legs from the slab ends (sprite has none there); slab tilts up in f5-f7 and the drum pair rolls (f5/f8); roll not matching sprite | M | 0.552 -> 0.544 |
+| 23 (cat 2) | 8 | roughly slab over drums | not inspected closely | L | 0.545 -> 0.580 |
+| 25 | 8 | not inspected closely | not inspected closely | ? | 0.598 -> 0.630 |
+| 31 / 39 (cat 6) | 9 | not inspected closely | not inspected closely | ? | 0.510 -> 0.565 |
+| 32-38 (grab/throw, 12 frames) | 12 | f0-f2 ok | f3-f4 the throw tumble: slab/drums tipped over and drum column detached; f5-f11 (held-pose, ~0.42 IoU) all frames near identical, slab squashed on the body with the arm out; mirrored P2 row consistent | H | 0.501 -> 0.511 |
+| 44 | 4 | f0-f1 | f2-f3 IoU 0.49 (lower half of the body wrong), not inspected visually | M | 0.627 -> 0.621 |
+| 7 | 5 | - | IoU collapses (0.01-0.03): 3D does not cover the sprite at all; not inspected visually | H | 0.759 -> 0.013 |
+| 12 / 13 / 14 (25 frames) | 25 | - | IoU 0.01-0.11 (was ~0.75); strip shows tiny upright models far from the sprite, probably scale/position of small or effect frames wrong | H | 0.747 -> 0.065 |
+| 55 / 56 / 57 | 6 | f2 only (0.74) | other frames 0.07-0.59 (lying/fall frames): model lying pose does not match; flip/roll handling | H | 0.755 -> 0.434 |
+
+Cross-cutting: (1) the model has no chain: the sprite's slanted chain/strut from the slab end to below the drums is a stiff
+rod pair that shows as two thin legs hanging from the slab in the side-on frames (20:3, 11:0); (2) fists are separate boxes
+that drift away from the strut ends; (3) drum position flips between neighbouring frames (left/right of the axle),
+so blends pop; (4) roll of the slab in kick/punch is large and not in the sprite; (5) ground contact looks right in idle
+and walk, and the base is not seen sinking; it swings out only in 41 f3 and the throw.
+
+### Connectivity (har_connectivity.py --hars flail, CONNECTIVITY.md restored)
+
+- 114 parts, 33 connected components at rest; 5 floating groups (largest: foot_l/foot_r/pelvis, 21 parts, 0.74 px gap at shin>foot; three pelvis plates 0.44 px; one head part 0.4 px).
+- Weak rest joints: 6 (pelvis>thigh_r gap 20.96 px, pelvis>thigh_l 20.38 px, shin>foot l/r 0.74 px, forearm>hand l/r overlap only 0.8 px).
+- Posed: 32 bad posed states (rest-attached pairs separating when posed); 127 joint-states over 0.5 px; worst gap 6.00 px (capped): tpose pelvis>thigh both, m11 f8 shin_l>foot_l 5.81, m10 f3 shin_r>foot_r 5.16, m10 f0-f3 chest/forearm and thigh/shin 6.0 px.
+- Repair-bay pose is included in these numbers.
