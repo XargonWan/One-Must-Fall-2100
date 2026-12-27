@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sculpt_clean import STEEL, P, S, T, W, _orient, box, joint, loft, mirror, prism, rect  # noqa: E402
 
 
-def drum(c, r, axis, hl, ch=STEEL, sides=20, e=0.35):
+def drum(c, r, axis, hl, ch=P, sides=20, e=0.35):
     """HD-reference joint ring: a short cylinder (8 sides) with a small edge bevel, not a ball."""
     i = "xyz".index(axis)
     a, b = c[(i + 1) % 3], c[(i + 2) % 3]
@@ -23,7 +23,7 @@ def drum(c, r, axis, hl, ch=STEEL, sides=20, e=0.35):
                        for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
 
 
-def ball(c, r, axis="y", ch=STEEL, sides=18, stacks=10):
+def ball(c, r, axis="y", ch=P, sides=18, stacks=10):
     """True sphere (owner: the original joints are BALLS): lofted rings along `axis`, `sides` round, smooth shaded."""
     i = "xyz".index(axis)
     a, b = c[(i + 1) % 3], c[(i + 2) % 3]
@@ -163,7 +163,7 @@ for _g in (-1, 1):
     add(f"eye_{'l' if _g > 0 else 'r'}", "head", loft("y", [(_a[0], _ring(*_a)), (_b[0], _ring(*_b))], W))  # owner: white eyes
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
 # HD reference: the neck is a wide metal ring (cylinder), not a block
-add("neck_joint", "neck", drum((0.3, HEAD_YC, (Z_NECK - 1.5 + Z_CHIN) / 2), 3.8, "z", (Z_CHIN - Z_NECK + 1.5) / 2))
+add("neck_joint", "neck", drum((0.3, HEAD_YC, (Z_NECK - 1.5 + Z_CHIN) / 2), 3.8, "z", (Z_CHIN - Z_NECK + 1.5) / 2, ch=T))
 
 # ---------------------------------------------------------------- chest: V-shaped armour block
 # front: row 13 cols 45-74 (hw 15), row 19 cols 48-72 (hw 12.5), row 27 cols 51-68 (hw 9)

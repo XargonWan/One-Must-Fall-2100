@@ -97,9 +97,9 @@ on the native line (authored in pre-fit space). The circled "stub" was the shoul
 the spike base now covers that corner. Turntable mean IoU 0.802 -> 0.808; 0/54/90/180 overlays yellow on the
 spikes; VS screen and menu close-up checked; 80 tests green.
 
-## Joint colour (fixed steel)
-- Joint balls (shoulder, elbow, wrist, hip, knee, ankle) and the waist/neck drums use paint channel 8 = STEEL (`sculpt_clean.STEEL`, vertex colour 0.62 grey): `har_recolor.gdshader` draws it light grey (bright half of the metal ramp + fresnel rim) for every colour scheme, like the original/HD grey rings. Before, they took paint channel P (red).
-- Verified: melee HAR page (blue scheme) joints grey/white, armour blue, balls touch both limb parts; pose strips idle/walk/punch/kick/cannon show no floating balls; CPU match `--log-3d-fallbacks`: 0 fallbacks. Note: pose_strip uses an empty palette, so it cannot show colour; colour checked on the melee page only (one scheme). Not done: per-joint HD zoom comparison sheets and a P2 mirrored colour check beyond the strip's mirrored row.
+## Joint colour (palette tertiary, corrected)
+- CORRECTION of the earlier STEEL pass (64e46a9): the original sprite paints every joint ball with palette range 0-15 = the TERTIARY colour (gold on Raven, grey/silver only on the default pilot), see 'Colour audit (Raven)'. Joint balls and waist/hip drums are on paint channel P (R, 0-15) again; the neck ring stays on T (sprite 82% navy). Claws stay on T (moving claw_v to P raised the mismatch). The STEEL channel (8) remains in sculpt_clean/har_recolor.gdshader for other HARs, the Jaguar no longer uses it.
+- Verified in Godot (pose_strip `--colors`): Raven (9,10,4) joints gold; Crystal (5,11,8) grey; Steffan (10,15,7) checked via the strip. Channel mismatch with joints now counted (before/after, views 0/3/5/10): 7.5/7.8/4.6/3.4% (joints ignored) -> 8.8/11.0/7.2/6.1% (joints counted, mean 8.3%).
 
 ## Proportions: original vs model (measurement, no model change)
 
@@ -190,7 +190,7 @@ and crashed here, so no real shader render and no idle fight frame yet).
 |---|---|---|---|
 | helmet, eyes, chest, abdomen, spikes, thighs, shins, upper arms, forearms, feet | 32-47 -> navy (id 9) | T -> navy | yes |
 | cat emblem | 16-31 (76%) -> silver | S -> silver | yes (emblem eyes are T, sprite S/T) |
-| shoulder balls | 0-15 (88-100%) -> GOLD | STEEL -> grey | **NO: model grey, sprite gold** |
+| shoulder balls | 0-15 (88-100%) -> GOLD | P -> GOLD | fixed (was STEEL) |
 | waist balls | 0-15 (59-83%) -> GOLD | STEEL -> grey | **NO** |
 | hip balls | 0-15 (47-64%) / 32-47 -> GOLD/navy | STEEL -> grey | **NO** |
 | ankles | 0-15 (75-85%) -> GOLD | STEEL -> grey | **NO** |
