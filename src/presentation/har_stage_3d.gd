@@ -404,7 +404,7 @@ const REPAIR_PART_ADJ: Dictionary = {
 
 
 ## fore_down: the forearm hangs straight down from the elbow (sprite arms bent like Nova's), not a straight rod.
-func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN, adj: Dictionary = {}) -> void:
+func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN, adj: Dictionary = {}, wing_deg: float = NAN) -> void:
 	repair = true
 	if adj.is_empty():
 		adj = REPAIR_PART_ADJ.get(har_id, {})
@@ -475,6 +475,28 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: floa
 		var ft: Vector3 = fh.normalized() * cos(deg_to_rad(REPAIR_FIN_UP_DEG)) + fup * sin(deg_to_rad(REPAIR_FIN_UP_DEG))
 		var fq: Quaternion = Quaternion(fdir, ft.normalized())
 		pose["x_nova_fin_" + side2] = [fq.x, fq.y, fq.z, fq.w, 0.0, 0.0, 0.0]
+	# Gargoyle: wings (wing_root_* chain, rooted on the back) stand up/out in the repair-bay sprite; wing_deg turns the whole
+	# chain about the view-depth axis, positive = raise (screen-plane rotation about the wing root)
+	if not is_nan(wing_deg):
+		for side3: String in ["l", "r"]:
+			var wr: int = _sk.find_bone("wing_root_" + side3)
+			var ua3: int = _sk.find_bone("upperarm_" + side3)
+			if wr < 0 or ua3 < 0:
+				continue
+			var fwd: Vector3 = (_rest[_sk.find_bone("forearm_" + side3)].origin - _rest[ua3].origin).normalized()
+			var out3: Vector3 = (fwd - down * fwd.dot(down)).normalized()
+			var axis: Vector3 = down.cross(out3).normalized()
+			var wq: Quaternion = Quaternion(axis, deg_to_rad(wing_deg))
+			var wpiv: Vector3 = _rest[wr].origin
+			for b3: int in _sk.get_bone_count():
+				var p3: int = b3
+				while p3 >= 0 and p3 != wr:
+					p3 = _sk.get_bone_parent(p3)
+				if p3 != wr:
+					continue
+				var o3: Vector3 = _rest[b3].origin
+				var d3: Vector3 = wq * (o3 - wpiv) + wpiv - o3
+				pose[_sk.get_bone_name(b3)] = [wq.x, wq.y, wq.z, wq.w, d3.x, d3.y, d3.z]
 	HarView3D.apply_pose(_sk, _rest, {"b": pose, "repair": true, "adj": adj})
 	# orthographic framing on the model's bounds
 	var box: AABB = AABB()

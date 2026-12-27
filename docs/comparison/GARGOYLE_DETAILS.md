@@ -213,3 +213,32 @@ therefore a model/bone-length or hip-offset problem (leg bones shorter than the 
 The foot now leaves the head area and reaches toward the sprite foot, but silhouette IoU old -> new f1 0.684 -> 0.592, f2 0.685 -> 0.613, f3 0.627 -> 0.589
 (all worse than the -0.03 tolerance, the old arm-driven reach covers more of the sprite), so poses.json stays on the old frames. Flags are kept in the
 targets file for a retry once the arm/leg roles are settled.
+
+## Stage 1: repair bay (R), 2100 detail pass
+
+Method: VS.BK anim 5 front sprite (`reference/local/vs_front/gargoyle.png`, har_id 8) vs `HarStage3D.set_repair_pose`
+through `tools/dev/hangar_views.gd` (box 95,7,121,83), sprite | model | diff, crops = sprite bbox + 10%
+(full/head/arms/legs). Local scripts: `~/.hermes/cache/scratch/gg/` (run.sh, sc2.sh, ev.py, sheet.py).
+CAVEAT: the extracted repair sprite has a horizontal text-band artifact across the chest/wing roots and the head is not
+legible, so head/chest rows are low-confidence; wings, arms, legs, feet read fine.
+New in `set_repair_pose`: `wing_deg` (rotates the `wing_root_*` chain in the screen plane; `REPAIR_WING_DEG[8]=28`,
+`--wing=` in hangar_views). Scan (IoU / model bbox x, sprite bbox 44..181): arm 40 .520 (28..196), 48 .527, 56 .533 at
+T-pose wings; wings +20 .516 (34..191), +35/arm 55 .492 (40..185), +50 .427 (46..179); arm 46/wing 28 .483, 52/wing 28 .508
+(37..188, final). IoU drops as wings rise because the sprite's wings are fuller than the model's; fit by eye: wing
+leading edge ~50 deg up in the sprite, 28 compromise keeps the model's thinner membrane from leaving a hole; upper arm
+~50-52 deg down, straight.
+
+| # | Part | Sprite vs model | Sev | px | Status |
+|---|---|---|---|---|---|
+| R1 | wing pose | sprite: wings stand up-out (~50 deg), tips at the top corners; model T-pose wings spread ~10 deg, bbox 29..196 vs sprite 44..181 | H | ~15 per side | FIXED (pose): `wing_deg` 28, bbox 37..188 |
+| R2 | wing area/shape | sprite wings are broad and fill the corner under the leading edge down to shoulder height (gold panels between blue spars); model membrane is thin, spars sparse, leaves green/red holes (diff ~17% sprite-only) | H | 10-15 | not fixed: structural (membrane width/panels, wing_mid/tip lengths) |
+| R3 | arm pose | sprite: straight thin arm ~50 deg down; model was 40 deg | M | ~6 | FIXED: `REPAIR_ARM_DEG[8]=52` |
+| R4 | arm length | model arms ~8 px longer per side, hands overshoot the sprite's hands | M | 8 | not fixed: bone/part length |
+| R5 | hands | sprite: small red pincer hooking outward-up at the arm end; model: larger open C pincer with thick jaws pointing down | M | 5 | not fixed: structural (hand rework) |
+| R6 | legs | sprite: two thin close-set legs (gap ~4 px at the hip, nearly parallel), model: A-stance, ~2 px thicker, wider apart at the feet | M | 3-5 | not fixed: leg part/stance (repair pose may also close the hips) |
+| R7 | feet | sprite: red crescent/fan feet 14 px wide with up-curled tips; model: flat plate + 3 separate cone talons | M | 6 | not fixed: structural (foot talon rework) |
+| R8 | head | sprite head hidden behind the extraction text band (a black oval at ~chest top); model: small helmet dome with side plates | L | n/a | unjudged (sprite artifact); head ~85% channel mismatch is the band |
+| R9 | chest/ribs | sprite chest grey/blue wedge narrowing to the waist; model barrel with 3 wide slats reads stacked | L | 3 | not fixed: low confidence (text band) |
+| R10 | thumb horns | sprite shows a dark spike above the head; model's two thin white horns rise either side | L | 2 | not fixed |
+
+Structural rework needed: R2 (wing membranes), R5 (hands), R7 (feet), R6/R4 (legs/arm length).
