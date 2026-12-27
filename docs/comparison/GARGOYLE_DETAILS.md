@@ -159,3 +159,21 @@ Model: `wrist` (S box overlapping the forearm end, 5.2 x 5.4 x 5.6) + `pincer0/1
 on bone `hand_*`; `foot_pad` (loft, overlaps the shin end and ankle disc) + three tapered claws `talon0-2_*` (outer/inner curl down at the pad
 ends, middle one forward) + heel spur on bone `foot_*`. Bone names unchanged, poses unchanged. Honest gaps: the sprite's crescent is hollow
 under the pad and thinner than ours; the side/back hand numbers do not move much because the sprite "hand" region there is mostly arm/wing.
+
+## BARREL CHEST + RIB SLATS
+
+`tools/comparison/gargoyle_torso_sheet.py out.png 0,5,10 [--render=build/gargoyle/mech]` (sprite | model | 50% blend, 8x).
+Measured on MECHLAB views 0/5/10 (blue chest block at shoulder rows 25-31, arms/wings excluded by eye):
+
+| View | Sprite | Model before | Model after |
+|---|---|---|---|
+| f00 front, chest width | ~24-26 px at the shoulders, tapering to ~8 px at the waist | 14 px (hw 7) | 24 px (hw 12) |
+| f05 side, chest depth | ~20-22 px, leaning forward (top front further out) | ~16 px (cols 5-21) | ~18 px (cols 3.5-21.5) |
+| f10 back, chest width | ~24 px | 14 px | 24 px |
+
+Change (geometry only, no bone changes): `chest` loft widened to hw 8 / 11 / 12 / 10.5 at rows 36 / 31 / 27 / 24.5 and deepened at the front;
+four thin white plates `rib0-3` (channel W) on the chest front at side rows 25.5-33.
+Hangar overlay (`hangar_overlay.py gargoyle --no-hd`) before -> after: IoU f00 0.74 -> 0.75, f03 0.66 -> 0.68, f05 0.77 -> 0.76, f10 0.74 -> 0.74;
+channel mismatch f00 34 -> 34%, f03 35 -> 35%, f05 36 -> 36%, f10 37 -> 37%, f15 43 -> 43%; sprite-only f00 8.2 -> 7.2%.
+The whole-view channel mismatch hardly moves (the rest of the body dominates it); the front blend now reads as a broad barrel instead of a tube.
+Gaps: the sprite's ribs are fine dithered red/white chevrons under the arms (the existing grille/slats), our white plates are four plain bands.

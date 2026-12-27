@@ -76,7 +76,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 124,
+    "tertiary": 132,
+    "white": 104,
     "secondary": 12
    },
    "material": "gargoyle_torso_paint",

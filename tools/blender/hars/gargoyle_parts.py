@@ -186,13 +186,18 @@ add("crest", "head", prism("y", -0.8, 0.8, [(SZ(14.0), SX(8.5)), (SZ(11.2), SX(1
 # ---------------------------------------------------------------- torso: side cols 5-21, front chest cols 50-71
 # (hw 10.5) rows 25-31 tapering to the waist (hw 4) rows 40-47
 add("neck", "neck", loft("z", [(SZ(24.0), ell(3.5, 0.0, 4.0, 4.0, 8)), (SZ(20.5), ell(3.8, 0.0, 3.4, 3.4, 8))], T))
-add("chest", "chest", loft("z", [
-    (SZ(41.0), rect(SX(8.0), SX(20.5), -4.4, 4.4, 1.5)),
-    (SZ(34.0), rect(SX(6.0), SX(21.0), -5.6, 5.6, 2.0)),
-    (SZ(28.0), rect(SX(5.0), SX(21.0), -7.0, 7.0, 2.4)),
-    (SZ(24.5), rect(SX(6.0), SX(20.0), -6.6, 6.6, 2.4)),
-    (SZ(22.5), rect(SX(8.0), SX(18.5), -5.0, 5.0, 2.0)),
+add("chest", "chest", loft("z", [   # barrel chest (sprite: ~24 px wide at the shoulders, leaning forward), see GARGOYLE_DETAILS.md
+    (SZ(41.0), rect(SX(8.0), SX(20.5), -4.6, 4.6, 1.5)),
+    (SZ(36.0), rect(SX(5.5), SX(21.0), -8.0, 8.0, 2.4)),
+    (SZ(31.0), rect(SX(3.5), SX(21.5), -11.0, 11.0, 3.0)),
+    (SZ(27.0), rect(SX(3.0), SX(21.5), -12.0, 12.0, 3.2)),
+    (SZ(24.5), rect(SX(4.5), SX(20.5), -10.5, 10.5, 3.0)),
+    (SZ(22.5), rect(SX(8.0), SX(18.5), -6.0, 6.0, 2.0)),
 ], T))
+# white rib slats: thin plates across the chest front (sprite: pale horizontal slats on the barrel)
+for _k, (_r, _hw) in enumerate(((25.5, 8.5), (28.0, 10.5), (30.5, 10.0), (33.0, 8.0))):
+    _xf = SX(3.3 + 0.35 * (_r - 28.0) * 0.0)
+    add(f"rib{_k}", "chest", box((_xf - 0.2, -_hw, SZ(_r) - 0.55), (_xf + 0.7, _hw, SZ(_r) + 0.55), W, 0.3))
 add("abdomen", "spine", loft("z", [
     (SZ(49.0), rect(SX(11.0), SX(20.0), -4.4, 4.4, 1.4)),
     (SZ(44.0), rect(SX(9.5), SX(20.5), -4.2, 4.2, 1.4)),
