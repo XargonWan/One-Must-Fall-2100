@@ -145,7 +145,17 @@ After: floating 0, rest gaps 0, weak joints 0 (posed-state gaps are the pose lib
 
 It was `rp_band` + 14 `rp_rib` (bone `x_flail_rp_band`, R6): a BORE-grey plate with steel ribs across the slab front. R6 was
 read from the VS.BK repair sprite, whose ribbed band is the gantry bars crossing the sprite (see the SOURCE LIMITS note), and
-no turntable view or fight frame has it. Removed (parts and bone); R6 is void.
+no turntable view or fight frame has it. Removed (parts and bone); R6 is void. In the T-pose mechlab render it was visible as a grey
+striped bar across the slab front (the `_rp_` collapse only happens in the game's pose path), review `flail_head.png`.
+
+## Muzzle (owner: the sprite's snout protrudes)
+
+Turntable view 5 (sprite, leftmost opaque column per row, col 1 = most forward): row 25 col 19 (head top front) -> row 29 col 14
+-> row 33 col 10 (slab front) -> row 34-40 col 7..3 (red) -> row 44-48 col 1. The snout is a red wedge that juts 9 px forward of
+the slab front (18 px ahead of the head top) over ~11 rows; the front view shows it as a ~4 px wide red bar under the visor.
+Model before: only a flat 1.3 px emblem plate and the fang tusks (tips at col 2). Now: head-bone `muzzle` loft (S red; back 2.8 px
+inside the slab so it is connected, chest>head overlap 3.0 px, tip at col 1, 4 px wide tapering to 2); the emblem plate is
+shortened to rows 32.6-34.4 above it. View 5 IoU 0.730 -> 0.744, views 0/3 0.741/0.750 -> 0.743/0.751.
 
 ### Connectivity (har_connectivity.py --hars flail, CONNECTIVITY.md restored)
 

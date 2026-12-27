@@ -172,7 +172,17 @@ XFF = SX(10.0)
 _xfr = SX(10.0)  # slab front face
 add("visor", "head", box((_xfr - 2.8, FY(47.5), FZ(31.6, _xfr)), (_xfr + 0.6, FY(67.5), FZ(29.6, _xfr)), S))
 add("emblem", "head", prism("x", _xfr - 2.4, _xfr + 0.7, [(FY(55.6), FZ(32.6, _xfr)), (FY(59.4), FZ(32.6, _xfr)),
-                                                       (FY(58.8), FZ(37.4, _xfr)), (FY(56.2), FZ(37.4, _xfr))], P))
+                                                       (FY(58.8), FZ(34.4, _xfr)), (FY(56.2), FZ(34.4, _xfr))], P))
+# MUZZLE (owner: the sprite's snout protrudes): side view 5 shows a red wedge in front of the slab, front edge from col 10
+# (row 33) down to col 1 (row 44), i.e. it juts ~9 px forward and ~11 rows down; front view: a 4 px wide red bar under
+# the visor. S channel, back buried 2.8 px in the slab (head bone), tapering to a blunt tip.
+_mx = SX(10.0)
+add("muzzle", "head", loft("z", [
+    (FZ(34.0, _mx), rect(_mx - 2.8, _mx + 0.8, FY(55.0), FY(60.0), 0.6)),
+    (FZ(38.0, _mx), rect(_mx - 2.8, SX(6.0), FY(55.4), FY(59.6), 0.6)),
+    (FZ(41.5, _mx), rect(_mx - 2.8, SX(2.8), FY(55.8), FY(59.2), 0.6)),
+    (FZ(44.5, _mx), rect(SX(7.0), SX(1.0), FY(56.4), FY(58.6), 0.5)),
+], S))
 # gold fangs under the front: big tusks (front rows 41-47, cols 46-52 / 63-69) curving down; side: forward to col 1-3
 for _n, _c, _t in (("fang", 49.0, 50.0), ("fang_l", 66.0, 65.0)):
     _p0 = np.array([SX(9.0), FY(_c), FZ(40.5, XFF)])
