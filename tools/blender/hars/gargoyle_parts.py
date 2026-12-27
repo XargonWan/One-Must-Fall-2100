@@ -261,23 +261,31 @@ add("hock", "shin", joint((_HX - 0.6, -_YH, _ZH), 2.8, "y", T, sides=8, hl=2.8),
 # feet: three red talons fanned forward (front: crescent cols 43-57 rows 78-88; side: talons to col 5),
 # heel spur behind
 _ank = np.array([LEG_X + 0.5, -ANK_Y, Z_ANKLE - 1.5])
-add("ankle", "foot", joint(tuple(_ank), 2.0, "y", S, sides=8, hl=2.2), both=True)
+add("ankle", "foot", joint(tuple(_ank), 2.0, "y", T, sides=8, hl=2.2), both=True)
 # crescent/fan foot (sprite R7): a small hub pad under the ankle + three slim tapered claws that fan out, sweep
 # down and curl UP/forward at the tips (front view: red U with up-curled tips; side view: fan reaching forward)
 _zp = Z_ANKLE - 1.2
-add("foot_pad", "foot", loft("z", [
-    (_zp - 3.2, rect(LEG_X - 2.0, LEG_X + 3.4, -ANK_Y - 3.6, -ANK_Y + 3.6, 1.2)),
-    (_zp + 0.6, rect(LEG_X - 2.6, LEG_X + 2.8, -ANK_Y - 3.8, -ANK_Y + 3.8, 1.2)),
-], S), both=True)
 _fx, _fy, _fz = LEG_X + 0.5, -ANK_Y, _zp - 2.0
-for _k, _c in enumerate((
-        [(_fx + 1.0, _fy - 1.0, _fz), (_fx + 3.0, _fy - 4.2, _fz - 4.5), (_fx + 5.5, _fy - 7.0, _fz - 7.0),
-         (_fx + 7.5, _fy - 7.8, _fz - 5.0)],
-        [(_fx + 1.5, _fy, _fz), (_fx + 5.5, _fy, _fz - 5.0), (_fx + 10.0, _fy, _fz - 7.5), (_fx + 13.0, _fy, _fz - 5.8)],
-        [(_fx + 1.0, _fy + 1.0, _fz), (_fx + 3.0, _fy + 4.2, _fz - 4.5), (_fx + 5.5, _fy + 7.0, _fz - 7.0),
-         (_fx + 7.5, _fy + 7.8, _fz - 5.0)])):
-    for _j, _prt in enumerate(claw(_c, 2.3, S, 8)):
+_CL = (
+    [(_fx + 1.0, _fy - 1.0, _fz), (_fx + 3.0, _fy - 4.2, _fz - 3.5), (_fx + 5.0, _fy - 7.0, _fz - 5.0),
+     (_fx + 6.5, _fy - 7.8, _fz - 3.0)],
+    [(_fx + 1.5, _fy, _fz - 3.0), (_fx + 6.0, _fy, _fz - 5.0), (_fx + 10.5, _fy, _fz - 6.0), (_fx + 13.0, _fy, _fz - 4.5)],
+    [(_fx + 1.0, _fy + 1.0, _fz), (_fx + 3.0, _fy + 4.2, _fz - 3.5), (_fx + 5.0, _fy + 7.0, _fz - 5.0),
+     (_fx + 6.5, _fy + 7.8, _fz - 3.0)])
+for _k, _c in enumerate(_CL):
+    for _j, _prt in enumerate(claw(_c, 0.9, S, 8)):
         add(f"talon{_k}_{_j}", "foot", _prt, both=True)
+# web: thin crescent shell (smile-shaped in the front view, tips curled up) filling the fan between the claws
+def _arc(hw, zc, th, rise):
+    up = [(_fy + hw * u, zc + rise * u * u) for u in (-1.0, -0.5, 0.0, 0.5, 1.0)]
+    return up + [(y, z - th) for y, z in reversed(up)]
+
+
+add("foot_web", "foot", loft("x", [
+    (_fx + 0.3, _arc(4.6, _fz - 2.0, 0.9, 3.0)),
+    (_fx + 3.5, _arc(6.2, _fz - 4.0, 0.9, 4.6)),
+    (_fx + 6.5, _arc(6.6, _fz - 4.4, 0.9, 5.0)),
+], S), both=True)
 # ankle spur / spine: long curved blue horn from the ankle sweeping back and down (sprite back view: blue spike
 # 4-5 px below the foot pad), rooted inside the ankle disc
 for _j, _prt in enumerate(claw([tuple(_ank), tuple(_ank + [-3.0, 0, -1.0]), tuple(_ank + [-6.0, 0, -3.5]),
