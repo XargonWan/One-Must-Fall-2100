@@ -19,7 +19,8 @@
      108,
      66
     ],
-    "slide": 14
+    "slide": 14,
+    "stretch": true
    },
    {
     "hip": [
@@ -38,7 +39,8 @@
      12,
      88
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true
    }
   ],
   "arms": [
@@ -50,7 +52,8 @@
     "hand": [
      58,
      40
-    ]
+    ],
+    "stretch": true
    },
    {
     "elbow": [
@@ -60,7 +63,8 @@
     "hand": [
      24,
      27
-    ]
+    ],
+    "stretch": true
    }
   ]
  },
@@ -83,7 +87,8 @@
      120,
      37
     ],
-    "slide": 14
+    "slide": 14,
+    "stretch": true
    },
    {
     "hip": [
@@ -102,7 +107,8 @@
      22,
      90
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true
    }
   ],
   "arms": [
@@ -114,7 +120,8 @@
     "hand": [
      72,
      26
-    ]
+    ],
+    "stretch": true
    },
    {
     "elbow": [
@@ -124,7 +131,8 @@
     "hand": [
      25,
      28
-    ]
+    ],
+    "stretch": true
    }
   ]
  },
@@ -147,7 +155,8 @@
      135,
      36
     ],
-    "slide": 14
+    "slide": 14,
+    "stretch": true
    },
    {
     "hip": [
@@ -166,7 +175,8 @@
      40,
      92
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true
    }
   ],
   "arms": [
@@ -178,7 +188,8 @@
     "hand": [
      72,
      26
-    ]
+    ],
+    "stretch": true
    },
    {
     "elbow": [
@@ -188,7 +199,8 @@
     "hand": [
      28,
      32
-    ]
+    ],
+    "stretch": true
    }
   ]
  },
@@ -688,7 +700,8 @@
      89
     ],
     "level_foot": true,
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    },
    {
     "hip": [
@@ -708,7 +721,8 @@
      87
     ],
     "level_foot": true,
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    }
   ],
   "arms": [
@@ -721,7 +735,8 @@
      30,
      60
     ],
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    },
    {
     "elbow": [
@@ -732,7 +747,8 @@
      110,
      30
     ],
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    }
   ]
  },
@@ -756,7 +772,8 @@
      89
     ],
     "level_foot": true,
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    },
    {
     "hip": [
@@ -776,7 +793,8 @@
      87
     ],
     "level_foot": true,
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    }
   ],
   "arms": [
@@ -789,7 +807,8 @@
      28,
      58
     ],
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    },
    {
     "elbow": [
@@ -800,7 +819,8 @@
      115,
      25
     ],
-    "depth": 1
+    "depth": 1,
+    "stretch": true
    }
   ]
  },
