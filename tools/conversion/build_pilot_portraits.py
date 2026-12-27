@@ -178,7 +178,8 @@ def normalize(img: Image.Image, fix: dict | None = None) -> Image.Image:
     return out
 
 
-FILL_MAX_F = {"cell": 0.76, "hd": 0.78}  # largest head fraction allowed while filling the bottom
+HEAD_CAP = 0.80  # largest head height share of the crop (uniform up-scale only, never stretching)
+BAND_FADE = 48  # px (norm canvas) of soft alpha gradient from the bust edge into the flat backdrop band
 
 
 def bust_bottom(norm: Image.Image) -> int:
@@ -195,30 +196,60 @@ def bust_bottom(norm: Image.Image) -> int:
     return max((y for y in range(top, h) if cnt[y] >= 0.5 * widest), default=h - 1) + 1
 
 
-def std_crop(norm: Image.Image, w: int, h: int, kind: str, name: str = "") -> Image.Image:
-    """Fixed head box; if the bust ends above the crop bottom, grow the head up to
-    FILL_MAX_F, then stretch the last bust rows (last resort) so no empty band remains."""
+def crop_plan(norm: Image.Image, w: int, h: int, kind: str, name: str = "") -> dict:
+    """Uniform scale only. Start from the standard head share f; while the bust ends above
+    the crop bottom, grow f (same factor on x and y) up to HEAD_CAP. Whatever is still
+    missing below the bust is a flat backdrop band (band px in norm-canvas px)."""
     f, m = KIND_BOX_FIX.get((name, kind), KIND_BOX[kind])
     bb = bust_bottom(norm)
+    cap = max(f, HEAD_CAP)
     while True:
         ch = HEAD_H * STD / f
         top = HEAD_TOP * STD - m * ch
-        if top + ch <= bb or f >= FILL_MAX_F.get(kind, f):
+        if top + ch <= bb or f >= cap:
             break
-        f = min(f + 0.01, FILL_MAX_F.get(kind, f))
+        f = min(f + 0.005, cap)
     cw = ch * w / h
-    left = STD / 2 - cw / 2
-    bottom = top + ch
-    if bottom > bb:  # stretch the last 12% of bust rows downwards over the deficit
-        n = 150
-        deficit = int(bottom - bb) + 2
-        band = norm.crop((0, bb - n, STD, bb)).resize((STD, n + deficit), Image.Resampling.BICUBIC)
-        ext = Image.new("RGBA", (STD, bb - n + n + deficit + 8), (0, 0, 0, 0))
-        ext.paste(norm.crop((0, 0, STD, bb - n)), (0, 0))
-        ext.paste(band, (0, bb - n))
-        norm = ext
+    return {"f": f, "top": top, "ch": ch, "cw": cw, "left": STD / 2 - cw / 2, "bb": bb,
+            "band": max(0, round(top + ch - bb)), "scale": ch / (h * SCALE)}
+
+
+def add_band(norm: Image.Image, bb: int, bottom: int, colour: tuple) -> Image.Image:
+    """Extend the canvas below the bust edge with a flat backdrop colour; alpha fades in over
+    BAND_FADE px so the bust edge melts into it. No source pixels are moved or resampled."""
+    out = Image.new("RGBA", (STD, max(STD, bottom + 4)), (0, 0, 0, 0))
+    out.paste(norm.crop((0, 0, STD, min(bb, STD))), (0, 0))
+    solid = Image.new("RGBA", (STD, out.height - bb), colour + (255,))
+    ramp = Image.linear_gradient("L").resize((1, BAND_FADE)).resize((STD, BAND_FADE))  # 0 -> 255
+    alpha = Image.new("L", solid.size, 255)
+    alpha.paste(ramp, (0, 0))
+    solid.putalpha(alpha)
+    # only where the bust itself is transparent
+    out.alpha_composite(solid, (0, bb))
+    return out
+
+
+def std_crop(norm: Image.Image, w: int, h: int, kind: str, name: str = "",
+             colour: tuple = (24, 24, 28)) -> Image.Image:
+    pl = crop_plan(norm, w, h, kind, name)
+    if pl["band"] > 0:
+        norm = add_band(norm, pl["bb"], round(pl["top"] + pl["ch"]), colour)
+    left, top, cw, ch = pl["left"], pl["top"], pl["cw"], pl["ch"]
     return norm.crop((round(left), round(top), round(left + cw), round(top + ch))).resize(
         (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
+
+
+def backdrop_colour(src: Image.Image) -> tuple:
+    """Average RGB of the opaque corner patches of the raw source (before background removal)."""
+    px = []
+    n = 24
+    for x0, y0 in ((0, 0), (src.width - n, 0), (0, src.height - n), (src.width - n, src.height - n)):
+        for p in src.crop((x0, y0, x0 + n, y0 + n)).getdata():
+            if p[3] > 200:
+                px.append(p[:3])
+    if not px:
+        return (24, 24, 28)
+    return tuple(round(sum(c[i] for c in px) / len(px)) for i in range(3))
 
 
 def remove_solid_background(img: Image.Image, tol: int = 10) -> Image.Image:
@@ -267,7 +298,9 @@ def main() -> None:
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
     roster = ORIGINAL_SLUGS | {p["slug"] for p in json.loads((ROOT / "data/pilots/omf2100_pilots.json").read_text())["pilots"]}
     for f in sorted(p for p in SRC.glob("*.png") if not p.name.startswith("_")):  # _guide.png = drawing overlay
-        img = remove_solid_background(Image.open(f).convert("RGBA"))
+        raw = Image.open(f).convert("RGBA")
+        colour = backdrop_colour(raw)
+        img = remove_solid_background(raw)
         norm = normalize(img, overrides.get(slug(f.stem), {}).get("norm"))
         if "--sheet" in sys.argv:
             NORM_DIR.mkdir(parents=True, exist_ok=True)
@@ -277,7 +310,7 @@ def main() -> None:
                 continue
             if kind in MELEE_KINDS and slug(f.stem) not in roster:
                 continue
-            crop = std_crop(norm, w, h, kind, slug(f.stem))
+            crop = std_crop(norm, w, h, kind, slug(f.stem), colour)
             crop.save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
         print(f.name, "->", slug(f.stem))
 
