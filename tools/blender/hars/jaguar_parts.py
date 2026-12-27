@@ -364,3 +364,38 @@ if _TUNE.exists() and not _os.environ.get("PARTS_NO_TUNE"):
         for _bn in ("thigh", "shin", "foot"):
             _h, _tl = BONES[f"{_bn}_{_s}"]
             BONES[f"{_bn}_{_s}"] = ((_h[0], _h[1] + _g * _dy, _h[2]), (_tl[0], _tl[1] + _g * _dy, _tl[2]))
+
+
+# ---------------------------------------------------------------- connectivity (owner: every joint overlaps >= 1.5 px)
+# Applied AFTER the blueprint fit, in final coordinates. Each joint piece is stretched into its neighbours so the
+# overlap is buried inside solid parts (no silhouette change) and survives the pose stretch (gap + 1 px margin).
+def _ext(name, axis, end, d, thr=0.5):
+    """Stretch the `end` (+1 = max, -1 = min of the axis; for y on *_l parts it is mirrored so +1 = away from
+    the body on arms, see call sites) of part `name` by d: vertices within thr of that end move by d outward."""
+    i = "xyz".index(axis)
+    for k, (n, b, (V, F, C)) in enumerate(PARTS):
+        if n != name:
+            continue
+        e = -1 if (axis == "y" and n.endswith("_l")) else 1  # authored on the right; *_l mirrored in y
+        s = end * e
+        ext = max(v[i] * s for v in V)
+        V2 = [list(v) for v in V]
+        for v in V2:
+            if v[i] * s >= ext - thr:
+                v[i] += d * s
+        PARTS[k] = (n, b, (V2, F, C))
+
+
+for _s in ("_r", "_l"):
+    _ext("hip_ball" + _s, "z", +1, 2.4)      # pelvis>spine: up into the abdomen (0.87 px gap)
+    _ext("hip_ball" + _s, "z", -1, 2.4)      # pelvis>thigh: down into the thigh top (0.66 overlap)
+    _ext("waist_ball" + _s, "z", +1, 2.0)    # spine>chest: up into the chest (0.39 overlap)
+    _ext("shoulder_ball" + _s, "y", +1, 2.6)  # chest>upperarm: inner end 2.5 px into the chest (0 overlap)
+    _ext("elbow" + _s, "y", +1, 2.6)         # upperarm>forearm: inner end into the upper arm (0.5 px gap)
+    _ext("elbow" + _s, "y", -1, 1.6)         # forearm side
+    _ext("wrist" + _s, "y", +1, 3.0, 1.2)    # forearm>hand: into the forearm (0.53 gap, 1.06 posed)
+    _ext("knee" + _s, "z", +1, 2.0)          # thigh>shin
+    _ext("ankle" + _s, "z", +1, 2.6)         # shin>foot: into the shin (1.43 posed gap in m42/f1)
+# neck pin: a buried core from the chest top through the neck drum up into the helmet (neck>head 0.66 overlap,
+# 1.15 posed gap in the victory frames; chest>neck)
+PARTS.append(("neck_pin", "neck", drum((0.3, HEAD_YC, 44.0), 2.6, "z", 3.9, ch=P)))

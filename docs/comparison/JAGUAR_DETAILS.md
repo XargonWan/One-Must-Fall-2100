@@ -213,3 +213,10 @@ Owner (hangar screenshot): "the NECK colour should be the JOINT colour; the LOGO
 - `emblem` (chest logo) moved S -> **W** (fixed white, vertex colour 1,1,1), the channel of the eye slits. Sprite: the logo is 73% range 16-31 (secondary), the eyes are painted body-range (32-47); again an owner override. The almond cutouts inside the logo stay T (they show body colour, as in the sprite).
 - Geometry unchanged (connectivity audit: floating/restgap/badstates/worst 5/5/28/1.43, same as before). Colour audit (`har_colour_audit.py`, default and Raven palettes): neck `T(32-47)` -> `P(0-15)`, emblem `S(16-31)` -> `W`.
 - Tests: `tests/unit/test_jaguar_paint_channels.gd`.
+
+## Connectivity pass (owner: joints looked disconnected)
+Audit (`har_connectivity.py --hars jaguar`) before -> after: floating groups 5 -> 0, rest gaps/weak joints 11 -> 0, posed bad states 28 -> 0, worst posed gap 1.43 -> 0.18 px, rest components 6 -> 1. Turntable IoU views 0/3/5/10 = .84/.81/.89/.84 before and after (mean .811).
+- Joint pieces are stretched INTO their neighbours after the blueprint fit (`_ext` in jaguar_parts.py; buried, no silhouette change): hip drum up into the abdomen (+2.4) and down into the thigh (+2.4), waist drum up into the chest (+2.0), shoulder ball 2.6 px into the chest, elbow drum +2.6 into the upper arm / +1.6 into the forearm, wrist ball +3.0 into the forearm, knee ball +2.0 into the thigh, ankle ball +2.6 into the shin (closes the m42/f1 shin>foot 1.43 px posed gap).
+- New buried part `neck_pin` (channel P, bone neck, z 40.1-47.9): core from the chest top through the neck drum into the helmet (neck>head was 0.66 px, 1.15 px posed in m48). neck=P and logo=W untouched.
+- Known: the upperarm slab and chest slab (islands) can separate 1.2-1.55 px in m41/m42 punch frames; the shoulder ball still overlaps the chest, so the joint gap is 0.
+- Test: `tests/unit/test_jaguar_connectivity.gd`.
