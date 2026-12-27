@@ -238,16 +238,24 @@ for _j, _sg in enumerate((1.0, -1.0)):
 # knee cols 54-57, ankle cols 51-53; side: thigh cols 12-20 -> shin cols 14-19)
 add("hip", "pelvis", joint((LEG_X, -HIP_Y, Z_HIPJ + 0.5), 2.6, "y", T, sides=8, hl=2.4), both=True)
 add("thigh", "thigh", loft("z", [
-    (Z_KNEE + 1.0, rect(LEG_X - 3.0, LEG_X + 2.4, -KNEE_Y - 2.1, -KNEE_Y + 2.1, 1.0)),
-    (Z_HIPJ, rect(LEG_X - 3.8, LEG_X + 3.6, -HIP_Y - 2.5, -HIP_Y + 2.5, 1.2)),
+    (Z_KNEE + 1.5, rect(LEG_X - 3.6, LEG_X + 3.0, -KNEE_Y - 2.3, -KNEE_Y + 2.3, 1.2)),
+    (Z_HIPJ, rect(LEG_X - 4.6, LEG_X + 4.4, -HIP_Y - 2.7, -HIP_Y + 2.7, 1.4)),
 ], T), both=True)
-add("knee", "shin", joint((LEG_X - 0.5, -KNEE_Y, Z_KNEE), 2.4, "y", T, sides=8, hl=2.2), both=True)
-for _n, _dy in (("knee_out", -3.0), ("knee_in", 2.6)):
-    add(_n, "shin", joint((LEG_X - 0.5, -KNEE_Y + _dy, Z_KNEE + 0.3), 1.4, "y", S, sides=8, hl=0.6), both=True)
+# knee block: overlaps thigh end and shin start (>= 1.5 px both ways)
+add("knee", "shin", joint((LEG_X - 0.5, -KNEE_Y, Z_KNEE), 3.0, "y", T, sides=8, hl=3.0), both=True)
+for _n, _dy in (("knee_out", -3.8), ("knee_in", 3.4)):
+    add(_n, "shin", joint((LEG_X - 0.5, -KNEE_Y + _dy, Z_KNEE + 0.3), 1.6, "y", S, sides=8, hl=0.7), both=True)
+# digitigrade shin: knee -> hock (swept back, 1.8 px) -> ankle; thicker than before (+~25% volume)
+_ZH = Z_KNEE + (Z_ANKLE - Z_KNEE) * 0.55   # hock height
+_YH = KNEE_Y + 0.55 * (ANK_Y - KNEE_Y)
+_HX = LEG_X - 2.2                           # hock bend: the heel sits behind the knee/ankle line
 add("shin", "shin", loft("z", [
-    (Z_ANKLE, rect(LEG_X - 2.2, LEG_X + 2.4, -ANK_Y - 1.7, -ANK_Y + 1.7, 0.8)),
-    (Z_KNEE - 1.0, rect(LEG_X - 2.8, LEG_X + 2.4, -KNEE_Y - 2.0, -KNEE_Y + 2.0, 1.0)),
+    (Z_ANKLE, rect(LEG_X - 3.0, LEG_X + 3.0, -ANK_Y - 1.9, -ANK_Y + 1.9, 1.0)),
+    (_ZH, rect(_HX - 3.0, _HX + 2.8, -_YH - 2.1, -_YH + 2.1, 1.0)),
+    (Z_KNEE - 1.5, rect(LEG_X - 3.6, LEG_X + 3.0, -KNEE_Y - 2.2, -KNEE_Y + 2.2, 1.0)),
 ], T), both=True)
+# hock block: a bulge at the bend, overlaps shin above and below
+add("hock", "shin", joint((_HX - 0.6, -_YH, _ZH), 2.8, "y", T, sides=8, hl=2.8), both=True)
 # feet: three red talons fanned forward (front: crescent cols 43-57 rows 78-88; side: talons to col 5),
 # heel spur behind
 _ank = np.array([LEG_X + 0.5, -ANK_Y, Z_ANKLE - 1.5])
@@ -268,7 +276,10 @@ for _k, _c in enumerate((
         [(LEG_X + 3.0, -ANK_Y + 4.8, _zp - 4.0), (LEG_X + 3.4, -ANK_Y + 6.4, _zp - 7.0), (LEG_X + 3.8, -ANK_Y + 5.6, _tz - 1.0)])):
     for _j, _prt in enumerate(claw(_c, 1.9, S, 8)):
         add(f"talon{_k}_{_j}", "foot", _prt, both=True)
-for _j, _prt in enumerate(claw([tuple(_ank), tuple(_ank + [-3.5, 0, -2.5]), tuple(_ank + [-4.5, 0, -6.0])], 1.2)):
+# ankle spur / spine: long curved blue horn from the ankle sweeping back and down (sprite back view: blue spike
+# 4-5 px below the foot pad), rooted inside the ankle disc
+for _j, _prt in enumerate(claw([tuple(_ank), tuple(_ank + [-3.0, 0, -1.0]), tuple(_ank + [-6.0, 0, -3.5]),
+                                tuple(_ank + [-8.0, 0, -8.0])], 1.7, T, 8)):
     add(f"spur_{_j}", "foot", _prt, both=True)
 
 # ---------------------------------------------------------------- wings (x_gargoyle_wing): gold membranes on blue

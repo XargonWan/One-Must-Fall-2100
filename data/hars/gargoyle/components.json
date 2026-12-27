@@ -138,8 +138,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 70,
-    "secondary": 252
+    "tertiary": 158,
+    "secondary": 236
    },
    "material": "gargoyle_leg_r_paint",
    "stats": {}
@@ -183,8 +183,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 70,
-    "secondary": 252
+    "tertiary": 158,
+    "secondary": 236
    },
    "material": "gargoyle_leg_l_paint",
    "stats": {}

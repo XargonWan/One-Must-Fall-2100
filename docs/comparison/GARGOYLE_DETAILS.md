@@ -177,3 +177,18 @@ Hangar overlay (`hangar_overlay.py gargoyle --no-hd`) before -> after: IoU f00 0
 channel mismatch f00 34 -> 34%, f03 35 -> 35%, f05 36 -> 36%, f10 37 -> 37%, f15 43 -> 43%; sprite-only f00 8.2 -> 7.2%.
 The whole-view channel mismatch hardly moves (the rest of the body dominates it); the front blend now reads as a broad barrel instead of a tube.
 Gaps: the sprite's ribs are fine dithered red/white chevrons under the arms (the existing grille/slats), our white plates are four plain bands.
+
+## STEP: legs + spines (digitigrade, hock, ankle spur)
+
+Sheet: `tools/comparison/gargoyle_legs_sheet.py <out.png> 0,5,10 [--render=build/gargoyle/mech]` (8x sprite | model | 50% blend; local, contains original art).
+Seen before (sprite vs model): legs ~5 px wide in the front view and ~8 px deep in the side view, the shin kinks back at the hock (side
+view, ~55% down the shin) and ends in a blue ankle spur pointing down/back (back view: spike 4-5 px below the foot pad); the model was
+a straight thin tube (side ~6 px) with a tiny red heel stub. The "long curved spines" are these two blue ankle/heel spines (one per leg);
+the sprite has no other long spines (the red crest is the head crest, unchanged).
+Change (geometry only, same bones, poses stay valid): thigh/shin lofts thicker mostly in depth (x), shin loft knee -> hock (swept back
+2.2 px) -> ankle, `hock` block (r 2.8, overlaps shin above and below), bigger `knee` block (overlaps thigh end and shin top by ~3 px),
+`spur_*` = 4-segment blue claw 1.7 px root, 8-9 px long, curving back and down (was a 1.2 px red stub, ~5 px).
+Hangar overlay (`--scale game`/HEAD tool, same mode before/after), shin px sprite/model: front 157/127 -> 157/183, 3/4 199/157 -> 199/209,
+side 137/-> 137/137, back 157/115 -> 157/173; shin mismatch front/3-4/back 59-61% -> 31/51/31%. MECHLAB IoU f00/f03/f05/f10 0.74/0.67/0.75/0.73
+(mean 0.71 -> 0.72). Remaining: front-view stance offset (model legs ~2 px outside the sprite at the hip), model front shin ~15% too wide,
+the leg-sheet group metric stays ~46-58% because the crescent feet and the stance offset dominate it.
