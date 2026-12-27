@@ -86,3 +86,139 @@ Read at 8x from turntable views 0,1,2,3,5,8,10,12,15,19 (colour map, red = P, bl
 - Measured (har_chan_metric, colour P/S/T mismatch of shared pixels, before -> after): v0 26.6 -> 24.0%, v3 42.3 -> 34.9%, v10 27.6 -> 25.0%, v5 33.6 -> 34.6%. IoU 0.844/0.836/0.832/0.845 -> 0.842/0.816/0.854/0.839 (guide only).
 - Connectivity (har_connectivity --hars shredder): weak joints 4 -> 3 (spine>chest 0.74 px overlap fixed), floating 0, worst posed gap 0.10 -> 0.07 px.
 - Review image: `~/.hermes/cache/scratch/review/shredder_shirt.png` (local, contains original art).
+
+## Chest curve measurements (shredder step 1, no model change)
+
+Method: per frame row (row 0 = top of the f<NN>.json frame, cols in frame coords; frame x/y: v0 94/2, v3 121/2, v10 92/2), the P (red) run of the V is tracked row to row from a seed (v0 r20 c61, v3 r22 c30, v10 r20 c63; runs merged over 2 px gaps), blue = T run touching it within 3 px. Sprite = `reference/local/turntable/shredder/fNN.json`; model = `tools/comparison/har_chan_metric.py` projection of `shredder_parts.py` (exact MECHLAB camera, same channel buffer the metric uses; the Blender `mechlab_render` of the current .blend was used for the overlay image, not for classification, to avoid colour-threshold noise). dL/dR/dW = model minus sprite (px, + = model larger/right). Rows 16-18 of v0/v10 and 14-20 of v3 mix shoulder/arm red and are listed but not reliable for the V. Scripts: `~/.hermes/cache/scratch/shr/curves.py`, `mkdoc*.py` (local).
+
+**View 0** (S = sprite, M = model; blue = lapel stripe cols nearest the red, left | right)
+
+| row | S red L-R (w) | M red L-R (w) | dL | dR | dW | S blue L / R | M blue L / R |
+|--:|:-:|:-:|--:|--:|--:|:-:|:-:|
+| 16 | 49-73 (25) | 39-76 (38) | -10 | +3 | +13 | 47-48 / 74-75 | 7-38 / 77-78 |
+| 17 | 49-73 (25) | 39-83 (45) | -10 | +10 | +20 | 46-48 / 74-76 | 26-38 / 84-96 |
+| 18 | 50-72 (23) | 39-74 (36) | -11 | +2 | +13 | 46-49 / 73-76 | 13-38 / 75-76 |
+| 19 | 50-72 (23) | 49-73 (25) | -1 | +1 | +2 | 45-49 / 73-77 | 45-48 / 74-77 |
+| 20 | 51-71 (21) | 51-72 (22) | +0 | +1 | +1 | 46-50 / 72-76 | 46-50 / 73-77 |
+| 21 | 51-71 (21) | 51-71 (21) | +0 | +0 | +0 | 46-50 / 72-76 | 46-50 / 72-77 |
+| 22 | 52-70 (19) | 52-71 (20) | +0 | +1 | +1 | 47-51 / 71-75 | 45-51 / 72-77 |
+| 23 | 52-69 (18) | 52-70 (19) | +0 | +1 | +1 | 26-51 / 70-75 | 46-51 / 71-77 |
+| 24 | 53-69 (17) | 53-70 (18) | +0 | +1 | +1 | 47-52 / 70-75 | 46-52 / 71-77 |
+| 25 | 53-68 (16) | 53-69 (17) | +0 | +1 | +1 | 48-52 / 69-74 | 46-52 / 70-76 |
+| 26 | 54-68 (15) | 54-69 (16) | +0 | +1 | +1 | 48-53 / 69-74 | 47-53 / 70-76 |
+| 27 | 55-67 (13) | 54-68 (15) | -1 | +1 | +2 | 49-54 / 68-73 | 47-53 / 69-75 |
+| 28 | 55-67 (13) | 55-68 (14) | +0 | +1 | +1 | 49-54 / 68-73 | 47-54 / 69-75 |
+| 29 | 56-66 (11) | 55-67 (13) | -1 | +1 | +2 | 49-55 / 67-73 | 47-54 / 68-75 |
+| 30 | 56-65 (10) | 56-67 (12) | +0 | +2 | +2 | 50-55 / 66-72 | 48-55 / 68-75 |
+| 31 | 57-65 (9) | 56-66 (11) | -1 | +1 | +2 | 50-56 / 66-72 | 48-55 / 67-75 |
+| 32 | 57-64 (8) | 57-66 (10) | +0 | +2 | +2 | 48-56 / 65-74 | 48-56 / 67-74 |
+| 33 | 58-63 (6) | 57-65 (9) | -1 | +2 | +3 | 48-57 / 64-74 | 48-56 / 66-74 |
+| 34 | 59-63 (5) | 58-65 (8) | -1 | +2 | +3 | 53-58 / 64-69 | 49-57 / 66-74 |
+| 35 | 60-62 (3) | - | - | - | - | 54-59 / 63-66 | - / - |
+| 36 | 60-61 (2) | - | - | - | - | 58-59 / 62-64 | - / - |
+
+**View 3** (S = sprite, M = model; blue = lapel stripe cols nearest the red, left | right)
+
+| row | S red L-R (w) | M red L-R (w) | dL | dR | dW | S blue L / R | M blue L / R |
+|--:|:-:|:-:|--:|--:|--:|:-:|:-:|
+| 16 | 26-42 (17) | 24-43 (20) | -2 | +1 | +3 | 23-25 / 43-50 | 20-23 / 44-48 |
+| 17 | 26-49 (24) | 24-43 (20) | -2 | -6 | -4 | 23-25 / - | 21-23 / 44-48 |
+| 18 | 25-49 (25) | 24-36 (13) | -1 | -13 | -12 | 22-24 / - | 17-23 / 37-40 |
+| 19 | 25-44 (20) | 25-36 (12) | +0 | -8 | -8 | 18-24 / 45-46 | 20-24 / 37-38 |
+| 20 | 25-43 (19) | 25-35 (11) | +0 | -8 | -8 | 21-24 / 44-50 | 21-24 / 36-38 |
+| 21 | 25-37 (13) | 25-35 (11) | +0 | -2 | -2 | 23-24 / 38-40 | 21-24 / 36-37 |
+| 22 | 25-36 (12) | 25-35 (11) | +0 | -1 | -1 | 23-24 / 37-40 | 21-24 / 36-39 |
+| 23 | 26-35 (10) | 26-34 (9) | +0 | -1 | -1 | 24-25 / 36-41 | 21-25 / 35-39 |
+| 24 | 26-34 (9) | 26-34 (9) | +0 | +0 | +0 | 24-25 / 35-41 | 21-25 / 35-39 |
+| 25 | 27-34 (8) | 26-34 (9) | -1 | +0 | +1 | 25-26 / 35-41 | 22-25 / 35-39 |
+| 26 | 27-34 (8) | 27-33 (7) | +0 | -1 | -1 | 25-26 / 35-42 | 22-26 / 34-39 |
+| 27 | 27-33 (7) | 27-33 (7) | +0 | +0 | +0 | 25-26 / 34-49 | 22-26 / 34-41 |
+| 28 | 28-33 (6) | 27-33 (7) | -1 | +0 | +1 | 26-27 / 34-54 | 22-26 / 34-41 |
+| 29 | 28-33 (6) | 27-32 (6) | -1 | -1 | +0 | 26-27 / 34-46 | 22-26 / 33-41 |
+| 30 | 29-32 (4) | 27-32 (6) | -2 | +0 | +2 | 27-28 / 33-45 | 22-26 / 33-41 |
+| 31 | 29-32 (4) | 27-32 (6) | -2 | +0 | +2 | 27-28 / 33-45 | 22-26 / 33-41 |
+| 32 | 27-32 (6) | 27-32 (6) | +0 | +0 | +0 | - / 33-45 | 22-26 / 33-41 |
+| 33 | 27-32 (6) | 27-31 (5) | +0 | -1 | -1 | - / 33-44 | 25-26 / 32-40 |
+| 34 | 27-31 (5) | 24-31 (8) | -3 | +0 | +3 | - / 32-44 | - / 32-40 |
+| 35 | 30-31 (2) | 29-31 (3) | -1 | +0 | +1 | 28-29 / 32-44 | 26-28 / 32-40 |
+| 36 | 29-31 (3) | 31-32 (2) | +2 | +1 | -1 | 27-28 / 32-35 | 26-30 / 33-40 |
+
+**View 10** (S = sprite, M = model; blue = lapel stripe cols nearest the red, left | right)
+
+| row | S red L-R (w) | M red L-R (w) | dL | dR | dW | S blue L / R | M blue L / R |
+|--:|:-:|:-:|--:|--:|--:|:-:|:-:|
+| 16 | 61-67 (7) | 50-62 (13) | -11 | -5 | +6 | - / - | 46-49 / - |
+| 17 | 52-75 (24) | 41-62 (22) | -11 | -13 | -2 | 49-51 / 76-78 | 13-40 / - |
+| 18 | 52-75 (24) | 41-62 (22) | -11 | -13 | -2 | 48-51 / 76-79 | 27-40 / - |
+| 19 | 53-74 (22) | 51-62 (12) | -2 | -12 | -10 | 48-52 / 75-79 | 47-50 / - |
+| 20 | 53-74 (22) | 52-74 (23) | -1 | +0 | +1 | 48-52 / 75-79 | 47-51 / 75-79 |
+| 21 | 54-74 (21) | 53-74 (22) | -1 | +0 | +1 | 49-53 / 75-79 | 47-52 / 75-79 |
+| 22 | 54-73 (20) | 53-73 (21) | -1 | +0 | +1 | 49-53 / 74-78 | 47-52 / 74-79 |
+| 23 | 55-73 (19) | 54-73 (20) | -1 | +0 | +1 | 50-54 / 74-77 | 47-53 / 74-79 |
+| 24 | 56-72 (17) | 54-72 (19) | -2 | +0 | +2 | 29-55 / 73-98 | 48-53 / 73-79 |
+| 25 | 56-71 (16) | 55-72 (18) | -1 | +1 | +2 | 50-55 / 72-77 | 48-54 / 73-78 |
+| 26 | 57-71 (15) | 56-71 (16) | -1 | +0 | +1 | 51-56 / 72-76 | 49-55 / 72-78 |
+| 27 | 57-70 (14) | 56-70 (15) | -1 | +0 | +1 | 51-56 / 71-76 | 49-55 / 71-78 |
+| 28 | 58-70 (13) | 57-70 (14) | -1 | +0 | +1 | 52-57 / 71-76 | 49-56 / 71-77 |
+| 29 | 58-69 (12) | 57-69 (13) | -1 | +0 | +1 | 52-57 / 70-75 | 49-56 / 70-77 |
+| 30 | 59-68 (10) | 58-69 (12) | -1 | +1 | +2 | 52-58 / 69-75 | 50-57 / 70-77 |
+| 31 | 60-68 (9) | 58-68 (11) | -2 | +0 | +2 | 52-59 / 69-75 | 50-57 / 69-77 |
+| 32 | 60-67 (8) | 59-68 (10) | -1 | +1 | +2 | 53-59 / 68-75 | 50-58 / 69-76 |
+| 33 | 61-67 (7) | 59-67 (9) | -2 | +0 | +2 | 51-60 / 68-77 | 50-58 / 68-76 |
+| 34 | 62-66 (5) | 60-67 (8) | -2 | +1 | +3 | 51-61 / 67-77 | 50-59 / 68-76 |
+| 35 | 63-66 (4) | - | - | - | - | 57-62 / 67-71 | - / - |
+| 36 | 58-75 (18) | - | - | - | - | 56-57 / - | - / - |
+
+**ASCII plot, red width per row (rows 19-34; `#` = both, `S` = sprite only, `M` = model only)**
+
+```
+view 0: red width per row, S=sprite M=model (1 char = 1 px, offset 0)
+  r19 23/25 |#######################MM
+  r20 21/22 |#####################M
+  r21 21/21 |#####################
+  r22 19/20 |###################M
+  r23 18/19 |##################M
+  r24 17/18 |#################M
+  r25 16/17 |################M
+  r26 15/16 |###############M
+  r27 13/15 |#############MM
+  r28 13/14 |#############M
+  r29 11/13 |###########MM
+  r30 10/12 |##########MM
+  r31  9/11 |#########MM
+  r32  8/10 |########MM
+  r33  6/ 9 |######MMM
+  r34  5/ 8 |#####MMM
+
+view 10: red width per row, S=sprite M=model (1 char = 1 px, offset 0)
+  r19 22/12 |############SSSSSSSSSS
+  r20 22/23 |######################M
+  r21 21/22 |#####################M
+  r22 20/21 |####################M
+  r23 19/20 |###################M
+  r24 17/19 |#################MM
+  r25 16/18 |################MM
+  r26 15/16 |###############M
+  r27 14/15 |##############M
+  r28 13/14 |#############M
+  r29 12/13 |############M
+  r30 10/12 |##########MM
+  r31  9/11 |#########MM
+  r32  8/10 |########MM
+  r33  7/ 9 |#######MM
+  r34  5/ 8 |#####MMM
+
+```
+
+### Named curve deficits (px, model minus sprite, from the tables)
+
+- **Flank straightness**: the sprite V flanks are NOT strongly convex between rows 19 and 31: left edge steps 1 px every 2 rows (slope 0.5), right edge likewise, max deviation from the chord +/-0.8 px (v0) and ~1.5 px (v10, sprite slightly bowed outward at rows 20-23). Our flanks are the same straight lines. The visible curvature is therefore the sprite pixel staircase plus the tip and shoulder arcs below; do not add bulge to the flanks beyond ~1 px.
+- **Flank widening toward the tip**: model red is wider by +1 px (rows 19-26) growing to +2 (rows 27-31) and +3 at row 33-34 in v0 and v10 (right edge +1..+2 in v0, left edge -1 in v10). Sprite narrows 2 px/row over rows 31-34 (9, 8, 6, 5); ours keeps 1 px/row (11, 10, 9, 8): lower flanks need to converge faster (~+0.5 px per row from row 29).
+- **Lower V tip radius**: sprite tip is pointed-round: width 5 at row 34, then a 2-3 px tail on rows 35-36 (v0 w 3-2, cols 60-62; v10 w 4, cols 63-66) before the belt. Model ends flat at row 34 with width 8 (v0) / 8 (v10) and no tail: truncated tip, effective tip radius ~4 px vs sprite ~2 px with a ~2 row taper. Model tip centre is ~1 px right of the sprite in v0 (row 34: cols 58-65 vs 59-63).
+- **Lapel edges**: sprite red inner edge steps 1,0,1,0 (v0 left) / 0,-1,0,-1 (right): a clean 0.5 px/row diagonal; the model has the same rhythm but its right inner edge sits +1 px outward from row 27 and +2 from row 30 (red too wide, blue stripe too narrow on the inner side). Blue stripe width: model 7.0 px vs sprite 7.6 (left) / 6.5 (right) in v0, 7.0 vs 7.6 / 7.4 in v10. Left OUTER edge: model starts 1-2 px further out than the sprite at rows 22-31 (v0 46-47 vs 48-50), right outer edge +1..+2 further out at rows 22-31 (75-77 vs 74-75 then 74 vs 73); lapel stripes are the right width but slightly offset outward.
+- **Shoulder-top arc (v0/v10 rows 16-18)**: sprite red is 25 px wide at rows 16-17 (49-73) and 23 at row 18, rounded in over 3 rows, bounded by the blue stripes (46-48 / 74-76). Model red runs 36-45 px wide there (cols 39-83): the shoulder wrap extends 10 px beyond the lapel stripe on the left (v0) and the arc is a flat step instead of a curve.
+- **Far-side shoulder (v3 rows 17-20)**: sprite red right edge goes 42, 49, 49, 44, 43 (shoulder wrap curving over to col 49); model stops at 43, 36, 36, 35: -6 to -13 px, so the 3/4 view misses the rounded shoulder roll of the shirt. Rows 21-34 of v3 match to +/-1 (left edge -2/-3 at rows 30-31 and 34).
+- **v10 row 19 junk and row 16**: model red at row 16-19 is separated from the V by the jacket back plate (width 12-13 vs 22): back shoulder-top red hole of ~10 px at rows 18-19.
+- Overall: after row 19 the model V is within +1..+3 px of the sprite on every row (v0 mean dW +1.6, v10 +1.7 over rows 20-34); the curve deficits are the tip taper (2 px), the shoulder arc (6-13 px, rows 16-20) and the 3/4 far shoulder.
+
+Image: `~/.hermes/cache/scratch/review/shredder_curves_measure.png` (local, contains original art): our Blender mechlab render of views 0/3/10 at 8x with the sprite red boundary as a yellow polyline.
