@@ -312,3 +312,22 @@ Decision: the MECHLAB turntable is the calibrated authority and shows the model 
 Re-read targets: bone lengths and joints are unchanged, so the 11:0-4/10:0/41:0-2/42:0-2 readings of `nova_kick_targets.json` stay exact; `nova_pose_overrides.py` re-applied. Kick m42: the model foot ends at cols 98/102/106 vs the sprite 113/123/137 (15-31 px short, toe included): hip->ankle in the sprite is 44-60 px, thigh+shin is 34.5, and the hip already sits on the sprite hip (a larger `slide` changed nothing), so the 5 px reach goal is NOT met. It needs either longer leg bones (contradicts the MECHLAB height) or a kick-only leg stretch in HarView3D; left open.
 Ground fit: `fit_nova_ground.py` MAXD 4.5, 49 frames shifted, re-measure 0; frames 41:2 and 42:2 (IoU drop > 0.03, kick frames) restored (`nova_restore_frames.py`).
 IoU (anim_sheet) before -> after: m11 0.471 -> 0.460, m10 0.585 -> 0.590, m41 0.510 -> 0.516, m42 0.493 -> 0.501, m48 0.522 -> 0.574. MECHLAB silhouette IoU (own mask metric, views 0/3/5/10): 0.837 / 0.805 / 0.769 / 0.782 (hangar_overlay before: 0.82 / 0.79 / 0.61 for 0/3/5; different metric, boot length is the side-view gain).
+
+## Kick stretch (optional per-frame limb scale)
+
+The original sprites draw kicks with stretch: hip->ankle reaches 44-60 px while the model's thigh+shin is 34.5 px. The
+standing legs stay rigid and standing-length (mechlab authority); only the kick frames stretch.
+
+- Pose format: a poses.json entry may carry `"scale": {"thigh_r": 1.4, "shin_r": 1.4, ...}` next to `"b"`. A scaled bone
+  is stretched along its own posed axis (toward its longest child); every child/descendant is shifted by the added
+  length and keeps its own basis, so boots, knee and hand blocks keep their size. Default 1 / absent = no-op
+  (`HarView3D.apply_stretch`, called by `pose_globals`, so fights, menus, `pose_ground.gd`, `pose_strip.gd` all honour it;
+  Blender side `tools/blender/pose_scale.py` used by `render_pose3d.py` / `render_pose3d_batch.py`).
+- Authoring: `"stretch": true` on a target in `*_kick_targets.json` (thorn_kick_overrides.py). When hip->ankle (shoulder->hand)
+  exceeds L1+L2 the chain is not clamped: s = dist/(L1+L2), cap 1.8, written to `scale` for both bones; stored bone
+  positions stay unstretched.
+- Nova applied: m42 f0-2 and m41 f1-2 (the library has no f3 for these moves). Factors: m42 f0 1.27/1.14, f1 1.36/1.15,
+  f2 1.73; m41 f1-2 ~1.03 (+ right arm 1.09 on f2). Silhouette IoU (nova_render_set.sh): m42 0.50 -> 0.56 (f0 .46->.52,
+  f1 .54->.60, f2 .50->.57), m41 0.516 -> 0.517, other moves unchanged. The ankle lands on the traced sprite ankle by
+  construction; the blend shows the boot over the sprite boot.
+- Not applied yet: Gargoyle m41 and Thorn m42 have the same clamped-reach problem and can use `"stretch": true` the same way.

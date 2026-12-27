@@ -6,6 +6,11 @@ Targets (sprite px read by eye) live in tools/blender/thorn_kick_targets.json. E
 plane (ankle/hand depth = hip/shoulder depth) with the model's real bone lengths, reach clamped; the projection
 frame (screen x = ch.x+col, z = -(ch.y+row), yaw view matrix) is fit_pose_library_3d.Model. All other bones kept;
 children of an edited bone follow rigidly.
+
+Optional per target `"stretch": true`: when the hip->ankle (shoulder->hand) distance exceeds the chain length L1+L2
+the chain is not clamped; s = dist/(L1+L2) (cap 1.8) is written as the frame's `"scale": {thigh_x: s, shin_x: s}`
+(HarView3D.apply_stretch, tools/blender/pose_scale.py) and the IK is solved with the stretched lengths. The stored
+bone positions stay unstretched (the pose appliers add the extension), frames without a needed stretch carry no scale.
 """
 import json, sys
 from pathlib import Path
@@ -17,6 +22,7 @@ import fit_pose_library_3d as fp  # noqa: E402
 ROOT, PX, C = fp.ROOT, fp.hm.PX, fp.C
 LEGS = (("thigh", "shin", "foot"), ("upperarm", "forearm", "hand"))
 SLIDE = 12  # max px the hip may slide toward the sprite hip
+STRETCH_CAP = 1.8  # max limb stretch factor
 
 
 def q2R(q):
@@ -134,6 +140,7 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
         def scr(p): return V @ p  # model metres -> screen (x, depth, z up)
         def spx(c): return np.array([ch["x"] + c[0] + 0.5, 0.0, -(ch["y"] + c[1] + 0.5)]) * PX
         R1, P1 = dict(R0), dict(P0)
+        scale_out = {}
         done = set()
         for grp, side_t in ((0, "legs"), (1, "arms")):
             b1, b2, b3 = LEGS[grp]
@@ -163,6 +170,11 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
                 A = spx(t[end]); A[1] = S[1]
                 d = A - S; D = np.linalg.norm(d)
                 u = d / D
+                Lu1, Lu2 = L1, L2  # unstretched lengths (stored positions)
+                if t.get("stretch") and D > L1 + L2:
+                    sc = min(D / (L1 + L2), STRETCH_CAP)
+                    L1, L2 = L1 * sc, L2 * sc
+                    scale_out[n1] = scale_out[n2] = round(float(sc), 3)
                 D = np.clip(D, abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3)
                 a_ = (L1 ** 2 - L2 ** 2 + D ** 2) / (2 * D)
                 h = np.sqrt(max(L1 ** 2 - a_ ** 2, 0))
@@ -186,6 +198,7 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
                 R1[n2] = arc(H[n3] - H[n2], V.T @ (Aa - K))
                 P1[n2] = P1[n1] + R1[n1] @ (H[n2] - H[n1])
                 done |= {n1, n2}
+                L1, L2 = Lu1, Lu2
                 if grp == 0 and t.get("level_foot", False):
                     # plant the foot: undo the old pose's roll/tilt by levelling the foot's forward axis in the screen plane
                     e = np.array([1.0, 0, 0])
@@ -212,8 +225,12 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
             if np.allclose(R, np.eye(3), atol=1e-4) and np.abs(dd).max() < 1e-6: continue
             new[b] = [round(float(v), 4) for v in (*fp.quat(C @ R @ C.T), *(C @ dd))]
         lib["poses"][m][f]["b"] = new
+        if scale_out:
+            lib["poses"][m][f]["scale"] = scale_out
+        else:
+            lib["poses"][m][f].pop("scale", None)
         lib["poses"][m][f][flag] = True
-        print(key, "overridden", sorted(set(done)))
+        print(key, "overridden", sorted(set(done)), "scale", scale_out or "-")
     Path(out).write_text(json.dumps(lib, separators=(",", ":")))
 
 

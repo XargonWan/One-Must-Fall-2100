@@ -357,7 +357,57 @@ static func pose_globals(sk: Skeleton3D, rest: Array, pose: Dictionary) -> Array
 			var d: Vector3 = Vector3(float(t[1]), float(t[2]), 0)
 			r = Transform3D(rot * r.basis, rot * (r.origin - piv) + piv + d)
 		g.append(r)
+	var sc: Variant = pose.get("scale")
+	if sc is Dictionary and not (sc as Dictionary).is_empty():
+		apply_stretch(sk, rest, g, sc as Dictionary)
 	return g
+
+
+## Optional per-frame limb stretch (pose entry `"scale": {bone: s}`): bone `s` is scaled by s along its own
+## (posed) axis, i.e. toward its longest rest child, so the skinned geometry between the joints stretches, and
+## every child (and descendant) is shifted by the added length with its own basis untouched: boot / knee /
+## hand blocks keep their size. Absent or all-1 scales leave the pose unchanged.
+static func apply_stretch(sk: Skeleton3D, rest: Array, g: Array, scale: Dictionary) -> void:
+	var n: int = sk.get_bone_count()
+	var shift: Array[Vector3] = []
+	shift.resize(n)
+	for bi: int in n:  # parents come before children in Skeleton3D
+		var p: int = sk.get_bone_parent(bi)
+		var sh: Vector3 = Vector3.ZERO
+		if p >= 0:
+			sh = shift[p]
+			var sp: float = float(scale.get(sk.get_bone_name(p), 1.0))
+			if absf(sp - 1.0) > 1e-6:
+				var rp: Transform3D = rest[p]
+				var ax: Vector3 = _stretch_axis(sk, rest, p)
+				var posed: Vector3 = ((g[p] as Transform3D).basis * rp.basis.inverse()) * ax.normalized()
+				# along-axis length of this child's rest offset
+				var along: float = ((rest[bi] as Transform3D).origin - rp.origin).dot(ax.normalized())
+				sh += posed * (sp - 1.0) * along
+		shift[bi] = sh
+	for bi: int in n:
+		var t: Transform3D = g[bi]
+		var s: float = float(scale.get(sk.get_bone_name(bi), 1.0))
+		if absf(s - 1.0) > 1e-6:
+			var posed_a: Vector3 = (t.basis * (rest[bi] as Transform3D).basis.inverse()) * _stretch_axis(sk, rest, bi).normalized()
+			t.basis = (Basis.IDENTITY + _outer(posed_a, posed_a) * (s - 1.0)) * t.basis
+		t.origin += shift[bi]
+		g[bi] = t
+
+
+static func _outer(a: Vector3, b: Vector3) -> Basis:
+	return Basis(a * b.x, a * b.y, a * b.z)
+
+
+## Rest-space axis of a bone: toward its longest child (zero-length bones fall back to local Y).
+static func _stretch_axis(sk: Skeleton3D, rest: Array, bi: int) -> Vector3:
+	var best: Vector3 = Vector3.ZERO
+	for c: int in sk.get_bone_count():
+		if sk.get_bone_parent(c) == bi:
+			var d: Vector3 = (rest[c] as Transform3D).origin - (rest[bi] as Transform3D).origin
+			if d.length_squared() > best.length_squared():
+				best = d
+	return best if best.length_squared() > 1e-10 else (rest[bi] as Transform3D).basis.y
 
 
 static func set_globals(sk: Skeleton3D, g: Array) -> void:

@@ -10,6 +10,8 @@ import sys
 from pathlib import Path
 
 import bpy
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pose_scale import apply_pose_blender  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector
 
 A = sys.argv[sys.argv.index("--") + 1:]
@@ -56,22 +58,7 @@ for move, spr in picks:
         pb.rotation_quaternion = (1, 0, 0, 0)
         pb.location = (0, 0, 0)
     bpy.context.view_layer.update()
-    for pb in sorted(rig.pose.bones, key=depth):
-        t = pose.get(pb.name)
-        if t is None:
-            if pb.parent is None:
-                continue
-            par = pb.parent
-            pm = par.matrix @ par.bone.matrix_local.inverted()
-            pb.matrix = pm @ pb.bone.matrix_local
-        else:
-            Rg = Quaternion((t[3], t[0], t[1], t[2])).to_matrix()
-            Rb = C.transposed() @ Rg @ C
-            d = C.transposed() @ Vector(t[4:7])
-            rest = pb.bone.matrix_local
-            h = rest.translation
-            pb.matrix = Matrix.Translation(h + d) @ Rb.to_4x4() @ Matrix.Translation(-h) @ rest
-        bpy.context.view_layer.update()
+    apply_pose_blender(rig, p, C)
     rig.rotation_euler = (0, 0, -math.radians(yaw))
     bpy.context.view_layer.update()
     ch = json.loads(Path(f"reference/local/hars/{lib['id']}/channels/m{int(move):02d}_f{int(spr):02d}.json").read_text())

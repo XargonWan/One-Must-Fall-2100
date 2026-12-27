@@ -11,6 +11,8 @@ import sys
 from pathlib import Path
 
 import bpy
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pose_scale import apply_pose_blender  # noqa: E402
 from mathutils import Matrix, Quaternion, Vector
 
 A = sys.argv[sys.argv.index("--") + 1:]
@@ -19,6 +21,7 @@ move, spr, out = A[1], A[2], A[3]
 yaw = float(A[4]) if len(A) > 4 else float(lib.get("yaw_deg", 0))
 PX = 0.05
 pose = lib["poses"][move][spr]["b"]
+entry = lib["poses"][move][spr]
 rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
 rig.animation_data_clear() if rig.animation_data else None
 C = Matrix(((1, 0, 0), (0, 0, 1), (0, -1, 0)))  # Blender -> Godot
@@ -36,23 +39,7 @@ for pb in rig.pose.bones:
     pb.rotation_quaternion = (1, 0, 0, 0)
     pb.location = (0, 0, 0)
 bpy.context.view_layer.update()
-for pb in sorted(rig.pose.bones, key=depth):
-    t = pose.get(pb.name)
-    if t is None:
-        # follows its parent rigidly
-        if pb.parent is None:
-            continue
-        par = pb.parent
-        pm = par.matrix @ par.bone.matrix_local.inverted()
-        pb.matrix = pm @ pb.bone.matrix_local
-    else:
-        Rg = Quaternion((t[3], t[0], t[1], t[2])).to_matrix()
-        Rb = C.transposed() @ Rg @ C
-        d = C.transposed() @ Vector(t[4:7])
-        rest = pb.bone.matrix_local
-        h = rest.translation
-        pb.matrix = Matrix.Translation(h + d) @ Rb.to_4x4() @ Matrix.Translation(-h) @ rest
-    bpy.context.view_layer.update()
+apply_pose_blender(rig, entry, C)
 rig.rotation_euler = (0, 0, -math.radians(yaw))
 hid = lib["id"]
 ch = json.loads(Path(f"reference/local/hars/{hid}/channels/m{int(move):02d}_f{int(spr):02d}.json").read_text())
