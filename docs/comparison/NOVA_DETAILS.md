@@ -195,3 +195,87 @@ Launcher = the extended near arm (forearm + hand, muzzle at the hand tip); origi
 Renders: `render_pose3d_batch.py` + `limb_sheet.py 10`. Before: all four m48 frames had a narrow stance with the arms out sideways (the sprite is a wide straddle: far leg thigh up-right, near leg trailing left, near forearm across the belly, far arm out). m40 f0-2 had torso/arm poses that did not match.
 Fix: hand-read hip/knee/ankle/toe/elbow/hand targets (`48:0..3`, `40:0` in `nova_kick_targets.json`, applied with `nova_pose_overrides.py --only`), ground fit on planted frames (`fit_nova_ground.py --apply`). IoU (old -> new): m48 f0-3 0.53/0.53/0.55/0.56 -> 0.58/0.62/0.62/0.61; m40 f0 0.51 -> 0.63. In-game strip `pose_strip.gd --moves=48 --colors=2,7,12`: coherent wide-stance victory, no swaps.
 NOT fixed: m40 f1/f2. The sprite torso is tilted ~45 deg in the leap and the IK override does not turn pelvis/spine; targets alone made IoU worse (0.56 -> 0.38), so those frames keep the old fit. They need a body-turn (`prerot` on pelvis + `lock` via trace_pose_3d) first. m40 f0 limbs are approximate. m48 hand/foot roll lint (>75 deg) remains on the same frames as before. No training screenshot taken.
+
+## Ground-shift safety check (b4ad65e) and m40 f1-f2 torso tilt
+
+Ground fit audit: 75 frames had a vertical shift or override since b4ad65e^. IoU measured by rendering old (b4ad65e^) and current poses (`render_pose3d_batch.py`, silhouette vs sprite channel, same method as `anim_sheet.py`). Rule: restore the old values where IoU dropped by > 0.03, or the move is airborne/kick/hit-fly (m9, 24, 25, 29, 34, 35, 37, 40, 44, 45) and IoU did not improve. Kept: m40 f0 and m48 f0-3 (hand-traced limb overrides, IoU up). Restored 39 of 75, kept 36 (shift <= 4.5 px, IoU within 0.03). Restore = copy the old bone transforms back (pure vertical shifts, nothing else changed in those frames).
+
+m40 f1/f2 torso tilt: NOT applied. Traced with `pose_overrides.json` `prerot` pelvis (view axis) + `lock` pelvis/spine + `start: none`, then `nova_pose_overrides.py --only 40:1,40:2`. IoU old 0.56/0.57 (f1/f2); trace -30: 0.41/0.34, -45: 0.42/0.34, +45: 0.28/0.38, +60: 0.29/0.37, -60: 0.22/0.20 (IK 0.26/0.24), -75: 0.22/0.19. Best was -45 deg and it is still 0.14 below the old fit, so the old poses stay. The torso tilts correctly but the limb chain does not follow (hips/thighs end up far from the sprite's), needs per-frame hand targets for hips/spine as well, not only arms/legs.
+
+| move | frame | shift px | IoU before | IoU after | decision |
+|---|---|---|---|---|---|
+| 4 | 0 | 3.0 | 0.561 | 0.540 | keep |
+| 6 | 0 | 3.5 | 0.613 | 0.599 | keep |
+| 9 | 9 | -4.5 | 0.461 | 0.387 | RESTORE (IoU drop > 0.03) |
+| 9 | 14 | 4.25 | 0.629 | 0.504 | RESTORE (IoU drop > 0.03) |
+| 9 | 21 | 1.5 | 0.556 | 0.546 | RESTORE (non-planted move, no gain) |
+| 15 | 2 | 0.5 | 0.563 | 0.567 | keep |
+| 16 | 0 | -3.0 | 0.545 | 0.477 | RESTORE (IoU drop > 0.03) |
+| 16 | 2 | -4.0 | 0.516 | 0.457 | RESTORE (IoU drop > 0.03) |
+| 16 | 3 | -4.0 | 0.515 | 0.456 | RESTORE (IoU drop > 0.03) |
+| 17 | 1 | 3.0 | 0.577 | 0.556 | keep |
+| 17 | 2 | 0.5 | 0.561 | 0.567 | keep |
+| 18 | 1 | 3.0 | 0.577 | 0.556 | keep |
+| 18 | 2 | 0.5 | 0.561 | 0.567 | keep |
+| 19 | 0 | -1.0 | 0.527 | 0.518 | keep |
+| 19 | 2 | 3.0 | 0.472 | 0.465 | keep |
+| 19 | 3 | -4.5 | 0.435 | 0.344 | RESTORE (IoU drop > 0.03) |
+| 21 | 1 | -4.25 | 0.628 | 0.602 | keep |
+| 21 | 2 | -4.25 | 0.662 | 0.603 | RESTORE (IoU drop > 0.03) |
+| 22 | 0 | -3.75 | 0.550 | 0.544 | keep |
+| 22 | 1 | -3.25 | 0.456 | 0.444 | keep |
+| 24 | 3 | -4.5 | 0.596 | 0.436 | RESTORE (IoU drop > 0.03) |
+| 24 | 4 | -3.5 | 0.520 | 0.446 | RESTORE (IoU drop > 0.03) |
+| 25 | 9 | 1.25 | 0.563 | 0.556 | RESTORE (non-planted move, no gain) |
+| 29 | 3 | 4.25 | 0.687 | 0.603 | RESTORE (IoU drop > 0.03) |
+| 29 | 4 | 3.25 | 0.624 | 0.642 | keep |
+| 29 | 6 | 3.75 | 0.617 | 0.636 | keep |
+| 29 | 8 | 4.0 | 0.707 | 0.750 | keep |
+| 29 | 9 | 4.5 | 0.595 | 0.513 | RESTORE (IoU drop > 0.03) |
+| 31 | 0 | -4.25 | 0.587 | 0.510 | RESTORE (IoU drop > 0.03) |
+| 31 | 3 | -1.75 | 0.522 | 0.495 | keep |
+| 31 | 4 | -4.25 | 0.522 | 0.494 | keep |
+| 31 | 5 | -4.5 | 0.572 | 0.566 | keep |
+| 31 | 6 | -4.5 | 0.594 | 0.467 | RESTORE (IoU drop > 0.03) |
+| 32 | 0 | 1.5 | 0.622 | 0.620 | keep |
+| 32 | 1 | -4.5 | 0.580 | 0.518 | RESTORE (IoU drop > 0.03) |
+| 32 | 4 | -0.5 | 0.632 | 0.621 | keep |
+| 33 | 1 | -4.5 | 0.532 | 0.472 | RESTORE (IoU drop > 0.03) |
+| 33 | 2 | -4.25 | 0.539 | 0.491 | RESTORE (IoU drop > 0.03) |
+| 34 | 1 | -1.5 | 0.529 | 0.508 | RESTORE (non-planted move, no gain) |
+| 35 | 0 | 3.0 | 0.456 | 0.433 | RESTORE (non-planted move, no gain) |
+| 35 | 1 | 3.0 | 0.550 | 0.437 | RESTORE (IoU drop > 0.03) |
+| 35 | 2 | 4.0 | 0.610 | 0.440 | RESTORE (IoU drop > 0.03) |
+| 37 | 1 | -0.5 | 0.774 | 0.767 | RESTORE (non-planted move, no gain) |
+| 39 | 2 | 0.5 | 0.563 | 0.567 | keep |
+| 40 | 0 | -1.75 | 0.512 | 0.574 | keep (hand-traced override, IoU up) |
+| 40 | 2 | -4.0 | 0.574 | 0.449 | RESTORE (IoU drop > 0.03) |
+| 42 | 0 | -4.5 | 0.478 | 0.446 | RESTORE (IoU drop > 0.03) |
+| 42 | 1 | -3.25 | 0.568 | 0.524 | RESTORE (IoU drop > 0.03) |
+| 42 | 2 | -4.0 | 0.494 | 0.437 | RESTORE (IoU drop > 0.03) |
+| 43 | 0 | -4.25 | 0.520 | 0.498 | keep |
+| 43 | 2 | -3.5 | 0.536 | 0.476 | RESTORE (IoU drop > 0.03) |
+| 44 | 0 | -4.25 | 0.595 | 0.476 | RESTORE (IoU drop > 0.03) |
+| 44 | 1 | -3.75 | 0.497 | 0.446 | RESTORE (IoU drop > 0.03) |
+| 45 | 1 | -3.5 | 0.628 | 0.571 | RESTORE (IoU drop > 0.03) |
+| 45 | 2 | 2.0 | 0.618 | 0.606 | RESTORE (non-planted move, no gain) |
+| 45 | 3 | 4.25 | 0.502 | 0.478 | RESTORE (non-planted move, no gain) |
+| 47 | 3 | -1.0 | 0.553 | 0.533 | keep |
+| 47 | 5 | -3.25 | 0.547 | 0.542 | keep |
+| 47 | 6 | -3.75 | 0.505 | 0.391 | RESTORE (IoU drop > 0.03) |
+| 47 | 7 | 4.0 | 0.516 | 0.492 | keep |
+| 47 | 9 | 1.75 | 0.527 | 0.517 | keep |
+| 47 | 10 | 1.5 | 0.544 | 0.519 | keep |
+| 48 | 0 | 1.25 | 0.529 | 0.568 | keep (hand-traced override, IoU up) |
+| 48 | 1 | 3.25 | 0.526 | 0.594 | keep (hand-traced override, IoU up) |
+| 48 | 2 | 4.5 | 0.546 | 0.572 | keep (hand-traced override, IoU up) |
+| 48 | 3 | 0.0 | 0.562 | 0.613 | keep (hand-traced override, IoU up) |
+| 51 | 0 | -1.25 | 0.548 | 0.545 | keep |
+| 51 | 1 | -2.5 | 0.476 | 0.446 | keep |
+| 51 | 2 | -4.25 | 0.531 | 0.395 | RESTORE (IoU drop > 0.03) |
+| 51 | 6 | -3.5 | 0.563 | 0.499 | RESTORE (IoU drop > 0.03) |
+| 51 | 7 | -4.5 | 0.510 | 0.426 | RESTORE (IoU drop > 0.03) |
+| 51 | 11 | -3.5 | 0.520 | 0.486 | RESTORE (IoU drop > 0.03) |
+| 55 | 1 | -0.5 | 0.774 | 0.767 | keep |
+| 56 | 4 | -3.25 | 0.273 | 0.236 | RESTORE (IoU drop > 0.03) |
+| 57 | 1 | -0.5 | 0.774 | 0.767 | keep |
