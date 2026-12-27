@@ -134,3 +134,8 @@ Owner bugs 3-5 (chest ornament decal, knee/joint overlaps, foot ground contact) 
 ## Ground contact per frame (tools/blender/fit_thorn_ground.py)
 Measured with `tools/dev/pose_ground.gd --har=thorn` (lowest opaque model row in the game camera) against the sprite's lowest row (y+h, AF har 2). Before: wide-stance idle m11 f0-4 sat 1-4.5 px BELOW the sprite floor (claws dug under the floor line, the other foot looked off); other frames up to 12 px off. All 200 frames within +-12 px shifted vertically (all bones' y offset) and re-measured: residual 0.00 px on almost every move, max 0.25 px (m15-17, 23, 24, 41-43, 55, 57), m1 up to 2 px (4 frames). Frames beyond +-12 px (airborne/tumbling/flipped: m7, 9, 12, 14, 34, 36, 37, 39, 41, 50, 56; ~60 frames) are NOT touched.
 NOT done: the measurement is the lowest point of the whole model, not per foot; the idle per-foot height difference (left vs right, >2 px in the sprite) was not measured nor IK-adjusted. In-game wide-stance idle viewed before/after: both claws now at the floor edge, the left claws no longer below it.
+
+## Kick limb stretch (m41/m42)
+`"stretch": true` on the kick-leg targets (thorn_kick_overrides.py). IoU old -> new: m41 f2 0.639 -> 0.638 (reach already enough, no scale), m41 f3 0.428 -> 0.454
+(thigh/shin_l x1.175, foot closer to the sprite foot; kept, only frame changed in poses.json). m42 f0/f2: legs+arms read targets applied with stretch
+scored 0.494 -> 0.444 and 0.553 -> 0.424 (limb roles still ambiguous), so they stay on the solver frames; m42 f1/f3 have no targets (0.505, 0.513 unchanged).
