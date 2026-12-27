@@ -149,3 +149,37 @@ Sheet: `tools/comparison/katana_head_sheet.py <out.png>` (8x sprite | Blender me
 | 10 back | 4 vs 4 | 34 vs 34 | 15 vs 15 | 266/304 | 0.828 -> 0.845 |
 
 Finding: the premise "horns too low/short, head too narrow" does not hold on the Blender render: tip height and total width already match to 0 px; the model's horns are ~1 px too thick (model area +10-14%) and the horn tips are fatter at the outer edge. Edits: horns 3.6 px thinner in depth (x -2.0..1.6, was -1.0..2.5, sprite horn is a flat blade placed slightly behind the face), tip tucked to col 54.3 row 4.2 (was 54 / 3.8). Tried raising/lengthening the horns and fattening the inner edge: front IoU dropped (0.848 -> 0.823, tip row 3 vs 4), so reverted. Full mechlab IoU (parts_overlay --render) 0.861/0.855/0.857 -> 0.860/0.855/0.859 (views 0/5/10), mean 0.858 -> 0.858: neutral; the head is not a limiting region. Bones unchanged, poses valid.
+
+
+## Repair-bay comparison (stage 1: VS.BK anim 5 vs `HarStage3D.set_repair_pose`)
+
+Reference `reference/local/vs_front/katana.png` (sprite index 5). Rendered with `tools/dev/hangar_views.gd --har=katana --views=0 --arm=A --fore --fout=F --blade=B`, scored by `hangar_overlay.eval_rep`. Sheets (sprite | model | diff; full, head, arms, legs at 4-9x) are kept in git-ignored scratch (they contain original sprites).
+
+### Pose fit (R1/R2)
+
+| | upper arm | forearm | blade | repair-bay IoU |
+|---|---|---|---|---|
+| before (default 40 deg, straight rod, blade upright) | 40 | straight | upright | 0.457 (at 48 deg) |
+| after: `REPAIR_ARM_DEG[5]=65`, `REPAIR_FOREARM_OUT[5]=-50`, `REPAIR_BLADE_DEG[5]=15` | 65 below horizontal | hangs from the elbow, 50 deg inward (hands at hips) | outward, 15 deg below horizontal | 0.568 |
+
+Searched arm 35-90, forearm 0..-55, blade 10-25 (20 renders). IoU is only a guide; the table below is by eye.
+
+### Table (severity H visible at game size, M close-up, L minor)
+
+| # | Part | Sprite vs model | Sev | px | Status |
+|---|------|-----------------|-----|----|--------|
+| R1 | Arms pose | Sprite: upper arms drop steeply, elbows barely outside the shoulders, forearms fold back, hands at the hips. Model: arms stuck out wide, straight rods | H | ~30 wide/side | fixed (65 / -50) |
+| R2 | Blades | Sprite: long thin spikes run outward from the waist, ~15 deg below horizontal. Model: blades hung vertically beside the legs | H | ~50x6 each | fixed (15 deg) |
+| R3 | Blade root/length | Sprite spikes start at the belt line, inside the hands, and are slightly longer/thinner; model blades root at the hand hilt | M | ~8 offset | open |
+| R4 | Head crest | Sprite: two wide wings flaring up and out with a dark central V. Model: thin crescent, narrower and higher; sprite-only pixels on both flanks | M | ~10x6/flank | open |
+| R5 | Face | Sprite: dark mid-grey visor under the crest. Model: faceted white block with a nose ridge | M | ~14x14 | open |
+| R6 | Shoulder/chest spikes | Sprite: horizontal spike pairs at shoulder and chest top, wider than the model's short upward spikes | M | ~12 each | open |
+| R7 | Chest and belt bands | Sprite: two dark segmented bands spanning almost the full width plus a dark V frame. Model: plain wedge, bands only as paint | M | torso | open (stage 2) |
+| R8 | Shoulder pads | Model pads larger and rounder than the sprite's tight shoulders (model-only edge) | L | ~5 | open |
+| R9 | Hands/hilts | Sprite: small dark hands at the hips. Model: oversized grey cuboids at the blade roots | L | ~6x6 | open |
+| R10 | Hips/thighs | Model thighs 2-3 px wider on the outside; sprite has a dark centre gap, model a thin line | M | ~3/side | open |
+| R11 | Shins | Sprite left shin wider, right leg shifted/shorter (perspective); model symmetric, right shin 4 px outside | M | ~4x20 | open |
+| R12 | Feet | Model: two white blocks. Sprite: dark, narrower, angled | L | ~10x8 | open |
+| R13 | Paint channels | Channel mismatch 34% (chest 57%, feet 48%, shoulders 41%, head 33%) | M | - | open |
+
+Stage 1 result: repair-bay IoU 0.457 -> 0.568; remaining mismatch is mostly R4-R7 and R10-R11 (model passes).

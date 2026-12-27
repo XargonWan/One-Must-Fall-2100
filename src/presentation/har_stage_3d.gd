@@ -385,7 +385,7 @@ var repair: bool = false
 
 
 ## fore_down: the forearm hangs straight down from the elbow (sprite arms bent like Nova's), not a straight rod.
-func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
+func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN) -> void:
 	repair = true
 	if _blob != null: # hangs in the repair cage: no floor contact
 		_blob.visible = false
@@ -400,6 +400,8 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
 	var pose: Dictionary = {}
 	# Nova (the only HAR with fin bones): the sprite's gauntlets flare outward at the bottom
 	var fore_out: float = deg_to_rad(REPAIR_FOREARM_OUT_DEG) if _sk.find_bone("x_nova_fin_l") >= 0 else 0.0
+	if not is_nan(fore_out_deg): # per-HAR override (Katana: forearms fold inward, negative)
+		fore_out = deg_to_rad(fore_out_deg)
 	for side: String in ["l", "r"]:
 		var ua: int = _sk.find_bone("upperarm_" + side)
 		var fa: int = _sk.find_bone("forearm_" + side)
@@ -434,6 +436,10 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
 			# arm blades (x_*_blade_*) stay upright like the sprite's: follow the hilt, do not rotate
 			if _sk.get_bone_name(b).begins_with("x_") and "_blade_" in _sk.get_bone_name(b):
 				bq = Quaternion.IDENTITY
+				if not is_nan(blade_deg): # blade points outward, blade_deg below horizontal (Katana)
+					var bdir: Vector3 = _rest[b].basis.y.normalized()
+					var bt: Vector3 = h.normalized() * cos(deg_to_rad(blade_deg)) + down * sin(deg_to_rad(blade_deg))
+					bq = Quaternion(bdir, bt.normalized())
 			pose[_sk.get_bone_name(b)] = [bq.x, bq.y, bq.z, bq.w, d.x, d.y, d.z]
 	# Nova's fin blades fan UP behind the head in the repair-bay sprite (dark spikes), not out sideways like the T-pose
 	for side2: String in ["l", "r"]:
