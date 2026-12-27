@@ -211,3 +211,20 @@ Confidence: **C** = read exactly from pixels/mask rows, **E** = estimated (fit o
 - Weak rest joints: 6 (pelvis>thigh_r gap 20.96 px, pelvis>thigh_l 20.38 px, shin>foot l/r 0.74 px, forearm>hand l/r overlap only 0.8 px).
 - Posed: 32 bad posed states (rest-attached pairs separating when posed); 127 joint-states over 0.5 px; worst gap 6.00 px (capped): tpose pelvis>thigh both, m11 f8 shin_l>foot_l 5.81, m10 f3 shin_r>foot_r 5.16, m10 f0-f3 chest/forearm and thigh/shin 6.0 px.
 - Repair-bay pose is included in these numbers.
+
+### Wheels step B: rebuilt (status)
+
+Review image: `~/.hermes/cache/scratch/review/flail_wheels_rebuilt.png` (sprite | before | after, views 0/3/5 at 8x + in-game idle strip).
+
+| item | status |
+|---|---|
+| wheels: 19 px barrel, centres x 38.5/77, gap 19 px (was 17.5), rim r 8.5, tip r 12 | fixed |
+| rim spikes: 10 SHORT pyramids per revolution (every 36 deg, 3.5 px), two aligned rings, channel P (red in the c-map) on the T tyre | fixed (was 4/ring, 5.2 px) |
+| hub: dark dish (BORE) r 4.6, only 0.2 px proud, inside a grey (STEEL) ring r 4.4-6.8 standing 0.9 px proud = recessed; no red boss | fixed |
+| axle 5 px thick (R 2.5), 1 row lower (rows 63-67), ends buried 1.6 px in the barrels | fixed |
+| central stem = damper: 10 px wide (collars 10, body 8.8), 16 px deep (was ~9), rows 43-63, collars at rows 48/53/58/62 (5 px pitch), top collar + body P, rib collars T (the c-map has blue ribs there, not a gold/red colour split: sprite stem body = P), steel piston bar 4 px wide, rows 52-59, 1.4 px proud of the front with its own steel collar | fixed |
+| chain struts: link chain + red (P) cone clamp ending on the wheel top (clamp no longer floats, no spike under it) | fixed; the long slanted blue struts still visible in the MECHLAB T-pose render are the repair-only `rp_strut` (collapsed in game), left alone (R2) |
+| crooked T in fight frames | NOT a part. Pose library check: stem/hub parts sit on `pelvis`/`foot_*` so they follow the bones, but `pelvis` rotation is CONSTANT within m11 f2-f9 (150 deg from f0, spread < 0.1 deg) and within m10 f1-f4: the 5-12 deg backward lean of the stem and the hub offset (7 px behind, 6 px below in m11 f0) are missing in the strips. Report only; needs a pose re-trace of pelvis/foot offsets, no hack added. m11 f0/f1 sit in another pelvis basin (150 deg apart), visible as the odd first two strip tiles |
+| ground contact | tip radius fell 13.8 -> 12: re-ran `fit_flail_ground.py --apply` (21 frames shifted, max 4.0 px; re-measure 0 frames to shift) |
+| connectivity (`har_connectivity.py --hars flail`) | floating 0, rest gaps 0, weak 0 (min rest overlap 1.27 px at pelvis>thigh, pre-existing); bad posed states 32 -> 23; CONNECTIVITY.md restored |
+| turntable IoU views 0/3/5/10 (parts_overlay) | 0.746/0.765/0.716/0.761 -> 0.764/0.771/0.742/0.775; channel mismatch 30.0 -> 29.7 % |

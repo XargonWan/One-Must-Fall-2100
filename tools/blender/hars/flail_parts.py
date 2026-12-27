@@ -4,8 +4,9 @@ Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image ri
 Turntable axis column 153.64 (flail_hull.npz). Exact MECHLAB projection (ortho, camera 15 deg down):
     front f00: screen col = AX + y, screen row = 60 - z cos15 + x sin15   (frame x 96, y 10)
     side  f05: screen col = AX - x, screen row = 60 - z cos15 + y sin15   (frame x 131, y 4; sees the left side)
-Channels (default scheme): T = blue armour, drums, chains, pillar balls; P = gold (pillars, arm rods, spikes,
-fangs, emblem, column, clamps); S = red (visor slit, pillar collars, arm ball joints, fist bands, column collar).
+Channels (sprite c-map colours): T = blue armour, tyres, chains, pillar balls, stem ribs; P = RED in the c-map (stem body and
+top collar, wheel spikes, clamp cones, pillar rods, arm rods, fangs, emblem); S = cream (visor slit, pillar collars,
+arm ball joints, fist bands).
 
 Flail from the sprite (checklist in docs/comparison/FLAIL_DETAILS.md):
 - body: a wide flat blue slab ("saucer wings") out to the shoulders with a raised trapezoid head block in the
@@ -96,7 +97,8 @@ Y_CHAIN = FY(30.5)                # chains hang at cols 29-32
 Y_WHEEL = FY(38.5)                # drum cols 29-48
 Z_KNEE = FZ(51.0, BODY_X)         # chain bottom / clamp
 Z_ANKLE = FZ(63.5, -2.0)          # drum centre
-R_DRUM = 8.6
+R_DRUM = 8.5
+CLAMP_TOP = 49.0
 Y_PIL = FY(27.5)                  # pillars cols 24-31
 X_PIL = SX(23.0)
 
@@ -226,58 +228,92 @@ for _k, (_r0, _r1) in enumerate(((50.0, 51.6), (54.0, 55.6))):  # red bands roun
     add(f"fist_band{_k}", "hand", box((BODY_X - 4.9, _fy0 - 0.3, FZ(_r1, BODY_X)), (BODY_X + 4.9, _fy1 + 0.3, FZ(_r0, BODY_X)),
                                       S), both=True)
 
-# ---------------------------------------------------------------- column (gold, ribbed) rows 42-62 cols 53-62,
-# red collar on top; blue axle between the drums
-for _k in range(4):  # R9: column ~3 rows shorter, thick collar
-    _r0 = 45.4 + 4.0 * _k
-    # connectivity: the top ring reaches 1.9 rows into the block above (blocks used to float 0.4 px apart)
-    add(f"column{_k}", "pelvis", loft("z", [(FZ(_r0 + 3.6, BODY_X), ell(BODY_X - 1.0, 0.0, 4.4, 4.6, 8)),
-                                             (FZ(_r0 + 0.6, BODY_X), ell(BODY_X - 1.0, 0.0, 4.8, 5.0, 8)),
-                                             (FZ(_r0 - 1.9, BODY_X), ell(BODY_X - 1.0, 0.0, 4.0, 4.2, 8))], P))
-add("col_collar", "pelvis", loft("z", [(FZ(45.6, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8)),
-                                       (FZ(41.2, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8)),
-                                       (FZ(38.0, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8))], S))  # top buried in the slab
-# neck: the last column block stopped 2 px above the axle (see-through slit): gold stub into both
-_zc3 = FZ(45.4 + 12.0 + 3.6, BODY_X)
-add("col_neck", "pelvis", loft("z", [(_zc3 + 1.8, ell(-1.5, 0.0, 2.2, 2.2, 8)),
-                                     (Z_ANKLE - 0.5, ell(-1.5, 0.0, 2.2, 2.2, 8))], P))
+# ---------------------------------------------------------------- central stem = shock-absorber damper (owner: the
+# "shock-absorber rod" is the central stem): sprite view 0 x 53-62 (10 px wide), rows 43-63 (~20 long), side depth ~16
+# (view 5 cols 13-29), 4 collars at 5 px pitch (rows 48, 53, 58, 62), red top collar over a gold body, plus the bright
+# piston bar (4 x 6 px, view 5 cols 19-22 rows 53-58) as a steel rod with its own collar in front of the stem.
+SX0 = 0.6                                              # stem centre depth (side cols 13-29)
+_RX, _RY = 7.2, 4.4                                    # body half depth / half width (16 x 8.8)
+_CX, _CY = 8.0, 5.0                                    # collar half depth / half width (16 x 10)
+add("stem", "pelvis", loft("z", [(FZ(44.0, BODY_X), ell(SX0, 0.0, _RX, _RY, 12, 0.0)),
+                                 (FZ(54.0, BODY_X), ell(SX0, 0.0, _RX, _RY, 12, 0.0)),
+                                 (FZ(63.2, BODY_X), ell(SX0, 0.0, _RX - 0.5, _RY - 0.4, 12, 0.0))], P))
+# top collar (row 48, P) with a flange buried in the slab above it (slab underside row 42)
+add("col_collar", "pelvis", loft("z", [(FZ(48.9, BODY_X), ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
+                                       (FZ(48.3, BODY_X), ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
+                                       (FZ(45.8, BODY_X), ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
+                                       (FZ(38.0, BODY_X), ell(SX0, 0.0, _CX, _CY, 12, 0.0))], P))
+for _k, _r in enumerate((53.0, 58.0, 62.0)):          # blue (T) rib collars, 5 px pitch (rows 53, 58, 62; the c-map has blue ribs at rows 48/53/58)
+    _z = FZ(_r, BODY_X)
+    add(f"col_ring{_k}", "pelvis", loft("z", [(_z + 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
+                                              (_z + 0.8, ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
+                                              (_z - 0.8, ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
+                                              (_z - 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0))], T))
+# bright piston bar in front of the stem (4 px wide, rows 52-59, 2 px proud of the body) with its own steel collar
+_PX = SX0 + _RX - 0.6
+add("piston", "pelvis", loft("z", [(FZ(51.4, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8)), (FZ(59.6, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8))], STEEL))
+add("piston_collar", "pelvis", loft("z", [(FZ(52.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8)), (FZ(51.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8))], STEEL))
+# neck: gold stub from the last collar into the axle (axle top ~ Z_AXLE + 2.5)
+Z_AXLE = Z_ANKLE - 1.0 - 1.0 / C15                    # axle centre: sprite rows 63-67 = 1 row below the old rows 62-66
+add("col_neck", "pelvis", loft("z", [(FZ(60.0, BODY_X), ell(-1.5, 0.0, 2.2, 2.2, 8)), (Z_AXLE + 0.5, ell(-1.5, 0.0, 2.2, 2.2, 8))], P))
 # hip beam (pelvis bone, buried inside the slab): the chains hang from the slab and the skeleton parents them to the
 # pelvis, which only owned the column far below; the beam ties the two together without changing the silhouette
 add("hip_beam", "pelvis", box((BODY_X - 3.0, Y_CHAIN - 0.7, 9.6), (BODY_X + 3.0, -Y_CHAIN + 0.7, 14.6), T, chamfer=0.3))
-add("axle", "pelvis", loft("y", [(FY(47.0), ell(Z_ANKLE - 1.0, -2.0, 2.6, 2.6, 8)), (FY(68.0), ell(Z_ANKLE - 1.0, -2.0, 2.6, 2.6, 8))], T))
+# axle: 5 px thick (R 2.5), rows 63-67, x 49-67 (19 long) between the wheels, ends buried 1.6 px in the barrels
+_ya0, _ya1 = FY(46.0), FY(69.0)
+add("axle", "pelvis", loft("y", [(_ya0, ell(Z_AXLE, -2.0, 2.5, 2.5, 8)), (_ya1, ell(Z_AXLE, -2.0, 2.5, 2.5, 8))], T))
 
 # ---------------------------------------------------------------- chains (blue links) from under the slab to the
-# gold clamps (front rows 42-50, cols 29-32)
+# red cone clamps (front view: chain cols 29-32 rows 43-50, clamp cone rows 49-57; ~16 px total, vertical)
+CH_TOP, CH_BOT = 41.5, 50.0
 for _k in range(4):  # alternating link orientation
-    _z0 = FZ(41.5 + 2.2 * _k, BODY_X) + (4.5 if _k == 0 else 0.0)  # top link reaches 4.5 px up into the slab
+    _z0 = FZ(CH_TOP + 2.2 * _k, BODY_X) + (4.5 if _k == 0 else 0.0)  # top link reaches 4.5 px up into the slab
     _w = (1.2, 0.5) if _k % 2 == 0 else (0.5, 1.2)
     add(f"link{_k}", "thigh", box((BODY_X - _w[0], Y_CHAIN - _w[1], _z0 - 2.6 - (4.5 if _k == 0 else 0.0)), (BODY_X + _w[0], Y_CHAIN + _w[1], _z0), T, 0.3),
         both=True)
-# gold spiked clamp ("crown") on the drum's outer top (front rows 45-51, cols 26-34), three spikes up/out
-add("clamp", "shin", box((-5.0, FY(26.2), FZ(51.5, 2.0)), (2.5, FY(34.4), FZ(47.0, 2.0)), P, chamfer=0.8), both=True)
-for _k, _dy in enumerate((-3.2, 0.0, 3.2)):
-    add(f"clamp_spike{_k}", "shin", tube((-1.2, FY(30.3) + _dy, FZ(47.4, 2.0)), (-0.5, FY(30.3) + _dy * 1.5, FZ(43.6, 2.0)),
-                                         1.5, 0.05, P, 6), both=True)
-
+# red cone clamp at the drum's outer top: a cone from the chain end down onto the wheel top
 ZD = Z_ANKLE - 1.0                 # drum centre: sprite drums sit ~1 px lower (R7); bones stay at Z_ANKLE
+R_DRUM = 8.5                       # rim radius (tyre), tip radius 12
+_zc_top = FZ(CLAMP_TOP, 0.0)
+add("clamp", "shin", loft("z", [(_zc_top, ell(BODY_X - 0.5, Y_CHAIN, 1.8, 1.8, 8)), (ZD + R_DRUM - 3.2, ell(BODY_X - 0.5, Y_CHAIN, 4.2, 4.2, 8))], P), both=True)
 
-# ---------------------------------------------------------------- drums: blue 12-gon cylinders (cols 29-48,
-# rows 55-72), two rings of 4 gold cone spikes (cols 31-35 / 41-46, out to rows 48 / 76)
-_yd0, _yd1 = FY(28.6), FY(48.4)
+# ---------------------------------------------------------------- wheels: blue tyre barrel 19 px wide (cols 29-48), rim r 8.5,
+# ~10 SHORT pyramids per revolution (one every 36 deg, 3.5 px) in two rings, dark dish hub inside a grey ring
+_yd0, _yd1 = FY(28.6), FY(47.6)
 add("drum", "foot", loft("y", [
-    (_yd0, ell(ZD, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 12, 0.0)),
-    (_yd0 + 1.0, ell(ZD, -2.0, R_DRUM, R_DRUM, 12, 0.0)),
-    (_yd1 - 1.0, ell(ZD, -2.0, R_DRUM, R_DRUM, 12, 0.0)),
-    (_yd1, ell(ZD, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 12, 0.0)),
+    (_yd0, ell(ZD, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 20, 0.0)),
+    (_yd0 + 1.0, ell(ZD, -2.0, R_DRUM, R_DRUM, 20, 0.0)),
+    (_yd1 - 1.0, ell(ZD, -2.0, R_DRUM, R_DRUM, 20, 0.0)),
+    (_yd1, ell(ZD, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 20, 0.0)),
 ], T), both=True)
-# red hub boss on the drum's outer face (HD/3-4 view: red disc with a blue centre)
-add("hub", "foot", loft("y", [(_yd0 - 1.2, ell(ZD, -2.0, 2.6, 2.6, 8)), (_yd0 - 0.6, ell(ZD, -2.0, 4.2, 4.2, 8)),
-                              (_yd0 + 0.5, ell(ZD, -2.0, 4.4, 4.4, 8))], S), both=True)
-for _ring, _yc in enumerate((FY(33.0), FY(43.5))):
-    for _k in range(4):  # R7: sprite drums carry fewer spikes (was 8 per ring): 4 per ring, rings staggered 45 deg
-        _a = 2 * math.pi * (_k + 0.5 * _ring) / 4
+
+
+def _annulus(y_in, y_out, r_in, r_out, ch, n=16):
+    """Watertight ring (tube wall) round the wheel axis: from y_in (buried) to y_out (proud)."""
+    V, F, C = [], [], []
+    for yy in (y_in, y_out):
+        for r in (r_in, r_out):
+            for k in range(n):
+                t = 2 * math.pi * k / n
+                V.append((-2.0 + r * math.cos(t), yy, ZD + r * math.sin(t)))
+    # blocks: 0 = (y_in, r_in), 1 = (y_in, r_out), 2 = (y_out, r_in), 3 = (y_out, r_out)
+    def q(a, b, k):
+        k2 = (k + 1) % n
+        return [a * n + k, a * n + k2, b * n + k2, b * n + k]
+    for k in range(n):
+        F += [q(1, 3, k), q(3, 2, k), q(2, 0, k), q(0, 1, k)]
+        C += [ch] * 4
+    return _orient(V, F, C)
+
+
+# hub: grey ring r 4.4-6.8 standing 0.9 proud of the tyre face, dark dish r 4.6 only 0.2 proud = recessed inside the ring
+_sgn = -1.0  # right wheel: outward = -y (both=True mirrors)
+add("hub_ring", "foot", _annulus(_yd0 - _sgn * 1.2, _yd0 + _sgn * 0.9, 4.4, 6.8, STEEL), both=True)
+add("hub_dish", "foot", loft("y", [(_yd0 - _sgn * 1.2, ell(ZD, -2.0, 4.6, 4.6, 16, 0.0)), (_yd0 + _sgn * 0.2, ell(ZD, -2.0, 4.6, 4.6, 16, 0.0))],
+                             BORE), both=True)
+for _ring, _yc in enumerate((FY(33.0), FY(43.4))):
+    for _k in range(10):  # one pyramid every 36 deg, 3.5 px above the rim, both rings aligned
+        _a = 2 * math.pi * _k / 10
         _d = np.array([math.sin(_a), 0.0, math.cos(_a)])  # (x, -, z) direction round the drum axis
         _c = np.array([-2.0, _yc, ZD])
-        _up = _ring == 0 and _k == 0  # the spike under the clamp reaches 2.4 px into it (feet used to float 0.74 px below)
-        add(f"spike{_ring}_{_k}", "foot", tube(_c + _d * (R_DRUM - 0.5), _c + _d * (R_DRUM + (7.6 if _up else 5.2)), 2.0, 0.5 if _up else 0.05, P, 6),
-            both=True)
+        add(f"spike{_ring}_{_k}", "foot", tube(_c + _d * (R_DRUM - 0.8), _c + _d * (R_DRUM + 3.5), 1.7, 0.05, P, 4), both=True)

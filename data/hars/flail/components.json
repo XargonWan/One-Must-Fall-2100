@@ -82,9 +82,9 @@
     "column_low"
    ],
    "faces_per_channel": {
-    "tertiary": 142,
-    "primary": 114,
-    "secondary": 18
+    "tertiary": 166,
+    "primary": 130,
+    "fixed": 82
    },
    "material": "flail_leg_r_paint",
    "stats": {}
@@ -218,9 +218,9 @@
     "hub"
    ],
    "faces_per_channel": {
-    "tertiary": 38,
-    "secondary": 18,
-    "primary": 64
+    "tertiary": 62,
+    "fixed": 82,
+    "primary": 120
    },
    "material": "flail_leg_l_paint",
    "stats": {}
@@ -238,9 +238,9 @@
     "gearbox"
    ],
    "faces_per_channel": {
-    "primary": 132,
-    "secondary": 18,
-    "tertiary": 140
+    "primary": 84,
+    "tertiary": 254,
+    "fixed": 20
    },
    "material": "flail_pelvis_paint",
    "stats": {}
