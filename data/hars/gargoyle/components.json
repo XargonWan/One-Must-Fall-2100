@@ -33,8 +33,14 @@
   "thigh_r": "pelvis",
   "shin_r": "thigh_r",
   "foot_r": "shin_r",
-  "x_gargoyle_wing_l": "chest",
-  "x_gargoyle_wing_r": "chest"
+  "x_gargoyle_wing_l": "wing_root_l",
+  "x_gargoyle_wing_r": "wing_root_r",
+  "wing_root_l": "chest",
+  "wing_mid_l": "wing_root_l",
+  "wing_tip_l": "wing_mid_l",
+  "wing_root_r": "chest",
+  "wing_mid_r": "wing_root_r",
+  "wing_tip_r": "wing_mid_r"
  },
  "components": {
   "head": {
@@ -87,7 +93,7 @@
     "abdomen"
    ],
    "faces_per_channel": {
-    "tertiary": 52
+    "tertiary": 100
    },
    "material": "gargoyle_pelvis_paint",
    "stats": {}
@@ -109,7 +115,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 16,
-    "secondary": 65
+    "secondary": 113
    },
    "material": "gargoyle_arm_r_paint",
    "stats": {}
@@ -131,8 +137,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 46,
-    "secondary": 166
+    "tertiary": 70,
+    "secondary": 238
    },
    "material": "gargoyle_leg_r_paint",
    "stats": {}
@@ -154,7 +160,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 16,
-    "secondary": 65
+    "secondary": 113
    },
    "material": "gargoyle_arm_l_paint",
    "stats": {}
@@ -176,8 +182,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 46,
-    "secondary": 166
+    "tertiary": 70,
+    "secondary": 238
    },
    "material": "gargoyle_leg_l_paint",
    "stats": {}
@@ -185,17 +191,23 @@
   "equipment_wing_l": {
    "mesh": "gargoyle_equipment_wing_l",
    "socket": "socket_equipment_wing_l",
-   "socket_bone": "x_gargoyle_wing_l",
+   "socket_bone": "wing_mid_l",
    "bones": [
+    "wing_mid_l",
+    "wing_root_l",
+    "wing_tip_l",
     "x_gargoyle_wing_l"
    ],
    "parts": [
     "wing_l",
-    "wing_claw_l"
+    "wing_claw_l",
+    "wing_root_l",
+    "wing_mid_l",
+    "wing_tip_l"
    ],
    "faces_per_channel": {
     "primary": 20,
-    "tertiary": 146,
+    "tertiary": 170,
     "secondary": 48
    },
    "material": "gargoyle_equipment_wing_l_paint",
@@ -204,17 +216,23 @@
   "equipment_wing_r": {
    "mesh": "gargoyle_equipment_wing_r",
    "socket": "socket_equipment_wing_r",
-   "socket_bone": "x_gargoyle_wing_r",
+   "socket_bone": "wing_mid_r",
    "bones": [
+    "wing_mid_r",
+    "wing_root_r",
+    "wing_tip_r",
     "x_gargoyle_wing_r"
    ],
    "parts": [
     "wing_r",
-    "wing_claw_r"
+    "wing_claw_r",
+    "wing_root_r",
+    "wing_mid_r",
+    "wing_tip_r"
    ],
    "faces_per_channel": {
     "primary": 20,
-    "tertiary": 146,
+    "tertiary": 170,
     "secondary": 48
    },
    "material": "gargoyle_equipment_wing_r_paint",

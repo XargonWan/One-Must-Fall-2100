@@ -23,7 +23,7 @@ TIPS = ["forearm_l", "forearm_r", "hand_l", "hand_r", "shin_l", "shin_r", "foot_
 MIN_SHARE = 0.04   # share of a bone's points inside a body volume
 MAX_ROLL = 75.0    # deg of wrist/ankle rotation relative to the limb
 HEAD_K, TORSO_K = 0.85, 0.80
-WINGS = ["x_gargoyle_wing_l", "x_gargoyle_wing_r"]
+WINGS = [f"{b}_{s}" for s in "lr" for b in ("x_gargoyle_wing", "wing_mid", "wing_tip")]
 WING_SHARE = 0.08
 
 

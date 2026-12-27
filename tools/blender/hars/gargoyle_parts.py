@@ -134,6 +134,11 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"upperarm_{_s}": ((ARM_X, _g * Y_SHO, Z_SHO), (ARM_X, _g * Y_ELB, Z_SHO)),
         f"forearm_{_s}": ((ARM_X, _g * Y_ELB, Z_SHO), (ARM_X, _g * Y_WRI, Z_SHO)),
         f"hand_{_s}": ((ARM_X, _g * Y_WRI, Z_SHO), (ARM_X, _g * Y_HAND, Z_SHO)),
+        # wing chain on the shoulder blade: wing_root (R1 -> W1 leading spar), wing_mid (W1 -> W2), wing_tip (W2 -> W3);
+        # x_gargoyle_wing keeps its old name/extent and rides on wing_root (inner part of the old rigid wing)
+        f"wing_root_{_s}": ((R1[0], _g * 4.0, 30.0), (W1[0], _g * -W1[1], W1[2])),
+        f"wing_mid_{_s}": ((W1[0], _g * -W1[1], W1[2]), (W2[0], _g * -W2[1], W2[2])),
+        f"wing_tip_{_s}": ((W2[0], _g * -W2[1], W2[2]), (W3[0], _g * -W3[1], W3[2])),
         f"x_gargoyle_wing_{_s}": ((R1[0], _g * 4.0, 30.0), (W2[0], _g * -W2[1], W2[2])),
         f"thigh_{_s}": ((LEG_X, _g * HIP_Y, Z_HIPJ), (LEG_X - 0.5, _g * KNEE_Y, Z_KNEE)),
         f"shin_{_s}": ((LEG_X - 0.5, _g * KNEE_Y, Z_KNEE), (LEG_X, _g * ANK_Y, Z_ANKLE)),
@@ -141,7 +146,19 @@ for _s, _g in (("r", -1), ("l", 1)):
     })
 
 PARTS = []
-add = adder(PARTS)
+_add = adder(PARTS)
+# wing geometry is split over the independent wing bones (same shapes as before, so the rest pose is unchanged):
+# parts not listed stay on x_gargoyle_wing (rides on wing_root, the inner wing)
+_WING_BONE = {n: "wing_mid" for n in ("membrane_mid", "finger_b", "finger_c", "joint_w1", "top_claw0", "top_claw1",
+                                      "top_claw2", "top_claw3", "rib3", "rib4")}
+_WING_BONE.update({n: "wing_tip" for n in ("membrane_out", "spar1", "edge", "edge2", "finger_a", "rib0", "rib1", "rib2")})
+
+
+def add(name, bone, part, both=False):
+    if bone == "x_gargoyle_wing":
+        bone = _WING_BONE.get(name, bone)
+    _add(name, bone, part, both)
+
 
 # ---------------------------------------------------------------- head: long hood, side cols 0-20 rows 11-21,
 # front cols 54-67 (hw 6.5); red beak/jaw side rows 15-20 cols 0-9; gold side panel side rows 12-18 cols 13-19
