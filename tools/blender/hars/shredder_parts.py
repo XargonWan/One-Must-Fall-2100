@@ -161,8 +161,8 @@ for _n, _poly in (("crest", ((FB(7.5), XF(3) + 0.3), (FT(2), XF(4)), (FT(0), XF(
                              (FB(5), XB(9)), (FB(7.5), XB(6)))),
                   ("crest_fin", ((FT(4), XB(9)), (FT(3), XB(13)), (FT(4), XB(20.3)), (FB(5), XB(19)),
                                  (FB(6.5), XB(13)), (FB(7), XB(9)))),
-                  ("crest_lobe", ((FT(8), XB(12)), (FT(9), XB(16.5)), (FB(13), XB(18.5)), (FB(17), XB(17.5)),
-                                  (FB(15), XB(15)), (FB(11), XB(12))))):
+                  ("crest_lobe", ((FT(8), XB(12)), (FT(9), XB(16.5)), (FB(12), XB(18.5)), (FB(15), XB(17.5)),
+                                  (FB(13.5), XB(15)), (FB(11), XB(12))))):
     add(_n, "head", prism("y", _cy[0], _cy[1], [(z, x) for z, x in _poly], S))
 add("crest_base", "head", prism("y", YL(59) - 0.2, YR(62) + 0.2, [(FT(2.5), XF(4.5)), (FT(2.5), XB(9.5)), (FB(7.5), XB(9.5)),
                                                                   (FB(7.5), XF(3.6))], S))
@@ -197,9 +197,24 @@ add("shirt", "chest", loft("z", [
 ], P))
 # blue jacket lapels (thin plates, outer face = jacket face, inner face buried 0.5 px in the shirt): inner edge follows
 # the V (front cols 49 -> 58.4 from row 15.2 to 34.2), outer edge the chest side; front and back (view 10: same stripes)
-_lap = [(YL(45.4), FT(15.2)), (YL(49.0), FT(15.2)), (YL(58.4), FB(33.2)), (YL(49.5), FB(33.2))]
-for _n, _x0, _x1 in (("jacket_f", CX0 - JK - 0.5, CX0), ("jacket_b", CX1, CX1 + JK + 0.5)):
-    add(_n, "chest", prism("x", _x0, _x1, _lap, T), both=True)
+# Inner edge = the sprite's V (half widths per apparent row, measured from f00: 12.5 at the shoulder top, 11.5 at row 19,
+# 4.5 at row 31, 2.5 at row 34 and a rounded 2-row tail); outer edge = sprite blue outer edge (cols 46 -> 50.3).
+# Apparent row p of a front-face feature = true row p - 1.6 (camera tilt at x ~ +6).
+def _lz(p):
+    return FT(p - 1.6)
+
+
+_V = [(15.6, 12.7), (18.5, 11.8), (19.5, 11.4), (26.5, 7.6), (31.5, 4.5), (34.5, 2.5), (35.5, 1.7), (36.5, 0.9), (37.4, 0.15)]
+_lap = [(YL(46.4), _lz(15.6)), (YL(45.3), _lz(19.5)), (YL(50.0), _lz(31.5)), (YL(53.4), _lz(34.5)),
+        (YL(56.8), _lz(36.5)), (YL(60.6), _lz(37.8))]
+_lap += [(-h - 0.25, _lz(p)) for p, h in reversed(_V)]
+# red tail of the V below the lapels (sprite rows 35-36, 3 -> 2 px wide), a thin plate on the abdomen's top front
+add("v_tail", "chest", prism("x", CX0 - 3.0, CX0 - 0.35, [(-2.7, _lz(34.0)), (2.7, _lz(34.0)), (1.8, _lz(35.5)), (1.0, _lz(36.5)),
+                                                          (0.25, _lz(37.4)), (-0.25, _lz(37.4)), (-1.0, _lz(36.5)),
+                                                          (-1.8, _lz(35.5))], P))
+_lapb = _lap
+for _n, _x0, _x1, _pl in (("jacket_f", CX0 - JK - 0.5, CX0, _lap), ("jacket_b", CX1, CX1 + JK + 0.5, _lapb)):
+    add(_n, "chest", prism("x", _x0, _x1, _pl, T), both=True)
 # jacket side plates (blue, over the chest sides): front and back part, the red flank triangle shows between them
 for _n, _xa, _xb in (("jacket_sf", XF(2.4), XC(6.2)), ("jacket_sb", XC(9.8), XB(13.8))):
     add(_n, "chest", loft("z", [(FB(33.0), rect(_xa, _xb, YL(50.0) - 0.2, YL(50.0) + 1.6, 0.4)),
@@ -212,7 +227,7 @@ add("flank_tri", "chest", loft("z", [
     (FB(30.5), rect(XC(8.0) - 0.4, XC(8.0) + 0.4, YL(50.0) + 0.6, YL(50.0) + 1.9))], P), both=True)
 # gold shoulder caps (front rows 14-17 cols 41-46, side rows 14-17 cols 4-14) and the blue cones rooted in them,
 # pointing up-out (tip front col 37.5 row 9, base col 43.5 row 13)
-add("sho_cap", "chest", box((XF(4.6), YL(42.0), FB(16.6)), (XB(12.4), YR(47.0), FT(13.8)), P, chamfer=1.2), both=True)
+add("sho_cap", "chest", box((XF(4.6), YL(42.6), FB(16.6)), (XB(12.4), YR(46.0), FT(13.8)), P, chamfer=1.2), both=True)
 add("sho_spike", "chest", tube((XC(8.5), YC(44.6), FR(14.0)), (XC(8.5), YC(37.3), FR(8.8)), 2.6, 0.05, T, n=8),
     both=True)
 
@@ -297,7 +312,7 @@ for _n, _b, _c0, _c1 in (("elbow", "forearm", 21.0, 26.5), ("wrist_brk", "forear
     add(_n, _b, box((AXC - 2.0, YL(_c0), FB(23.2)), (AXC + 2.0, YR(_c1), FT(17.8)), P, chamfer=0.7), both=True)
 # shoulder collar (upperarm bone, centred on the shoulder pivot y=17): overlaps the gold cap, the chest side and the
 # arm rods, so the arm root never shows a gap
-add("sho_collar", "upperarm", box((AXC - 2.8, YL(40.0), FB(24.4)), (AXC + 2.8, YR(50.0), FT(15.8)), P, chamfer=0.9), both=True)
+add("sho_collar", "upperarm", box((AXC - 2.8, YL(42.4), FB(24.4)), (AXC + 2.8, YR(50.0), FT(15.8)), P, chamfer=0.9), both=True)
 # red claw hand: palm cols 5-8 rows 17-24 and FOUR prongs in a cross, curling out to col 0: up (to row 16) and
 # down (to row 25) in the front view, forward and backward (side cols 1 / 14) in the end-on side view, where the
 # near hand reads as a red 4-point star at rows 31-42

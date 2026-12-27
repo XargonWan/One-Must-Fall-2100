@@ -222,3 +222,19 @@ view 10: red width per row, S=sprite M=model (1 char = 1 px, offset 0)
 - Overall: after row 19 the model V is within +1..+3 px of the sprite on every row (v0 mean dW +1.6, v10 +1.7 over rows 20-34); the curve deficits are the tip taper (2 px), the shoulder arc (6-13 px, rows 16-20) and the 3/4 far shoulder.
 
 Image: `~/.hermes/cache/scratch/review/shredder_curves_measure.png` (local, contains original art): our Blender mechlab render of views 0/3/10 at 8x with the sprite red boundary as a yellow polyline.
+
+### Chest curve fix (shredder step 2) - status per deficit
+
+Lapel plates now follow the sprite V (inner half-widths 12.7 at the shoulder top -> 11.4 row 19 -> 4.5 row 31 -> 2.5 row 34 -> rounded tail to row 37), outer edge 46 -> 50 cols; a thin red `v_tail` plate shows the 2-3 px tail on rows 35-36; shoulder cap/collar start 1.5-2 px further in; back crest lobe ends 2 rows higher. curves.py after: v0 rows 20-34 dL/dR/dW within +-1 (before +1..+3); v10 rows 20-34 dW -2..0 (before +1..+3).
+
+| deficit | status |
+|:--|:--|
+| (a) lower V tip | FIXED v0: widths 6/5/3/2 on rows 33-36 (sprite 6/5/3/2); v10 rows 35-36 still missing (tail plate is front only) |
+| (b) flanks | FIXED v0 (dW 0..+1 -> -1..0), v10 now 0..-2 (slightly narrow) |
+| (c) lapel outer edges | FIXED v0 (outer 46-47 -> sprite 46-50 trend, within +-1); v10 +-1 |
+| (d) shoulder-top arc | PARTIAL: cap/collar pulled in 2 px, rows 18-19 v0 now +2/+4 wide (was +13), rows 16-17 still merged with the cap red by the 1 px blue gap |
+| (e) far shoulder v3 rows 17-20 | NOT FIXED: far lapel top plate (blue, cols 37-41) still splits the red; needs the far lapel top lowered in 3/4 only, not possible with one plate |
+| (f) back shoulder-top v10 rows 18-19 | PARTIAL: the "hole" was the crest lobe poking through (S channel split the run); lobe shortened, width now 26-28 vs 22-24 (+4) |
+
+Metric (har_chan_metric): mismatch v0 24.0 -> 22.6, v3 34.9 -> 35.6, v5 34.6 -> 35.1, v10 25.0 -> 23.9; IoU v0 .842 -> .841, v5 .854 -> .852, v10 .839 -> .838.
+
