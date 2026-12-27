@@ -331,8 +331,12 @@ for _k in range(9):
 
 # ---------------------------------------------------------------- arms: gold rod rows 39-41 from the slab end
 # (col 18) to the red ball (cols 2-8, rows 35-40); gold rod down (cols 6-8, rows 41-48); fist box rows 48-58
-add("arm_rod", "upperarm", loft("y", [(FY(19.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6)), (FY(5.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6))],
+add("arm_rod", "upperarm", loft("y", [(FY(19.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6)), (FY(7.0), ell(Z_ARM, BODY_X, 1.6, 1.6, 6))],
                                 P), both=True)
+# buried connector (upperarm bone): the rod ends 0.3 px short of the round red ball (thin rod, tangent contact), so a 0.4 px pin
+# runs from inside the rod up into the ball; the rod and the ball keep their shapes (clipping audit of e4d4a20, which had
+# pushed the rod end to the ball centre and poked it out under the ball)
+add("conn_arm_rod_ball", "upperarm", tube(np.array([BODY_X, -47.0, 9.9]), np.array([BODY_X, -51.5, 11.6]), 0.4, 0.4, P, 8), both=True)
 add("arm_ball", "forearm", ball((BODY_X, FY(5.0), FZ(37.6, BODY_X)), 3.1, S, 8, 5), both=True)
 add("fore_rod", "forearm", loft("z", [(FZ(53.0, BODY_X), ell(BODY_X, FY(6.8), 1.4, 1.4, 6)),
                                       (FZ(39.5, BODY_X), ell(BODY_X, FY(6.8), 1.4, 1.4, 6))], P), both=True)
@@ -370,7 +374,8 @@ add("piston", "pelvis", loft("z", [(FZ(51.4, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8)
 add("piston_collar", "pelvis", loft("z", [(FZ(52.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8)), (FZ(51.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8))], STEEL))
 # neck: gold stub from the last collar into the axle (axle top ~ Z_AXLE + 2.5)
 Z_AXLE = Z_ANKLE - 1.0 - 1.0 / C15                    # axle centre: sprite rows 63-67 = 1 row below the old rows 62-66
-add("col_neck", "pelvis", loft("z", [(FZ(60.0, BODY_X), ell(-1.5, 0.0, 2.2, 2.2, 8)), (Z_AXLE + 0.5, ell(-1.5, 0.0, 2.2, 2.2, 8))], P))
+add("col_neck", "pelvis", loft("z", [(FZ(60.0, BODY_X), ell(-1.5, 0.0, 2.2, 2.2, 8)), (Z_AXLE + 2.8, ell(-1.5, 0.0, 2.2, 2.2, 8)),
+                                      (Z_AXLE + 2.3, ell(-1.5, 0.0, 1.4, 1.4, 8)), (Z_AXLE, ell(-1.5, 0.0, 1.4, 1.4, 8))], P))  # tapers inside the axle: nothing pokes out
 # hip beam (pelvis bone, buried inside the slab): the chains hang from the slab and the skeleton parents them to the
 # pelvis, which only owned the column far below; the beam ties the two together without changing the silhouette
 add("hip_beam", "pelvis", box((BODY_X - 3.0, Y_CHAIN - 0.7, 9.6), (BODY_X + 3.0, -Y_CHAIN + 0.7, 14.6), T, chamfer=0.3))
