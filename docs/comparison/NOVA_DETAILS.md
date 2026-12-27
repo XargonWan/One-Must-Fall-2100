@@ -189,3 +189,9 @@ Open: animation poses (separate job), side-view head depth, mouth vents beyond t
 ## Missile launch (m22 / m40)
 
 Launcher = the extended near arm (forearm + hand, muzzle at the hand tip); original spawn offsets (+34,-57) / (+37,-56) relative to the HAR origin. m22 f1 arm pose re-traced by hand (`22:1` in `nova_kick_targets.json`); the visual launch is bound to `hand_l/hand_r` (see docs/design/HAR_EFFECTS.md, "Projectile launch point"). No model change was needed (hand bones exist). Open: m40 f0-2 arm poses.
+
+## Victory (m48) and leap missile (m40) audit
+
+Renders: `render_pose3d_batch.py` + `limb_sheet.py 10`. Before: all four m48 frames had a narrow stance with the arms out sideways (the sprite is a wide straddle: far leg thigh up-right, near leg trailing left, near forearm across the belly, far arm out). m40 f0-2 had torso/arm poses that did not match.
+Fix: hand-read hip/knee/ankle/toe/elbow/hand targets (`48:0..3`, `40:0` in `nova_kick_targets.json`, applied with `nova_pose_overrides.py --only`), ground fit on planted frames (`fit_nova_ground.py --apply`). IoU (old -> new): m48 f0-3 0.53/0.53/0.55/0.56 -> 0.58/0.62/0.62/0.61; m40 f0 0.51 -> 0.63. In-game strip `pose_strip.gd --moves=48 --colors=2,7,12`: coherent wide-stance victory, no swaps.
+NOT fixed: m40 f1/f2. The sprite torso is tilted ~45 deg in the leap and the IK override does not turn pelvis/spine; targets alone made IoU worse (0.56 -> 0.38), so those frames keep the old fit. They need a body-turn (`prerot` on pelvis + `lock` via trace_pose_3d) first. m40 f0 limbs are approximate. m48 hand/foot roll lint (>75 deg) remains on the same frames as before. No training screenshot taken.
