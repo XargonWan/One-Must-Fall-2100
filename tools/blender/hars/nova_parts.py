@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sculpt_clean import P, S, T, adder, rect  # noqa: E402
+from sculpt_clean import loft as _loft  # noqa: E402
 from sculpt_paint import ering, paint, ploft  # noqa: E402
 
 
@@ -258,7 +259,7 @@ def fb(secs, ch, c=1.5):
 
 
 # forearm = bevelled BOX (not a tube), shorter than the old tube, then a wider gold gauntlet band; dark rib grooves
-add("forearm", "forearm", fb([(-34.6, 0.68, 0.68), (-36.2, 0.80, 0.80), (-37.4, 1.0, 1.0), (-58.0, 1.0, 1.0), (-58.6, 1.0, 1.0)], T),
+add("forearm", "forearm", fb([(-36.2, 0.80, 0.80), (-37.4, 1.0, 1.0), (-58.0, 1.0, 1.0), (-58.6, 1.0, 1.0)], T),
     both=True)
 add("wrist", "forearm", fb([(-57.6, 1.0, 1.0), (-58.2, 1.12, 1.12), (-60.4, 1.12, 1.12), (-61.2, 0.9, 0.9)], T),
     both=True)
@@ -301,6 +302,27 @@ add("boot", "foot", ploft("z", [
     (Z_SOLE + 6.4, rect(XL - 6.0, XL + 6.0, -Y_LEG - 5.4, -Y_LEG + 5.4, 1.8)),
     (Z_ANKLE - 2.0, rect(XL - 5.0, XL + 4.6, -Y_LEG - 5.0, -Y_LEG + 5.0, 1.4)),
 ], T), both=True)
+
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return _loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_elbow_forearm': ('forearm', 'y', -40.0, -34.0, (Z_SHO, 0.5), 3.0, P, True),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
 X_UP = 2.2
