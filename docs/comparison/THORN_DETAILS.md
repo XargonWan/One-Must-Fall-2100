@@ -146,3 +146,7 @@ Measured before: the straight keyhole slot (half-width 4.4) ended in the middle 
 - `eye_r/_l`: round lens (radius 2.7, depth 0.45 r), front 0.1 px behind the shell surface, attached to the red head; the helmet has a plain circular opening of radius 3.9 (lens + 1.2 px margin) around each lens, no bezel/ring/lip (owner: glasses look).
 - Measured (point-to-triangle script over the parts): 0 of 144 lens vertices inside the shell, min lens-to-shell distance 0.85 px (needs >= 0.7). Checked by eye: front, 3/4, side, back at 8x, in-game training and pose strips in two colour schemes. Review image: thorn_eyes2.png.
 - Remaining: the red between the eyes at the crown is a small notch above the lens centres (sprite shows a red patch there too).
+
+## Helmet opening, minimal (owner: 77d66c2 'exaggerated, a few pixels were enough')
+Opening radius is now `THORN_RH` (default 3.1) for lens radius 2.7: only ~0.4 px of shell margin, so the helmet hugs each eye like the sprite. No bezel, no extra parts; shallow lens dome (0.45 r), front 0.1 px behind the shell surface.
+Variants rendered at 8x (front + 3/4), measured lens-to-shell distance (BVH, eye islands vs shell, 0 vertices inside the wall): r=3.1 min 0.37 px, r=3.3 min 0.57 px, r=3.5 min 0.76 px. All clear (>= 0.25); smallest chosen (3.1), checked by eye in the 8x views, in the training fight and the idle strip in two colour schemes. Measure script: build, then BVH on the `thorn_head` islands (eyes = islands < 0.4 m extent).

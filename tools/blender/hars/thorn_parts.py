@@ -10,6 +10,7 @@ feet P, cream eyes/horns/rib spikes/claws S.
 Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
 """
 import math
+import os
 import sys
 from pathlib import Path
 
@@ -112,8 +113,9 @@ _T_SHELL = 0.9  # shell wall thickness (px)
 # opening around it is a circle of radius _RH = _ER + 1.2 px margin, concentric with the lens, authored as dense rings
 # whose slot half-width traces the circle's outer arc (|y| = |ey| + sqrt(RH^2 - dz^2)); the red stem below stays a
 # plain slot, the crown above is closed. No bezel: the opening is a plain hole in the wall.
-_ER, _MARGIN, _LD = 2.7, 1.2, 0.45  # lens depth = _LD * radius (flatter dome keeps clear of the sloping wall)
-_RH = _ER + _MARGIN
+_ER, _LD = 2.7, 0.45
+_RH = float(os.environ.get("THORN_RH", "3.1"))  # opening radius: lens radius + a few tenths of a px (owner: hug the eyes)
+_MARGIN = _RH - _ER  # lens depth = _LD * radius (flatter dome keeps clear of the sloping wall)
 _ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # lens centre (+1: the front face projects 1 row low)
 _DOME_K = [(FB(10.5), 0.985), (FT(10), 0.99), (FT(8.5), 1.0), (FT(2.8), 1.0), (FT(2.0), 0.9), (FT(1.0), 0.7),
            (Z_TOP - 0.15, 0.34), (Z_TOP, 0.12)]
