@@ -848,5 +848,30 @@
    }
   ]
  },
- "_stance": "Stance/guard-arm frames (11:0-4, 10:0, 41:0-2, 51:0) read from the sprite channels in sprite px; 'depth': 1 solves the foreshortened squat/guard limbs in depth (bones keep length). Apply on the pre-stance poses.json; 10:1, 10:2, 16:0 kept their old poses (lower IoU with the new targets)."
+ "_stance": "Stance/guard-arm frames (11:0-4, 10:0, 41:0-2, 51:0) read from the sprite channels in sprite px; 'depth': 1 solves the foreshortened squat/guard limbs in depth (bones keep length). Apply on the pre-stance poses.json; 10:1, 10:2, 16:0 kept their old poses (lower IoU with the new targets).",
+ "22:1": {
+  "arms": [
+   {
+    "elbow": [
+     72,
+     36
+    ],
+    "hand": [
+     94,
+     36
+    ]
+   },
+   {
+    "elbow": [
+     20,
+     37
+    ],
+    "hand": [
+     6,
+     48
+    ]
+   }
+  ]
+ },
+ "_missile": "22:1 = missile launch frame: near arm extended forward (the launcher, muzzle at hand tip ~ the sim spawn point +34,-57), far arm hanging back; read from reference/local/hars/10/frames/m22_f01.png (arms only)."
 }

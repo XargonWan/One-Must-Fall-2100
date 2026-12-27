@@ -185,3 +185,7 @@ Mechlab 0/3/5/10, same-scale parts projection (`nova_chan_metric.py nova`), befo
 IoU 0.740/0.687/0.607/0.690 -> 0.731/0.682/0.591/0.683 (mean 0.681 -> 0.672; the narrower helmet and cuff wings cost ~0.01);
 channel mismatch 14.7/24.0/26.9/10.3 -> 15.4/24.8/28.6/10.8 (mean 19.0 -> 19.9; the face band is now mostly T with small red slits, where the sprite has wider S patches). The face now reads like the sprite by eye (slanted red eyes, V horns, gold jaw), the metric does not reward it. In-game check: `pose_strip.gd --har=nova --moves=11,42 --colors=2,7,12` clean (no floating parts); head at 1x in game is ~16 px so detail is only visible in the hangar/mechlab turntable. Tests: 180 tests, 0 failures.
 Open: animation poses (separate job), side-view head depth, mouth vents beyond the chin plate.
+
+## Missile launch (m22 / m40)
+
+Launcher = the extended near arm (forearm + hand, muzzle at the hand tip); original spawn offsets (+34,-57) / (+37,-56) relative to the HAR origin. m22 f1 arm pose re-traced by hand (`22:1` in `nova_kick_targets.json`); the visual launch is bound to `hand_l/hand_r` (see docs/design/HAR_EFFECTS.md, "Projectile launch point"). No model change was needed (hand bones exist). Open: m40 f0-2 arm poses.

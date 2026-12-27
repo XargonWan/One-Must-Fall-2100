@@ -74,7 +74,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 	for pn: String in presets:
 		var p: Dictionary = presets[pn]
 		for k: String in p:
-			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note", "on", "anchor_bone", "anchor_along"]):
+			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note", "on", "anchor_bone", "anchor_along", "launch"]):
 				errs.append("%s: unknown key %s" % [pn, k])
 	for section: String in ["objects", "body"]:
 		for har: String in d.get(section, {}):
@@ -263,6 +263,21 @@ func skeleton(i: int) -> Skeleton3D:
 	return sk
 
 
+## Visual launch point (logical px) of a projectile preset's `launch` config: the tip of the model's launcher bone
+## (`bones`, e.g. Nova's hands: arm cannons) that is furthest forward, `along` px past the bone head.
+## Vector2.INF when the fighter has no 3D skeleton (sprite fallback keeps the simulated point).
+func launch_point(i: int, face_right: bool, lc: Dictionary) -> Vector2:
+	var best: Vector2 = Vector2.INF
+	var sgn: float = 1.0 if face_right else -1.0
+	for b: int in bone_ids(i, lc.get("bones", [])):
+		var xf: Transform3D = bone_xf(i, b)
+		var tip: Vector3 = xf.origin + xf.basis.y.normalized() * float(lc.get("along", 0.0)) * PX
+		var p: Vector2 = Vector2(160.0 + tip.x / PX, 200.0 - tip.y / PX)
+		if best == Vector2.INF or p.x * sgn > best.x * sgn:
+			best = p
+	return best
+
+
 ## Bone transform in world space (origin = bone head, basis.y = along the bone).
 func bone_xf(i: int, b: int) -> Transform3D:
 	var sk: Skeleton3D = skeleton(i)
@@ -278,9 +293,14 @@ func burst(x: float, y: float, damage: int, blocked: bool, z: float, attacker: S
 	var pn: String = str(ic.get("block" if blocked else "hit", ""))
 	if not blocked and attacker in (ic.get("slash_hars", []) as Array): # blade/claw HARs: longer slicing streaks
 		pn = str(ic.get("slash", pn))
+	var k: float = 0.6 if blocked else clampf(0.6 + float(damage) / 12.0, 0.6, 1.8)
+	return oneshot(pn, x, y, k, z)
+
+
+## One-shot preset flash at a logical-px point (impact sparks, muzzle flashes).
+func oneshot(pn: String, x: float, y: float, k: float, z: float) -> bool:
 	if root == null or quality <= 0 or not (data.get("presets", {}) as Dictionary).has(pn):
 		return false
-	var k: float = 0.6 if blocked else clampf(0.6 + float(damage) / 12.0, 0.6, 1.8)
 	_pending_scale = k
 	var em: Emitter = Emitter.new(self, pn, data.presets[pn], 0, -1)
 	_pending_scale = 0.0

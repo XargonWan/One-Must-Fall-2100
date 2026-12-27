@@ -120,3 +120,20 @@ func test_bone_emitter_presets_resolve_for_every_har() -> void:
 						if cand in bones:
 							found += 1
 				assert_eq(found > 0, true, "%s/%s: %s.%s bones %s exist in the GLB" % [har, k, pn, key, str((cfg[key] as Dictionary).bones)])
+
+
+## Nova's missiles launch visually from the model's arm cannons (hand bones), not the simulated spawn point.
+func test_nova_missile_launch_bones_resolve_in_glb() -> void:
+	var d: Dictionary = HarFx.load_data()
+	var bones: PackedStringArray = _glb_bones("nova")
+	for anim: int in [35, 36]:
+		var pn: String = HarFx.object_preset(d, "nova", anim)
+		var lc: Dictionary = (d.presets[pn] as Dictionary).get("launch", {})
+		assert_eq(lc.is_empty(), false, "nova anim %d preset %s has a launch config" % [anim, pn])
+		var found: int = 0
+		for b: Variant in lc.get("bones", []):
+			for cand: String in [str(b), str(b) + "_l", str(b) + "_r"]:
+				if cand in bones:
+					found += 1
+		assert_eq(found >= 2, true, "nova launch bones resolve both arms (found %d)" % found)
+		assert_eq((d.presets as Dictionary).has(str(lc.get("flash", ""))), true, "launch flash preset exists")

@@ -133,3 +133,7 @@ screenshots: m18 (fist flame OK), m24/m41 (flame from the leading hand), m39 thr
 
 Other HARs (report only, not implemented): Electra's electric_body/hand/ball already exist; Nova's missile/grenade; Jaguar charge.
 Not audited frame by frame: Flail spark moves 26/27/31/39, Thorn 34/39 dash, Katana 22-24 blade glint.
+
+## Projectile launch point (Nova missiles)
+
+The sim spawns a projectile at the ORIGINAL object offset of the move (Nova m22 anim 35: `mx+34 my-57`; m40 anim 36: `mx+37 my-56`), which on the sprite is the muzzle of the extended arm cannon (the forearm/hand, not a shoulder or back pod). Gameplay is unchanged. The visual is anchored to the model: a preset's `launch` = `{bones, along, flash}` makes `versus_proto._launch_offset` shift the projectile sprite and its effects by (launcher bone tip - sim spawn point), live for the first `LAUNCH_TICKS` (12) ticks and fading to zero, so the missile leaves the 3D arm cannon and slides onto the simulated path; `flash` (preset `nova_muzzle`) fires once at the bone tip when the arm reaches the spawn point. Presentation only (no sim state). `HarFx.launch_point` picks the forward-most of the named bones. Dev: `--fx-test=nova,22 [--fx-p2] --fx-log` (prints FX_LAUNCH), `--fx-no-launch` shows the old spawn point. Cause of the wrong-point report was also a pose gap: Nova (22,1) had its arms hanging down, fixed with hand-authored arm targets (`nova_kick_targets.json` 22:1 via `nova_pose_overrides.py --only 22:1`). Move 40 (leap) arm poses are not yet re-traced.

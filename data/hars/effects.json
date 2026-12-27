@@ -580,7 +580,14 @@
      0.7
     ]
    },
-   "hide_sprite": false
+   "hide_sprite": false,
+   "launch": {
+    "bones": [
+     "hand"
+    ],
+    "along": 3,
+    "flash": "nova_muzzle"
+   }
   },
   "grenade": {
    "glow": [
@@ -1701,6 +1708,31 @@
     "extent": 2.0,
     "pick": "front"
    }
+  },
+  "nova_muzzle": {
+   "glow": [
+    {
+     "color": "#ffd070",
+     "fit": "size",
+     "size": 16,
+     "alpha": 0.95
+    }
+   ],
+   "particles": {
+    "amount": 10,
+    "lifetime": 0.18,
+    "size": 3,
+    "grow": 0.3,
+    "speed": 40,
+    "spread": 30,
+    "dir": [
+     1,
+     0
+    ],
+    "color": "#fff4c0",
+    "color_end": "#ff5a10"
+   },
+   "note": "muzzle flash at the launcher bone tip when Nova's missiles leave (launch.flash)"
   }
  },
  "objects": {
