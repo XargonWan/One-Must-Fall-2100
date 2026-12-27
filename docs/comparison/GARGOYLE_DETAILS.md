@@ -195,3 +195,14 @@ the leg-sheet group metric stays ~46-58% because the crescent feet and the stanc
 
 ### m41 kick f1-f3 IK attempt (rejected)
 Leg targets read by eye from the sprite (tools/blender/gargoyle_kick_targets.json, applied with `gargoyle_pose_overrides.py --targets tools/blender/gargoyle_kick_targets.json --only 41:1,41:2,41:3`). IoU old -> new: f1 0.684 -> 0.593, f2 0.685 -> 0.612, f3 0.627 -> 0.560; the sheet showed no visible gain, so poses.json keeps the old frames. Lint still reports m41 foot_r in head 0.74-0.87: the sprite's extended horizontal limb may be the arm/claw rather than the leg (limb-swap like Thorn), needs a closer look before a retry.
+
+### m41 kick limb assignment (retry, no swap found; poses.json unchanged)
+Sprite read at 8x (m41 f0-f3 against m42 punch and m11 idle). In f1-f3 two limbs reach right: the UPPER one is thin, bends once and ends in a
+hooked white claw (same hand as in the m42 punch and the idle guard): it is the ARM (f1 elbow ~(90,31) hand ~(105,30); f2 (94,27)->(113,23);
+f3 (100,20)->(115,14)). The LOWER one is thick, starts at the hip and ends in the flat white blade foot (f1 down-right to (104,45), f2 and f3
+nearly horizontal to ~(119,33) / (122,26)): it is the kicking LEG. So the first attempt's leg targets were on the right limb; there is no limb swap
+as in Thorn. The wings sit behind the torso (red membrane at left), the standing leg goes down-left to the foot at ~(55,78).
+Retry with the arm targets added (`arms` entries in gargoyle_kick_targets.json, shoulder side l and r both tried): IoU old -> new f1 0.684 -> 0.57/0.58,
+f2 0.685 -> 0.61/0.60, f3 0.627 -> 0.54/0.57; the sheet shows the model's kicking leg still hanging while the arm reaches, so poses.json stays on the old
+frames (not applied). The stored library already extends the arm and raises thigh_r; the remaining defect (lint: m41 foot_r in head 0.74-0.87) is
+therefore a model/bone-length or hip-offset problem (leg bones shorter than the sprite's ~45 px leg), to fix by lengthening the leg before any retarget.

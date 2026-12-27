@@ -1,12 +1,174 @@
 {
- "_note": "Gargoyle (HAR 8) m41 kick f1-f3, read by eye from reference/local/hars/8/channels/m41_fNN.png (10px grid), sprite px (col,row) in the frame crop. Legs: kicking leg first, then standing leg; hip/knee/ankle/toe.",
- "41:1": {"legs": [
-  {"hip": [68, 33], "knee": [86, 34], "ankle": [99, 47], "toe": [110, 43]},
-  {"hip": [62, 40], "knee": [64, 58], "ankle": [50, 71], "toe": [56, 80]}]},
- "41:2": {"legs": [
-  {"hip": [68, 34], "knee": [92, 35], "ankle": [112, 35], "toe": [121, 30]},
-  {"hip": [68, 40], "knee": [70, 56], "ankle": [52, 70], "toe": [60, 78]}]},
- "41:3": {"legs": [
-  {"hip": [70, 32], "knee": [95, 31], "ankle": [118, 30], "toe": [123, 22]},
-  {"hip": [70, 40], "knee": [66, 56], "ankle": [50, 69], "toe": [62, 76]}]}
+ "_note": "Gargoyle (HAR 8) m41 kick f1-f3, read by eye from reference/local/hars/8/channels/m41_fNN.png (10px grid), sprite px (col,row) in the frame crop. Legs: kicking leg first, then standing leg; hip/knee/ankle/toe. Arms: the thin limb ending in a hooked claw is the ARM (above the thick kicking leg ending in the blade foot); both sides tried, IoU lower than the stored poses either way; NOT applied.",
+ "41:1": {
+  "legs": [
+   {
+    "hip": [
+     68,
+     33
+    ],
+    "knee": [
+     86,
+     34
+    ],
+    "ankle": [
+     99,
+     47
+    ],
+    "toe": [
+     110,
+     43
+    ]
+   },
+   {
+    "hip": [
+     62,
+     40
+    ],
+    "knee": [
+     64,
+     58
+    ],
+    "ankle": [
+     50,
+     71
+    ],
+    "toe": [
+     56,
+     80
+    ]
+   }
+  ],
+  "arms": [
+   {
+    "shoulder": [
+     75,
+     28
+    ],
+    "elbow": [
+     90,
+     31
+    ],
+    "hand": [
+     105,
+     30
+    ],
+    "_side": "l or r both tried"
+   }
+  ]
+ },
+ "41:2": {
+  "legs": [
+   {
+    "hip": [
+     68,
+     34
+    ],
+    "knee": [
+     92,
+     35
+    ],
+    "ankle": [
+     112,
+     35
+    ],
+    "toe": [
+     121,
+     30
+    ]
+   },
+   {
+    "hip": [
+     68,
+     40
+    ],
+    "knee": [
+     70,
+     56
+    ],
+    "ankle": [
+     52,
+     70
+    ],
+    "toe": [
+     60,
+     78
+    ]
+   }
+  ],
+  "arms": [
+   {
+    "shoulder": [
+     75,
+     28
+    ],
+    "elbow": [
+     94,
+     27
+    ],
+    "hand": [
+     113,
+     23
+    ],
+    "_side": "l or r both tried"
+   }
+  ]
+ },
+ "41:3": {
+  "legs": [
+   {
+    "hip": [
+     70,
+     32
+    ],
+    "knee": [
+     95,
+     31
+    ],
+    "ankle": [
+     118,
+     30
+    ],
+    "toe": [
+     123,
+     22
+    ]
+   },
+   {
+    "hip": [
+     70,
+     40
+    ],
+    "knee": [
+     66,
+     56
+    ],
+    "ankle": [
+     50,
+     69
+    ],
+    "toe": [
+     62,
+     76
+    ]
+   }
+  ],
+  "arms": [
+   {
+    "shoulder": [
+     75,
+     28
+    ],
+    "elbow": [
+     100,
+     20
+    ],
+    "hand": [
+     115,
+     14
+    ],
+    "_side": "l or r both tried"
+   }
+  ]
+ }
 }
