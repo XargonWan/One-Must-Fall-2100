@@ -106,3 +106,13 @@ HD features ignored (single-frame or AI artifacts): horn curl, gold highlights, 
 7. **Re-fit** poses on the final bones (best-of-per-frame vs old), regenerate glb/blend/components, hangar overlay again (target front IoU > 0.75, VS > 0.6), in-game strips with `--colors`, 0 fallbacks.
 
 No model or pose change was made in this audit step.
+
+### Step 1 done: arm blades on their own bone (`x_katana_blade_l/r`)
+
+Measured with `tools/comparison/katana_blade_measure.py` (S pixels of the turntable/fight channel maps):
+- T-pose f00 (right blade): upper tip row 0 col 7-8, widths 2-3 (rows 0-9), 6 (rows 12-15), hilt cross-bar rows 18-21 cols 2-14, lower half w 6 (rows 24-27), 4 (30-33), 2-3 (36-39), tip row 42 col 14 leaning in (cols 5 -> 14). Left blade mirrored (cols 121-135). Blade total 43 rows, hilt row 18-21, i.e. the previous lozenge numbers were already right.
+- Fights: m42 f02 front blade tip row 0 col 41-42, vertical lozenge to the hilt at rows 3-7 (w 2-5); the extended far arm shows a long diagonal spike ~45 px (rows 4-15, cols 66-109, about 3x the 14 px forearm); m22 f06 diagonal spike ~35 px (rows 24-40, cols 85-52). m33 f02 similar. The pipeline has no bone scale in poses, so the blade is NOT lengthened in attacks: one fixed 43 px blade (T-pose sprite length, within 0 px); the fight spike lengths are a pose job (step 2).
+- Rebuild: bones `x_katana_blade_r/l` (child of forearm, defined in katana_parts.BONES, head = hilt col 7.5 row 19.5, tail = upper tip row 0), parts `hilt` and `blade` now on that bone (were on `hand`). `har_stage_3d.gd set_repair_pose` keeps bones named `x_*_blade_*` unrotated (they follow the hilt, stay upright).
+- Hangar overlay before -> after: front/back unchanged (IoU 0.49/0.45, hands top +22.8, w -12.2: the geometry is identical, the width deficit is the arm/forearm length, not the blade); repair VS IoU 0.40 -> 0.40, hands width +66 -> +43.5 px, hands top -23.8 -> -19.8. Note the sprite repair picture shows the blades as outward-swept spikes near hip height, not purely vertical, so upright is only a partial match.
+- Poses: unchanged (poses.json lists x_katana_blade_*, no rebase needed; blade rotation now follows the forearm instead of the hand, same rigid transform in the fights since the forearm and hand share rotation unless an override sets the hand). Unit tests: 181, 0 failures.
+- Next: arms/forearm length (width -12 px), repair-pose blade angle, pose-based spike lengths.

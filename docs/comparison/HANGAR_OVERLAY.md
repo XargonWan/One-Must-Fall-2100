@@ -92,8 +92,8 @@ IoU over the silhouettes at 4x; sprite-only / model-only are % of the union; `ch
 | MECHLAB 5 (yaw 90) | 0.79 | 15.1 | 5.9 | 29 | +6.0 | -3.0 | head 7% (top -6.0, w -6.8 px), chest 4% (top +0.0, w -2.0 px), shoulders 4% (top +0.0, w -2.8 px) |
 | MECHLAB 10 (yaw 180) | 0.45 | 32.7 | 22.1 | 20 | -7.2 | -13.2 | arms 31% (top +3.0, w -1.0 px), hands 7% (top +23.8, w -13.2 px), head 5% (top +6.2, w -2.8 px) |
 | MECHLAB 15 (yaw 270) | 0.79 | 15.1 | 6.3 | 32 | +6.0 | -3.0 | head 7% (top -6.0, w -6.8 px), chest 4% (top +0.0, w -2.0 px), shoulders 4% (top +0.0, w -2.8 px) |
-| REPAIR VS a5 (arms 48 deg) | 0.40 | 27.5 | 32.4 | 42 | -5.8 | +66.0 | arms 20% (top +12.0, w +31.8 px), hands 12% (top -23.8, w +66.0 px), chest 6% (top +0.0, w +0.0 px) |
-| HD VS a5 - AI may have artifacts | 0.37 | 27.2 | 35.4 | 46 | -5.8 | +65.8 | arms 22% (top +13.8, w +29.8 px), hands 12% (top -22.5, w +65.8 px), chest 6% (top +0.0, w +0.2 px) |
+| REPAIR VS a5 (arms 48 deg) | 0.40 | 27.6 | 32.5 | 42 | -5.8 | +43.5 | arms 23% (top +12.0, w +46.0 px), hands 9% (top -19.8, w +43.5 px), chest 6% (top +0.0, w +0.0 px) |
+| HD VS a5 - AI may have artifacts | 0.37 | 27.3 | 35.4 | 47 | -5.8 | +43.2 | arms 24% (top +13.8, w +44.0 px), hands 9% (top -18.5, w +43.2 px), chest 6% (top +0.0, w +0.2 px) |
 
 ### shredder
 

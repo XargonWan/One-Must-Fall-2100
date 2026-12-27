@@ -66,6 +66,12 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"foot_{_s}": ((0, _g * (Y_LEG - 4.5), Z_ANKLE), (5.0, _g * (Y_LEG - 4.5), Z_SOLE + 1.0)),
     })
 
+# arm blades: own bone per side (child of the forearm, see katana.json extra_bones), pivot at the HILT (col 7.5,
+# row 19.5), axis straight up to the upper tip (row 0). set_repair_pose counter-rotates x_katana_blade_* so the
+# blade stays near-vertical like the sprite's.
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES[f"x_katana_blade_{_s}"] = ((0, _g * -FC(7.5), FR(19.5)), (0, _g * -FC(7.5), FR(0.0)))
+
 PARTS = []
 add = adder(PARTS)
 
@@ -189,7 +195,7 @@ add("forearm", "forearm", loft("y", [
 # hand guard (T): cols 9-11 rows 17-22
 add("hand", "hand", box((-2.6, FC(9), FR(22.5)), (2.6, FC(11), FR(17.0)), T, chamfer=0.5), both=True)
 # hilt (S): cols 0-9 rows 18-21 through the blade
-add("hilt", "hand", loft("y", [
+add("hilt", "x_katana_blade", loft("y", [
     (FC(9.0), rect(FR(21.5), FR(18.0), -1.8, 1.8, 0.5)),
     (FC(0.0), rect(FR(21.0), FR(18.5), -1.3, 1.3, 0.4)),
 ], S), both=True)
@@ -197,7 +203,7 @@ add("hilt", "hand", loft("y", [
 # tip row 42 col 14; side view 5-6 px deep (cols 7-12)
 _BL = [(0.0, 7.5, 0.4, 0.4), (4.0, 7.3, 1.5, 1.8), (11.0, 6.8, 2.8, 2.6), (17.0, 6.5, 3.6, 3.0),
        (24.0, 7.5, 3.2, 3.0), (31.0, 10.0, 2.2, 2.4), (37.0, 12.0, 1.3, 1.6), (42.5, 14.2, 0.3, 0.4)]
-add("blade", "hand", loft("z", [
+add("blade", "x_katana_blade", loft("z", [
     (FR(r), [(hx, FC(c)), (0.0, FC(c) + hy), (-hx, FC(c)), (0.0, FC(c) - hy)]) for r, c, hy, hx in _BL], S),
     both=True)
 

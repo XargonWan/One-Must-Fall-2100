@@ -416,7 +416,11 @@ func set_repair_pose(arm_deg: float) -> void:
 				continue
 			var o: Vector3 = _rest[b].origin
 			var d: Vector3 = q * (o - piv) + piv - o
-			pose[_sk.get_bone_name(b)] = [q.x, q.y, q.z, q.w, d.x, d.y, d.z]
+			var bq: Quaternion = q
+			# arm blades (x_*_blade_*) stay upright like the sprite's: follow the hilt, do not rotate
+			if _sk.get_bone_name(b).begins_with("x_") and "_blade_" in _sk.get_bone_name(b):
+				bq = Quaternion.IDENTITY
+			pose[_sk.get_bone_name(b)] = [bq.x, bq.y, bq.z, bq.w, d.x, d.y, d.z]
 	HarView3D.apply_pose(_sk, _rest, {"b": pose})
 	# orthographic framing on the model's bounds
 	var box: AABB = AABB()
