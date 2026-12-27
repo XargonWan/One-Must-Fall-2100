@@ -255,3 +255,8 @@ Numbers sprite S px / model S px (mismatch %), before -> after: hand f00 (sprite
 foot f00 139 / 214 -> 221 (52 -> 67%), f05 105 / 135 -> 137 (61 -> 61%), f10 98 / 167 -> 149 (57 -> 72%). Hand shape now matches (small hooked pincer);
 foot mismatch % rose slightly because the claw tips no longer sit on the sprite's filled crescent: the sprite foot is a solid fan, ours is three
 separate slim claws. Remaining gap: fill the crescent between the claws (web/pad), hand tips could curl further.
+
+## Fight poses pass (ground + kick)
+- `tools/blender/fit_gargoyle_ground.py` (new): shifts planted frames of m11/m10/m42/m48 to the sprite's lowest row (15 frames, max 2.5 px; m11 f1 and m10 f2 restored, IoU drop > 0.03). Flight, kicks, hits untouched.
+- m41 f1-f3 re-solved from `gargoyle_kick_targets.json` (legs only; thigh/shin scale up to 1.47): kick leg no longer in the helmet (lint 16 -> 14 violating frames on core moves), IoU m41 0.665 -> 0.615 (kept by eye + lint).
+- Still open: m31 f1/f2/f9 and m48 f0-f4 shins through the head, m48 f4-f6 hand/foot roll ~80 deg, m48 wing r through head; m31 airborne frames have no planted ground.
