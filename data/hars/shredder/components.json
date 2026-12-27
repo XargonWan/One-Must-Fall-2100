@@ -111,7 +111,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 40,
-    "primary": 72,
+    "primary": 124,
     "secondary": 50
    },
    "material": "shredder_arm_r_paint",
@@ -159,7 +159,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 40,
-    "primary": 72,
+    "primary": 124,
     "secondary": 50
    },
    "material": "shredder_arm_l_paint",

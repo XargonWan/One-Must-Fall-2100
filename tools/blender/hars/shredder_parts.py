@@ -240,11 +240,11 @@ def _plate(quad, d, axis):
 
 
 # thigh rows 47-63 (front hw 3.5 -> 3.2, side hw 4.7 -> 4.2), gold V 4 px wide at the top
-leg_seg("thigh", "thigh", FT(46.8), FB(63.3), 3.5, 4.7, 3.2, 4.2, 2.1, 2.6)
+leg_seg("thigh", "thigh", FT(46.8), FB(64.9), 3.5, 4.7, 3.2, 4.2, 2.1, 2.6)
 # gold knee (front rows 64-67 cols 56-60, side cols 6-11)
 add("knee", "shin", box((XF(5.6), LY - 2.7, FB(67.4)), (XB(11.6), LY + 2.7, FT(63.6)), P, chamfer=0.8), both=True)
 # shin rows 68-77: front cols 55-60, side cols 5-12; gold V 3 px
-leg_seg("shin", "shin", FT(67.4), FB(77.4), 3.1, 3.9, 2.9, 3.6, 1.6, 1.7)
+leg_seg("shin", "shin", FT(65.8), FB(77.4), 3.1, 3.9, 2.9, 3.6, 1.6, 1.7)
 # red clawed feet: block rows 78-82 (front cols 53-61, side cols 5-15), claws front/outer/inner/back spur
 _fy = LY - 0.4
 add("foot", "foot", loft("z", [
@@ -272,10 +272,15 @@ for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(41.5), YC(23.5)), ("fore", "fo
                                     (_y1, rect(FB(22.0), FT(19.2), AXC - 1.2, AXC + 1.2, 0.3))], P), both=True)
 for _n, _b, _c0, _c1 in (("elbow", "forearm", 21.0, 26.5), ("wrist_brk", "forearm", 9.0, 11.5)):
     add(_n, _b, box((AXC - 2.0, YL(_c0), FB(23.2)), (AXC + 2.0, YR(_c1), FT(17.8)), P, chamfer=0.7), both=True)
+# shoulder collar (upperarm bone, centred on the shoulder pivot y=17): overlaps the gold cap, the chest side and the
+# arm rods, so the arm root never shows a gap
+add("sho_collar", "upperarm", box((AXC - 2.8, YL(40.0), FB(24.4)), (AXC + 2.8, YR(50.0), FT(15.8)), P, chamfer=0.9), both=True)
 # red claw hand: palm cols 5-8 rows 17-24 and FOUR prongs in a cross, curling out to col 0: up (to row 16) and
 # down (to row 25) in the front view, forward and backward (side cols 1 / 14) in the end-on side view, where the
 # near hand reads as a red 4-point star at rows 31-42
-add("hand", "hand", box((AXC - 1.8, YL(4.6), FB(23.6)), (AXC + 1.8, YR(9.0), FT(17.4)), S, chamfer=0.7), both=True)
+add("hand", "hand", box((AXC - 1.8, YL(4.6), FB(23.6)), (AXC + 1.8, YR(12.5), FT(17.4)), S, chamfer=0.7), both=True)
+# wrist joint block (hand bone, centred on the wrist pivot): reaches >= 4 px into the forearm and the palm
+add("wrist", "hand", box((AXC - 2.3, YL(8.2), FB(23.4)), (AXC + 2.3, YR(13.5), FT(17.6)), P, chamfer=0.7), both=True)
 for _k, _poly in enumerate((((YL(4.8), FT(17.6)), (YL(4.8), FB(19.4)), (YL(2.0), FT(17.8)), (YL(0.0), FT(16.0))),
                             ((YL(4.8), FT(22.8)), (YL(4.8), FB(24.4)), (YL(1.0), FB(25.2)), (YL(2.4), FB(23.4))))):
     add(f"claw{_k}", "hand", prism("x", AXC - 0.8, AXC + 0.8, list(_poly), S), both=True)

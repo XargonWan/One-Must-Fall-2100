@@ -55,15 +55,21 @@ Final: IoU .605, channel mismatch 43.7% (was 44.9%). Judged by eye, IoU only a g
 | # | Part | Sprite vs model | Sev | px | Status |
 |---|---|---|---|---|---|
 | R1 | arm/forearm pose | sprite: upper arm ~50 deg down, forearm flatter (~35 deg), hands at hip height; model was one straight rod at 48 deg | H | ~8 | FIXED: `REPAIR_ARM_DEG[6]=50`, `REPAIR_FOREARM_DOWN` + `REPAIR_FOREARM_OUT[6]=48` |
-| R2 | arm length/thickness | model arms (rods + gold bar) are fatter and ~6 px longer per side (model bbox 32..188 vs sprite 44..176); hands overshoot | H | 12 per side | not fixed: structural (arm part/bone lengths, hand shape) |
+| R2 | arm length/thickness | model arms (rods + gold bar) are fatter and ~6 px longer per side (model bbox 32..188 vs sprite 44..176); hands overshoot | H | 12 per side | PARTLY FIXED (repair only): `REPAIR_ARM_LEN[6]=0.82` + `REPAIR_PART_ADJ[6]` arm tubes x0.8; turntable arms unchanged (turntable is the authority) |
 | R3 | hands/claws | sprite: small 3-prong claws ending nearly horizontal; model: long thin cone spikes pointing down-out | M | 5-7 | not fixed: structural with the owner's detachable-hands request |
 | R4 | head | sprite: smaller egg/dome (~19 px) with ONE tall thin crest spike in the middle; model dome is wider (+3 px per side), onion-shaped with a short blocky stub, no spike | M | 3-4 | not fixed: crest rework (parts) |
-| R5 | shoulders/collar | sprite: broad ribbed black/white collar band across the shoulders, spike pauldrons sweeping up-out; model: plain pale caps with a dark gap between arm root and torso, spikes shorter | M | 4-6 | not fixed: structural (collar band, shoulder-arm joint) |
+| R5 | shoulders/collar | sprite: broad ribbed black/white collar band across the shoulders, spike pauldrons sweeping up-out; model: plain pale caps with a dark gap between arm root and torso, spikes shorter | M | 4-6 | FIXED (joint): `sho_collar` gold block on the upperarm bone straddles arm root, cap and chest (0.3 -> 8+ px overlap); ribbed band itself not modelled |
 | R6 | chest | sprite chest is an inverted triangle with a bright diagonal highlight and a small gold mark; model similar outline (30% region mismatch), flat shading | L | 2 | accepted (VS art lighting) |
 | R7 | waist | sprite: dark segmented belt band (dark rings) above the hips; model: smooth block, no band | M | 3 | not fixed: detail part |
 | R8 | thighs | sprite thighs wider (~+2 px) with a visible gap line, left leg shifted ~2 px out; model slimmer | M | 2-3 | not fixed (repair-only adj possible: `REPAIR_PART_ADJ[6]`) |
-| R9 | knees/shins | sprite: thin dark knee pin gap between wide thigh and narrower short shin; model: thick continuous shin, knee block green in diff | M | 3-4 | not fixed: structural (knee joint, shin width) |
+| R9 | knees/shins | sprite: thin dark knee pin gap between wide thigh and narrower short shin; model: thick continuous shin, knee block green in diff | M | 3-4 | FIXED (joint only): thigh/shin reach 2.4/2.7 px into the knee block; thin pin/short shin shape not changed |
 | R10 | feet | sprite: curled 3-claw feet; model: comb of straight square toes | M | 3 | not fixed: foot part rework |
 
 Structural rework (not tweaks): R2 arms, R3 hands (detachable, owner note), R4 head crest, R5 shoulder collar/joint, R9 knees, R10 feet.
 Tweak candidates (repair-only adj): R8.
+
+
+## Joints pass (owner: hands floating, joints must connect)
+- Measured in `shredder_parts.py` (hull px) at rest: wrist overlap forearm/hand 1.4 px -> 5.9 px (palm reaches back into the forearm + gold `wrist` block on the hand bone centred on the wrist pivot); shoulder arm/cap/chest 0.3 -> 8+ px (`sho_collar`); knee block overlap thigh/shin 0.7/1.0 -> 2.4/2.7 px (thigh and shin extended into it).
+- Pose library (m11, m10, m41, m42; 21 frames, surface-sample distance, script `~/.hermes/cache/scratch/sr/gap4.py`): hand/forearm max gap 0.09 -> 0.07 px (it never separated: the 'floating' look came from thin claws on a 1.4 px overlap), upperarm/chest max gap 2.28 -> 0.16 px (the repair/arm-raised frames opened a gap at the arm root), thigh/shin 0.18 -> 0.16.
+- Hands stay separate bones (`hand_r/l`) so they can still be detached. In the AF data Shredder's thrown projectile is the HEAD (anim 21, `spin_head_object`, drawn as sprite + `spin_trail`); no move throws a hand, `--fx-test=shredder,21` unchanged. Not done: R3 claw shape, R10 feet, R4 head, R7 belt.

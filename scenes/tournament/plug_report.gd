@@ -46,7 +46,7 @@ var _force_welder: int = -1
 const GLOW_MOD: Color = Color(2.2, 2.0, 1.6, 1.0)
 ## Upper-arm angle below horizontal of the anim 5 repair-bay picture per HAR id (measured on the sprite).
 ## Repair-pose arm length factor per HAR (the sprite's arms are shorter than the model's): Gargoyle R4.
-const REPAIR_ARM_LEN: Dictionary = {8: 0.8}
+const REPAIR_ARM_LEN: Dictionary = {8: 0.8, 6: 0.82}
 const REPAIR_ARM_DEG: Dictionary = {0: 48.0, 10: 42.0, 5: 65.0, 4: 62.0, 7: 55.0, 6: 50.0, 8: 52.0}
 ## HAR ids whose repair-bay forearms hang straight down from the elbow (Nova).
 const REPAIR_FOREARM_DOWN: Array[int] = [10, 5, 7, 6]

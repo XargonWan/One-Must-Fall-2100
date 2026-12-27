@@ -401,6 +401,11 @@ const REPAIR_PART_ADJ: Dictionary = {
 		# the sprite drums hang ~4 px lower than the turntable's
 		"foot_r": {"offset": [0.0, -0.07, 0.0]}, "foot_l": {"offset": [0.0, -0.07, 0.0]},
 	},
+	# Shredder (docs/comparison/SHREDDER_DETAILS.md R2): the sprite arms are slimmer than the turntable tubes
+	6: {
+		"upperarm_r": {"scale": [0.8, 1.0, 0.8]}, "upperarm_l": {"scale": [0.8, 1.0, 0.8]},
+		"forearm_r": {"scale": [0.8, 1.0, 0.8]}, "forearm_l": {"scale": [0.8, 1.0, 0.8]},
+	},
 	5: {
 		"x_katana_blade_l": {"offset": [0.0, 0.02, -0.2], "scale": [0.6, 1.05, 0.6]},
 		"x_katana_blade_r": {"offset": [0.0, 0.02, 0.2], "scale": [0.6, 1.05, 0.6]},
@@ -448,7 +453,8 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: floa
 		if absf(arm_len - 1.0) > 1e-4: # shorten the arm parts along their own axis (Gargoyle R4: sprite arms are shorter)
 			for lb: String in ["upperarm_", "forearm_"]:
 				var la: Dictionary = adj.get(lb + side, {})
-				la["scale"] = [1.0, arm_len, 1.0]
+				var ls: Array = la.get("scale", [1.0, 1.0, 1.0])
+				la["scale"] = [ls[0], float(ls[1]) * arm_len, ls[2]]
 				adj[lb + side] = la
 		var a: float = deg_to_rad(arm_deg)
 		var target: Vector3 = h.normalized() * cos(a) + down * sin(a)
