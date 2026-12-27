@@ -49,6 +49,17 @@ var hud: MenuHud = MenuHud.new()
 
 
 func _ready() -> void:
+	if "--print-build-info" in OS.get_cmdline_user_args():
+		var bi: Dictionary = UpdateLogic.build_info()
+		print("build_info ", JSON.stringify(bi))
+		print("updater available=", UpdateLogic.available(bi), " channel_tag='", UpdateLogic.channel_tag(String(bi.kind)),
+				"' os=", OS.get_name(), " asset_suffix='", UpdateLogic.SUFFIX.get(OS.get_name(), ""), "'")
+		for p: String in ["res://assets/audio/unlicensed/menu_theme.ogg", "res://assets/audio/unlicensed/original/menu.ogg",
+				"res://assets/audio/unlicensed/original/arena0.ogg", "res://assets/audio/sfx/weld_0.wav"]:
+			print("audio ", p, " exists=", ResourceLoader.exists(p))
+		print("menu music resolves to ", Music.resolve("res://assets/audio/unlicensed/menu_theme.ogg"))
+		get_tree().quit()
+		return
 	if "--check-data" in OS.get_cmdline_user_args():
 		for f: String in ["FIGHTR0.AF", "ARENA0.BK", "MELEE.BK", "SOUNDS.DAT"]:
 			print("data ", f, " -> '", OriginalData.find(f), "' res_exists=",

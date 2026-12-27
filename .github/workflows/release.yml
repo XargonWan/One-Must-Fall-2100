@@ -147,6 +147,10 @@ jobs:
           grep -aq 'assets/original/unlicensed/FIGHTR0.AF' build/windows/omf2100.exe || { echo "::error::exe lacks the original data"; exit 1; }
           unzip -p build/android/omf2100.apk | grep -aq 'assets/original/unlicensed/FIGHTR0.AF' || { echo "::error::apk lacks the original data"; exit 1; }
           echo "original data present in AppImage, exe and apk"
+      - name: Audio gate (music and sfx loaded by path must be in every package)
+        run: |
+          tools/build/check_audio_in_packages.sh "$HAVE_DATA_KEY"
+          build/AppDir/usr/bin/omf2100 --headless -- --print-build-info 2>&1 | grep -E '^(build_info|updater|audio|menu music)'
       - name: Collect release files
         run: |
           VERSION="$OMF_SEMVER"
