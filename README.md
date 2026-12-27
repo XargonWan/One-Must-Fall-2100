@@ -82,4 +82,4 @@ The finished game will be distributed for free (non-commercial). Non-commercial 
 
 ## Updates
 
-Rolling/official builds from GitHub check for a newer rolling build at launch and update themselves (CONFIGURATION > GAMEPLAY > UPDATES: AUTO / ASK / OFF). Locally built binaries have no updater. See `docs/design/UPDATER.md`; Android users with an older APK must uninstall once (signing key changed).
+Rolling/official builds from GitHub check for a newer rolling build at launch and update themselves (CONFIGURATION > GAMEPLAY > UPDATES: AUTO / ASK / OFF). Locally built binaries have no updater. An UPDATE screen with a progress bar shows the update (UPDATE NOW / LATER, CANCEL with B/ESC, RETRY after an error); CONFIGURATION > CHECK FOR UPDATE opens it too (arrows or stick to move, ENTER/A to select, ESC/B = later/cancel). See `docs/design/UPDATER.md`; Android users with an older APK must uninstall once (signing key changed).

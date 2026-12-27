@@ -52,3 +52,47 @@ tau 3 s; `eta_seconds()` = remaining / speed. `Updater._process` polls `get_down
 `get_body_size()` each frame (`download_chunk_size` 64 KiB) and emits `progress_changed`; `Updater.cancel()`
 aborts and deletes the `.part` file. Throttled test server: `tools/dev/fake_update_server2.py PORT DIR REV
 [VER] --rate=2MB/s --fail-at=50% --size=40MB`.
+
+## Update screen (step B)
+
+`scenes/ui/update_screen.gd` (+ `.tscn`, class `UpdateScreen`) is a full-screen green holo overlay bound to the
+`UpdateProgress` of the `Updater`. Pure texts, button sets, notes excerpt, focus movement and the fake data live in
+`src/updater/update_view.gd` (`UpdateView`, tested by `tests/unit/test_update_view.gd`).
+
+| State | Shows | Buttons (first = default focus) | B / ESC |
+|---|---|---|---|
+| CHECKING | animated scan line | CLOSE | close |
+| UP_TO_DATE | installed version, channel | CLOSE | close |
+| AVAILABLE | installed -> new version, channel, size, release-notes excerpt | UPDATE NOW, LATER | LATER |
+| DOWNLOADING | smooth bar + %, `x.x MB / y.y MB`, speed, ETA (indeterminate shimmer when the size is unknown) | CANCEL | cancel, deletes the `.part` file |
+| VERIFYING / INSTALLING | full bar, no buttons | none | ignored |
+| READY (file verified) | "UPDATE READY" or "RESTARTING IN n" (AUTO countdown) | INSTALL NOW, LATER | LATER |
+| ERROR / CANCELLED | friendly message (amber) | RETRY, CLOSE | close |
+| DISABLED_LOCAL | UPDATER DISABLED IN LOCAL BUILDS | CLOSE | close |
+
+Buttons are at least 48 px tall (scaled), drawn through `HoloUi`, texts through `TextFit`; mouse/touch hover+click,
+arrows/stick move focus, ENTER/A activates. The screen consumes all keys while open.
+
+Entry points:
+- Launch: the `Updater` is created with `hold = true`. In ASK mode a found update waits in `St.OFFER`; the main
+  menu opens the screen once it is idle (never over the intro, never blocking the menu itself). LATER (or
+  CLOSE) is remembered for the session (`Updater.declined`, `_upd_later`). In AUTO mode the download starts by
+  itself without the screen (old behaviour); startup failures stay silent (no screen).
+- CONFIGURATION > CHECK FOR UPDATE opens the same screen and starts a manual check (`Updater.check_now`);
+  errors and "up to date" are then shown on the screen instead of the old one-line note.
+- New `Updater` API: `accept_update()`, `decline()`, `retry()`, `install_now()`, `countdown_left()`, state `St.OFFER`.
+
+Dev flags (any build): `--update-screen=checking|uptodate|available|downloading|verifying|installing|error|cancelled|local`
+with `--progress=0.42` opens the screen with fake data (no network), on the main menu or standalone:
+`godot --path . res://scenes/ui/update_screen.tscn -- --update-screen=downloading --progress=0.42 --shot=/abs.png`.
+Real flow against the fake server (non-CI builds only): `python3 tools/dev/fake_update_server2.py 8731 /tmp/fake abc1234
+0.4.0-alpha.99 --rate=2MB/s [--fail-at=50%]`, then `godot --path . -- --no-intro --update-url=http://127.0.0.1:8731/
+--allow-insecure-update-url --update-fake-rev=0000001 [--update-fake-version=0.4.0-alpha.1] --update-mode=ask`
+(`--update-mode=auto|ask|off` only works together with the override URL).
+
+### Verified vs not (step B)
+Verified here (Linux, Wayland screenshots, Godot 4.7.1):
+- All states at 1366x768 and 2400x1080 rendered with fake data and looked at (text fits, no overlap); unit tests green (211, 0 failures, no SCRIPT ERROR).
+- Real flow against the throttled fake server (2 MB/s, 40 MB): launch prompt AVAILABLE -> UPDATE NOW -> DOWNLOADING bar moving (13 %, 28 %, 49 % frames; speed/ETA update) -> sha256 check -> UPDATE READY (INSTALL NOW / LATER).
+- `--fail-at=50%`: ERROR screen, RETRY restarts the download (28 % frame after retry).
+Not verified: a real GitHub download, the install step on AppImage/Windows/Android (INSTALL NOW was not pressed against a real target), gamepad focus on hardware (keys only), touch on a real phone (the on-screen touch pad of the touch overlay can overlap the panel on phones), cancel via B on a pad, CANCEL deleting the `.part` file was not inspected on disk in this run (code path unchanged from step A).
