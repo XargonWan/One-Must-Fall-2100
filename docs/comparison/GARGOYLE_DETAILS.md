@@ -242,3 +242,16 @@ leading edge ~50 deg up in the sprite, 28 compromise keeps the model's thinner m
 | R10 | thumb horns | sprite shows a dark spike above the head; model's two thin white horns rise either side | L | 2 | not fixed |
 
 Structural rework needed: R2 (wing membranes), R5 (hands), R7 (feet), R6/R4 (legs/arm length).
+
+## HANDS + FEET round 2 (pincer hands, fan feet; R5/R7)
+Crops at 8x, turntable views 0/3/5/10/15 (`tools/comparison/gargoyle_hand_foot.py out.png 0,3,5,10,15 --render=build/gargoyle/mech`) and the
+repair bay (`hangar_overlay.py gargoyle`, arm 48). Sprite hand: thin red C, ~9-10 px long, jaws ~8 rows apart, tips hooking outward-up; end-on in
+side views (5 x 12 px). Sprite foot: solid red crescent/fan, 14 px wide x 12 tall (front), U with up-curled tips, three finger lobes fanning forward
+in side/3-4 views (12-17 px). Old model: hand = 2.6-radius C pointing down (174 front px vs sprite ~39), foot = flat pad + 3 cone talons pointing down.
+Rebuilt: hands = small wrist block + two r1.3 tapered lobes (upper hooks up at the tip, lower curls up slightly); feet = small hub pad + three r2.3
+tapered claws fanning out/forward, tips curling up (outer/inner splay in y, middle reaches forward); bone names unchanged, claws start inside the
+pad/wrist (overlap >= 1.5 px).
+Numbers sprite S px / model S px (mismatch %), before -> after: hand f00 (sprite count includes elbow discs) model 174 -> 70; hand f05 67 -> 23;
+foot f00 139 / 214 -> 221 (52 -> 67%), f05 105 / 135 -> 137 (61 -> 61%), f10 98 / 167 -> 149 (57 -> 72%). Hand shape now matches (small hooked pincer);
+foot mismatch % rose slightly because the claw tips no longer sit on the sprite's filled crescent: the sprite foot is a solid fan, ours is three
+separate slim claws. Remaining gap: fill the crescent between the claws (web/pad), hand tips could curl further.

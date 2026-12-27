@@ -224,14 +224,16 @@ add("forearm", "forearm", loft("y", [(-Y_ELB, ell(Z_SHO, ARM_X, 1.5, 1.5, 6)), (
                                T), both=True)
 add("elbow", "forearm", joint((ARM_X, FY(25.0), Z_SHO), 3.8, "y", S, sides=8, hl=1.3), both=True)
 add("sho_disc", "upperarm", joint((ARM_X, FY(49.0), Z_SHO), 2.6, "y", S, sides=8, hl=1.0), both=True)
-# big pincers: wrist block (overlaps the forearm end) + two tapered C-claws opening outward (sprite: jaws 8-9 px
-# apart in the front view, tips curling back in, ~10 px long); ~3x the old volume
-add("wrist", "hand", box((ARM_X - 2.6, -Y_WRI - 3.2, Z_SHO - 2.8), (ARM_X + 2.6, -Y_WRI + 2.2, Z_SHO + 2.8), S, 0.9),
+# small pincers (sprite R5: thin red C hooking outward-up, ~9 px long): small wrist block overlapping the forearm end
+# + two slim tapered claw lobes, the upper one hooking up at the tip, the lower one curling up slightly
+add("wrist", "hand", box((ARM_X - 1.5, -Y_WRI - 2.6, Z_SHO - 1.6), (ARM_X + 1.5, -Y_WRI + 1.8, Z_SHO + 1.6), S, 0.6),
     both=True)
-for _j, _sg in enumerate((1.0, -1.0)):
-    _hp = [(ARM_X, -Y_WRI - 2.0, Z_SHO + _sg * 1.4), (ARM_X, -Y_WRI - 5.2, Z_SHO + _sg * 3.8),
-           (ARM_X, -Y_WRI - 8.6, Z_SHO + _sg * 4.2), (ARM_X, -Y_WRI - 11.0, Z_SHO + _sg * 2.0)]
-    for _k, _prt in enumerate(claw(_hp, 2.6, S, 8)):
+for _j, _hp in enumerate((
+        [(ARM_X, -Y_WRI - 1.0, Z_SHO + 0.8), (ARM_X, -Y_WRI - 4.0, Z_SHO + 1.8), (ARM_X, -Y_WRI - 7.0, Z_SHO + 3.2),
+         (ARM_X, -Y_WRI - 8.6, Z_SHO + 6.0)],
+        [(ARM_X, -Y_WRI - 1.0, Z_SHO - 0.8), (ARM_X, -Y_WRI - 4.0, Z_SHO - 2.0), (ARM_X, -Y_WRI - 7.0, Z_SHO - 2.4),
+         (ARM_X, -Y_WRI - 9.0, Z_SHO - 0.6)])):
+    for _k, _prt in enumerate(claw(_hp, 1.3, S, 8)):
         add(f"pincer{_j}_{_k}", "hand", _prt, both=True)
 
 # ---------------------------------------------------------------- legs: thin, A stance (front: hip cols 56-60,
@@ -260,21 +262,21 @@ add("hock", "shin", joint((_HX - 0.6, -_YH, _ZH), 2.8, "y", T, sides=8, hl=2.8),
 # heel spur behind
 _ank = np.array([LEG_X + 0.5, -ANK_Y, Z_ANKLE - 1.5])
 add("ankle", "foot", joint(tuple(_ank), 2.0, "y", S, sides=8, hl=2.2), both=True)
-# large crescent: a solid foot pad (front: rows 78-83, ~14 px wide) with three thick curved claws joined to it:
-# outer and inner ones curl down at the pad ends (front), the middle one reaches forward (side view)
+# crescent/fan foot (sprite R7): a small hub pad under the ankle + three slim tapered claws that fan out, sweep
+# down and curl UP/forward at the tips (front view: red U with up-curled tips; side view: fan reaching forward)
 _zp = Z_ANKLE - 1.2
 add("foot_pad", "foot", loft("z", [
-    (_zp - 2.6, rect(LEG_X - 2.6, LEG_X + 5.0, -ANK_Y - 6.4, -ANK_Y + 5.2, 1.4)),
-    (_zp - 1.8, rect(LEG_X - 3.0, LEG_X + 5.6, -ANK_Y - 6.6, -ANK_Y + 5.6, 1.4)),
-    (_zp - 0.6, rect(LEG_X - 3.4, LEG_X + 6.4, -ANK_Y - 6.8, -ANK_Y + 5.6, 1.5)),
-    (_zp + 0.8, rect(LEG_X - 2.4, LEG_X + 3.0, -ANK_Y - 4.0, -ANK_Y + 3.2, 1.0)),
+    (_zp - 3.2, rect(LEG_X - 2.0, LEG_X + 3.4, -ANK_Y - 3.6, -ANK_Y + 3.6, 1.2)),
+    (_zp + 0.6, rect(LEG_X - 2.6, LEG_X + 2.8, -ANK_Y - 3.8, -ANK_Y + 3.8, 1.2)),
 ], S), both=True)
-_tz = Z_SOLE + 0.6
+_fx, _fy, _fz = LEG_X + 0.5, -ANK_Y, _zp - 2.0
 for _k, _c in enumerate((
-        [(LEG_X + 3.0, -ANK_Y - 6.0, _zp - 4.0), (LEG_X + 3.4, -ANK_Y - 7.6, _zp - 6.2), (LEG_X + 3.8, -ANK_Y - 7.4, _tz)],
-        [(LEG_X + 5.0, -ANK_Y - 0.4, _zp - 3.6), (LEG_X + 9.0, -ANK_Y - 0.4, _zp - 3.2), (LEG_X + 13.0, -ANK_Y - 0.4, _zp - 6.0)],
-        [(LEG_X + 3.0, -ANK_Y + 4.8, _zp - 4.0), (LEG_X + 3.4, -ANK_Y + 6.4, _zp - 7.0), (LEG_X + 3.8, -ANK_Y + 5.6, _tz - 1.0)])):
-    for _j, _prt in enumerate(claw(_c, 1.9, S, 8)):
+        [(_fx + 1.0, _fy - 1.0, _fz), (_fx + 3.0, _fy - 4.2, _fz - 4.5), (_fx + 5.5, _fy - 7.0, _fz - 7.0),
+         (_fx + 7.5, _fy - 7.8, _fz - 5.0)],
+        [(_fx + 1.5, _fy, _fz), (_fx + 5.5, _fy, _fz - 5.0), (_fx + 10.0, _fy, _fz - 7.5), (_fx + 13.0, _fy, _fz - 5.8)],
+        [(_fx + 1.0, _fy + 1.0, _fz), (_fx + 3.0, _fy + 4.2, _fz - 4.5), (_fx + 5.5, _fy + 7.0, _fz - 7.0),
+         (_fx + 7.5, _fy + 7.8, _fz - 5.0)])):
+    for _j, _prt in enumerate(claw(_c, 2.3, S, 8)):
         add(f"talon{_k}_{_j}", "foot", _prt, both=True)
 # ankle spur / spine: long curved blue horn from the ankle sweeping back and down (sprite back view: blue spike
 # 4-5 px below the foot pad), rooted inside the ankle disc
