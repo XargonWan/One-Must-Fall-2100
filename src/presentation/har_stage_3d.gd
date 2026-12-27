@@ -7,6 +7,8 @@ class_name HarStage3D
 extends SubViewport
 
 const IDLE_ANIM: int = 11
+const REPAIR_FIN_UP_DEG: float = 62.0 # Nova: fin blades fanned up behind the head in the repair bay
+const REPAIR_FOREARM_OUT_DEG: float = 9.0 # Nova: gauntlets flare outward at the bottom in the repair bay
 const FRAME_TIME: float = 0.12
 
 var spin: bool = false
@@ -396,6 +398,8 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
 	if _sk.is_inside_tree():
 		down = (_sk.global_transform.basis.inverse() * Vector3.DOWN).normalized()
 	var pose: Dictionary = {}
+	# Nova (the only HAR with fin bones): the sprite's gauntlets flare outward at the bottom
+	var fore_out: float = deg_to_rad(REPAIR_FOREARM_OUT_DEG) if _sk.find_bone("x_nova_fin_l") >= 0 else 0.0
 	for side: String in ["l", "r"]:
 		var ua: int = _sk.find_bone("upperarm_" + side)
 		var fa: int = _sk.find_bone("forearm_" + side)
@@ -419,7 +423,7 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
 			var d: Vector3 = q * (o - piv) + piv - o
 			var bq: Quaternion = q
 			if fore_down:
-				var q2: Quaternion = Quaternion((q * dir).normalized(), down)
+				var q2: Quaternion = Quaternion((q * dir).normalized(), (down * cos(fore_out) + h.normalized() * sin(fore_out)).normalized())
 				var el: Vector3 = q * (_rest[fa].origin - piv) + piv
 				var fp: int = b
 				while fp >= 0 and fp != fa:
@@ -431,6 +435,19 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
 			if _sk.get_bone_name(b).begins_with("x_") and "_blade_" in _sk.get_bone_name(b):
 				bq = Quaternion.IDENTITY
 			pose[_sk.get_bone_name(b)] = [bq.x, bq.y, bq.z, bq.w, d.x, d.y, d.z]
+	# Nova's fin blades fan UP behind the head in the repair-bay sprite (dark spikes), not out sideways like the T-pose
+	for side2: String in ["l", "r"]:
+		var fin: int = _sk.find_bone("x_nova_fin_" + side2)
+		if fin < 0:
+			continue
+		var fdir: Vector3 = _rest[fin].basis.y.normalized()
+		var fup: Vector3 = -down
+		var fh: Vector3 = fdir - fup * fdir.dot(fup)
+		if fh.length() < 0.01:
+			continue
+		var ft: Vector3 = fh.normalized() * cos(deg_to_rad(REPAIR_FIN_UP_DEG)) + fup * sin(deg_to_rad(REPAIR_FIN_UP_DEG))
+		var fq: Quaternion = Quaternion(fdir, ft.normalized())
+		pose["x_nova_fin_" + side2] = [fq.x, fq.y, fq.z, fq.w, 0.0, 0.0, 0.0]
 	HarView3D.apply_pose(_sk, _rest, {"b": pose})
 	# orthographic framing on the model's bounds
 	var box: AABB = AABB()

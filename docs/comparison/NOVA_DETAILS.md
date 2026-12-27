@@ -347,14 +347,14 @@ channel mismatch 16.5/24.3/30.7/12.1 % -> 16.4/24.2/30.6/12.1 %. All-view IoU 0.
 | 3 | Hip skirts | 0, 1, 10, 11, 9 | sprite angular side wings, outer edge wider at rows 38-46; model skirt 1.5 px narrower (red outside) | med | 1.5 px x 8 | fixed (outer edge +1.2 px) |
 | 4 | Helmet | 0, 3, 5, 15 | sprite helmet narrow and dark; model dome 0.4-0.6 px too wide (green rim) | low | 1 px | fixed (hw -0.4) |
 | 5 | Chin vent | 0 | painted slits in the sprite; model had a tiny extra box | low | 3x2 px | fixed (geometry removed; decoration = paint) |
-| 6 | Forearm | all | sprite forearm is a bevelled box with a segment line near the elbow; model is a superellipse tube with two gold rings (gold only at elbow and fist in the sprite) | med | 10 px long | not fixed (tube kept: owner rule round limbs; rings sit on sprite P bands) |
-| 7 | Fins | 0-2, 17-19 | sprite blades are sharper, longer, thinner at the tip and start closer to the head; model blades 1 px thick everywhere | low | 2-3 px | not fixed |
-| 8 | Shoulder plate | 3, 4, 14, 15 | sprite top face is a flat slab with a visible lower V lip; model plate has no lip (diff red under plate, side views) | med | 3 px x 20 | not fixed |
-| 9 | Chest / torso depth | 5, 6, 15, 16 | side views: sprite chest 13-20 % deeper at rows 24-45, bands 24-45 channel mismatch 46 % (side) | high | 2-3 px | not fixed |
-| 10 | Legs | 0, 3, 10 | sprite thighs taper hip -> knee with an inverted V gap; model legs near-parallel with a green outer rim 1 px | low | 1 px | not fixed |
-| 11 | Boots / cuffs | 2, 3, 12, 13 | sprite boot is a bright pointed wedge with a white toe; model boot a flat slab, cuff wings simpler | med | 3-4 px | not fixed |
-| 12 | Back view chest | 10, 11 | model shows a gold glyph on the red back; sprite back has plates with a different pattern | med | 8x6 px | not fixed |
-| 13 | Rear spikes | 4, 14 | red spikes present in both; sprite spikes 1 px longer | low | 1 px | not fixed |
+| 6 | Forearm | all | sprite forearm is a bevelled box with a segment line near the elbow; model is a superellipse tube with two gold rings (gold only at elbow and fist in the sprite) | med | 10 px long | fixed (box forearm 5.4 half-width bevelled + wider gold gauntlet band + 6 real rib ridges; width kept ~1.0-1.1x because the MECHLAB front says sprite 10 px vs tube 11: +14 % hz 6.2 lowered the view-0 IoU 0.83 -> 0.78) |
+| 7 | Fins | 0-2, 17-19 | sprite blades are sharper, longer, thinner at the tip and start closer to the head; model blades 1 px thick everywhere | low | 2-3 px | fixed (thin straight blade, tip row 2.4, start col 57 at the helmet, 0.8 px thick) |
+| 8 | Shoulder plate | 3, 4, 14, 15 | sprite top face is a flat slab with a visible lower V lip; model plate has no lip (diff red under plate, side views) | med | 3 px x 20 | fixed (`sho_lip` strip along the lower V edge, 1.2 px proud front/back) |
+| 9 | Chest / torso depth | 5, 6, 15, 16 | side views: sprite chest 13-20 % deeper at rows 24-45, bands 24-45 channel mismatch 46 % (side) | high | 2-3 px | partly fixed (side diff showed the missing depth is at the FRONT of the abdomen rows 34-44, not the back: front +1.8..2.2 px; deepening the back made side IoU worse 0.736 and was reverted; side IoU 0.769 -> 0.772) |
+| 10 | Legs | 0, 3, 10 | sprite thighs taper hip -> knee with an inverted V gap; model legs near-parallel with a green outer rim 1 px | low | 1 px | fixed (thigh half-width 5.8 -> 4.0-4.2, leg gap 1 -> ~4.8 px, knee pad 9 -> 7 px tall) |
+| 11 | Boots / cuffs | 2, 3, 12, 13 | sprite boot is a bright pointed wedge with a white toe; model boot a flat slab, cuff wings simpler | med | 3-4 px | partly fixed (pointed toe cap added; wedge shape and cuff wings not changed further) |
+| 12 | Back view chest | 10, 11 | model shows a gold glyph on the red back; sprite back has plates with a different pattern | med | 8x6 px | fixed (torso/abdomen/thigh may no longer take P by paint vote; the glyph is now a thin gold `back_plate`, 8x5 px) |
+| 13 | Rear spikes | 4, 14 | red spikes present in both; sprite spikes 1 px longer | low | 1 px | fixed (+1 px) |
 | 14 | Neck | 5, 15 | hidden in sprite and model | none | - | ok |
 | 15 | Upper arms | all | match (red tubes, gold elbow) | none | - | ok |
 
@@ -365,10 +365,13 @@ Repair-bay IoU 0.495 (arms 48 deg straight rods) -> **0.621** (upper arm 42 deg 
 | # | Part | Source | Sprite vs model | Sev. | Size | Status |
 |---|---|---|---|---|---|---|
 | R1 | Arm pose | REPAIR | sprite arms are bent: upper arm out-down, forearm hangs vertical at the elbow; the procedural pose made straight rods 48 deg out (model 41 px too wide, hands 13 px too high) | high | ~30 px | fixed (`set_repair_pose(arm, fore_down)`, Nova 42 deg + forearm down; REPAIR_FOREARM_DOWN) |
-| R2 | Fins | REPAIR | sprite fins show as dark spikes fanning up behind the head; model fins are two long wings sticking 10 px out sideways (green outside) | med | 10 px | not fixed |
-| R3 | Forearm width | REPAIR | sprite forearm/gauntlet is ~30 % wider and shorter; model tube slimmer (red outside) | med | 4 px | not fixed |
-| R4 | Head | REPAIR | head channel mismatch 74 %: sprite head dark/T with red slits, model blue dome with gold jaw (paint regions differ) | med | 12x12 px | not fixed |
-| R5 | Thighs | REPAIR | thigh channel mismatch 63 %: sprite upper legs have angular red/T plates, model plain tubes with gold knee pads at other rows | med | 10x20 | not fixed |
-| R6 | Chest / waist | REPAIR | chest 39 %, waist 43 % mismatch: sprite has dark ribbed (grille) bands at the waist and above the hips; model smooth blue | med | 40x6 | not fixed (painted detail) |
+| R2 | Fins | REPAIR | sprite fins show as dark spikes fanning up behind the head; model fins are two long wings sticking 10 px out sideways (green outside) | med | 10 px | fixed (the repair pose fans the `x_nova_fin` bones up 62 deg, `REPAIR_FIN_UP_DEG`; thin straight blades; the sprite's fan is still wider/denser than two blades) |
+| R3 | Forearm width | REPAIR | sprite forearm/gauntlet is ~30 % wider and shorter; model tube slimmer (red outside) | med | 4 px | partly fixed (bevelled box + wider gauntlet band + outward flare 9 deg `REPAIR_FOREARM_OUT_DEG`; NOT +30 % wide: MECHLAB front/side say 1.0-1.1x, +14 % cost 0.05 turntable IoU; repair arms mismatch 34 -> 27 %, hands 6.5 -> 17.7 %) |
+| R4 | Head | REPAIR | head channel mismatch 74 %: sprite head dark/T with red slits, model blue dome with gold jaw (paint regions differ) | med | 12x12 px | not fixed (mask read: repair sprite has P on the upper face where the model has T (15 %) and T where the model has P jaw/ears/fins (27 %); the 20-view turntable says the opposite, jaw gold: sources disagree, turntable kept; mismatch 74 -> 70 %) |
+| R5 | Thighs | REPAIR | thigh channel mismatch 63 %: sprite upper legs have angular red/T plates, model plain tubes with gold knee pads at other rows | med | 10x20 | not fixed (thigh/torso/abdomen limited to T/S, knee pad 2 px shorter; mismatch 63 -> 68 %: sprite T is painted P by the hip skirt / knee votes; needs per-face paint) |
+| R6 | Chest / waist | REPAIR | chest 39 %, waist 43 % mismatch: sprite has dark ribbed (grille) bands at the waist and above the hips; model smooth blue | med | 40x6 | partly fixed (real rib geometry: `waist_ribs` on the abdomen (sprite S/T with # gaps), `shin_ribs`, 6 `fa_ribs` per forearm; sprite rib pixels are T/S/# so ribs use S/T, not a dark channel; waist mismatch 43 -> 45 %, arms 34 -> 27 %) |
 | R7 | Hip skirts | REPAIR | sprite skirts are angular wings; model flat plates, ~1.2 px wider after fix | low | 2 px | partly fixed |
-| R8 | Crotch gap | REPAIR | model fills the gap between the legs (green strip) | low | 3x20 | not fixed |
+| R8 | Crotch gap | REPAIR | model fills the gap between the legs (green strip) | low | 3x20 | fixed (the gap was the 1 px between thighs: thigh half-width 4.0, gap ~4.8 px; the sprite gap is off-centre so some green strip remains) |
+
+### Detail pass 2 results (fins, forearms, ribs, channels)
+Repair bay IoU 0.621 -> **0.672**, channel mismatch 38.1 -> 36.5 %. Turntable IoU views 0/3/5/10 0.832/0.809/0.769/0.784 -> 0.832/0.798/0.772/0.808 (view 3 -0.011). Turntable channel mismatch 16.4/24.2/30.6/12.1 -> 18.4/26.7/32.9/14.9 % (worse: new ribs and back plate sit in channels the sprite paints differently; accepted for the visible detail). Tools: `tools/dev/hangar_views.gd`, `HarStage3D.set_repair_pose`.

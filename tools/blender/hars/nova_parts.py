@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sculpt_clean import P, S, T, adder, rect  # noqa: E402
 from sculpt_paint import ering, paint, ploft  # noqa: E402
 
+
 AX = 155.20
 COS = math.cos(math.radians(15))
 
@@ -148,7 +149,7 @@ add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6)],
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
 # abdomen widening to hw 20 at rows 37-42; side x 7..-6. Red chest, gold centre plate, gold codpiece = paint.
 add("torso", "chest", zl([
-    (FB(31.4), 6.0, -7.6, 12.8, 3.0),
+    (FB(31.4), 6.8, -7.6, 12.8, 3.0),
     (FB(28.0), 7.4, -8.6, 12.0, 3.0),
     (FB(23.0), 7.8, -9.0, 11.0, 3.0),
     (FT(15.0), 7.6, -8.6, 12.0, 3.0),
@@ -160,11 +161,16 @@ _pl = [(-28.6, FT(12.6)), (-28.2, FB(14.0)), (-14.0, FB(19.5)), (0.0, FB(21.4)),
        (28.2, FB(14.0)), (28.6, FT(12.6)), (14.0, FT(12.2)), (-14.0, FT(12.2))]
 add("sho_plate", "chest", ploft("x", [(-8.0, [(y, z - 0.3) for y, z in _pl]), (-7.4, _pl), (6.8, _pl),
                                       (7.6, [(y * 0.97, z - 0.4) for y, z in _pl])], T))
+# lower lip of the shoulder plate (sprite side/3-4 views: a visible V lip under the flat top slab): a thin strip along
+# the lower edge, proud of the plate front and back, rooted in the plate
+_lw = [(y, z) for y, z in _pl[1:6]]
+_lip = [(y, z + 0.5) for y, z in _lw] + [(y * 0.98, z + 2.4) for y, z in reversed(_lw)]
+add("sho_lip", "chest", ploft("x", [(-8.8, _lip), (-8.2, _lip), (7.8, _lip), (8.8, _lip)], T))
 add("abdomen", "spine", zl([
-    (FB(43.4), 4.6, -6.0, 7.0, 3.0),
-    (FB(38.0), 5.2, -6.8, 9.2, 3.0),
-    (FB(34.5), 5.6, -7.2, 11.4, 3.0),
-    (FT(31.0), 5.8, -7.4, 12.6, 3.0),
+    (FB(43.4), 6.4, -6.0, 7.0, 3.0),
+    (FB(38.0), 7.4, -6.8, 9.2, 3.0),
+    (FB(34.5), 7.8, -7.2, 11.4, 3.0),
+    (FT(31.0), 7.0, -7.4, 12.6, 3.0),
 ], T, n=20))
 # hip skirts: angled blue side plates rows 36-50, outer edge col 49 (rows 37-43) -> col 56 (row 50), inner edge
 # over the thigh (col 61), flaring out; side x 8.7..-3.3
@@ -181,22 +187,21 @@ def _ring(y, z, r, n=8):
     return [(y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-add("spike", "chest", ploft("x", [(-7.0, _ring(-6.0, FR(26.0), 2.2)), (-10.0, _ring(-6.0, FR(24.5), 1.4)),
-                                   (-13.0, _ring(-6.0, FR(23.0), 0.3))], S), both=True)
+add("spike", "chest", ploft("x", [(-7.0, _ring(-6.0, FR(26.0), 2.2)), (-10.4, _ring(-6.0, FR(24.5), 1.4)),
+                                   (-14.0, _ring(-6.0, FR(23.0), 0.3))], S), both=True)
 
 # ---------------------------------------------------------------- fins: wide flat swept blades (sprite view 0, rows
 # 3-12, channel P): tip at the outer top (col 24-26, rows 3-6), lower edge slanting down-in to col 39 (row 12),
 # upper edge sweeping to col 57 at the helmet side (row 12). Thin plate (x +-1.0, bevelled rim), mirrored.
-_fp = [(YL(24.0), FT(4.2)), (YL(26.5), FT(3.0)), (YL(57.0), FT(12.4)), (YL(57.0), FB(12.4)),
-       (YL(39.5), FB(12.4)), (YL(24.0), FB(6.0))]
-_fc = (sum(p[0] for p in _fp) / 6, sum(p[1] for p in _fp) / 6)
+_fp = [(YL(22.5), FT(2.4)), (YL(57.0), FT(11.4)), (YL(57.0), FB(12.8)), (YL(40.0), FB(8.4)), (YL(24.5), FB(4.4))]
+_fc = (sum(p[0] for p in _fp) / len(_fp), sum(p[1] for p in _fp) / len(_fp))
 
 
 def _fs(k):
     return [(_fc[0] + (y - _fc[0]) * k, _fc[1] + (z - _fc[1]) * k) for y, z in _fp]
 
 
-add("fin", "x_nova_fin", ploft("x", [(-1.0, _fs(0.9)), (-0.5, _fp), (0.5, _fp), (1.0, _fs(0.9))], P), both=True)
+add("fin", "x_nova_fin", ploft("x", [(-0.75, _fs(0.8)), (-0.4, _fp), (0.4, _fp), (0.75, _fs(0.8))], P), both=True)
 
 
 def _plate(x0, x1, x2, quad, k=0.9):
@@ -210,18 +215,59 @@ def _plate(x0, x1, x2, quad, k=0.9):
 # chest V plate (rows 24-28.5), codpiece strip (rows 32-42), helmet visor (rows 5-9.5)
 add("chest_plate", "chest", ploft("x", _plate(6.9, 7.9, 8.4, [(-5.0, FT(24.0)), (5.0, FT(24.0)), (1.2, FB(28.5)),
                                                               (-1.2, FB(28.5))]), P))
-add("codpiece", "spine", ploft("x", _plate(4.6, 6.0, 6.5, [(-4.2, FT(32.0)), (4.2, FT(32.0)), (4.2, FB(41.5)),
+add("codpiece", "spine", ploft("x", _plate(6.0, 8.2, 8.7, [(-4.2, FT(32.0)), (4.2, FT(32.0)), (4.2, FB(41.5)),
                                                            (-4.2, FB(41.5))]), P))
+
+
+def comb(xb, xlo, xhi, y0, y1, pitch=1.2):
+    """ring (x, y) of a ribbed strip: buried back edge xb, grooves at xlo, ribs to xhi, across y0..y1."""
+    n = int(round((y1 - y0) / pitch))
+    pts = [(xb, y0)]
+    for i in range(n):
+        ya = y0 + i * pitch
+        pts += [(xlo, ya), (xhi, ya + 0.18), (xhi, ya + 0.72), (xlo, ya + 0.9)]
+    pts += [(xlo, y1), (xb, y1)]
+    return pts
+
+
+# dark ribbed (grille) bands from the sprite repair/idle views: waist band either side of the gold codpiece (sprite rows
+# 37-45 of the VS front = MECHLAB rows 33-40) and a band under each knee (VS rows 74-80), real geometry (ridges+grooves)
+_wc = comb(5.0, 6.2, 7.4, -8.6, -4.8, 1.1)
+add("waist_ribs", "spine", ploft("z", [(FB(39.6), _wc), (FT(33.2), _wc)], S), both=True)
+_sc = comb(XL + 3.0, XL + 4.5, XL + 5.7, -Y_LEG - 3.5, -Y_LEG + 3.5, 1.2)
+add("shin_ribs", "shin", ploft("z", [(Z_KNEE - 10.4, _sc), (Z_KNEE - 5.2, _sc)], T), both=True)
+# toe cap of the boot (sprite: pointed wedge)
+add("toe", "foot", ploft("z", [(Z_SOLE, rect(XL + 10.0, XL + 13.1, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2)),
+                              (Z_SOLE + 3.4, rect(XL + 9.4, XL + 12.2, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2))], T), both=True)
+# back glyph as a thin gold plate on the red back (sprite back view: small plate, not a painted blob)
+_bq = [(-4.0, FT(25.0)), (4.0, FT(25.0)), (2.4, FB(30.0)), (-2.4, FB(30.0))]
+add("back_plate", "chest", ploft("x", [(-8.4, _bq), (-9.9, _bq), (-10.3, [(y * 0.85, z) for y, z in _bq])], P))
 # ---------------------------------------------------------------- arms (Z_SHO): red upper arm cols 37-48 rows
 # 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
 # far end), gold fist cols 0-7 rows 15-22
 add("upper", "upperarm", yl([(-17.0, 2.9, 3.0), (-32.6, 2.9, 3.0)], S, Z_SHO), both=True)
 add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 4.4), (-36.3, 3.8, 4.0)], P, Z_SHO),
     both=True)
-add("forearm", "forearm", yl([(-36.2, 4.4, 4.6), (-37.2, 5.0, 5.0), (-58.0, 5.6, 5.4), (-61.0, 5.0, 5.0)], T,
-                             Z_SHO, n=12, p=3.5), both=True)
-add("wrist", "forearm", yl([(-57.4, 5.9, 5.8), (-58.2, 6.2, 6.1), (-60.6, 6.2, 6.1), (-61.2, 5.6, 5.5)], P, Z_SHO, n=12, p=3.5),
+FA_HZ, FA_HX = 5.4, 5.4
+
+
+def fb(secs, ch, c=1.5):
+    """bevelled box along y: secs [(y, scale_z, scale_x)], chamfered rect rings in (z, x)."""
+    return ploft("y", [(y, rect(Z_SHO - FA_HZ * kz, Z_SHO + FA_HZ * kz, 0.5 - FA_HX * kx, 0.5 + FA_HX * kx, c))
+                       for y, kz, kx in secs], ch)
+
+
+# forearm = bevelled BOX (not a tube), shorter than the old tube, then a wider gold gauntlet band; dark rib grooves
+add("forearm", "forearm", fb([(-36.2, 0.80, 0.80), (-37.4, 1.0, 1.0), (-58.0, 1.0, 1.0), (-58.6, 1.0, 1.0)], T),
     both=True)
+add("wrist", "forearm", fb([(-57.6, 1.0, 1.0), (-58.2, 1.12, 1.12), (-60.4, 1.12, 1.12), (-61.2, 0.9, 0.9)], P),
+    both=True)
+# gauntlet ribs (sprite repair/idle: dark grille at the lower forearm): stepped-profile rings (real ridges + grooves)
+_rb = []
+for _i in range(6):
+    _y = -43.0 - _i * 1.7
+    _rb += [(_y, 0.97, 0.97), (_y - 0.06, 1.07, 1.07), (_y - 0.85, 1.07, 1.07), (_y - 0.91, 0.97, 0.97)]
+add("fa_ribs", "forearm", fb(_rb, T, c=1.3), both=True)
 add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.2, 4.0), (-66.6, 4.0, 3.8), (-67.6, 3.4, 3.2)], P, FR(17.5),
                        n=12, p=3.6), both=True)
 
@@ -232,10 +278,10 @@ def leg(secs, ch, n=12, p=2.0, dx=0.0):
     return ploft("z", [(z, ering(XL + dx, -Y_LEG, rx, ry, n, p)) for z, rx, ry in secs], ch)
 
 
-add("thigh", "thigh", leg([(Z_KNEE - 1.5, 4.4, 5.2), (Z_KNEE + 9.0, 4.8, 5.6), (Z_HIPL + 2.5, 5.2, 5.8)], T), both=True)
+add("thigh", "thigh", leg([(Z_KNEE - 1.5, 4.4, 4.0), (Z_KNEE + 9.0, 4.8, 4.0), (Z_HIPL + 2.5, 5.2, 4.2)], T), both=True)
 # knee block: overlaps the thigh bottom and the shin top (rooted in both), gold pad proud at the front
-add("knee", "shin", ploft("z", [(Z_KNEE - 4.0, rect(XL - 3.8, XL + 5.0, -Y_LEG - 3.9, -Y_LEG + 3.9, 1.0)),
-                                (Z_KNEE + 5.0, rect(XL - 4.0, XL + 5.4, -Y_LEG - 4.4, -Y_LEG + 4.4, 1.2))], P),
+add("knee", "shin", ploft("z", [(Z_KNEE - 3.0, rect(XL - 3.8, XL + 5.0, -Y_LEG - 3.9, -Y_LEG + 3.9, 1.0)),
+                                (Z_KNEE + 4.0, rect(XL - 4.0, XL + 5.4, -Y_LEG - 4.4, -Y_LEG + 4.4, 1.2))], P),
     both=True)
 add("shin", "shin", leg([(Z_ANKLE - 0.5, 4.2, 4.6), (Z_KNEE + 2.5, 4.8, 5.2)], T, p=2.4), both=True)
 add("cuff", "foot", leg([(Z_ANKLE - 5.0, 5.4, 5.4), (Z_ANKLE - 1.5, 5.0, 5.0), (Z_ANKLE + 1.5, 4.0, 4.2)], S, n=14, p=3.2),
@@ -263,4 +309,5 @@ _PAINTED = {"head", "crest", "neck", "torso", "abdomen", "sho_plate", "skirt", "
             "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece"}
 _PAINTED |= {n + s for n in list(_PAINTED) for s in ("_r", "_l")}
 PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={**{n: "TSP" for n in _PAINTED},
-                                                    **{n + s: "T" for n in ("head", "neck") for s in ("", "_r", "_l")}})
+                                                    **{n + s: "T" for n in ("head", "neck") for s in ("", "_r", "_l")},
+                                                    **{n + s: "TS" for n in ("thigh", "torso", "abdomen") for s in ("", "_r", "_l")}})
