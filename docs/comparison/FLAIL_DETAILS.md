@@ -29,3 +29,27 @@ wheels lower) than the model, so the blend shows a vertical offset there; in the
 near slab end reads as a forward wedge (cols 0-12) which a forward-swept tip did not reproduce (tried: IoU
 dropped, reverted); slab top is a plain chamfered box, the HD's segmented chevron plates are not modelled
 (HD-only detail).
+
+## Repair bay (VS.BK anim 5), stage 1
+
+Sprite `reference/local/vs_front/flail.png` vs the model through the production `HarStage3D.set_repair_pose`
+(`tools/dev/hangar_views.gd` + `hangar_overlay.eval_rep`, 4x, calibrated scale). Fitted entry in
+`plug_report.gd`: `REPAIR_ARM_DEG[7]=55`, `REPAIR_FOREARM_DOWN` += 7, `REPAIR_FOREARM_OUT[7]=-40`.
+Scan (arm 15-90 x forearm none/-40/+40/-80/0): IoU 0.474-0.508, i.e. flat; the pose cannot fix the table below
+(arm length/shape is geometry). Baseline arm 48: 0.500; chosen 55/-40: 0.508 (sprite-only 18%, model-only 31%).
+Review image: `~/.hermes/cache/scratch/review/flail_repair.png` (local, contains original art).
+
+| # | Part | Sprite vs model | Sev | px (sprite px) | Status |
+|---|---|---|---|---|---|
+| R1 | Slab ends | sprite slab stops ~8 px short each side at this pose; model slab tips are wider and flare out (green wedges) | H | ~10 per side | open |
+| R2 | Arm/strut | sprite shows a long slanted strut/chain from the slab end to below the drums (bottom corners); model arm is a short rod ending in a ball | H | ~25 long | open (geometry) |
+| R3 | Fists | sprite fists are not visible as boxes at the strut ends; model fist boxes sit beside the drums | M | ~12 box | open |
+| R4 | Pillars | sprite pillars: dark segmented rod with small cap, thinner; model rod is plain with a big ball top, slightly left of the sprite's (red/green strip) | M | 2-3 offset, ball +2 | open |
+| R5 | Slab top/head | sprite dome is a flat dark dish with a ridge; model dome is a taller trapezoid block | M | ~4 high | open |
+| R6 | Slab front | sprite has a dark striped/ribbed front band; model is a flat grey chamfer | L | band ~6 | open (paint) |
+| R7 | Drums | sprite drums are lower/darker with only a few spikes; model drums sit ~4 px higher with 8+ spikes each | M | ~4 down | open |
+| R8 | Axle | sprite axle is a dark bar slightly below the drum centre; model axle is thin and level | L | 2 | open |
+| R9 | Column | sprite ribbed column is shorter with a thicker dark collar; model column is longer, with 5 rings | L | ~3 | open |
+| R10 | Clamps/chains | sprite has hanging chains between slab and drums; model has small gold crowns | L | ~6 | open |
+
+Repair arm/forearm angles fitted by scan (done). R1-R10 are for the next stages.
