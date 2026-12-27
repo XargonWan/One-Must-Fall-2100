@@ -72,3 +72,10 @@ Put the HARs in correct relative SCALE. For every pair (Jaguar+Pyros, Jaguar+Tho
 HAR queue (owner, 2 at a time until 07:00, then 1; follow docs/comparison/HAR_PASS_PLAYBOOK.md): Electra (step 2 poses running), Nova (audit running), Gargoyle, Flail, Shadow v2, Katana, Chronos, Pyros, Shredder (detachable hands), Jaguar and Thorn (re-verify with the hangar overlay).
 
 Owner status review (2026-12-27): Nova still has wrong animations, missing/wrong eyes and details; Gargoyle model needs drastic rework; Katana (katana) too; Flail and Shadow partly. Queue order after Electra/Nova: Gargoyle, Katana, Flail, Shadow, Chronos, Pyros, Shredder, then Jaguar/Thorn re-verify.
+
+## Owner bug list (2026-12-27), per robot, to fix in the HAR passes / FX pass
+- Chronos: head animation problems; grab (presa) effect missing.
+- Electra: jump animation wrong; victory pose lacks the electric discharge.
+- Pyros: idle wrong; fire should tint the opponent red (incandescence glow on the victim), maybe particles.
+- Nova: win animation wrong; missiles launch from the wrong point (spawn at the real launcher/cannon bone).
+- Shadow: still shows the SPRITES of the shadows instead of really sending his own shadow (3D shadow copies must be the effect, not sprite shadows).
