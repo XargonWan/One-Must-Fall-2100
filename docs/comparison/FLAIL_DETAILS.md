@@ -157,23 +157,53 @@ Model before: only a flat 1.3 px emblem plate and the fang tusks (tips at col 2)
 inside the slab so it is connected, chest>head overlap 3.0 px, tip at col 1, 4 px wide tapering to 2); the emblem plate is
 shortened to rows 32.6-34.4 above it. View 5 IoU 0.730 -> 0.744, views 0/3 0.741/0.750 -> 0.743/0.751.
 
-## Wheel assembly reading
+## Wheel assembly measured (step A, measure only, no model change)
 
-Owner: "two PARALLEL WHEELS on a crooked (skewed) T with a SHOCK-ABSORBER ROD holding them". Read by eye from 5x sheets of turntable
-views 0/3/5/10 (rows 36+) and fight frames m11 f0/f3, m10 f1/f3 (review image `flail_wheels.png`); NOT yet measured in px.
+Owner: "two PARALLEL WHEELS on a crooked (skewed) T with a SHOCK-ABSORBER ROD holding them". Measured on the Flail MECHLAB turntable
+(`reference/local/turntable/flail/`, `fNN` luminance, `cNN` channel map, har id 7; views 0, 2, 3, 5, 8, 10, 15) and the fight frames
+m11 f0-4 / m10 f0-4 (`reference/local/hars/7/frames/`), 8x crops of the lower body. Our model = `build/flail/mech/mNN.png`
+(MECHLAB camera, resized to 320x200 and cropped like `parts_overlay.py --render`). Coordinates are sprite px of the turntable
+frame (view 0 frame = 115x77, view 3 = 73x89, view 5 = 41x91); fight-frame numbers are in FIGHT scale, about 1.3x the turntable scale
+(wheel tip D ~24 in the turntable, ~31 in the fight frames). Sheet (views 0, 3, 5: luminance | channel map | our model | annotations):
+`~/.hermes/cache/scratch/review/flail_wheels_measured.png`. Scripts: `~/.hermes/cache/scratch/fs/wm*.py`.
+Confidence: **C** = read exactly from pixels/mask rows, **E** = estimated (fit or by eye on a noisy region, +-2 px / +-5 deg).
 
-| item | sprite | our model (flail_parts.py) | verdict |
-|---|---|---|---|
-| wheel count / layout | views 0 and 10: two spiked wheels side by side, same height, joined by a short blue axle; fight frames (side-on): ONE wheel disc seen face-on at the bottom, the second hidden behind it | two drums (`drum`, y -28.5..-8.7 and mirror) joined by `axle` | same count and layout |
-| parallel axes | both wheels share one horizontal axle across the body (parallel discs) | same axis (y) | ok |
-| wheel shape | discs with a dark hub face and a ring of radial spikes (red/gold) round the rim; thin in the axle direction | 12-gon barrels 20 px long, 4+4 gold cone spikes, red hub boss | differs: our wheels are fat barrels, the sprite's are disc-like with more rim spikes (to measure) |
-| mount | a central ribbed column from the slab to between the wheels; in the fight frames the stem leans and the wheel hangs off it at an angle (skewed T), in view 3 the whole wheel pair is tilted against the slab | upright column (`column0-3`, `col_neck`) and a horizontal axle exactly perpendicular: a straight T | differs: no skew, no tilt of the axle relative to the slab |
-| damper rod | fight frames show a second thin straight rod/strut next to the column from the body to the wheel mount (shock absorber) | none (the two chains `link0-3` hang from the slab to the clamps over each wheel, a different thing) | missing |
-| side chains | short blue chain from slab to a clamp above each wheel | `link0-3` + `clamp` (green model-only sliver in the overlay, view 0/10 thin chains reach lower than the sprite's) | roughly ok |
+### Wheel discs
 
-Not rebuilt in this step (time; rebuilding changes the pose-fit geometry of foot/shin bones, so it needs the pose library
-re-checked). Plan: measure wheel thickness/rim spike count/axle tilt on views 3 and 5, tilt `axle`+`drum`+spikes together about the
-column, add a damper tube from the slab underside to the axle on the pelvis bone (>= 1.5 px overlap into both).
+| element | sprite (measured) | conf | our model | difference |
+|---|---|---|---|---|
+| layout | view 0: two wheels side by side, centres x=38.5 and 77.0, symmetric about x=57.5 (the stem axis), same rows (body rows 58-72) | C | `Y_WHEEL` = FY(38.5), mirrored, same rows (50-76 bbox) | same |
+| gap between wheels | view 0: left wheel x 30-48, right x 68-86 -> clear gap x 49-67 = **19 px** (centre-to-centre 38.5) | C | wheels x 31-50 / 68-87 -> gap 17-18 px | ours 1-2 px too close |
+| wheel width (axle direction) | **19-20 px** (left 30..48 = 19, right 68..86 = 19); barrel-like, NOT thin: two spike rings (cols 31-35 and 41-46) over one drum | C | 19.8 px drum (`_yd0..._yd1`) + 12-gon | width equal; the earlier "thin disc" reading was wrong |
+| wheel diameter, rim body | view 0 body rows 58-72 = **15 px** edge-on (turntable); view 5 face-on rim ~17 (r ~8.5); fight scale r ~12 (silhouette valleys), tyre ring outer r ~9-10, dark hub disc r ~4-5 | E (r), C (rows) | `R_DRUM` 8.6 (D 17.2) | equal |
+| diameter incl. spikes | view 0 rows 55-75 (D ~21 edge-on, 15 deg camera); view 5 ~24-25 wide x 23 tall (tip r ~12-13); fight scale tip r 14-18 (mean ~15.5) | C/E | tip r 13.8 (R 8.6 + 5.2), longest 16.2 | equal within 1 px |
+| rim spikes | silhouette peaks of the face-on wheel every ~36 deg (m10 f1: 21, 60, 96, 135, 165 deg; m11 f3: 45, 78, 120, 153, 189 deg) = **about 10 per revolution**, length ~3 px turntable / ~4 px fight scale above the rim, red (P) pyramids on the blue (T) tyre; in view 0 two rings (cols ~33 and ~43) | E | 4 gold cone spikes per ring x 2 rings (stagger 45 deg), 5.2 px long | ours: 4/ring vs ~10/rev, and 5.2 px vs ~3-4 px: too few and too long |
+| hub | dark disc r ~4-5 inside a grey tyre ring (outer r ~9-10 fight scale), no boss sticking out; in view 3 the near wheel shows tyre ring + hub dish | E | red boss r 4.4 sticking 1.2 px out of the face | ours is a protruding red boss, sprite hub is a dish |
+| axle between wheels | view 0 rows **63-67 = 5 px** thick, x 49-67 (19 long), dark (lum ~60), blue (T) | C | `axle` 5.2 px (R 2.6), rows 62-66, same x | ours ~1 row higher |
+
+### T mount (stem and crossbar)
+
+| element | sprite (measured) | conf | our model | difference |
+|---|---|---|---|---|
+| stem position/size | view 0: ribbed column x 53-62 (**10 px** wide) from the slab underside (row 43) to the axle (row 63), **19-20 px** long, centred x=57.5; side view 5: ~16 px deep (x 13-29, may include slab shadow) | C (view 0), E (depth) | `column0-3` x 53-62 equivalent | same footprint |
+| stem skew, T-pose turntable | view 0: left-right skew **0 deg** (axis x=57.5 top and bottom, wheels symmetric); view 3: axis (33,47)->(32,66) = ~2 deg; view 5: vertical. **The turntable T-pose is NOT crooked.** | C (view 0), E (3, 5) | vertical | same |
+| skew in the fight frames | the column leans with the body: bottom toward the BACK by ~5-12 deg (m11 f0 ~3 deg, m11 f3/f4 ~10-12 deg, m10 f1/f3 ~10 deg), and the wheel hub hangs OFF the stem foot: hub-to-stem-foot offset (7 px behind, 6 px below) in m11 f0, i.e. the wheel is carried forward/aside of the stem (this is the "crooked T" the owner sees) | E (the dark-pixel fit was contaminated by the body shadow, values are by eye on the 14x grids) | stem + axle rigid on `pelvis`/`foot`; pose library moves them with the bones, no offset | the offset hub is a pose/rig effect: check after re-fit, not a T-pose shape error |
+| crossbar (axle) tilt | view 0: **0 deg** (rows 63-67 both ends); view 3: wheel centres (18,64) and (42,76.5): 29 deg on screen, expected 22 deg for a horizontal axle at yaw 54 deg and 15 deg camera -> **~6 deg extra pitch** (near wheel lower), within the noise of the centre estimates | E | horizontal | at most ~6 deg, not clearly crooked |
+| stem/crossbar thickness | stem 10 px wide x ~16 deep, axle 5 px | C | stem 8.8 x 9.2 (R 4.4/4.6), axle 5.2 | our stem ~1 px thinner, side depth ~7 px thinner (view 5: sprite 16 deep, model ~9-10) |
+
+### Shock-absorber rod and struts
+
+| element | sprite (measured) | conf | our model | difference |
+|---|---|---|---|---|
+| ribbed stem as damper | the central column has 4 horizontal collars/ribs, pitch **5 px** (rows 48, 53, 58, 62 in view 0), red (S) top collar over gold (P) body; this is the only part that reads as a piston-and-collar shock absorber | C | `column0-3`, 4 blocks, red top collar | same idea; collars need the 5 px pitch check |
+| thin bright rod | view 5: bright straight bar x 19-22, rows 53-58 (**4 px wide x 6 long**) inside the stem; fight frames: light vertical bar next to the dark stem, m11 f0 x 49-51, y 47-56 (2 px x 10); no separate second rod was found in any turntable view | E | none | missing (small); there is no independent strut parallel to the stem |
+| slab-to-wheel struts | view 0: blue chain x 29-32 (left) and 83-86 (right), rows 43-50 (3-4 px wide), then a red clamp cone x 30-36 / 80-88, rows 49-57; total **16 px** (rows 42-58) from the slab underside to the wheel top, vertical (0 deg); views 2/8: chain with links, ~20 px, leaning ~10 deg | C (view 0), E (2/8) | `link0-3` + `clamp`: reaches lower than the sprite's (green model-only sliver) | roughly ok; if the owner's "rod" is this, it is a chain + clamp, not a straight rod |
+
+### Verdict for step B (not done here)
+
+1. Turntable: wheel size, gap (19), axle (5 px) and stem footprint already match within 1-2 px. Real differences: **spikes ~10/rev, 3-4 px long** (ours 4/ring, 5.2), **dish hub** (ours red boss), stem side depth ~16 (ours ~9), gap 19 (ours 17-18).
+2. "Crooked T": absent in the T-pose (0 deg); it is a fight-frame effect (stem leans ~5-12 deg back, hub offset from the stem foot, near wheel ~6 deg lower). Needs the pose library, not a new part.
+3. "Shock-absorber rod": the only rod-like element with collars is the central stem (4 collars, 5 px pitch) plus a 4x6 bright piston inside it; no extra parallel rod exists in the turntable. Ask the owner whether he means the stem or the slab chains before adding geometry.
 
 ### Connectivity (har_connectivity.py --hars flail, CONNECTIVITY.md restored)
 
