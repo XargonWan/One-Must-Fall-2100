@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, _orient, adder, box, joint, loft, prism  # noqa: E402,F401
+from sculpt_clean import P, S, T, _orient, adder, box, joint, loft, mirror, prism  # noqa: E402,F401
 from sculpt_clean import rect as _rect  # noqa: E402
 
 
@@ -161,8 +161,8 @@ for _n, _poly in (("crest", ((FB(7.5), XF(3) + 0.3), (FT(2), XF(4)), (FT(0), XF(
                              (FB(5), XB(9)), (FB(7.5), XB(6)))),
                   ("crest_fin", ((FT(4), XB(9)), (FT(3), XB(13)), (FT(4), XB(20.3)), (FB(5), XB(19)),
                                  (FB(6.5), XB(13)), (FB(7), XB(9)))),
-                  ("crest_lobe", ((FT(8), XB(12)), (FT(9), XB(16.5)), (FB(12), XB(18.5)), (FB(15), XB(17.5)),
-                                  (FB(13.5), XB(15)), (FB(11), XB(12))))):
+                  ("crest_lobe", ((FT(8), XB(12)), (FT(9), XB(16.5)), (FB(11.5), XB(18.5)), (FB(13.2), XB(17.5)),
+                                  (FB(12.2), XB(15)), (FB(10.5), XB(12))))):
     add(_n, "head", prism("y", _cy[0], _cy[1], [(z, x) for z, x in _poly], S))
 add("crest_base", "head", prism("y", YL(59) - 0.2, YR(62) + 0.2, [(FT(2.5), XF(4.5)), (FT(2.5), XB(9.5)), (FB(7.5), XB(9.5)),
                                                                   (FB(7.5), XF(3.6))], S))
@@ -183,7 +183,7 @@ add("chest_core", "chest", loft("z", [
     (FT(30), rect(CX0 - JK - 1.6, CX1 + JK + 1.6, YL(51.5), YR(70.5), 3.5)),
     (FT(25), rect(CX0 - JK - 1.6, CX1 + JK + 1.6, YL(49.5), YR(72.5), 3.5)),
     (FT(19), rect(CX0 - JK - 1.6, CX1 + JK + 1.6, YL(47.0), YR(75.0), 3.5)),
-    (FT(15.6), rect(CX0 - JK - 1.8, CX1 + JK + 1.8, YL(47.5), YR(74.5), 3.0)),
+    (FT(18.4), rect(CX0 - JK - 1.8, CX1 + JK + 1.8, YL(47.5), YR(74.5), 3.0)),
 ], P))
 # red shirt shell: smooth loft over chest, back and shoulder tops (wide top ring = red band across the shoulder line,
 # front/back faces JK behind the jacket faces = the recessed V floor, front and back)
@@ -192,8 +192,8 @@ add("shirt", "chest", loft("z", [
     (FT(30), rect(CX0 - 0.6 - JK, CX1 + 0.4 + JK, YL(50.5) + SH, YR(71.5) - SH, 3.5)),
     (FT(25), rect(CX0 - JK, CX1 + JK, YL(48) + SH, YR(74) - SH, 3.8)),
     (FT(19), rect(CX0 - JK, CX1 + JK, YL(47.3), YR(74.7), 3.8)),
-    (FT(16.0), rect(CX0 - JK - 0.2, CX1 + JK + 0.2, YL(45.5), YR(76.5), 3.0)),
-    (FT(15.0), rect(XF(4.5), XB(10.0), YL(53), YR(69), 1.5)),
+    (FT(18.2), rect(CX0 - JK - 0.2, CX1 + JK + 0.2, YL(45.5), YR(76.5), 3.0)),
+    (FT(19.0), rect(XF(4.5), XB(10.0), YL(53), YR(69), 1.5)),
 ], P))
 # blue jacket lapels (thin plates, outer face = jacket face, inner face buried 0.5 px in the shirt): inner edge follows
 # the V (front cols 49 -> 58.4 from row 15.2 to 34.2), outer edge the chest side; front and back (view 10: same stripes)
@@ -204,9 +204,9 @@ def _lz(p):
     return FT(p - 1.6)
 
 
-_V = [(17.2, 12.1), (18.6, 11.85), (19.5, 11.4), (26.5, 7.6), (31.5, 4.5), (34.5, 2.5), (35.5, 1.7), (36.5, 0.9), (37.4, 0.15)]
-_LO = [(46.0, 17.2), (45.6, 18.6), (45.3, 19.5), (50.0, 31.5), (53.4, 34.5), (56.8, 36.5), (60.6, 37.8)]  # outer (col, row)
-FRONT_LAPEL_TOP = 18.6  # far lapel (view 3) shows blue only from row ~20; 18.6 keeps the view-0 V (row 16 merges)
+_V = [(14.8, 11.2), (16.6, 11.2), (17.2, 12.1), (18.6, 11.85), (19.5, 11.4), (26.5, 7.6), (31.5, 4.5), (34.5, 2.5), (35.5, 1.7), (36.5, 0.9), (37.4, 0.15)]
+_LO = [(46.7, 14.8), (46.5, 15.6), (46.0, 17.2), (45.6, 18.6), (45.3, 19.5), (50.0, 31.5), (53.4, 34.5), (56.8, 36.5), (60.6, 37.8)]  # outer (col, row)
+FRONT_LAPEL_R, FRONT_LAPEL_L = (15.6, 15.6), (17.2, 19.6)  # far lapel (view 3) shows blue only from row ~20; 18.6 keeps the view-0 V (row 16 merges)
 
 
 def _clip(chain, ptop):
@@ -223,10 +223,10 @@ def _clip(chain, ptop):
     return out
 
 
-def _lapel(ptop):
-    """Lapel outline (y, z): outer chain down, inner V chain back up, top cut at apparent row ptop."""
+def _lapel(ptop, ptop_in=None):
+    """Lapel outline (y, z): outer chain down, inner V chain back up; the outer chain is cut at apparent row ptop, the inner\n    one at ptop_in (default ptop), so a lower ptop_in gives a slanted top edge (thin diagonal stripe)."""
     o = _clip(_LO, ptop)
-    i = _clip([(h, p) for p, h in _V], ptop)
+    i = _clip([(h, p) for p, h in _V], ptop if ptop_in is None else ptop_in)
     return [(YL(c), _lz(p)) for c, p in o] + [(-h - 0.25, _lz(p)) for h, p in reversed(i)]
 
 
@@ -234,8 +234,9 @@ def _lapel(ptop):
 add("v_tail", "chest", prism("x", CX0 - 3.0, CX0 - 0.35, [(-2.7, _lz(34.0)), (2.7, _lz(34.0)), (1.8, _lz(35.5)), (1.0, _lz(36.5)),
                                                           (0.25, _lz(37.4)), (-0.25, _lz(37.4)), (-1.0, _lz(36.5)),
                                                           (-1.8, _lz(35.5))], P))
-for _n, _x0, _x1, _pl in (("jacket_f", CX0 - JK - 0.5, CX0, _lapel(FRONT_LAPEL_TOP)), ("jacket_b", CX1, CX1 + JK + 0.5, _lapel(17.2))):
-    add(_n, "chest", prism("x", _x0, _x1, _pl, T), both=True)
+add("jacket_f_r", "chest", prism("x", CX0 - JK - 0.5, CX0, _lapel(*FRONT_LAPEL_R), T))
+add("jacket_f_l", "chest", mirror(prism("x", CX0 - JK - 0.5, CX0, _lapel(*FRONT_LAPEL_L), T)))
+add("jacket_b", "chest", prism("x", CX1, CX1 + JK + 0.5, _lapel(17.2), T), both=True)
 # jacket side plates (blue, over the chest sides): front and back part, the red flank triangle shows between them
 for _n, _xa, _xb in (("jacket_sf", XF(2.4), XC(6.2)), ("jacket_sb", XC(9.8), XB(13.8))):
     add(_n, "chest", loft("z", [(FB(33.0), rect(_xa, _xb, YL(50.0) - 0.2, YL(50.0) + 1.6, 0.4)),
@@ -323,7 +324,7 @@ add("spur", "foot", prism("y", _fy - 0.8, _fy + 0.8, [(Z_SOLE + 0.4, XB(12.5)), 
 AZ, AXC = FR(20.6), XC(8.5)
 # HD: each arm segment = two blue rods (top rows 17-19, bottom rows 22-24) with a flat gold bar between them
 # (rows 19-22), gold brackets at the shoulder, elbow (cols 21-26) and wrist; round blue wrist cap
-for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(44.5), YC(23.5)), ("fore", "forearm", YC(25.5), YL(8.6))):
+for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(46.6), YC(23.5)), ("fore", "forearm", YC(25.5), YL(8.6))):
     for _k, (_zc, _r) in enumerate(((FR(18.2), 1.55), (FR(22.9), 1.65))):
         add(f"{_n}_rod{_k}", _b, loft("y", [(_y0, ell(_zc, AXC, _r, _r * 1.15, 8)), (_y1, ell(_zc, AXC, _r, _r * 1.15, 8))],
                                       T), both=True)
@@ -333,7 +334,7 @@ for _n, _b, _c0, _c1 in (("elbow", "forearm", 21.0, 26.5), ("wrist_brk", "forear
     add(_n, _b, box((AXC - 2.0, YL(_c0), FB(23.2)), (AXC + 2.0, YR(_c1), FT(17.8)), P, chamfer=0.7), both=True)
 # shoulder collar (upperarm bone, centred on the shoulder pivot y=17): overlaps the gold cap, the chest side and the
 # arm rods, so the arm root never shows a gap
-add("sho_collar", "upperarm", box((AXC - 2.8, YL(42.4), FB(24.4)), (AXC + 2.8, YR(50.0), FT(15.8)), P, chamfer=0.9), both=True)
+add("sho_collar", "upperarm", box((AXC - 2.8, YL(43.0), FB(21.8)), (AXC + 2.8, YR(50.0), FT(15.8)), P, chamfer=0.9), both=True)
 # red claw hand: palm cols 5-8 rows 17-24 and FOUR prongs in a cross, curling out to col 0: up (to row 16) and
 # down (to row 25) in the front view, forward and backward (side cols 1 / 14) in the end-on side view, where the
 # near hand reads as a red 4-point star at rows 31-42
@@ -351,6 +352,8 @@ def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
 # right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
 CONNECTORS = {
     'conn_knee_thigh': ('thigh', 'z', -8.807, -3.407, (-1.25, -3.95), 1.6, P, True),
+    'conn_shin_foot': ('shin', 'z', -22.6, -17.0, (-1.6, -4.15), 1.5, T, True),
+    'conn_spine_pelvis': ('spine', 'z', 9.9, 14.0, (-1.05, -0.2), 2.2, P, False),
     'conn_hand_wrist_brk': ('forearm', 'y', -54.87, -50.02, (38.305, -1.15), 1.1, S, True),
 }
 for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
@@ -359,6 +362,9 @@ for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
     _c[_i] = (_t0 + _t1) / 2
     _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
     add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
+
+# neck <-> chest (the shirt top ring sits lower since the back shoulder gap): buried pin on the chest bone, up into the neck
+add("conn_neck_chest", "chest", _conn((XC(8.5), 0.0, (FT(21.0) + FT(14.0)) / 2), 2.2, "z", abs(FT(21.0) - FT(14.0)) / 2, P))
 
 for _k, _poly in enumerate((((YL(4.8), FT(17.6)), (YL(4.8), FB(19.4)), (YL(2.0), FT(17.8)), (YL(0.0), FT(16.0))),
                             ((YL(4.8), FT(22.8)), (YL(4.8), FB(24.4)), (YL(1.0), FB(25.2)), (YL(2.4), FB(23.4))))):
