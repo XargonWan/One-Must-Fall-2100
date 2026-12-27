@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, _orient, adder, box, joint, loft, prism  # noqa: E402,F401
+from sculpt_clean import P, S, T, W, _orient, adder, box, joint, loft, prism  # noqa: E402,F401
 from sculpt_clean import rect as _rect  # noqa: E402
 
 AX = 156.0
@@ -162,20 +162,22 @@ def add(name, bone, part, both=False):
 
 # ---------------------------------------------------------------- head: long hood, side cols 0-20 rows 11-21,
 # front cols 54-67 (hw 6.5); red beak/jaw side rows 15-20 cols 0-9; gold side panel side rows 12-18 cols 13-19
-add("head", "head", loft("x", [
-    (SX(20.5), ell(0.0, 44.0, 5.2, 4.0, 10)),
-    (SX(16.5), ell(0.0, 44.6, 6.0, 4.4, 10)),
-    (SX(10.0), ell(0.0, 45.6, 4.0, 3.2, 10)),
-    (SX(5.0), ell(0.0, 45.4, 2.6, 2.2, 10)),
-    (SX(1.8), ell(0.0, 44.6, 1.5, 1.4, 10)),
+add("head", "head", loft("x", [   # elongated hood: tall at the back, sloping down to a narrow forward tip (sprite top edge slopes ~3 px)
+    (SX(20.5), ell(0.0, 45.6, 5.2, 4.8, 10)),
+    (SX(16.5), ell(0.0, 46.4, 5.8, 4.8, 10)),
+    (SX(10.0), ell(0.0, 46.8, 3.8, 3.0, 10)),
+    (SX(5.0), ell(0.0, 46.4, 2.5, 2.0, 10)),
+    (SX(1.5), ell(0.0, 45.6, 1.4, 1.3, 10)),
 ], T))
+# red beak/jaw: thin blade raised ~2 px, runs along the lower front of the hood
 add("beak", "head", loft("x", [
-    (SX(14.0), [(-5.4, SZ(21.0)), (5.4, SZ(21.0)), (4.8, SZ(17.8)), (-4.8, SZ(17.8))]),
-    (SX(6.0), [(-3.4, SZ(20.6)), (3.4, SZ(20.6)), (2.8, SZ(17.2)), (-2.8, SZ(17.2))]),
-    (SX(-0.3), [(-0.8, SZ(20.0)), (0.8, SZ(20.0)), (0.8, SZ(17.0)), (-0.8, SZ(17.0))]),
+    (SX(14.0), [(-5.0, SZ(18.6)), (5.0, SZ(18.6)), (4.6, SZ(17.4)), (-4.6, SZ(17.4))]),
+    (SX(6.0), [(-3.2, SZ(18.2)), (3.2, SZ(18.2)), (2.6, SZ(17.0)), (-2.6, SZ(17.0))]),
+    (SX(-0.3), [(-0.8, SZ(17.6)), (0.8, SZ(17.6)), (0.8, SZ(16.6)), (-0.8, SZ(16.6))]),
 ], S))
-add("cheek", "head", prism("y", -5.7, -4.7, [(SZ(13.0), SX(13.0)), (SZ(13.0), SX(19.4)), (SZ(19.0), SX(19.4)),
-                                             (SZ(18.0), SX(13.0))], P), both=True)
+# gold side panel: rear wedge, high at the back, tapering forward-down
+add("cheek", "head", prism("y", -5.7, -4.7, [(SZ(12.0), SX(11.5)), (SZ(12.0), SX(19.4)), (SZ(19.0), SX(19.4)),
+                                             (SZ(17.0), SX(17.0))], P), both=True)
 add("crest", "head", prism("y", -0.8, 0.8, [(SZ(14.0), SX(8.5)), (SZ(11.2), SX(10.0)), (SZ(10.8), SX(14.0)),
                                             (SZ(11.0), SX(19.8)), (SZ(13.0), SX(21.0)), (SZ(19.5), SX(21.2)), (SZ(19.5), SX(20.0)), (SZ(14.0), SX(19.6))], S))
 # (no red rim: the back view shows a blue head; the side view red column at col 20 is the crest running down
