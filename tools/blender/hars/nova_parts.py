@@ -48,12 +48,12 @@ Z_NECK = FR(13.0)
 Z_SHO = FR(17.0)   # 1 row up vs 18 (mechlab sprite arms rows 14-22; 2.5 rows up made the silhouette worse)
 Z_WAIST = FR(40.0)
 Z_HIPJ = FR(51.0)
-# Legs (sprite kick, nova_kick_targets.json m42 f2): hip-to-ankle reach ~58 px in the kick, but standing sprite legs are ~35 px projected: thigh 23 + shin 20 keeps the T-pose height, boot ~11 px tall.
+# Legs: MECHLAB frame hip row 45 -> sole row 91 (sprite) = 44 rows: thigh 18.5 + shin 16 + boot 9 px (calibrated; the sprite kick reaches ~55 in plane but MECHLAB 1:1 is the authority).
 # The hip BALL sits up in the pelvis (skirt top, row 45) while pelvis/spine keep Z_HIPJ, so only leg bones change.
 Z_HIPL = FR(45.0)
-Z_KNEE = Z_HIPL - 23.0
-Z_ANKLE = Z_KNEE - 20.0
-Z_SOLE = Z_ANKLE - 11.0
+Z_KNEE = Z_HIPL - 18.5
+Z_ANKLE = Z_KNEE - 16.0
+Z_SOLE = Z_ANKLE - 9.0
 Y_SHO = 21.0   # shoulder joint at the shoulder plate edge (red upper arm starts col 48)
 Y_ELB = 34.0   # gold elbow ring cols 33-36
 Y_WRI = 61.0   # gold fist cols 0-7
@@ -222,6 +222,8 @@ add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 
     both=True)
 add("forearm", "forearm", yl([(-36.2, 4.4, 4.6), (-37.2, 5.0, 5.0), (-58.0, 5.6, 5.4), (-61.0, 5.0, 5.0)], T,
                              Z_SHO, n=12, p=3.5), both=True)
+add("wrist", "forearm", yl([(-57.4, 5.9, 5.8), (-58.2, 6.2, 6.1), (-60.6, 6.2, 6.1), (-61.2, 5.6, 5.5)], P, Z_SHO, n=12, p=3.5),
+    both=True)
 add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.0, 4.0), (-67.8, 3.8, 3.8), (-69.2, 2.8, 2.8)], P, FR(17.5),
                        n=12, p=3.0), both=True)
 
@@ -247,8 +249,8 @@ for _nm, _y0, _y1 in (("wing_o", -Y_LEG - 4.0, -Y_LEG - 5.9), ("wing_i", -Y_LEG 
     add(_nm, "foot", ploft("y", [(_y0, _wg), (_y1, _wg)], S), both=True)
 add("boot", "foot", ploft("z", [
     (Z_SOLE, rect(XL - 6.4, XL + 8.6, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.8)),
-    (Z_SOLE + 4.0, rect(XL - 6.2, XL + 8.0, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.8)),
-    (Z_SOLE + 8.0, rect(XL - 5.2, XL + 4.6, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.6)),
+    (Z_SOLE + 3.3, rect(XL - 6.2, XL + 8.0, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.8)),
+    (Z_SOLE + 6.4, rect(XL - 5.2, XL + 4.6, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.6)),
     (Z_ANKLE - 2.0, rect(XL - 4.6, XL + 4.2, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.4)),
 ], T), both=True)
 
