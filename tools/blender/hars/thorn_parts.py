@@ -166,7 +166,7 @@ add("yoke_tip", "chest", prism("x", XF(5.8) - 2.0, XF(3.2), [(y, z + XF(3.2) * m
 # chest V (P): inverted triangle rows 13-33 on the front (row 22 cols 61-86, row 28 cols 69-78, row 33 cols 73-75)
 # Smooth chest shell (T, the armour) with the V as a thin plate (P) laid ON TOP like an applique: plate back face stays
 # 0.3 px clear of the shell front, plate 0.6 thick, so there is no coplanar or intersecting geometry from any yaw.
-_SH, _PT, _GAP = 0.9, 0.6, 0.3
+_SH, _PT, _GAP, _IN = 0.9, 0.6, 0.3, 0.6  # +x is FRONT: plate front = shell front + GAP + PT
 _VROWS = ((33.5, 7, -1.5, 1.5, 0.5), (28, 6, None, None, 1.0), (22, 4.5, None, None, 1.5), (18, 3.6, None, None, 1.5))
 _VY = {28: (YL(69), YR(78)), 22: (YL(60), YR(88)), 18: (YL(53), YR(95))}
 
@@ -182,7 +182,8 @@ add("chest_shell", "chest", loft("z", [
     (FT(14), rect(XF(6.5), XB(18), YL(56), YR(92), 1.5)),
 ], T))
 add("chest_v", "chest", loft("z", [
-    (FTX(r, XF(c) + _SH - _GAP - _PT), rect(XF(c) + _SH - _GAP - _PT, XF(c) + _SH - _GAP, *( (y0, y1) if y0 is not None else _VY[r]), rd * 0.5))
+    (FTX(r, XF(c) + _SH + _GAP + _PT), rect(XF(c) + _SH + _GAP + _PT, XF(c) + _SH + _GAP,
+                                             *((y0 + _IN, y1 - _IN) if y0 is not None else (_VY[r][0] + _IN, _VY[r][1] - _IN)), rd * 0.5))
     for r, c, y0, y1, rd in _VROWS
 ], P))
 # side struts (T) of the V torso: row 23 cols 55-68 -> row 33 cols 66-72, joining at the waist (rows 34-36)
