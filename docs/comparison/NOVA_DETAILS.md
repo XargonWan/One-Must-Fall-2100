@@ -375,3 +375,30 @@ Repair-bay IoU 0.495 (arms 48 deg straight rods) -> **0.621** (upper arm 42 deg 
 
 ### Detail pass 2 results (fins, forearms, ribs, channels)
 Repair bay IoU 0.621 -> **0.672**, channel mismatch 38.1 -> 36.5 %. Turntable IoU views 0/3/5/10 0.832/0.809/0.769/0.784 -> 0.832/0.798/0.772/0.808 (view 3 -0.011). Turntable channel mismatch 16.4/24.2/30.6/12.1 -> 18.4/26.7/32.9/14.9 % (worse: new ribs and back plate sit in channels the sprite paints differently; accepted for the visible detail). Tools: `tools/dev/hangar_views.gd`, `HarStage3D.set_repair_pose`.
+
+## Torso re-reading from luminance (step 2)
+Method: `tools/comparison/nova_torso_sheet.py` (sprite luminance f*.png | sprite channel map | ours | diff at 8x, views 0/2/3/5/8/10/15, plus per-row run profiles) and `/tmp`-style ASCII channel dumps (sprite vs ours per pixel row). Sheets are local only (original art). Numbers below are absolute MECHLAB cols/rows, axis col 155.2. Both views 0 and 10 already matched the torso silhouette within 1-2 px: the errors are in DEPTH (views 5/15/3) and in paint/shape of a few parts.
+
+| element | sprite px | ours (before) | change |
+|---|---|---|---|
+| chest back (side v5, rows 24-34) | back edge col 158-160 (depth 15 px) | 162-164 (depth 20) | torso back -2.2 px (xb -8.6/-9.0 -> -6.6/-6.8) |
+| back spikes (v5/v15 rows 22-30) | none past the back (<= 1 px); the earlier "spikes on the back" reading was wrong | reached col 166 (6-7 px behind the back) | cones shortened 7 -> 3.5 px (tip -9.0), base inside the chest |
+| shoulder lip front (v5 rows 20-22) | col 146 | 143 | front 8.8 -> 7.2 |
+| codpiece/belt front (v5 rows 32-41) | gold wedge sticks out to col 140-142, ends row 41, then steps back to 147 | col 144, ran to row 44 | plate front +2.4 px, bottom FB(41.5) -> FB(38.5), abdomen bottom FB(43.4) -> FB(39) |
+| crotch gap start (v0 / v10) | row 43 / 41 | 47 / 45 (abdomen+codpiece filled it) | gap now starts ~2-3 rows lower than the sprite's (was 4) |
+| knee (v0 rows 58-63) | NARROW gold pad 3 px wide, thigh S ends row 59, shin T from row 60 | 9 px wide gold block rows 60-68 | knee block now T, new 3 px `kneepad` (P) at rows ~58-63 |
+| forearm end / fist (v3, v5) | fist is a thin gold sliver (~5 x 4 px in 3/4, no gold block end-on in the side view) | 11 x 9 px gold block (P 307 vs 123 in v5) | wrist band painted T (the sprite has none), fist depth 7.6 -> 4.4 px; side-view gold 307 -> 195 px, side mismatch 33.8 -> 28.4 % |
+| hip skirt inner edge (v0 rows 43-50) | T until col 147, thigh S strip cols 148-152 | same within 1 col | unchanged |
+
+Old claims marked WRONG by the luminance/clean-bay re-reading:
+- "hip/crotch ~47" (row-profile paragraph above): the sprite crotch gap starts at row 43-45, not 47.
+- row 9 table entry "missing depth is at the FRONT of the abdomen rows 34-44": true only for rows 32-41 (the codpiece wedge); rows 42-44 are ~3 px too forward in ours and the back was ~2-5 px too deep, not too shallow.
+- spike claim in `nova_parts.py` ("rear spikes ... sprite side view"): the side view shows no spikes.
+- R4: "sources disagree, turntable kept": the repair bay uses the PILOT palette, where P=red, S=tan, T=blue; read that way the clean `vs_front/nova.png` agrees with the turntable (gold P ear/jaw ring, red slits, thighs S, knee pad P). No disagreement; the 70 % was a palette-read error.
+- R5: "thigh T is painted P by the hip skirt votes, needs per-face paint": in the clean bay the thigh is S (tan) from the hip skirt to the knee and the knee pad is a narrow P oval; the model's wide knee block was the mismatch, now fixed.
+
+Head (R4, measured on turntable view 0 and the clean bay): helmet/horn/fin silhouette within 1-2 px (diff mostly yellow); horns 3-4 px thick straight blades, ours slightly thinner; no change made (nothing measurable beyond 1-2 px). Thighs (R5): widths agree (7-8 px at row 56 in the turntable; bay 12 px / 1.6 scale); fixed knee pad only.
+
+Why views 3 and 10 are low (Blender per-view IoU quoted in the brief .50/.62; the parts_overlay renders give .76/.80): view 3 (3/4): largest difference is the near arm: ours reaches R+44 vs sprite +38 (and left -40 vs -39), the forearm is ~6 px too long in the 3/4 projection and the arm sits ~3 px too far back in depth, the gold fist block was 2x the sprite's (now thinner); second the chest back/spikes (fixed) and the shoulder plate lip. View 10 (rear): back plate/spikes (shortened), crotch gap, otherwise rows 10-60 within 1-2 px; the remaining error is the fin/horn pair and the arm tips (L-69 vs -67). NOT fixed: arm depth offset/length in 3/4 (pose/bone work, out of scope).
+
+Result (parts_overlay Blender render IoU views 0/3/5/10): .804/.760/.766/.802 -> .807/.759/.787/.806; colour mismatch 18.7/25.8/33.8/15.4 -> 17.0/25.4/28.4/16.5 %. Connectivity: floating 0, rest gaps 0, weak joints 0 (the first spike/back-plate edit left one floating back plate, rooted again). In-game strips m11/m10/m41/m42/m48 x colours 2/5/8 viewed: no gaps/popping; thigh paint patchiness in kicks is old.
