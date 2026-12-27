@@ -360,7 +360,40 @@ static func pose_globals(sk: Skeleton3D, rest: Array, pose: Dictionary) -> Array
 	var sc: Variant = pose.get("scale")
 	if sc is Dictionary and not (sc as Dictionary).is_empty():
 		apply_stretch(sk, rest, g, sc as Dictionary)
+	apply_repair_adjust(sk, g, pose)
 	return g
+
+
+const REPAIR_ONLY_TAG: String = "_rp_"  # bones whose geometry exists only in the repair-bay pose
+const HIDDEN_SCALE: float = 0.0001
+
+
+## Repair-pose-only part adjustments (docs/comparison/KATANA_DETAILS.md stage 3). Non-destructive: it only edits the
+## returned global transforms, so any pose without `"repair": true` (fights, menus, turntable) is unchanged and nothing
+## persists on the skeleton. Bones named `*_rp_*` carry geometry that exists only in the repair bay: they collapse
+## (scale ~0) in every other pose. In a repair pose (`"repair": true`) `"adj": {bone: {offset: [x,y,z] skeleton units,
+## scale: [sx,sy,sz] in the bone's own axes about its origin (y = along the bone), hide: bool}}` is applied per bone
+## (the bone's skinned geometry only; children are not moved).
+static func apply_repair_adjust(sk: Skeleton3D, g: Array, pose: Dictionary) -> void:
+	var in_repair: bool = bool(pose.get("repair", false))
+	var adj: Dictionary = pose.get("adj", {}) if in_repair else {}
+	for bi: int in g.size():
+		var nm: String = sk.get_bone_name(bi)
+		var t: Transform3D = g[bi]
+		if REPAIR_ONLY_TAG in nm and not in_repair:
+			g[bi] = Transform3D(t.basis * Basis.from_scale(Vector3.ONE * HIDDEN_SCALE), t.origin)
+			continue
+		var a: Variant = adj.get(nm)
+		if not (a is Dictionary):
+			continue
+		var ad: Dictionary = a
+		if bool(ad.get("hide", false)):
+			g[bi] = Transform3D(t.basis * Basis.from_scale(Vector3.ONE * HIDDEN_SCALE), t.origin)
+			continue
+		var sc: Array = ad.get("scale", [1.0, 1.0, 1.0])
+		var off: Array = ad.get("offset", [0.0, 0.0, 0.0])
+		g[bi] = Transform3D(t.basis * Basis.from_scale(Vector3(float(sc[0]), float(sc[1]), float(sc[2]))),
+			t.origin + Vector3(float(off[0]), float(off[1]), float(off[2])))
 
 
 ## Optional per-frame limb stretch (pose entry `"scale": {bone: s}`): bone `s` is scaled by s along its own

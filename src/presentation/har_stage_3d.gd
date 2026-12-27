@@ -121,6 +121,7 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	if spin:
 		_setup_turntable()
 	_add_blob()
+	HarView3D.apply_pose(_sk, _rest, {}) # hides the repair-only bones (`_rp_`) outside the repair pose
 	_process(0.0)
 
 
@@ -383,10 +384,30 @@ static func _make_platform(r: float, t: float) -> Node3D:
 ## body rect: viewport height = model height).
 var repair: bool = false
 
+## Repair-pose-only part adjustments per har_id (see HarView3D.apply_repair_adjust): {bone: {offset, scale, hide}}.
+## Fights, menus and the turntable never read this table.
+## Katana (5): blades re-rooted toward the belt line, longer and thinner (R3); thighs/shins/feet pulled to the sprite's
+## leg layout, right leg and both feet narrower (R10-R12). Offsets are skeleton units (z = screen horizontal, -z = to the
+## viewer's right); the crest wings, V and chest spike pairs are `_rp_` bones shown by the repair pose alone.
+const REPAIR_PART_ADJ: Dictionary = {
+	5: {
+		"x_katana_blade_l": {"offset": [0.0, 0.02, -0.2], "scale": [0.6, 1.05, 0.6]},
+		"x_katana_blade_r": {"offset": [0.0, 0.02, 0.2], "scale": [0.6, 1.05, 0.6]},
+		"thigh_l": {"offset": [0.0, 0.0, -0.15]},
+		"shin_l": {"offset": [0.0, 0.0, -0.15]},
+		"foot_l": {"offset": [0.0, 0.0, -0.15], "scale": [1.0, 1.0, 0.8]},
+		"thigh_r": {"offset": [0.0, 0.0, -0.1], "scale": [1.0, 1.0, 0.8]},
+		"shin_r": {"offset": [0.0, 0.0, -0.1], "scale": [1.0, 1.0, 0.8]},
+		"foot_r": {"offset": [0.0, 0.0, -0.1], "scale": [1.0, 1.0, 0.8]},
+	},
+}
+
 
 ## fore_down: the forearm hangs straight down from the elbow (sprite arms bent like Nova's), not a straight rod.
-func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN) -> void:
+func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN, adj: Dictionary = {}) -> void:
 	repair = true
+	if adj.is_empty():
+		adj = REPAIR_PART_ADJ.get(har_id, {})
 	if _blob != null: # hangs in the repair cage: no floor contact
 		_blob.visible = false
 	_frames.clear()
@@ -454,7 +475,7 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: floa
 		var ft: Vector3 = fh.normalized() * cos(deg_to_rad(REPAIR_FIN_UP_DEG)) + fup * sin(deg_to_rad(REPAIR_FIN_UP_DEG))
 		var fq: Quaternion = Quaternion(fdir, ft.normalized())
 		pose["x_nova_fin_" + side2] = [fq.x, fq.y, fq.z, fq.w, 0.0, 0.0, 0.0]
-	HarView3D.apply_pose(_sk, _rest, {"b": pose})
+	HarView3D.apply_pose(_sk, _rest, {"b": pose, "repair": true, "adj": adj})
 	# orthographic framing on the model's bounds
 	var box: AABB = AABB()
 	var first: bool = true

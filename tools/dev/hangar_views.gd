@@ -17,6 +17,7 @@ var arm: float = 48.0
 var fore: bool = false
 var fore_out: float = NAN
 var blade: float = NAN
+var adj: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -31,6 +32,8 @@ func _initialize() -> void:
 			fore = true
 		elif a.begins_with("--fout="):
 			fore_out = float(a.substr(7))
+		elif a.begins_with("--adj="): # JSON {bone: {offset, scale, hide}} overriding HarStage3D.REPAIR_PART_ADJ
+			adj = JSON.parse_string(a.substr(6))
 		elif a.begins_with("--blade="):
 			blade = float(a.substr(8))
 		elif a.begins_with("--arm="):
@@ -83,7 +86,7 @@ func _make(grey: bool, repair: bool) -> HarStage3D:
 				id = k
 	st.set_har(id, [0, 0, 0], false, ramp(grey))
 	if repair:
-		st.set_repair_pose(arm, fore, fore_out, blade)
+		st.set_repair_pose(arm, fore, fore_out, blade, adj)
 	else:
 		# the hangar spins the model at its library yaw; the MECHLAB frame 0 is the pure FRONT view
 		st._model.basis = HarView3D.view_basis(90.0, true)
