@@ -27,3 +27,28 @@ Only CI-built `rolling`/`official` builds contain it: `data/build_info.json` (gi
   relaxation is used and may fail on some Android versions; REQUEST_INSTALL_PACKAGES is not yet in the preset.
 - Test override (dev/local only, never CI builds): `--update-url=http://127.0.0.1:PORT/ --allow-insecure-update-url
   [--update-fake-rev=r] [--update-target=<file>]`; `tools/dev/fake_update_server.py` serves a fake release.
+
+## Current updater (code map)
+
+- Files: `src/updater/update_logic.gd` (pure rules), `src/updater/updater.gd` (Control node added once by the
+  main menu; settings.gd holds `gameplay/updates` AUTO/ASK/OFF, config_menu.gd has the rows + CHECK NOW),
+  `src/updater/update_progress.gd` (pure progress state machine).
+- Base URL: `UpdateLogic.API_URL` (GitHub releases/tags/) + `channel_tag(kind)`: `rolling` for kind=rolling,
+  empty (no check) otherwise; official channel = `latest` later. Downloads must start with `DOWNLOAD_PREFIX`.
+  Dev override: `--update-url=` + `--allow-insecure-update-url` (only non-CI builds) reads `<url>/release.json`.
+- Asset per platform: `UpdateLogic.SUFFIX[OS.get_name()]` (Linux AppImage, Windows exe, Android apk).
+- Updater states (`Updater.St`): IDLE, CHECKING, DOWNLOADING, READY, COUNTDOWN, INSTALLING, DONE. Failures are
+  silent (`_fail` -> IDLE, `note` only after CHECK NOW).
+- Network: non-blocking `HTTPRequest` (threads) for release JSON, SHA256SUMS and the asset (`download_file` to
+  `user://updates/<name>.part`, then verify size + sha256, rename).
+- Signals: `progress_changed(prog: UpdateProgress)` (new). Install per platform: Linux atomic replace of
+  `$APPIMAGE` + relaunch (else copy to Downloads); Windows detached .bat helper; Android system installer.
+
+## Progress state machine (UpdateProgress)
+
+States CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, VERIFYING, INSTALLING, ERROR, CANCELLED, DISABLED_LOCAL.
+`on_progress(downloaded, total, now_msec)` returns percent (-1 = indeterminate); speed is an EMA with
+tau 3 s; `eta_seconds()` = remaining / speed. `Updater._process` polls `get_downloaded_bytes()` /
+`get_body_size()` each frame (`download_chunk_size` 64 KiB) and emits `progress_changed`; `Updater.cancel()`
+aborts and deletes the `.part` file. Throttled test server: `tools/dev/fake_update_server2.py PORT DIR REV
+[VER] --rate=2MB/s --fail-at=50% --size=40MB`.

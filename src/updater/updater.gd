@@ -6,10 +6,13 @@
 class_name Updater
 extends Control
 
+signal progress_changed(prog: UpdateProgress)
+
 enum St { IDLE, CHECKING, DOWNLOADING, READY, COUNTDOWN, INSTALLING, DONE }
 
 const DIR: String = "user://updates"
 const TIMEOUT_S: float = 8.0
+const CHUNK_BYTES: int = 65536
 
 ## Set by the main menu: true when nothing else is on screen (no intro, config, story, submenu).
 var idle_check: Callable = Callable()
@@ -18,6 +21,8 @@ var release: Dictionary = {}
 var info: Dictionary = {}
 var override_url: String = ""
 var progress: float = 0.0
+## Progress state machine (docs/design/UPDATER.md); UI binds to progress_changed.
+var prog: UpdateProgress = UpdateProgress.new()
 var note: String = ""
 var _http: HTTPRequest
 var _file: String = ""
@@ -78,6 +83,8 @@ func _fetch(url: String, to_file: String = "") -> void:
 	_http.timeout = TIMEOUT_S if to_file == "" else 0.0
 	_http.download_file = to_file
 	_http.use_threads = true
+	if to_file != "":
+		_http.download_chunk_size = CHUNK_BYTES
 	add_child(_http)
 	if to_file == "":
 		_http.request_completed.connect(_on_text)
@@ -90,6 +97,8 @@ func _fetch(url: String, to_file: String = "") -> void:
 
 func _check() -> void:
 	state = St.CHECKING
+	prog.begin_check()
+	progress_changed.emit(prog)
 	note = ""
 	_fetch(_api_url())
 	_pending = "release"
@@ -108,11 +117,15 @@ func _on_text(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 		var rev: String = String(info.rev)
 		if not UpdateLogic.is_newer(rev, int(info.built_at), release, String(info.version)):
 			state = St.IDLE
+			prog.set_up_to_date()
+			progress_changed.emit(prog)
 			note = "UP TO DATE" if _manual else ""
 			return
 		if UpdateLogic.attempted(DIR, String(release.rev), rev):
 			state = St.IDLE
 			return # this rev was already tried from this build: never loop
+		prog.set_available(String(info.version), String(release.get("version", release.get("rev", ""))), UpdateLogic.channel_tag(String(info.kind)), int(release.get("size", 0)), String(release.get("notes", "")))
+		progress_changed.emit(prog)
 		_show_t = 6.0
 		_sha = ""
 		if String(release.sums_url) != "":
@@ -131,6 +144,8 @@ func _download() -> void:
 	_file = DIR.path_join(String(release.name))
 	state = St.DOWNLOADING
 	progress = 0.0
+	prog.begin_download()
+	progress_changed.emit(prog)
 	_pending = "file"
 	_fetch(String(release.url), ProjectSettings.globalize_path(_file + ".part"))
 
@@ -141,6 +156,8 @@ func _on_file(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray
 		DirAccess.remove_absolute(part)
 		_fail("download failed")
 		return
+	prog.begin_verify()
+	progress_changed.emit(prog)
 	if not UpdateLogic.verify_file(part, int(release.size), _sha):
 		DirAccess.remove_absolute(part)
 		_fail("verification failed")
@@ -150,7 +167,23 @@ func _on_file(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray
 	progress = 1.0
 
 
+## Aborts a running download and deletes the partial file.
+func cancel() -> void:
+	if state != St.DOWNLOADING:
+		return
+	if _http != null:
+		_http.cancel_request()
+		_http.queue_free()
+		_http = null
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(_file + ".part"))
+	state = St.IDLE
+	prog.cancel()
+	progress_changed.emit(prog)
+
+
 func _fail(why: String) -> void:
+	prog.fail(why)
+	progress_changed.emit(prog)
 	state = St.IDLE
 	note = "UPDATE CHECK FAILED" if _manual else ""
 	push_warning("updater: " + why) # silent for the player
@@ -162,6 +195,9 @@ func _process(delta: float) -> void:
 		progress = float(_http.get_downloaded_bytes()) / float(_http.get_body_size())
 	elif state == St.DOWNLOADING and int(release.get("size", 0)) > 0 and _http != null:
 		progress = float(_http.get_downloaded_bytes()) / float(release.size)
+	if state == St.DOWNLOADING and _http != null:
+		prog.on_progress(_http.get_downloaded_bytes(), _http.get_body_size(), Time.get_ticks_msec())
+		progress_changed.emit(prog)
 	var idle: bool = idle_check.is_valid() and idle_check.call()
 	if state == St.READY and UpdateLogic.should_apply(_mode() if _mode() != "OFF" or _manual else "OFF", true, idle, false, false):
 		var cd: int = UpdateLogic.countdown_for(_mode())
@@ -191,6 +227,8 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Applies the verified download. Returns "" on success (the game quits/relaunches), else an error.
 func install() -> String:
 	state = St.INSTALLING
+	prog.begin_install()
+	progress_changed.emit(prog)
 	UpdateLogic.record_attempt(DIR, String(release.rev), String(info.rev))
 	var path: String = ProjectSettings.globalize_path(_file)
 	var err: String = ""
