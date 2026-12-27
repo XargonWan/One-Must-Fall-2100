@@ -206,9 +206,9 @@
     "wing_tip_l"
    ],
    "faces_per_channel": {
-    "primary": 20,
-    "tertiary": 170,
-    "secondary": 48
+    "primary": 75,
+    "tertiary": 154,
+    "secondary": 96
    },
    "material": "gargoyle_equipment_wing_l_paint",
    "stats": {}
@@ -231,9 +231,9 @@
     "wing_tip_r"
    ],
    "faces_per_channel": {
-    "primary": 20,
-    "tertiary": 170,
-    "secondary": 48
+    "primary": 75,
+    "tertiary": 154,
+    "secondary": 96
    },
    "material": "gargoyle_equipment_wing_r_paint",
    "stats": {}

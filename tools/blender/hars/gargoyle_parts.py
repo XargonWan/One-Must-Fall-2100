@@ -151,7 +151,7 @@ _add = adder(PARTS)
 # parts not listed stay on x_gargoyle_wing (rides on wing_root, the inner wing)
 _WING_BONE = {n: "wing_mid" for n in ("membrane_mid", "finger_b", "finger_c", "joint_w1", "top_claw0", "top_claw1",
                                       "top_claw2", "top_claw3", "rib3", "rib4")}
-_WING_BONE.update({n: "wing_tip" for n in ("membrane_out", "spar1", "edge", "edge2", "finger_a", "rib0", "rib1", "rib2")})
+_WING_BONE.update({n: "wing_tip" for n in ("membrane_out", "spar1", "edge", "edge2", "finger_a")})
 
 
 def add(name, bone, part, both=False):
@@ -264,21 +264,29 @@ N2 = (-16.0, -21.5, 21.8)    # notch
 TC = (-10.0, -14.0, 14.6)    # finger tip, inner
 _W = {k: np.array(v) for k, v in dict(R1=R1, R2=R2, W1=W1, W2=(-34.0, -51.5, 38.0), W5=W5, TA=TA, N1=N1, TB=TB,
                                       N2=N2, TC=TC).items()}
-# three membrane sectors between the finger ribs (convex pieces, gold)
-add("membrane_out", "x_gargoyle_wing", slab([_W[k] for k in ("W1", "W2", "W5", "TA", "N1")], 0.9, P), both=True)
-add("membrane_mid", "x_gargoyle_wing", slab([_W[k] for k in ("W1", "N1", "TB", "N2")], 0.9, P), both=True)
-add("membrane_in", "x_gargoyle_wing", slab([_W[k] for k in ("W1", "N2", "TC", "R2", "R1")], 0.9, P), both=True)
-for _n, (_a, _b, _r) in dict(spar0=("R1", "W1", 1.7), spar1=("W1", "W2", 1.4), edge=("W2", "W5", 1.0),
-                             edge2=("W5", "TA", 0.9), finger_a=("W1", "TA", 1.0), finger_b=("W1", "TB", 1.0),
-                             finger_c=("W1", "TC", 0.9), root=("R1", "R2", 1.3)).items():
-    add(_n, "x_gargoyle_wing", tube(_W[_a], _W[_b], _r, _r * 0.7, T), both=True)
-# thin blue ribs fanning across the gold (the sprite shows ~3 lines per sector): from the spar joint to points
-# on the trailing edge
-_ribs = [("W2", "W5", 0.5), ("W5", "TA", 0.6), ("TA", "N1", 0.5), ("N1", "TB", 0.45), ("TB", "N2", 0.5),
-         ("N2", "TC", 0.5), ("TC", "R2", 0.5)]
-for _k, (_a, _b, _t) in enumerate(_ribs):
-    _q = _W[_a] + (_W[_b] - _W[_a]) * _t
-    add(f"rib{_k}", "x_gargoyle_wing", tube(_W["W1"] + (_q - _W["W1"]) * 0.12, _q, 0.55, 0.45, T), both=True)
+# 8 rib tips along the trailing edge (7 strips), notches pulled 8% toward W1 -> scalloped edge; strips are thin
+# gold shells between thick blue ribs (sprite: ~7 ribs, deep chevron scallops, wide blue spars)
+_tips = [_W["W2"], _W["W5"], _W["TA"], (_W["TA"] + _W["TB"]) / 2, _W["TB"], (_W["TB"] + _W["TC"]) / 2, _W["TC"], _W["R2"]]
+for _k in range(7):
+    _nt = (_tips[_k] + _tips[_k + 1]) / 2
+    _nt = _nt + (_W["W1"] - _nt) * 0.08
+    _bn = "wing_tip" if _k < 3 else ("wing_mid" if _k < 5 else "x_gargoyle_wing")
+    _add(f"strip{_k}a", _bn, slab([_W["W1"], _tips[_k], _nt], 0.8, P), both=True)
+    _add(f"strip{_k}b", _bn, slab([_W["W1"], _nt, _tips[_k + 1]], 0.8, P), both=True)
+_add("strip_root", "x_gargoyle_wing", slab([_W["R1"], _W["W1"], _W["R2"]], 0.8, P), both=True)
+for _k, _q in enumerate(_tips):
+    _add(f"rib{_k}", "wing_tip" if _k < 3 else ("wing_mid" if _k < 6 else "x_gargoyle_wing"), tube(_W["W1"], _q, 1.1, 0.5, T), both=True)
+for _n, (_a, _b, _r) in dict(spar0=("R1", "W1", 2.0), spar1=("W1", "W2", 1.5), edge=("W2", "W5", 1.0),
+                             edge2=("W5", "TA", 0.9)).items():
+    _add(_n, "x_gargoyle_wing" if _n == "spar0" else "wing_tip", tube(_W[_a], _W[_b], _r, _r * 0.7, T, n=8), both=True)
+# leading-edge spikes (sprite: red hooks along the top spar)
+for _k, _t in enumerate((0.35, 0.7)):
+    _c = _W["R1"] + (_W["W1"] - _W["R1"]) * _t
+    for _j, _prt in enumerate(claw([tuple(_c), tuple(_c + [-1.0, -1.0, 3.0]), tuple(_c + [-2.0, -2.5, 5.5])], 1.0)):
+        _add(f"spike{_k}_{_j}", "x_gargoyle_wing", _prt, both=True)
+_c = _W["W2"]
+for _j, _prt in enumerate(claw([tuple(_c), tuple(_c + [-2.0, -2.0, 2.5]), tuple(_c + [-5.0, -3.0, 4.0])], 1.2)):
+    _add(f"spike_tip_{_j}", "wing_tip", _prt, both=True)
 add("joint_w1", "x_gargoyle_wing", joint(tuple(_W["W1"]), 2.0, "x", T, sides=8, hl=1.6), both=True)
 # red claws: top joint (front rows 0-8 cols 34 -> 23: curls up and out), outer tip, thumb horn at the root
 _c = _W["W1"]

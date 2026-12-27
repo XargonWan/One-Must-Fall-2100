@@ -119,3 +119,16 @@ the old rigid wing scored higher because the CURRENT wing geometry is much small
 sprite half-span ~75 px, membrane hangs below the spar only): the poses point the right way (m48 wings spread V, m1 trailing) but
 cannot cover the sprite wing. Honest conclusion: the pose gain waits for PLAN STEP 2 (wing geometry), then re-run
 `gargoyle_pose_overrides.py` with a `--targets` of all measured frames and re-pick per frame.
+
+## STEP 2 (partial): wing geometry per sprite
+
+Measured (mechlab turntable channel maps, rows 0-45, `tools/comparison/gargoyle_wing_sheet.py`): sprite wing span ~122 px (views 0/10), 59 px
+side (5); channel pixels view 0 P580/S452/T1312, view 10 P1355/S195/T1270. In the channel maps the membrane is P (gold, palette
+32-47 range under default scheme, NOT red), spars/ribs T (blue), claws/hooks S (red); there is no fixed-white pixel in the wing.
+Trailing edge: ~7 strips between thick blue ribs, shallow chevron scallops.
+Model change: box root tube removed; 7 gold strips (two triangles each, notch pulled 8% to the joint) between 8 tapered blue ribs
+(r 1.1 -> 0.5) fanning from W1, root fill R1-W1-R2, thicker 8-sided spars, red leading-edge spikes (2 on the spar + 1 at the tip).
+Same bones, so poses stay valid. Result: view 0/3/5/10/15 IoU 0.751/.715/.798/.757/.710 -> 0.750/.724/.792/.758/.714 (mean 0.746 -> 0.748);
+channel mismatch 35.7% -> 37.3% (not improved). Deeper notches (12-30%) lowered IoU (0.72/0.70), so kept shallow.
+Not done: hangar overlay / strips rerun, true white spikes, ribs not yet matched to the sprite's chevron layout; pose re-pick produced
+no new geometry-dependent targets (solver aims the same bones), poses.json left unchanged.
