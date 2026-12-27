@@ -298,15 +298,24 @@ _W = {k: np.array(v) for k, v in dict(R1=R1, R2=R2, W1=W1, W2=(-34.0, -51.5, 38.
 # 8 rib tips along the trailing edge (7 strips), notches pulled 8% toward W1 -> scalloped edge; strips are thin
 # gold shells between thick blue ribs (sprite: ~7 ribs, deep chevron scallops, wide blue spars)
 _tips = [_W["W2"], _W["W5"], _W["TA"], (_W["TA"] + _W["TB"]) / 2, _W["TB"], (_W["TB"] + _W["TC"]) / 2, _W["TC"], _W["R2"]]
+_GF = 0.12   # gold starts this fraction of the way from the W1 hub to the trailing edge (blue panel near the root)
+_RIBW = 0.84  # lateral shrink of the gold panels toward their centre line (thicker blue ribs between them)
 for _k in range(7):
     _nt = (_tips[_k] + _tips[_k + 1]) / 2
     _nt = _nt + (_W["W1"] - _nt) * 0.05
     _bn = "wing_tip" if _k < 3 else ("wing_mid" if _k < 5 else "x_gargoyle_wing")
-    _add(f"strip{_k}a", _bn, slab([_W["W1"], _tips[_k], _nt], 1.2, P), both=True)
-    _add(f"strip{_k}b", _bn, slab([_W["W1"], _nt, _tips[_k + 1]], 1.2, P), both=True)
-_add("strip_root", "x_gargoyle_wing", slab([_W["R1"], _W["W1"], _W["R2"]], 1.2, P), both=True)
+    _c0 = (_tips[_k] + _nt + _tips[_k + 1]) / 3
+    _g = lambda q: _c0 + (q - _c0) * _RIBW
+    _in = lambda q: _W["W1"] + (q - _W["W1"]) * _GF
+    _ta, _tn, _tb = _g(_tips[_k]), _g(_nt), _g(_tips[_k + 1])
+    for _h, (_p, _q) in enumerate(((_ta, _tn), (_tn, _tb))):
+        _add(f"strip{_k}{'ab'[_h]}", _bn, slab([_in(_p), _p, _q], 1.0, P), both=True)
+        _add(f"strip{_k}{'ab'[_h]}x", _bn, slab([_in(_p), _q, _in(_q)], 1.0, P), both=True)
+    _add(f"panel{_k}a", _bn, slab([_W["W1"], _in(_tips[_k]), _nt], 1.0, T), both=True)
+    _add(f"panel{_k}b", _bn, slab([_W["W1"], _nt, _in(_tips[_k + 1])], 1.0, T), both=True)
+_add("strip_root", "x_gargoyle_wing", slab([_W["R1"], _W["W1"], _W["R2"]], 1.0, T), both=True)
 for _k, _q in enumerate(_tips):
-    _add(f"rib{_k}", "wing_tip" if _k < 3 else ("wing_mid" if _k < 6 else "x_gargoyle_wing"), tube(_W["W1"], _q, 1.1, 0.5, T), both=True)
+    _add(f"rib{_k}", "wing_tip" if _k < 3 else ("wing_mid" if _k < 6 else "x_gargoyle_wing"), tube(_W["W1"], _q, 1.3, 0.7, T), both=True)
 for _n, (_a, _b, _r) in dict(spar0=("R1", "W1", 2.0), spar1=("W1", "W2", 1.5), edge=("W2", "W5", 1.0),
                              edge2=("W5", "TA", 0.9)).items():
     _add(_n, "x_gargoyle_wing" if _n == "spar0" else "wing_tip", tube(_W[_a], _W[_b], _r, _r * 0.7, T, n=8), both=True)
