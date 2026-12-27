@@ -185,9 +185,7 @@ add("crest", "head", prism("y", -0.8, 0.8, [(SZ(14.0), SX(8.5)), (SZ(11.2), SX(1
 
 # ---------------------------------------------------------------- torso: side cols 5-21, front chest cols 50-71
 # (hw 10.5) rows 25-31 tapering to the waist (hw 4) rows 40-47
-# neck top runs ~4 px up INTO the hood (connectivity: head overlaps neck >= 2.2 px at rest)
-add("neck", "neck", loft("z", [(SZ(24.0), ell(3.5, 0.0, 4.0, 4.0, 8)), (SZ(20.5), ell(3.8, 0.0, 3.4, 3.4, 8)),
-                              (Z_CHIN + 5.0, ell(3.9, 0.0, 2.8, 2.8, 8))], T))
+add("neck", "neck", loft("z", [(SZ(24.0), ell(3.5, 0.0, 4.0, 4.0, 8)), (SZ(20.5), ell(3.8, 0.0, 3.4, 3.4, 8))], T))
 add("chest", "chest", loft("z", [   # barrel chest (sprite: ~24 px wide at the shoulders, leaning forward), see GARGOYLE_DETAILS.md
     (SZ(41.0), rect(SX(8.0), SX(20.5), -4.6, 4.6, 1.5)),
     (SZ(36.0), rect(SX(5.5), SX(21.0), -8.0, 8.0, 2.4)),
@@ -200,21 +198,7 @@ add("chest", "chest", loft("z", [   # barrel chest (sprite: ~24 px wide at the s
 for _k, (_r, _hw) in enumerate(((25.5, 8.5), (28.0, 10.5), (30.5, 10.0), (33.0, 8.0))):
     _xf = SX(3.3 + 0.35 * (_r - 28.0) * 0.0)
     _xs = float(np.interp(_r, [22.5, 24.5, 27.0, 31.0, 36.0], [SX(8.0), SX(4.5), SX(3.0), SX(3.5), SX(5.5)]))  # chest front at this row
-    add(f"rib{_k}", "chest", box((min(_xf, _xs) - 1.6, -_hw, SZ(_r) - 0.55), (_xf + 0.7, _hw, SZ(_r) + 0.55), W, 0.3))
-# SOLID CORES (T): closed blocks buried under the barrel chest / rib slats and the pelvis, so nothing is see-through from
-# any yaw; chest_core overlaps abdomen and neck, pelvis_core overlaps abdomen and both hip joints/thigh tops
-add("chest_core", "chest", loft("z", [
-    (SZ(42.5), rect(SX(9.5), SX(19.5), -3.6, 3.6, 1.0)),
-    (SZ(36.0), rect(SX(7.0), SX(20.0), -6.5, 6.5, 1.5)),
-    (SZ(30.0), rect(SX(6.0), SX(20.0), -9.0, 9.0, 2.0)),
-    (SZ(26.0), rect(SX(6.0), SX(19.5), -9.5, 9.5, 2.0)),
-    (SZ(22.0), rect(SX(9.0), SX(17.0), -4.5, 4.5, 1.5)),
-], T))
-add("pelvis_core", "pelvis", loft("z", [
-    (Z_HIPJ + 5.0, rect(LEG_X - 4.0, LEG_X + 4.0, -6.0, 6.0, 1.2)),
-    (Z_HIPJ, rect(LEG_X - 4.8, LEG_X + 4.6, -8.5, 8.5, 1.4)),
-    (Z_HIPJ - 3.5, rect(LEG_X - 4.4, LEG_X + 4.2, -8.0, 8.0, 1.4)),
-], T))
+    add(f"rib{_k}", "chest", box((min(_xf, _xs) - 1.6, -_hw, SZ(_r) - 0.55), (_xf + 0.7, _hw, SZ(_r) + 0.55), W, 0.3))  # back face sunk into the chest (flat decal)
 add("abdomen", "spine", loft("z", [
     (SZ(49.0), rect(SX(11.0), SX(20.0), -4.4, 4.4, 1.4)),
     (SZ(44.0), rect(SX(9.5), SX(20.5), -4.2, 4.2, 1.4)),
@@ -237,13 +221,13 @@ for _k in range(6):  # gill ribs: flat painted-style slats flush on the grille (
 # at the shoulder (cols 48-50) and elbow (cols 24-26, rows 31-38), C-shaped red pincers (cols 0-9, rows 30-38)
 add("upperarm", "upperarm", loft("y", [(-9.5, ell(Z_SHO, ARM_X, 1.6, 1.6, 6)), (-Y_ELB, ell(Z_SHO, ARM_X, 1.5, 1.5, 6))], T),
     both=True)
-add("forearm", "forearm", loft("y", [(-Y_ELB + 1.2, ell(Z_SHO, ARM_X, 1.5, 1.5, 6)), (-Y_WRI - 0.5, ell(Z_SHO, ARM_X, 1.4, 1.4, 6))],
+add("forearm", "forearm", loft("y", [(-Y_ELB, ell(Z_SHO, ARM_X, 1.5, 1.5, 6)), (-Y_WRI - 0.5, ell(Z_SHO, ARM_X, 1.4, 1.4, 6))],
                                T), both=True)
 add("elbow", "forearm", joint((ARM_X, FY(25.0), Z_SHO), 3.8, "y", S, sides=8, hl=1.3), both=True)
 add("sho_disc", "upperarm", joint((ARM_X, FY(49.0), Z_SHO), 2.6, "y", S, sides=8, hl=1.0), both=True)
 # small pincers (sprite R5: thin red C hooking outward-up, ~9 px long): small wrist block overlapping the forearm end
 # + two slim tapered claw lobes, the upper one hooking up at the tip, the lower one curling up slightly
-add("wrist", "hand", box((ARM_X - 1.5, -Y_WRI - 2.6, Z_SHO - 1.6), (ARM_X + 1.5, -Y_WRI + 3.0, Z_SHO + 1.6), S, 0.6),
+add("wrist", "hand", box((ARM_X - 1.5, -Y_WRI - 2.6, Z_SHO - 1.6), (ARM_X + 1.5, -Y_WRI + 1.8, Z_SHO + 1.6), S, 0.6),
     both=True)
 for _j, _hp in enumerate((
         [(ARM_X, -Y_WRI - 1.0, Z_SHO + 0.8), (ARM_X, -Y_WRI - 4.0, Z_SHO + 1.8), (ARM_X, -Y_WRI - 7.0, Z_SHO + 3.2),
@@ -255,11 +239,10 @@ for _j, _hp in enumerate((
 
 # ---------------------------------------------------------------- legs: thin, A stance (front: hip cols 56-60,
 # knee cols 54-57, ankle cols 51-53; side: thigh cols 12-20 -> shin cols 14-19)
-add("hip", "pelvis", joint((LEG_X, -HIP_Y, Z_HIPJ + 0.5), 3.4, "y", T, sides=8, hl=3.2), both=True)
+add("hip", "pelvis", joint((LEG_X, -HIP_Y, Z_HIPJ + 0.5), 2.6, "y", T, sides=8, hl=2.4), both=True)
 add("thigh", "thigh", loft("z", [
     (Z_KNEE + 1.5, rect(LEG_X - 3.6, LEG_X + 3.0, -KNEE_Y - 2.3, -KNEE_Y + 2.3, 1.2)),
     (Z_HIPJ, rect(LEG_X - 4.6, LEG_X + 4.4, -HIP_Y - 2.7, -HIP_Y + 2.7, 1.4)),
-    (Z_HIPJ + 7.0, rect(LEG_X - 4.4, LEG_X + 4.2, -HIP_Y - 2.6, -HIP_Y + 2.6, 1.4)),
 ], T), both=True)
 # knee block: overlaps thigh end and shin start (>= 1.5 px both ways)
 add("knee", "shin", joint((LEG_X - 0.5, -KNEE_Y, Z_KNEE), 3.0, "y", T, sides=8, hl=3.0), both=True)
@@ -279,7 +262,7 @@ add("hock", "shin", joint((_HX - 0.6, -_YH, _ZH), 2.8, "y", T, sides=8, hl=2.8),
 # feet: three red talons fanned forward (front: crescent cols 43-57 rows 78-88; side: talons to col 5),
 # heel spur behind
 _ank = np.array([LEG_X + 0.5, -ANK_Y, Z_ANKLE - 1.5])
-add("ankle", "foot", joint((_ank[0], _ank[1], _ank[2] + 0.7), 2.0, "y", T, sides=8, hl=2.8), both=True)  # top pokes 2 px up into the shin
+add("ankle", "foot", joint(tuple(_ank), 2.0, "y", T, sides=8, hl=2.2), both=True)
 # crescent/fan foot (sprite R7): a small hub pad under the ankle + three slim tapered claws that fan out, sweep
 # down and curl UP/forward at the tips (front view: red U with up-curled tips; side view: fan reaching forward)
 _zp = Z_ANKLE - 1.2
@@ -310,14 +293,30 @@ for _j, _prt in enumerate(claw([tuple(_ank), tuple(_ank + [-3.0, 0, -1.0]), tupl
                                 tuple(_ank + [-8.0, 0, -8.0])], 1.7, T, 8)):
     add(f"spur_{_j}", "foot", _prt, both=True)
 
-# shoulder-blade block (T) on wing_root: bridges the chest back (>= 2.5 px buried in the chest) and the wing root /
-# first spar (R1, R2 inside it), so the wing root never floats in any pose
-add("scapula", "wing_root", loft("z", [
-    (38.0, rect(-7.0, -0.5, -13.0, -4.5, 1.2)),
-    (30.0, rect(-8.0, -0.5, -14.0, -4.0, 1.2)),
-    (21.0, rect(-7.5, -0.5, -12.0, -4.5, 1.2)),
-    (14.5, rect(-6.5, -1.0, -10.0, -5.0, 1.0)),
-], T), both=True)
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_neck_head': ('head', 'z', 37.402, 45.152, (4.0, -0.5), 1.6, T, False),
+    'conn_abdomen_chest': ('chest', 'z', 16.65, 22.05, (3.0, 0.0), 1.6, T, False),
+    'conn_hip_thigh': ('thigh', 'z', 7.462, 12.862, (1.0, -3.5), 1.3, T, True),
+    'conn_ankle_shin': ('shin', 'z', -19.785, -16.605, (2.5, -7.05), 1.6, T, True),
+    'conn_wrist_forearm': ('forearm', 'y', -51.72, -46.32, (25.498, 0.5), 0.6, S, True),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
 
 # ---------------------------------------------------------------- wings (x_gargoyle_wing): gold membranes on blue
 # spars; leading spar R1 -> W1 -> W2, finger ribs from W1 to the trailing edge
@@ -375,3 +374,7 @@ _c = np.array([-2.0, -13.0, 27.5])
 for _j, _prt in enumerate(claw([tuple(_c), tuple(_c + [-1.5, -8.0, 4.5]), tuple(_c + [-3.0, -16.0, 7.5]),
                                 tuple(_c + [-4.0, -23.0, 7.0])], 1.6)):
     add(f"thumb{_j}", "x_gargoyle_wing", _prt, both=True)
+# wing root pin (chest bone): the first spar and the root plate only touch the chest back (thin plate + tube, gap 0.17), no pin fits with margin 0.6;
+# a 1 px pin runs from deep inside the chest into the spar cap, visible as a 1 px stub at the root edge
+add("conn_wingroot_chest", "chest", tube(np.array([-1.0, -9.0, 35.4]), np.array([-5.4, -9.0, 35.4]), 1.0, 1.0, T, n=8), both=True)
+add("conn_thumb_upperarm", "upperarm", tube(np.array([-1.0, -13.0, 25.3]), np.array([-1.2, -13.0, 27.6]), 0.45, 0.45, T, n=8), both=True)  # thumb horn root <-> upper arm
