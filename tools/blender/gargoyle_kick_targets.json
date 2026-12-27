@@ -18,7 +18,8 @@
     "toe": [
      110,
      43
-    ]
+    ],
+    "stretch": true
    },
    {
     "hip": [
@@ -39,7 +40,7 @@
     ]
    }
   ],
-  "arms": [
+  "arms_read": [
    {
     "shoulder": [
      75,
@@ -75,7 +76,8 @@
     "toe": [
      121,
      30
-    ]
+    ],
+    "stretch": true
    },
    {
     "hip": [
@@ -96,7 +98,7 @@
     ]
    }
   ],
-  "arms": [
+  "arms_read": [
    {
     "shoulder": [
      75,
@@ -132,7 +134,8 @@
     "toe": [
      123,
      22
-    ]
+    ],
+    "stretch": true
    },
    {
     "hip": [
@@ -153,7 +156,7 @@
     ]
    }
   ],
-  "arms": [
+  "arms_read": [
    {
     "shoulder": [
      75,

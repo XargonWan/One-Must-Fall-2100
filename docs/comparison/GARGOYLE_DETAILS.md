@@ -206,3 +206,10 @@ Retry with the arm targets added (`arms` entries in gargoyle_kick_targets.json, 
 f2 0.685 -> 0.61/0.60, f3 0.627 -> 0.54/0.57; the sheet shows the model's kicking leg still hanging while the arm reaches, so poses.json stays on the old
 frames (not applied). The stored library already extends the arm and raises thigh_r; the remaining defect (lint: m41 foot_r in head 0.74-0.87) is
 therefore a model/bone-length or hip-offset problem (leg bones shorter than the sprite's ~45 px leg), to fix by lengthening the leg before any retarget.
+
+### Kick limb stretch tried (m41 f1-f3), not kept
+`"stretch": true` on the kicking-leg targets (first leg of 41:1..3) and the arm targets renamed `arms_read` (so only legs are solved), applied with
+`gargoyle_pose_overrides.py --targets tools/blender/gargoyle_kick_targets.json --only 41:1,41:2,41:3`: scales thigh/shin_r 1.08 (f1), 1.37 (f2), thigh/shin_l 1.47 (f3).
+The foot now leaves the head area and reaches toward the sprite foot, but silhouette IoU old -> new f1 0.684 -> 0.592, f2 0.685 -> 0.613, f3 0.627 -> 0.589
+(all worse than the -0.03 tolerance, the old arm-driven reach covers more of the sprite), so poses.json stays on the old frames. Flags are kept in the
+targets file for a retry once the arm/leg roles are settled.
