@@ -191,9 +191,9 @@ add("shirt", "chest", loft("z", [
     (FT(36.0), rect(XF(3.0) - 1.0, XB(13.4) + 1.0, YL(50.0), YR(72.0), 3.0)),
     (FT(30), rect(CX0 - 0.6 - JK, CX1 + 0.4 + JK, YL(50.5) + SH, YR(71.5) - SH, 3.5)),
     (FT(25), rect(CX0 - JK, CX1 + JK, YL(48) + SH, YR(74) - SH, 3.8)),
-    (FT(19), rect(CX0 - JK, CX1 + JK, YL(45.5) + 0.3, YR(76.5) - 0.3, 3.8)),
-    (FT(15.2), rect(CX0 - JK - 0.2, CX1 + JK + 0.2, YL(43.5), YR(78.5), 3.0)),
-    (FT(14.2), rect(XF(4.5), XB(11.5), YL(53), YR(69), 1.5)),
+    (FT(19), rect(CX0 - JK, CX1 + JK, YL(47.3), YR(74.7), 3.8)),
+    (FT(16.0), rect(CX0 - JK - 0.2, CX1 + JK + 0.2, YL(45.5), YR(76.5), 3.0)),
+    (FT(15.0), rect(XF(4.5), XB(10.0), YL(53), YR(69), 1.5)),
 ], P))
 # blue jacket lapels (thin plates, outer face = jacket face, inner face buried 0.5 px in the shirt): inner edge follows
 # the V (front cols 49 -> 58.4 from row 15.2 to 34.2), outer edge the chest side; front and back (view 10: same stripes)
@@ -204,16 +204,37 @@ def _lz(p):
     return FT(p - 1.6)
 
 
-_V = [(15.6, 12.7), (18.5, 11.8), (19.5, 11.4), (26.5, 7.6), (31.5, 4.5), (34.5, 2.5), (35.5, 1.7), (36.5, 0.9), (37.4, 0.15)]
-_lap = [(YL(46.4), _lz(15.6)), (YL(45.3), _lz(19.5)), (YL(50.0), _lz(31.5)), (YL(53.4), _lz(34.5)),
-        (YL(56.8), _lz(36.5)), (YL(60.6), _lz(37.8))]
-_lap += [(-h - 0.25, _lz(p)) for p, h in reversed(_V)]
+_V = [(17.2, 12.1), (18.6, 11.85), (19.5, 11.4), (26.5, 7.6), (31.5, 4.5), (34.5, 2.5), (35.5, 1.7), (36.5, 0.9), (37.4, 0.15)]
+_LO = [(46.0, 17.2), (45.6, 18.6), (45.3, 19.5), (50.0, 31.5), (53.4, 34.5), (56.8, 36.5), (60.6, 37.8)]  # outer (col, row)
+FRONT_LAPEL_TOP = 18.6  # far lapel (view 3) shows blue only from row ~20; 18.6 keeps the view-0 V (row 16 merges)
+
+
+def _clip(chain, ptop):
+    """Polyline (a, p) with p ascending, cut at p = ptop (linear interpolation)."""
+    out = []
+    for (a0, p0), (a1, p1) in zip(chain, chain[1:]):
+        if p1 <= ptop:
+            continue
+        if p0 < ptop:
+            a0, p0 = a0 + (a1 - a0) * (ptop - p0) / (p1 - p0), ptop
+        if not out:
+            out.append((a0, p0))
+        out.append((a1, p1))
+    return out
+
+
+def _lapel(ptop):
+    """Lapel outline (y, z): outer chain down, inner V chain back up, top cut at apparent row ptop."""
+    o = _clip(_LO, ptop)
+    i = _clip([(h, p) for p, h in _V], ptop)
+    return [(YL(c), _lz(p)) for c, p in o] + [(-h - 0.25, _lz(p)) for h, p in reversed(i)]
+
+
 # red tail of the V below the lapels (sprite rows 35-36, 3 -> 2 px wide), a thin plate on the abdomen's top front
 add("v_tail", "chest", prism("x", CX0 - 3.0, CX0 - 0.35, [(-2.7, _lz(34.0)), (2.7, _lz(34.0)), (1.8, _lz(35.5)), (1.0, _lz(36.5)),
                                                           (0.25, _lz(37.4)), (-0.25, _lz(37.4)), (-1.0, _lz(36.5)),
                                                           (-1.8, _lz(35.5))], P))
-_lapb = _lap
-for _n, _x0, _x1, _pl in (("jacket_f", CX0 - JK - 0.5, CX0, _lap), ("jacket_b", CX1, CX1 + JK + 0.5, _lapb)):
+for _n, _x0, _x1, _pl in (("jacket_f", CX0 - JK - 0.5, CX0, _lapel(FRONT_LAPEL_TOP)), ("jacket_b", CX1, CX1 + JK + 0.5, _lapel(17.2))):
     add(_n, "chest", prism("x", _x0, _x1, _pl, T), both=True)
 # jacket side plates (blue, over the chest sides): front and back part, the red flank triangle shows between them
 for _n, _xa, _xb in (("jacket_sf", XF(2.4), XC(6.2)), ("jacket_sb", XC(9.8), XB(13.8))):
@@ -228,7 +249,7 @@ add("flank_tri", "chest", loft("z", [
 # gold shoulder caps (front rows 14-17 cols 41-46, side rows 14-17 cols 4-14) and the blue cones rooted in them,
 # pointing up-out (tip front col 37.5 row 9, base col 43.5 row 13)
 add("sho_cap", "chest", box((XF(4.6), YL(42.6), FB(16.6)), (XB(12.4), YR(46.0), FT(13.8)), P, chamfer=1.2), both=True)
-add("sho_spike", "chest", tube((XC(8.5), YC(44.6), FR(14.0)), (XC(8.5), YC(37.3), FR(8.8)), 2.6, 0.05, T, n=8),
+add("sho_spike", "chest", tube((XC(8.5), YC(44.6), FR(13.0)), (XC(8.5), YC(37.3), FR(8.2)), 2.3, 0.05, T, n=8),
     both=True)
 
 # ---------------------------------------------------------------- abdomen (spine)
@@ -302,7 +323,7 @@ add("spur", "foot", prism("y", _fy - 0.8, _fy + 0.8, [(Z_SOLE + 0.4, XB(12.5)), 
 AZ, AXC = FR(20.6), XC(8.5)
 # HD: each arm segment = two blue rods (top rows 17-19, bottom rows 22-24) with a flat gold bar between them
 # (rows 19-22), gold brackets at the shoulder, elbow (cols 21-26) and wrist; round blue wrist cap
-for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(41.5), YC(23.5)), ("fore", "forearm", YC(25.5), YL(8.6))):
+for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(44.5), YC(23.5)), ("fore", "forearm", YC(25.5), YL(8.6))):
     for _k, (_zc, _r) in enumerate(((FR(18.2), 1.55), (FR(22.9), 1.65))):
         add(f"{_n}_rod{_k}", _b, loft("y", [(_y0, ell(_zc, AXC, _r, _r * 1.15, 8)), (_y1, ell(_zc, AXC, _r, _r * 1.15, 8))],
                                       T), both=True)
