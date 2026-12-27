@@ -157,6 +157,24 @@ Model before: only a flat 1.3 px emblem plate and the fang tusks (tips at col 2)
 inside the slab so it is connected, chest>head overlap 3.0 px, tip at col 1, 4 px wide tapering to 2); the emblem plate is
 shortened to rows 32.6-34.4 above it. View 5 IoU 0.730 -> 0.744, views 0/3 0.741/0.750 -> 0.743/0.751.
 
+## Wheel assembly reading
+
+Owner: "two PARALLEL WHEELS on a crooked (skewed) T with a SHOCK-ABSORBER ROD holding them". Read by eye from 5x sheets of turntable
+views 0/3/5/10 (rows 36+) and fight frames m11 f0/f3, m10 f1/f3 (review image `flail_wheels.png`); NOT yet measured in px.
+
+| item | sprite | our model (flail_parts.py) | verdict |
+|---|---|---|---|
+| wheel count / layout | views 0 and 10: two spiked wheels side by side, same height, joined by a short blue axle; fight frames (side-on): ONE wheel disc seen face-on at the bottom, the second hidden behind it | two drums (`drum`, y -28.5..-8.7 and mirror) joined by `axle` | same count and layout |
+| parallel axes | both wheels share one horizontal axle across the body (parallel discs) | same axis (y) | ok |
+| wheel shape | discs with a dark hub face and a ring of radial spikes (red/gold) round the rim; thin in the axle direction | 12-gon barrels 20 px long, 4+4 gold cone spikes, red hub boss | differs: our wheels are fat barrels, the sprite's are disc-like with more rim spikes (to measure) |
+| mount | a central ribbed column from the slab to between the wheels; in the fight frames the stem leans and the wheel hangs off it at an angle (skewed T), in view 3 the whole wheel pair is tilted against the slab | upright column (`column0-3`, `col_neck`) and a horizontal axle exactly perpendicular: a straight T | differs: no skew, no tilt of the axle relative to the slab |
+| damper rod | fight frames show a second thin straight rod/strut next to the column from the body to the wheel mount (shock absorber) | none (the two chains `link0-3` hang from the slab to the clamps over each wheel, a different thing) | missing |
+| side chains | short blue chain from slab to a clamp above each wheel | `link0-3` + `clamp` (green model-only sliver in the overlay, view 0/10 thin chains reach lower than the sprite's) | roughly ok |
+
+Not rebuilt in this step (time; rebuilding changes the pose-fit geometry of foot/shin bones, so it needs the pose library
+re-checked). Plan: measure wheel thickness/rim spike count/axle tilt on views 3 and 5, tilt `axle`+`drum`+spikes together about the
+column, add a damper tube from the slab underside to the axle on the pelvis bone (>= 1.5 px overlap into both).
+
 ### Connectivity (har_connectivity.py --hars flail, CONNECTIVITY.md restored)
 
 - 114 parts, 33 connected components at rest; 5 floating groups (largest: foot_l/foot_r/pelvis, 21 parts, 0.74 px gap at shin>foot; three pelvis plates 0.44 px; one head part 0.4 px).
