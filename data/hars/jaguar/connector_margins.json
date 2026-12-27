@@ -1,0 +1,114 @@
+{
+ "conn_ankle_shin_l": {
+  "host_halfwidth": 2.5,
+  "joint_radius": 2.413,
+  "margin": 0.6,
+  "min_depth": 0.631,
+  "radius": 0.6
+ },
+ "conn_ankle_shin_r": {
+  "host_halfwidth": 2.5,
+  "joint_radius": 2.413,
+  "margin": 0.6,
+  "min_depth": 0.631,
+  "radius": 0.6
+ },
+ "conn_elbow_upperarm_l": {
+  "host_halfwidth": 3.344,
+  "joint_radius": 1.58,
+  "margin": 0.6,
+  "min_depth": 0.72,
+  "radius": 0.55
+ },
+ "conn_elbow_upperarm_r": {
+  "host_halfwidth": 3.344,
+  "joint_radius": 1.58,
+  "margin": 0.6,
+  "min_depth": 0.7,
+  "radius": 0.55
+ },
+ "conn_hip_ball_abdomen_l": {
+  "host_halfwidth": 4.704,
+  "joint_radius": 1.975,
+  "margin": 0.6,
+  "min_depth": 0.777,
+  "radius": 1.2
+ },
+ "conn_hip_ball_abdomen_r": {
+  "host_halfwidth": 4.704,
+  "joint_radius": 1.975,
+  "margin": 0.6,
+  "min_depth": 0.777,
+  "radius": 1.2
+ },
+ "conn_hip_ball_thigh_l": {
+  "host_halfwidth": 3.425,
+  "joint_radius": 1.975,
+  "margin": 0.6,
+  "min_depth": 0.777,
+  "radius": 1.2
+ },
+ "conn_hip_ball_thigh_r": {
+  "host_halfwidth": 3.425,
+  "joint_radius": 1.975,
+  "margin": 0.6,
+  "min_depth": 0.777,
+  "radius": 1.2
+ },
+ "conn_knee_thigh_l": {
+  "host_halfwidth": 3.425,
+  "joint_radius": 2.462,
+  "margin": 0.6,
+  "min_depth": 0.636,
+  "radius": 0.55
+ },
+ "conn_knee_thigh_r": {
+  "host_halfwidth": 3.425,
+  "joint_radius": 2.462,
+  "margin": 0.6,
+  "min_depth": 0.636,
+  "radius": 0.55
+ },
+ "conn_shoulder_ball_chest_l": {
+  "host_halfwidth": 6.56,
+  "joint_radius": 2.37,
+  "margin": 0.6,
+  "min_depth": 0.72,
+  "radius": 1.2
+ },
+ "conn_shoulder_ball_chest_r": {
+  "host_halfwidth": 6.56,
+  "joint_radius": 2.37,
+  "margin": 0.6,
+  "min_depth": 0.7,
+  "radius": 1.2
+ },
+ "conn_waist_ball_chest_l": {
+  "host_halfwidth": 6.56,
+  "joint_radius": 2.963,
+  "margin": 0.6,
+  "min_depth": 0.7,
+  "radius": 1.2
+ },
+ "conn_waist_ball_chest_r": {
+  "host_halfwidth": 6.56,
+  "joint_radius": 2.963,
+  "margin": 0.6,
+  "min_depth": 0.7,
+  "radius": 1.2
+ },
+ "conn_wrist_forearm_l": {
+  "host_halfwidth": 2.993,
+  "joint_radius": 1.379,
+  "margin": 0.6,
+  "min_depth": 0.743,
+  "radius": 0.35
+ },
+ "conn_wrist_forearm_r": {
+  "host_halfwidth": 2.993,
+  "joint_radius": 1.379,
+  "margin": 0.6,
+  "min_depth": 0.704,
+  "radius": 0.4
+ }
+}

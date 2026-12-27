@@ -77,9 +77,9 @@
     "fin2"
    ],
    "faces_per_channel": {
-    "tertiary": 92,
+    "tertiary": 244,
     "white": 18,
-    "primary": 124
+    "primary": 200
    },
    "material": "jaguar_torso_paint",
    "stats": {}
@@ -122,7 +122,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 80,
-    "primary": 306
+    "primary": 382
    },
    "material": "jaguar_arm_r_paint",
    "stats": {}
@@ -144,7 +144,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 80,
-    "primary": 306
+    "primary": 382
    },
    "material": "jaguar_arm_l_paint",
    "stats": {}
@@ -166,7 +166,7 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 46,
+    "tertiary": 160,
     "primary": 370
    },
    "material": "jaguar_leg_r_paint",
@@ -189,7 +189,7 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 46,
+    "tertiary": 160,
     "primary": 370
    },
    "material": "jaguar_leg_l_paint",

@@ -220,3 +220,12 @@ Audit (`har_connectivity.py --hars jaguar`) before -> after: floating groups 5 -
 - New buried part `neck_pin` (channel P, bone neck, z 40.1-47.9): core from the chest top through the neck drum into the helmet (neck>head was 0.66 px, 1.15 px posed in m48). neck=P and logo=W untouched.
 - Known: the upperarm slab and chest slab (islands) can separate 1.2-1.55 px in m41/m42 punch frames; the shoulder ball still overlaps the chest, so the joint gap is 0.
 - Test: `tests/unit/test_jaguar_connectivity.gd`.
+
+## Clipping fix: round joints restored, buried connectors (supersedes the `_ext` stretch above)
+Owner review of 3414382: a pin poked out of the elbow ring / forearm cone, a red cylinder showed through the wrist ball, and joint balls ("TONDO DEVE ESSERE") were stretched into capsules/blocks. Cause: `_ext` moved vertices of the visible joint pieces.
+- `_ext` no longer runs in the default build (only `JAG_MODE=ext` rebuilds 3414382 for comparison, `JAG_MODE=old` the state before it). Hip/waist drums, shoulder ball, elbow ring, wrist ball, knee/ankle balls are vertex-identical to the pre-3414382 shapes (`har_clip_check.py --check`: `joints_identical True`).
+- Connectivity now comes from 16 separate connector cylinders (`CONNECTORS` in jaguar_parts.py, solved by `har_clip_check.py --solve`): each sits on the HOST bone (the neighbour: abdomen, thigh, chest, upper arm, forearm, shin) and runs from inside the host to inside the joint piece. Every vertex is >= 0.6 px below the surface of host/joint (min measured 0.63), radius <= host/joint half-width - 0.6 (`data/hars/jaguar/connector_margins.json`, unit test). `neck_pin` (P) stays.
+- Limits: elbow/wrist/shoulder/hip>abdomen have a real 0.5-0.9 px rest gap between joint piece and neighbour, so the pin crosses the gap there (red P pin, radius 0.35-1.2, visible at 8x as a stub 0.5-0.9 px long). A hip drum is only 2.2 px thick, so its overlap tops out at ~1.1 px (>= the audit's 1.0 weak threshold, < 1.5).
+- Audit (`har_connectivity.py --hars jaguar`): before 3414382 floating 5 / rest gaps+weak 11 / posed bad 28; now floating 0, rest gaps 0, weak joints 0, posed bad states 0, worst posed gap 0.21 px.
+- Clip check (`har_clip_check.py --pixels <old mech8> <new mech8>`, 20 mechlab views at 8x vs the pre-3414382 render): 3414382 = 21272 differing px, fixed = 1397 px (the gap pins).
+- Review image: ~/.hermes/cache/scratch/review/jaguar_clip_fix.png. Tests: `tests/unit/test_jaguar_connectivity.gd`.

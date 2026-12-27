@@ -367,16 +367,42 @@ if _TUNE.exists() and not _os.environ.get("PARTS_NO_TUNE"):
 
 
 # ---------------------------------------------------------------- connectivity (owner: every joint overlaps >= 1.5 px)
-# Applied AFTER the blueprint fit, in final coordinates. Each joint piece is stretched into its neighbours so the
-# overlap is buried inside solid parts (no silhouette change) and survives the pose stretch (gap + 1 px margin).
+# Owner (regression of 3414382): stretching the visible joint pieces (`_ext`) deformed the round joints and let pins
+# poke through the elbow ring / wrist ball. The visible joints keep their authored shapes; the overlap comes from
+# separate BURIED connector cylinders (CONNECTORS), each on its HOST bone (the neighbour part it sits inside),
+# running from inside the host through the gap into the joint piece. Every connector vertex must lie inside the
+# host or the joint piece, >= 0.6 px below the surface (tools/comparison/har_clip_check.py --check, unit test).
+# name: (joint part, host part, axis, start, end, radius); start/end = coordinate along `axis`, (a, b) = the two
+# other coordinates of the line (centre of the joint piece). Solved by har_clip_check.py --solve.
+CONNECTORS = {
+    'conn_hip_ball_abdomen_r': ('hip_ball_r', 'abdomen', 'z', 11.5, 15.528, (0.0, -3.6), 1.2),
+    'conn_hip_ball_thigh_r': ('hip_ball_r', 'thigh_r', 'z', 8.088, 11.28, (0.0, -3.6), 1.2),
+    'conn_waist_ball_chest_r': ('waist_ball_r', 'chest', 'z', 21.211, 29.291, (0.3, -4.1), 1.2),
+    'conn_shoulder_ball_chest_r': ('shoulder_ball_r', 'chest', 'y', -16.6, -10.84, (38.823, -0.5), 1.2),
+    'conn_elbow_upperarm_r': ('elbow_r', 'upperarm_r', 'y', -35.7, -30.32, (38.823, -0.5), 0.55),
+    'conn_wrist_forearm_r': ('wrist_r', 'forearm_r', 'y', -53.9, -49.8, (37.923, 0.0), 0.4),
+    'conn_knee_thigh_r': ('knee_r', 'thigh_r', 'z', -7.992, -1.532, (-0.5, -3.1), 0.55),
+    'conn_ankle_shin_r': ('ankle_r', 'shin_r', 'z', -25.221, -18.881, (-0.5, -3.1), 0.6),
+    'conn_hip_ball_abdomen_l': ('hip_ball_l', 'abdomen', 'z', 11.5, 15.528, (0.0, 3.6), 1.2),
+    'conn_hip_ball_thigh_l': ('hip_ball_l', 'thigh_l', 'z', 8.088, 11.28, (0.0, 3.6), 1.2),
+    'conn_waist_ball_chest_l': ('waist_ball_l', 'chest', 'z', 21.211, 29.291, (0.3, 4.1), 1.2),
+    'conn_shoulder_ball_chest_l': ('shoulder_ball_l', 'chest', 'y', 10.84, 16.58, (38.823, -0.5), 1.2),
+    'conn_elbow_upperarm_l': ('elbow_l', 'upperarm_l', 'y', 30.3, 35.68, (38.823, -0.5), 0.55),
+    'conn_wrist_forearm_l': ('wrist_l', 'forearm_l', 'y', 49.78, 53.9, (37.923, 0.0), 0.35),
+    'conn_knee_thigh_l': ('knee_l', 'thigh_l', 'z', -7.992, -1.532, (-0.5, 3.1), 0.55),
+    'conn_ankle_shin_l': ('ankle_l', 'shin_l', 'z', -25.221, -18.881, (-0.5, 3.1), 0.6),
+}
+CONNECTOR_MARGIN = 0.6
+_MODE = _os.environ.get("JAG_MODE", "buried")  # dev only: old = before 3414382, ext = 3414382 (stretched joints)
+
+
 def _ext(name, axis, end, d, thr=0.5):
-    """Stretch the `end` (+1 = max, -1 = min of the axis; for y on *_l parts it is mirrored so +1 = away from
-    the body on arms, see call sites) of part `name` by d: vertices within thr of that end move by d outward."""
+    """Dev comparison only (JAG_MODE=ext): the stretch of 3414382."""
     i = "xyz".index(axis)
     for k, (n, b, (V, F, C)) in enumerate(PARTS):
         if n != name:
             continue
-        e = -1 if (axis == "y" and n.endswith("_l")) else 1  # authored on the right; *_l mirrored in y
+        e = -1 if (axis == "y" and n.endswith("_l")) else 1
         s = end * e
         ext = max(v[i] * s for v in V)
         V2 = [list(v) for v in V]
@@ -386,16 +412,25 @@ def _ext(name, axis, end, d, thr=0.5):
         PARTS[k] = (n, b, (V2, F, C))
 
 
-for _s in ("_r", "_l"):
-    _ext("hip_ball" + _s, "z", +1, 2.4)      # pelvis>spine: up into the abdomen (0.87 px gap)
-    _ext("hip_ball" + _s, "z", -1, 2.4)      # pelvis>thigh: down into the thigh top (0.66 overlap)
-    _ext("waist_ball" + _s, "z", +1, 2.0)    # spine>chest: up into the chest (0.39 overlap)
-    _ext("shoulder_ball" + _s, "y", +1, 2.6)  # chest>upperarm: inner end 2.5 px into the chest (0 overlap)
-    _ext("elbow" + _s, "y", +1, 2.6)         # upperarm>forearm: inner end into the upper arm (0.5 px gap)
-    _ext("elbow" + _s, "y", -1, 1.6)         # forearm side
-    _ext("wrist" + _s, "y", +1, 3.0, 1.2)    # forearm>hand: into the forearm (0.53 gap, 1.06 posed)
-    _ext("knee" + _s, "z", +1, 2.0)          # thigh>shin
-    _ext("ankle" + _s, "z", +1, 2.6)         # shin>foot: into the shin (1.43 posed gap in m42/f1)
-# neck pin: a buried core from the chest top through the neck drum up into the helmet (neck>head 0.66 overlap,
-# 1.15 posed gap in the victory frames; chest>neck)
-PARTS.append(("neck_pin", "neck", drum((0.3, HEAD_YC, 44.0), 2.6, "z", 3.9, ch=P)))
+if _MODE == "ext":
+    for _s in ("_r", "_l"):
+        _ext("hip_ball" + _s, "z", +1, 2.4)
+        _ext("hip_ball" + _s, "z", -1, 2.4)
+        _ext("waist_ball" + _s, "z", +1, 2.0)
+        _ext("shoulder_ball" + _s, "y", +1, 2.6)
+        _ext("elbow" + _s, "y", +1, 2.6)
+        _ext("elbow" + _s, "y", -1, 1.6)
+        _ext("wrist" + _s, "y", +1, 3.0, 1.2)
+        _ext("knee" + _s, "z", +1, 2.0)
+        _ext("ankle" + _s, "z", +1, 2.6)
+if _MODE != "old":
+    _hostbone = {n: b for n, b, _g in PARTS}
+    for _cn, (_jn, _hn, _ax, _t0, _t1, _ab, _r) in CONNECTORS.items():
+        _c = [0.0, 0.0, 0.0]
+        _i = "xyz".index(_ax)
+        _c[_i] = (_t0 + _t1) / 2
+        _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+        PARTS.append((_cn, _hostbone[_hn], drum(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, ch=P if _jn.split("_")[0] in ("elbow", "wrist", "shoulder") else T, sides=12, e=0.1)))
+    # neck pin: a buried core from the chest top through the neck drum up into the helmet (neck>head 0.66 overlap,
+    # 1.15 posed gap in the victory frames; chest>neck)
+    PARTS.append(("neck_pin", "neck", drum((0.3, HEAD_YC, 44.0), 2.6, "z", 3.9, ch=P)))
