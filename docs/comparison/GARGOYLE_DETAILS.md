@@ -192,3 +192,6 @@ Hangar overlay (`--scale game`/HEAD tool, same mode before/after), shin px sprit
 side 137/-> 137/137, back 157/115 -> 157/173; shin mismatch front/3-4/back 59-61% -> 31/51/31%. MECHLAB IoU f00/f03/f05/f10 0.74/0.67/0.75/0.73
 (mean 0.71 -> 0.72). Remaining: front-view stance offset (model legs ~2 px outside the sprite at the hip), model front shin ~15% too wide,
 the leg-sheet group metric stays ~46-58% because the crescent feet and the stance offset dominate it.
+
+### m41 kick f1-f3 IK attempt (rejected)
+Leg targets read by eye from the sprite (tools/blender/gargoyle_kick_targets.json, applied with `gargoyle_pose_overrides.py --targets tools/blender/gargoyle_kick_targets.json --only 41:1,41:2,41:3`). IoU old -> new: f1 0.684 -> 0.593, f2 0.685 -> 0.612, f3 0.627 -> 0.560; the sheet showed no visible gain, so poses.json keeps the old frames. Lint still reports m41 foot_r in head 0.74-0.87: the sprite's extended horizontal limb may be the arm/claw rather than the leg (limb-swap like Thorn), needs a closer look before a retry.
