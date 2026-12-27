@@ -147,3 +147,10 @@ m42 f0-3 .416/.436/.393/.399 -> .456/.464/.419/.420.
   crossing the shield (lint torso forearm_l 0.45): real, visual regression vs the tidy hanging arms; revisit (shoulder swing/targets) if it reads badly in game.
 - #8 ground: m10 f1-f4 and m11 f0-f2/f9 lose 0.00-0.025 IoU from the foot-row shift (ground priority).
 - Lint m10 f3-f4 forearm_l through torso (0.98/0.88) and wrist roll flags on m10/m11 hands remain: real, not touched here.
+
+## Idle frames m11 f3-f9: tidy arms restored (visual over IoU)
+The in-game strips (`pose_strip.gd --har=electra --moves=11`) showed the 1b8cbf6 idle arm overrides spread sideways with a bar across the shield,
+while the 89768e2 arms hang tidy. The owner judges by eye, so VISUAL beats IoU: m11 f3, f4, f5, f6, f7, f8, f9 were all restored from 89768e2
+(only these m11 entries; the ground shift of 1b8cbf6, -0.025 for f3 and -0.0375 for f4-f9 on every bone, applied again). The 11:3..11:9 targets stay
+under `_11:N_rejected` keys in `electra_kick_targets.json`, so `electra_pose_overrides.py` does not reapply them. Known leftover: f7 shows a short thin
+bar across the shield (smaller than the overridden version); the sprite raises the right claw there, not modelled.
