@@ -135,3 +135,15 @@ Bone lengths changed: shoulder joint 16 -> 20 (+4), upperarm 20 -> 12, forearm 1
 `data/hars/electra/poses.json` was fitted to the old arms: rebase arms with a 2-bone IK to the old WRIST/hand targets
 (as `electra_leg_rebase.py` for legs) with the new lengths, moving the shoulder pivot out by 4 px; re-check m11 f3-f9 (forearm
 through chest/head, audit #3), m42 punch, then `fit_electra_ground.py`; hand-roll the new wrist collar against the forearm.
+
+## Idle arms, kick/punch overrides and ground after the arm rebase (89768e2)
+Re-ran `electra_pose_overrides.py` (m41 f2-f3, m42 f0-f3) and retried the rejected idle arm targets m11 f3-f9 (now applied, keys
+renamed without `_rejected`), then `fit_electra_ground.py` (MAXD 4.5, 177 frames shifted). IoU old -> final (after ground):
+m11 f0-9 .623/.626/.607/.556/.584/.590/.590/.592/.591/.611 -> .619/.616/.599/.573/.586/.595/.602/.598/.612/.595;
+m10 f0-4 .608/.693/.689/.705/.603 -> .594/.691/.671/.680/.592; m41 f1-3 .519/.517/.522 -> .525/.531/.540;
+m42 f0-3 .416/.436/.393/.399 -> .456/.464/.419/.420.
+- #1 (m41 f2-f3) and #2 (m42): IoU +0.014..+0.04 each; m42 f0 .416 -> .456. Lint still flags shin/foot vs the torso capsule on these kicks: false positive (leg crosses the generous capsule in the sprite too).
+- #3/#6 (m11 f3-f9 idle arms): IoU +0.00..+0.03 (before ground) so kept, BUT the strips show the arms spread out sideways with the left forearm
+  crossing the shield (lint torso forearm_l 0.45): real, visual regression vs the tidy hanging arms; revisit (shoulder swing/targets) if it reads badly in game.
+- #8 ground: m10 f1-f4 and m11 f0-f2/f9 lose 0.00-0.025 IoU from the foot-row shift (ground priority).
+- Lint m10 f3-f4 forearm_l through torso (0.98/0.88) and wrist roll flags on m10/m11 hands remain: real, not touched here.
