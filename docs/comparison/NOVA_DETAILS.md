@@ -279,3 +279,7 @@ m40 f1/f2 torso tilt: NOT applied. Traced with `pose_overrides.json` `prerot` pe
 | 55 | 1 | -0.5 | 0.774 | 0.767 | keep |
 | 56 | 4 | -3.25 | 0.273 | 0.236 | RESTORE (IoU drop > 0.03) |
 | 57 | 1 | -0.5 | 0.774 | 0.767 | keep |
+
+## Standing leg length (height fix)
+The kick pass (cb4903a) made thigh 30 + shin 27 px, which put the T-pose ~14 px above the sprite. Now thigh 23 + shin 20 px (hip ball, thickness, knee block unchanged; thigh loft mid-section moved with the knee). Calibrated hangar overlay MECHLAB 0: IoU 0.36 -> 0.46; model bbox rows 0-99.75 vs sprite 7-98 (was 0-105): legs rows (thighs/shins/feet) now match, feet +1.75 px low. The remaining ~7 px is ABOVE the hips: arms/shoulders 7.5 px and the head/horn tips 7 px higher than the sprite (torso/head not touched in this pass). Poses: `nova_leg_rebase.py` (old proxy exported from the previous blend), `nova_pose_overrides.py`, `fit_nova_ground.py` (MAXD 4.5, 52 frames shifted, re-measure 0). Arms did not move, so no arm rebase.
+Fight-frame IoU (anim_sheet, before -> after): m11 0.570 -> 0.534, m10 0.604 -> 0.594, m41 0.578 -> 0.565, m42 0.513 -> 0.498, m48 0.587 -> 0.527 (the rebase only follows the old ankles: stance poses want a fresh IK pass from sprite readings). The m42 kick reach is now shorter (thigh+shin 43 vs the sprite's 58 reach).

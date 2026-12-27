@@ -48,11 +48,11 @@ Z_NECK = FR(13.0)
 Z_SHO = FR(17.0)   # 1 row up vs 18 (mechlab sprite arms rows 14-22; 2.5 rows up made the silhouette worse)
 Z_WAIST = FR(40.0)
 Z_HIPJ = FR(51.0)
-# Legs (sprite kick, nova_kick_targets.json m42 f2): hip-to-ankle reach ~58 px (thigh ~30, shin ~27), boot ~11 px tall.
+# Legs (sprite kick, nova_kick_targets.json m42 f2): hip-to-ankle reach ~58 px in the kick, but standing sprite legs are ~35 px projected: thigh 23 + shin 20 keeps the T-pose height, boot ~11 px tall.
 # The hip BALL sits up in the pelvis (skirt top, row 45) while pelvis/spine keep Z_HIPJ, so only leg bones change.
 Z_HIPL = FR(45.0)
-Z_KNEE = Z_HIPL - 30.0
-Z_ANKLE = Z_KNEE - 27.0
+Z_KNEE = Z_HIPL - 23.0
+Z_ANKLE = Z_KNEE - 20.0
 Z_SOLE = Z_ANKLE - 11.0
 Y_SHO = 21.0   # shoulder joint at the shoulder plate edge (red upper arm starts col 48)
 Y_ELB = 34.0   # gold elbow ring cols 33-36
@@ -232,7 +232,7 @@ def leg(secs, ch, n=12, p=2.0, dx=0.0):
     return ploft("z", [(z, ering(XL + dx, -Y_LEG, rx, ry, n, p)) for z, rx, ry in secs], ch)
 
 
-add("thigh", "thigh", leg([(Z_KNEE - 1.5, 4.4, 5.2), (Z_KNEE + 12.0, 4.8, 5.6), (Z_HIPL + 2.5, 5.2, 5.8)], T), both=True)
+add("thigh", "thigh", leg([(Z_KNEE - 1.5, 4.4, 5.2), (Z_KNEE + 9.0, 4.8, 5.6), (Z_HIPL + 2.5, 5.2, 5.8)], T), both=True)
 # knee block: overlaps the thigh bottom and the shin top (rooted in both), gold pad proud at the front
 add("knee", "shin", ploft("z", [(Z_KNEE - 4.0, rect(XL - 3.8, XL + 5.0, -Y_LEG - 3.9, -Y_LEG + 3.9, 1.0)),
                                 (Z_KNEE + 5.0, rect(XL - 4.0, XL + 5.4, -Y_LEG - 4.4, -Y_LEG + 4.4, 1.2))], P),
