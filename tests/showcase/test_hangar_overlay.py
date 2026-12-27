@@ -71,3 +71,20 @@ def test_ch_codes_classifies_unlit_channel_render():
     rgb = np.array([[[200, 10, 10], [10, 200, 10], [10, 10, 200], [120, 120, 120]]], np.uint8)
     a = np.array([[255, 255, 255, 0]], np.uint8)
     assert list(h.ch_codes(rgb, a)[0]) == [0, 1, 2, 255]
+
+
+def test_calibrated_is_default_and_rect_is_one_to_one():
+    import inspect
+    assert inspect.signature(h.run_har).parameters["scale"].default == "calibrated"
+    assert inspect.signature(h.eval_tt).parameters["scale"].default == "calibrated"
+    # texture side = viewport ortho size (world units) / hull_s (world units per sprite px): 1 sprite px per px
+    tdr = (10.0, 20.0, 300.0, 300.0)
+    x, y, w, hh = h.calibrated_rect(tdr, tt_ext=6.0, hull_s=0.05)
+    assert abs(w - 120.0) < 1e-9 and w == hh
+    assert abs((x + w / 2) - 160.0) < 1e-9 and abs((y + hh / 2) - 170.0) < 1e-9  # same centre as the game rect
+
+
+def test_game_scale_ratio_flags_a_shrunk_hangar_model():
+    meta = {"tdr": [0, 0, 270.0, 270.0], "tt_ext": 6.0}  # game px/unit 45 vs calibrated 1/0.05 = 20 -> ratio 0.9 with s=0.02
+    r = h.game_scale_ratio(meta, 0.02, {"rep_k": 2.0}, {"rep_k": 3.0})
+    assert abs(r["hangar"] - 0.9) < 1e-9 and abs(r["repair"] - 1.5) < 1e-9

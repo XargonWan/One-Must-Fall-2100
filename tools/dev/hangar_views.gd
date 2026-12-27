@@ -96,6 +96,7 @@ func _run() -> void:
 		var st: HarStage3D = _make(grey, false)
 		var tdr: Rect2 = st.turntable_draw_rect(box)
 		meta["tdr"] = [tdr.position.x, tdr.position.y, tdr.size.x, tdr.size.y]
+		meta["tt_ext"] = st._tt_ext # viewport ortho size (world units): calibrated rect side = tt_ext / hull_s
 		for v: int in views:
 			st.view_manual = true
 			st._view_yaw = sign_ * float(v) * 18.0
@@ -107,6 +108,7 @@ func _run() -> void:
 		var img2: Image = await _grab(rs, grey)
 		img2.save_png("%s/rep_%s.png" % [out_dir, tag])
 		meta["rep_size"] = [img2.get_width(), img2.get_height()]
+		meta["rep_cam_size"] = rs._cam.size # world units across the 720 px height of the repair render
 		rs.queue_free()
 		await process_frame
 	meta["sign"] = sign_

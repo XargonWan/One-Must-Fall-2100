@@ -1,7 +1,17 @@
 """Hangar overlay: does our 3D model agree with the ORIGINAL hangar/repair-bay pictures (shape AND detail)?
 
     uv run -q --no-project --with pillow --with numpy python tools/comparison/hangar_overlay.py [har ...] \
-        [--views 0,3,5,10,15] [--sign auto|1|-1] [--arm 48] [--reuse] [--no-hd]
+        [--views 0,3,5,10,15] [--sign auto|1|-1] [--arm 48] [--reuse] [--no-hd] [--scale calibrated|game]
+
+--scale (which scale the SHEET and report["views"] use; both numbers are always computed and the doc shows both):
+  calibrated (default)  the model is drawn at the true MECHLAB turntable calibration: 1 sprite pixel = hull_s world
+                        units (the same camera as tools/blender/mechlab_render.py / parts_overlay.py --render, hull_s
+                        read from the armature custom property of art_source/blender/<har>.blend), no per-HAR
+                        fit-to-viewport rescale; only a translation puts the model's bottom-centre on the sprite's.
+  game                  the old behaviour: `HarStage3D.turntable_draw_rect(box)` / the repair-bay fit (model height =
+                        sprite box height). That scales every HAR by 0.9-1.0 of the sprite scale, so its 'model N px
+                        too short/narrow' numbers are largely a scale artefact. `game_scale_ratio` in the report =
+                        in-game scale / 1:1 (hangar: k_game * hull_s; repair: game fit / robot-height fit).
 
 Renders every HAR with the production HarStage3D (tools/dev/hangar_views.gd, run under nice, one godot at a time) in
   (a) the hangar console pose: MECHLAB.BK anim 15+har turntable, T-pose, 18 deg yaw steps (view k = k*18 deg; 0 front,
@@ -223,6 +233,35 @@ def turntable_box(har: str) -> tuple[int, int, int, int]:
     return x0, y0, x1 - x0, y1 - y0
 
 
+def hull_scales() -> dict:
+    """World units per MECHLAB sprite pixel (armature property hull_s written by sculpt_clean.writer) per HAR; read
+    once with `blender -b art_source/blender/<har>.blend` and cached in reference/local/hangar_overlay/hull_s.json."""
+    f = OUT / "hull_s.json"
+    cache = json.loads(f.read_text()) if f.exists() else {}
+    probe = Path.home() / ".hermes/cache/scratch/hull_s_probe.py"
+    for har in HARS:
+        if har in cache:
+            continue
+        probe.parent.mkdir(parents=True, exist_ok=True)
+        probe.write_text("import bpy\nr = next(o for o in bpy.data.objects if o.type == 'ARMATURE')\nprint('HULL_S', float(r['hull_s']))\n")
+        r = subprocess.run(["nice", "-n", "19", "blender", "-b", str(ROOT / f"art_source/blender/{har}.blend"), "-P", str(probe)],
+                           capture_output=True, text=True, timeout=300)
+        m = [ln for ln in r.stdout.splitlines() if ln.startswith("HULL_S ")]
+        if not m:
+            raise RuntimeError(f"hull_s missing for {har}: {r.stdout[-300:]} {r.stderr[-200:]}")
+        cache[har] = float(m[0].split()[1])
+        OUT.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(cache, indent=1))
+    return cache
+
+
+def calibrated_rect(tdr, tt_ext: float, hull_s: float):
+    """Turntable texture rect at 1:1 with the sprite grid: side = viewport ortho size / hull_s logical px, same centre
+    as the game rect (the bottom-centre alignment shift replaces the centre)."""
+    side = tt_ext / hull_s
+    return (tdr[0] + tdr[2] / 2 - side / 2, tdr[1] + tdr[3] / 2 - side / 2, side, side)
+
+
 def run_godot(har: str, views: list[int], sign: float, arm: float, out: Path) -> None:
     box = turntable_box(har)
     import os
@@ -374,11 +413,13 @@ def tt_canvas(har: str) -> Canvas:
     return Canvas(x - 6, y - 6, w + 12, h + 12)
 
 
-def eval_tt(har: str, v: int, rdir: Path, meta: dict, canvas: Canvas):
+def eval_tt(har: str, v: int, rdir: Path, meta: dict, canvas: Canvas, scale: str = "calibrated", hull_s: float = 0.0):
     Image = _pil()
     sp_im, fr, rows = load_sprite_tt(har, v)
     sp_rgba, sp_mask, sp_ch = sprite_layers(canvas, sp_im, fr["x"], fr["y"], rows, robot_only=False)
     t = meta["tdr"]
+    if scale == "calibrated":
+        t = calibrated_rect(t, meta["tt_ext"], hull_s)
     grey = Image.open(rdir / f"tt{v:02d}_grey.png")
     ch = Image.open(rdir / f"tt{v:02d}_ch.png")
     md_g, md_mask, md_ch, off = aligned_model(canvas, grey, ch, t, sp_mask)
@@ -387,7 +428,16 @@ def eval_tt(har: str, v: int, rdir: Path, meta: dict, canvas: Canvas):
     return res, ims
 
 
-def eval_rep(har: str, rdir: Path, meta: dict):
+def rep_k(sh: int, scale: str, bb, sb) -> float:
+    """Canvas px (4x) per render px of the 720-high repair texture. game: viewport height = the whole VS sprite
+    height (plug_report.gd, REPAIR_BODY empty). calibrated: the VS art has its own scale (not MECHLAB's, no hull_s
+    grid), so the model's head-to-feet height is fitted to the robot mask's (cage excluded)."""
+    if scale == "calibrated":
+        return (sb[3] - sb[1]) / float(bb[3] - bb[1])
+    return sh * S / 720.0
+
+def eval_rep(har: str, rdir: Path, meta: dict, scale: str = "calibrated", hull_s: float = 0.0):
+    """Repair-bay front. Returns (result, panels); result["rep_k"] = canvas px per render px used."""
     Image = _pil()
     d = ROOT / "reference/local/vs_front"
     info = json.loads((d / f"{har}.json").read_text())
@@ -397,13 +447,13 @@ def eval_rep(har: str, rdir: Path, meta: dict):
     sp_rgba, sp_mask, sp_ch = sprite_layers(canvas, sp_im, 0, 0, info["rows"], robot_only=True)
     grey = Image.open(rdir / "rep_grey.png")
     ch = Image.open(rdir / "rep_ch.png")
-    k = sh * S / 720.0  # game scale: viewport height 720 px = sprite height
     # model alpha bbox in its own render to align bottom-centre on the sprite's robot mask bbox
     a = np.array(grey)[..., 3] >= 128
     bb = bbox(a)
     sb = bbox(sp_mask)
     if bb is None or sb is None:
         raise RuntimeError("empty mask")
+    k = rep_k(sh, scale, bb, sb)
     gx = ((bb[0] + bb[2]) / 2) * k
     gy = bb[3] * k
     px = (sb[0] + sb[2]) / 2 - gx
@@ -411,7 +461,9 @@ def eval_rep(har: str, rdir: Path, meta: dict):
     rect = ((px / S) + canvas.ox, (py / S) + canvas.oy, grey.width * k / S, grey.height * k / S)
     md_g, md_mask, md_ch = model_layers(canvas, grey, ch, rect)
     label = "REPAIR VS a5 (arms %.0f deg)" % meta["arm"]
-    return process_view(har, label, sp_rgba, sp_mask, sp_ch, md_g, md_mask, md_ch)
+    res, ims = process_view(har, label, sp_rgba, sp_mask, sp_ch, md_g, md_mask, md_ch)
+    res["rep_k"] = k
+    return res, ims
 
 
 def erode(m: np.ndarray, r: int) -> np.ndarray:
@@ -441,30 +493,49 @@ def hd_vs(har: str):
     return Pack().image(vs.sprites[HARS.index(har)], "scene-VS")
 
 
-def run_har(har: str, views: list[int], sign: float, arm: float, reuse: bool, with_hd: bool, work: Path) -> dict:
+def game_scale_ratio(meta: dict, hull_s: float, rep_cal: dict, rep_game: dict) -> dict:
+    """In-game scale / reference scale. hangar: turntable_draw_rect vs true 1:1 (1.0 = the MECHLAB sprite pixel grid).
+    repair: the game's fit (viewport = whole VS sprite height) vs the robot-height fit (the VS art has no hull_s grid)."""
+    t = meta["tdr"]
+    return {"hangar": (t[2] / meta["tt_ext"]) * hull_s, "repair": rep_game["rep_k"] / rep_cal["rep_k"]}
+
+
+def run_har(har: str, views: list[int], sign: float, arm: float, reuse: bool, with_hd: bool, work: Path,
+            scale: str = "calibrated") -> dict:
     rdir = work / har
-    if not (reuse and (rdir / "meta.json").exists()):
+    meta_f = rdir / "meta.json"
+    if not (reuse and meta_f.exists() and "tt_ext" in json.loads(meta_f.read_text())):
         run_godot(har, views, sign, arm, rdir)
-    meta = json.loads((rdir / "meta.json").read_text())
+    meta = json.loads(meta_f.read_text())
+    hs = hull_scales()[har]
     canvas = tt_canvas(har)
-    rows, report = [], {"har": har, "sign": meta["sign"], "arm": meta["arm"], "views": []}
-    for v in views:
-        res, ims = eval_tt(har, v, rdir, meta, canvas)
-        report["views"].append(res)
-        rows.append((res["view"], ims))
-    res, ims = eval_rep(har, rdir, meta)
-    report["views"].append(res)
-    rows.append((res["view"], ims))
+    sh = json.loads((ROOT / f"reference/local/vs_front/{har}.json").read_text())["h"]
     hd = hd_vs(har) if with_hd else None
-    if hd is not None:
-        res, ims = eval_rep_hd(har, rdir, meta, hd)
-        report["views"].append(res)
+    report = {"har": har, "sign": meta["sign"], "arm": meta["arm"], "mode": scale, "hull_s": hs,
+              "by_scale": {}}
+    sheets = {}
+    for sc in ("calibrated", "game"):
+        vs, rows = [], []
+        for v in views:
+            res, ims = eval_tt(har, v, rdir, meta, canvas, sc, hs)
+            vs.append(res)
+            rows.append((res["view"], ims))
+        res, ims = eval_rep(har, rdir, meta, sc, hs)
+        vs.append(res)
         rows.append((res["view"], ims))
-    build_sheet(rows, OUT / f"{har}.png")
+        if hd is not None:
+            res, ims = eval_rep_hd(har, rdir, meta, hd, sc, hs)
+            vs.append(res)
+            rows.append((res["view"], ims))
+        report["by_scale"][sc] = vs
+        sheets[sc] = rows
+    report["game_scale_ratio"] = game_scale_ratio(meta, hs, _rep(report["by_scale"]["calibrated"]), _rep(report["by_scale"]["game"]))
+    report["views"] = report["by_scale"][scale]
+    build_sheet(sheets[scale], OUT / f"{har}.png")
     return report
 
 
-def eval_rep_hd(har, rdir, meta, hdim):
+def eval_rep_hd(har, rdir, meta, hdim, scale="calibrated", hull_s=0.0):
     """Same as eval_rep but the sprite panel/mask come from the HD VS image (robot = HD alpha near the original robot)."""
     Image = _pil()
     d = ROOT / "reference/local/vs_front"
@@ -480,11 +551,11 @@ def eval_rep_hd(har, rdir, meta, hdim):
     hd_rgba[~hd_mask] = 0
     grey = Image.open(rdir / "rep_grey.png")
     ch = Image.open(rdir / "rep_ch.png")
-    k = sh * S / 720.0
     bb = bbox(np.array(grey)[..., 3] >= 128)
     sb = bbox(hd_mask)
     if bb is None or sb is None:
         raise RuntimeError("empty mask")
+    k = rep_k(sh, scale, bb, sb)
     px = (sb[0] + sb[2]) / 2 - ((bb[0] + bb[2]) / 2) * k
     py = sb[3] - bb[3] * k
     rect = ((px / S) + canvas.ox, (py / S) + canvas.oy, grey.width * k / S, grey.height * k / S)
@@ -501,7 +572,7 @@ def pick_sign(arm: float, views: list[int], work: Path) -> float:
         d = work / f"_sign{int(sg)}"
         run_godot("jaguar", [3, 5, 15], sg, arm, d)
         meta = json.loads((d / "meta.json").read_text())
-        m = float(np.mean([eval_tt("jaguar", v, d, meta, canvas)[0]["iou"] for v in (3, 5, 15)]))
+        m = float(np.mean([eval_tt("jaguar", v, d, meta, canvas, "game")[0]["iou"] for v in (3, 5, 15)]))
         print("sign", sg, "mean IoU(3,5,15) =", round(m, 3))
         if m > best:
             best, bs = m, sg
@@ -520,34 +591,71 @@ def fmt_worst(v: dict) -> str:
     return ", ".join(out)
 
 
+def _rep(vs: list) -> dict:
+    return [v for v in vs if v["view"].startswith("REPAIR")][0]
+
+
 def write_doc(reports: list[dict]) -> None:
-    def front(r):
-        return r["views"][0]["iou"]
+    cal = lambda r: r["by_scale"]["calibrated"]  # noqa: E731
+    gam = lambda r: r["by_scale"]["game"]  # noqa: E731
 
-    def meanf(r):
-        tt = [v["iou"] for v in r["views"] if v["view"].startswith("MECHLAB")]
-        return float(np.mean(tt))
+    def score(r):
+        return (cal(r)[0]["iou"] + _rep(cal(r))["iou"]) / 2
 
-    ranked = sorted(reports, key=lambda r: -(front(r) + [v for v in r["views"] if v["view"].startswith("REPAIR")][0]["iou"]) / 2)
+    def meanf(vs):
+        return float(np.mean([v["iou"] for v in vs if v["view"].startswith("MECHLAB")]))
+
+    ranked = sorted(reports, key=lambda r: -score(r))
     L = [MARK[0], "",
          "Generated by `tools/comparison/hangar_overlay.py` (numbers only; sheets live in git-ignored `reference/local/hangar_overlay/`).",
+         "",
+         "**Two scales.** `calibrated` (the default, `--scale calibrated`) draws the model at the true MECHLAB turntable calibration "
+         "(1 sprite px = `hull_s` world units, the camera of `tools/blender/mechlab_render.py`), no per-HAR rescale, only translated so "
+         "its bottom-centre sits on the sprite's (repair-bay column: the VS art has its own scale, so the model is fitted to the robot mask height). `game` (`--scale game`) is what the in-game hangar draws: `HarStage3D.turntable_draw_rect` "
+         "(model height fitted to the sprite box) and, in the repair bay, model height = sprite height. The game hangar scale is 0.76-1.05 of "
+         "1:1 (see the scale table), so the `game` numbers (head 'N px short', width -12 px...) are largely a scale artefact; trust `calibrated` "
+         "for model errors and `game` only for what the player sees.",
+         "",
          "IoU over the silhouettes at 4x; sprite-only / model-only are %% of the union; `chan` = %% of overlap pixels whose paint channel "
          "(P/S/T/fixed) differs. VS silhouettes use only P/S/T sprite pixels (the cage is '#'), so they are noisy: read them as a guide. "
-         "Turntable sign (MECHLAB turn direction) = %+d, repair arms = %.0f deg." % (int(reports[0]["sign"]), reports[0]["arm"]), "",
-         "## Ranking by front-view coherence (mean of MECHLAB 0 and repair-bay front IoU)", "",
-         "| # | HAR | MECHLAB 0 IoU | repair front IoU | mean MECHLAB IoU | worst regions at MECHLAB 0 |", "|---|---|---|---|---|---|"]
+         "Region deltas are model - sprite in logical px (top = region top edge, w = region width). "
+         "Turntable sign (MECHLAB turn direction) = %+d, repair arms = %.0f deg." % (int(reports[0]["sign"]), reports[0]["arm"]),
+         "",
+         "## Ranking by calibrated front coherence (mean of MECHLAB 0 and repair-bay front IoU)", "",
+         "| # | HAR | MECHLAB 0 IoU cal / game | repair IoU cal / game | mean MECHLAB IoU cal / game | top 3 real problems (calibrated, MECHLAB 0) |",
+         "|---|---|---|---|---|---|"]
     for i, r in enumerate(ranked, 1):
-        rep = [v for v in r["views"] if v["view"].startswith("REPAIR")][0]
-        L.append("| %d | %s | %.2f | %.2f | %.2f | %s |" % (i, r["har"], front(r), rep["iou"], meanf(r), fmt_worst(r["views"][0])))
-    L += ["", "## Per HAR and view", ""]
+        L.append("| %d | %s | %.2f / %.2f | %.2f / %.2f | %.2f / %.2f | %s |" % (
+            i, r["har"], cal(r)[0]["iou"], gam(r)[0]["iou"], _rep(cal(r))["iou"], _rep(gam(r))["iou"],
+            meanf(cal(r)), meanf(gam(r)), fmt_worst(cal(r)[0])))
+    L += ["", "## In-game hangar/repair scale vs true 1:1 (`game_scale_ratio`)", "",
+          "1.00 = the sprite pixel grid. `hangar` = `HarStage3D.turntable_draw_rect` (what mechlab.gd draws), `repair` = the plug-report "
+          "repair-bay fit (viewport = the whole VS sprite height, cage included) relative to a robot-height fit (the VS art is not on the "
+          "MECHLAB grid, so its `calibrated` column fits the model's head-to-feet height to the robot mask). Below 1.00 the in-game model "
+          "is smaller than the original sprite. Finding only: the game rendering is unchanged.", "",
+          "| HAR | hull_s (m/px) | hangar ratio | hangar % off 1:1 | repair ratio | repair % off 1:1 |", "|---|---|---|---|---|---|"]
+    for h in HARS:
+        r = [x for x in reports if x["har"] == h][0]
+        g = r["game_scale_ratio"]
+        L.append("| %s | %.5f | %.3f | %+.1f | %.3f | %+.1f |" % (h, r["hull_s"], g["hangar"], 100 * (g["hangar"] - 1), g["repair"], 100 * (g["repair"] - 1)))
+    L += ["", "## Per HAR and view (calibrated | game)", ""]
     for r in sorted(reports, key=lambda r: HARS.index(r["har"])):
-        L += ["### " + r["har"], "", "| view | IoU | sprite-only % | model-only % | chan % | height d px | width d px | worst regions |",
-              "|---|---|---|---|---|---|---|---|"]
-        for v in r["views"]:
-            L.append("| %s | %.2f | %.1f | %.1f | %.0f | %s | %s | %s |" % (
-                v["view"], v["iou"], v["sprite_only_pct"], v["model_only_pct"], v["channel_mismatch_pct"],
-                "%+.1f" % v["height_delta_px"] if "height_delta_px" in v else "-",
-                "%+.1f" % v["width_delta_px"] if "width_delta_px" in v else "-", fmt_worst(v)))
+        L += ["### " + r["har"], "", "| view | IoU cal / game | sprite-only % cal / game | model-only % cal / game | chan % (cal) | height d px cal / game | width d px cal / game | worst regions calibrated | worst regions game |",
+              "|---|---|---|---|---|---|---|---|---|"]
+        for vc, vg in zip(cal(r), gam(r)):
+            def hd(v, k):
+                return "%+.1f" % v[k] if k in v else "-"
+            L.append("| %s | %.2f / %.2f | %.1f / %.1f | %.1f / %.1f | %.0f | %s / %s | %s / %s | %s | %s |" % (
+                vc["view"], vc["iou"], vg["iou"], vc["sprite_only_pct"], vg["sprite_only_pct"], vc["model_only_pct"], vg["model_only_pct"],
+                vc["channel_mismatch_pct"], hd(vc, "height_delta_px"), hd(vg, "height_delta_px"), hd(vc, "width_delta_px"),
+                hd(vg, "width_delta_px"), fmt_worst(vc), fmt_worst(vg)))
+        L += ["", "Region offsets at MECHLAB 0 (model - sprite, logical px): top / bottom / width, calibrated | game", "",
+              "| region | cal top | cal bottom | cal width | game top | game bottom | game width |", "|---|---|---|---|---|---|---|"]
+        rc, rg = cal(r)[0]["regions"], gam(r)[0]["regions"]
+        for k in REGIONS:
+            dc, dg = rc[k]["delta"], rg[k]["delta"]
+            f = lambda d, q: "%+.1f" % d[q] if d else "-"  # noqa: E731
+            L.append("| %s | %s | %s | %s | %s | %s | %s |" % (k, f(dc, "top"), f(dc, "bottom"), f(dc, "width"), f(dg, "top"), f(dg, "bottom"), f(dg, "width")))
         L.append("")
     L.append(MARK[1])
     gen = "\n".join(L)
@@ -568,6 +676,7 @@ def main(argv: list[str]) -> None:
     arm = 48.0
     reuse = "--reuse" in argv
     with_hd = "--no-hd" not in argv
+    scale = "calibrated"
     it = iter(argv)
     names = []
     for a in it:
@@ -575,6 +684,9 @@ def main(argv: list[str]) -> None:
             views = [int(x) for x in next(it).split(",")]
         elif a == "--sign":
             sign = next(it)
+        elif a == "--scale":
+            scale = next(it)
+            assert scale in ("calibrated", "game"), scale
         elif a == "--arm":
             arm = float(next(it))
         elif not a.startswith("-"):
@@ -594,11 +706,13 @@ def main(argv: list[str]) -> None:
     allr = {r["har"]: r for r in json.loads(rf.read_text())} if rf.exists() else {}
     for h in names:
         print("==", h, flush=True)
-        allr[h] = run_har(h, views, sign, arm, reuse, with_hd, work)
+        allr[h] = run_har(h, views, sign, arm, reuse, with_hd, work, scale)
         rf.write_text(json.dumps(list(allr.values()), indent=1))
         for v in allr[h]["views"]:
-            print("  %-34s IoU %.2f  sprite-only %.1f%%  model-only %.1f%%  chan %.0f%%" % (
-                v["view"], v["iou"], v["sprite_only_pct"], v["model_only_pct"], v["channel_mismatch_pct"]), flush=True)
+            print("  %-34s IoU %.2f (other scale %.2f)  sprite-only %.1f%%  model-only %.1f%%  chan %.0f%%" % (
+                v["view"], v["iou"], [w for w in allr[h]["by_scale"]["game" if scale == "calibrated" else "calibrated"] if w["view"] == v["view"]][0]["iou"],
+                v["sprite_only_pct"], v["model_only_pct"], v["channel_mismatch_pct"]), flush=True)
+        print("  game_scale_ratio", allr[h]["game_scale_ratio"], flush=True)
     if all(h in allr for h in HARS):
         write_doc([allr[h] for h in HARS])
         print("doc", DOC)
