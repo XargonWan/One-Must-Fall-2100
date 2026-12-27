@@ -34,7 +34,12 @@
   "shin_r": "thigh_r",
   "foot_r": "shin_r",
   "x_katana_blade_r": "forearm_r",
-  "x_katana_blade_l": "forearm_l"
+  "x_katana_blade_l": "forearm_l",
+  "x_katana_rp_wing_r": "head",
+  "x_katana_rp_cspike_r": "chest",
+  "x_katana_rp_wing_l": "head",
+  "x_katana_rp_cspike_l": "chest",
+  "x_katana_rp_vee": "head"
  },
  "components": {
   "head": {
@@ -43,7 +48,10 @@
    "socket_bone": "neck",
    "bones": [
     "head",
-    "neck"
+    "neck",
+    "x_katana_rp_vee",
+    "x_katana_rp_wing_l",
+    "x_katana_rp_wing_r"
    ],
    "parts": [
     "helmet",
@@ -53,8 +61,9 @@
    ],
    "faces_per_channel": {
     "tertiary": 44,
-    "primary": 36,
-    "secondary": 30
+    "primary": 54,
+    "secondary": 30,
+    "fixed": 8
    },
    "material": "katana_head_paint",
    "stats": {}
@@ -65,7 +74,9 @@
    "socket_bone": "spine",
    "bones": [
     "chest",
-    "spine"
+    "spine",
+    "x_katana_rp_cspike_l",
+    "x_katana_rp_cspike_r"
    ],
    "parts": [
     "chest_plate",
@@ -73,7 +84,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 218,
-    "secondary": 28,
+    "secondary": 38,
     "primary": 286,
     "fixed": 20
    },

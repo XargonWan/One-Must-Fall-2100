@@ -73,6 +73,13 @@ for _s, _g in (("r", -1), ("l", 1)):
 for _s, _g in (("r", -1), ("l", 1)):
     BONES[f"x_katana_blade_{_s}"] = ((0, _g * -FC(7.5), FR(19.5)), (0, _g * -FC(7.5), FR(0.0)))
 
+# repair-bay-only bones (`_rp_` in the name: HarView3D.apply_repair_adjust collapses them outside the repair pose, so
+# the turntable and fights are unchanged): crest wings + dark V on the head, horizontal spike pairs on the chest top
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES[f"x_katana_rp_wing_{_s}"] = ((0, _g * -FC(62.0), _FRC(9.0)), (0, _g * -FC(54.0), _FRC(5.0)))
+    BONES[f"x_katana_rp_cspike_{_s}"] = ((0, _g * -FC(55.0), _FRC(18.0)), (0, _g * -FC(40.0), _FRC(18.0)))
+BONES["x_katana_rp_vee"] = ((0, 0, _FRC(9.0)), (0, 0, _FRC(6.0)))
+
 PARTS = []
 add = adder(PARTS)
 
@@ -105,6 +112,14 @@ for _k, _poly in enumerate((
          (FC(60), FR(6))],
         [(FC(60), FR(6)), (FC(57), FR(7.5)), (FC(55), FR(6.5)), (FC(54.3), FR(4.2)), (FC(55.8), FR(4.8))])):
     add(f"horn{_k}", "head", prism("x", -2.0, 1.6, _poly, S), both=True)
+
+# repair-bay crest (R4): wide wings flaring up and out from the helmet top (P inner, S tips) with a dark V between them;
+# repair-only (bone x_katana_rp_wing_*), invisible everywhere else
+add("rp_wing", "x_katana_rp_wing", prism("x", -1.6, 1.6, [(FC(63), FR(12.5)), (FC(61.5), FR(9)), (FC(58), FR(6.5)),
+                                                         (FC(53), FR(3.0)), (FC(54.5), FR(7.5)), (FC(57), FR(11.0)),
+                                                         (FC(60), FR(14.0))], P), both=True)
+add("rp_vee", "x_katana_rp_vee", prism("x", 3.0, 3.8, [(FC(62.5), FR(4.5)), (FC(65.5), FR(4.5)), (FC(68.5), FR(10.0)),
+                                                      (FC(71.5), FR(4.5)), (FC(74.5), FR(4.5)), (FC(68.5), FR(13.5))], BORE))
 
 # ================================================================ TORSO
 # upper chest armour (T): rows 16-23 between the shoulders, side rows 15-23 cols 3-17
@@ -197,6 +212,10 @@ add("foot", "foot", loft("z", [
     (FR(84.5), rect(-6.0, 6.0, FC(60), FC(68.5), 1.2)),
     (FR(82.0), rect(-4.0, 4.0, FC(61), FC(68), 1.0)),
 ], T), both=True)
+
+# repair-bay chest spike pairs (R6): horizontal, wide, from the upper chest corners (repair-only)
+add("rp_cspike", "x_katana_rp_cspike", prism("x", -1.6, 1.6, [(FC(56), FR(12.0)), (FC(36.5), FR(14.5)), (FC(56), FR(18.0))], S),
+    both=True)
 
 # ================================================================ ARMS (T-pose along -y)
 # shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side: r 3.6 -> 4.4, half-length 2.5 -> 3.8)

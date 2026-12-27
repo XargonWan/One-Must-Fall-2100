@@ -29,6 +29,31 @@
    "blade_l_root",
    "blade_l_b",
    "forearm_l"
+  ],
+  "x_katana_rp_wing_r": [
+   "wrist_r",
+   "blade_b",
+   "head"
+  ],
+  "x_katana_rp_cspike_r": [
+   "wrist_r",
+   "blade_b",
+   "chest"
+  ],
+  "x_katana_rp_wing_l": [
+   "wrist_l",
+   "blade_b",
+   "head"
+  ],
+  "x_katana_rp_cspike_l": [
+   "wrist_l",
+   "blade_b",
+   "chest"
+  ],
+  "x_katana_rp_vee": [
+   "wrist_r",
+   "blade_b",
+   "head"
   ]
  },
  "joints": {

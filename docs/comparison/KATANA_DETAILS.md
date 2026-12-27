@@ -191,3 +191,18 @@ Turntable IoU (calibrated, views 0 / 3 / 5 / 10): before 0.835 / 0.523 / 0.821 /
 (no view dropped by more than 0.02). Every repair-bay fix that broke a turntable view was reverted (turntable is the authority).
 The sprite's crest/chest/belt layout is documented per pixel by `reference/local/vs_front/katana.json` (P/S/T/# rows);
 useful next step: a repair-pose-only attachment (bones' scale) for the blades and horizontal chest spikes, since the T-pose cannot serve both.
+
+### Stage 3 result (repair-pose-only part adjustments)
+
+Mechanism (generic, `HarView3D.apply_repair_adjust`, table `HarStage3D.REPAIR_PART_ADJ[har_id][bone] = {offset, scale, hide}`; `tools/dev/hangar_views.gd --adj=<json>` overrides it): only edits the global transforms of a pose that carries `"repair": true`, so fights, menus and the turntable are untouched and nothing persists on the skeleton (unit test `tests/unit/test_repair_part_adj.gd`: fight and turntable pose identical before/after a repair call). The unit of adjustment is the bone's skinned geometry (the GLB merges parts per component). Repair-only geometry lives on bones named `*_rp_*`, which collapse (scale ~0) in every other pose; Katana has `x_katana_rp_wing_l/r`, `x_katana_rp_vee`, `x_katana_rp_cspike_l/r`.
+
+Repair-bay IoU 0.572 -> 0.610 (sprite-only 15.3 -> 14.1 %, model-only 27.6 -> 24.9 %, channel mismatch 37.9 -> 38.7 %, head channel worse 47 -> 66 %: wings are all P, the sprite's tips are S). Turntable views 0 / 3 / 5 / 10 unchanged to 3 digits: 0.820 / 0.531 / 0.815 / 0.788.
+
+| # | Status after stage 3 |
+|---|---|
+| R3 | fixed (repair only): blades x0.6 thickness, x1.05 length, root shifted 4 px toward the belt (IoU 0.572 -> 0.584) |
+| R4 | fixed (repair only): P wings flaring up/out + dark BORE V (`_rp_` bones); neutral on IoU, tip heights/width match by eye; wing tips are not yet S-coloured |
+| R6 | partly: horizontal chest spike pair added (repair only); the upper-arm spike pair still exists and is not hideable per part, so there are two pairs near the shoulder |
+| R10 | partly: both legs shifted toward the sprite's centre (-0.15/-0.1 units); thigh width left as is (narrowing lowered IoU), the centre gap is still filled by the model |
+| R11 | fixed by eye: the right leg offset + 0.8 width now follows the sprite's narrower, more central right shin (model symmetric in T-pose, the offset lives in the repair adj only) |
+| R12 | fixed: feet 0.8 width (repair only) |
