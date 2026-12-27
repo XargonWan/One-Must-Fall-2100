@@ -56,7 +56,7 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 52,
+    "tertiary": 60,
     "secondary": 20,
     "primary": 12
    },
@@ -76,7 +76,7 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 132,
+    "tertiary": 166,
     "white": 104,
     "secondary": 12
    },
@@ -94,7 +94,7 @@
     "abdomen"
    ],
    "faces_per_channel": {
-    "tertiary": 100
+    "tertiary": 118
    },
    "material": "gargoyle_pelvis_paint",
    "stats": {}
@@ -138,7 +138,7 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 208,
+    "tertiary": 216,
     "secondary": 212
    },
    "material": "gargoyle_leg_r_paint",
@@ -183,7 +183,7 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 208,
+    "tertiary": 216,
     "secondary": 212
    },
    "material": "gargoyle_leg_l_paint",
@@ -207,8 +207,8 @@
     "wing_tip_l"
    ],
    "faces_per_channel": {
+    "tertiary": 255,
     "primary": 140,
-    "tertiary": 229,
     "secondary": 96
    },
    "material": "gargoyle_equipment_wing_l_paint",
@@ -232,8 +232,8 @@
     "wing_tip_r"
    ],
    "faces_per_channel": {
+    "tertiary": 255,
     "primary": 140,
-    "tertiary": 229,
     "secondary": 96
    },
    "material": "gargoyle_equipment_wing_r_paint",

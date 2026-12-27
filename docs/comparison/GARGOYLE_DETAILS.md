@@ -267,3 +267,12 @@ Legs re-solved from `tools/blender/gargoyle_flight_targets.json` (hip/knee/ankle
 foot rolls (m31 f1 136, m48 f4-f6) gone. By eye the new legs hang/plant like the sprite (m48 symmetric, feet parallel); IoU m48 f0 .63->.65, f4 .55->.56, f6 .55->.58,
 others -0.02..-0.06 (kept: no limb through head). Wing chain targets from gargoyle_wing_measured.json on m48 f2-f6 gave IoU -0.1 and did not clear
 `x_gargoyle_wing_r` in head (bind-pose root), so not applied. Open: m48 f2 forearm_l in head (0.71), m48 f5/f6 hand_r roll 78, wing_r head 0.2 (f2-f6), m31 f1/f7/f9 minor (<=0.1); airborne ground not addressed.
+
+## Connectivity + solid body pass
+`har_connectivity.py --hars gargoyle`: floating groups 4 -> 0, rest gaps>0.3 5 -> 0, weak joints 10 -> 0, bad posed states 26 -> 2 (worst 6.00 -> 2.19 px).
+- forearm>hand 12.76 px was an audit artefact + real: the forearm rod welded to the upper-arm rod (island owned by upperarm), leaving only the elbow disc on forearm. Forearm rod now starts 1.2 px inside the upper arm (own island) and the wrist block reaches 3 px into it (overlap 1.6 px at the island level, wrist box 4+ px).
+- chest>wing_mid 11.17 px: wing_root had no parts. New `scapula` block (T) on wing_root, buried ~3.8 px in the chest back and holding R1/R2; spar0 + strip_root moved to wing_root so wing_root>wing_mid overlaps through joint_w1.
+- neck>head: neck top runs 5 px up into the hood (overlap 2.6 px). Rib slats sunk into the chest (were 0.7 px off it).
+- SOLID: `chest_core` (T, under barrel chest/rib slats, overlaps abdomen/neck) and `pelvis_core` (T, hip to hip, overlaps abdomen and thigh tops); thigh tops extended 7 px into the pelvis, hip ball r 3.4; ankle disc 2 px into the shin.
+- m48 f1/f2 pelvis>thigh opening (5.2 px) is pose-driven (thigh_l/r quaternions up to ~66 deg, no stretch on that frame); it is now 1.8 px (m48 f2) and 2.2 px (m41 f3): hidden by the deeper overlap, still > 0.5 px in those 2 frames.
+- Turntable IoU f00 0.76/0.76, f05 0.62/0.63, f10 0.75/0.75 (before/after).
