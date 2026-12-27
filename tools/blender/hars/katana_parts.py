@@ -136,6 +136,20 @@ add("collar", "chest", prism("x", -5.5, 6.0, [(FC(63.5), FR(16)), (FC(64), FR(18
 add("chevron", "chest", prism("x", 5.0, 7.2, [(FC(64), FR(18.2, 7)), (FC(66.5), FR(18.2, 7)), (FC(68.5), FR(20.2, 7)),
                                               (FC(68.5), FR(23, 7)), (FC(64.5), FR(23, 7)), (FC(63.5), FR(20.5, 7))],
                                      P), both=True)
+# solid cores (T, closed lofts) behind and between the banded plates: no background shows through the torso/waist from
+# any angle (the sprite torso is solid). torso_core rows 17.5-38 overlaps chest_up/bands/pec/fins and waist_core
+# (rows 33.5-47.5, 4.5 px), waist_core overlaps the pelvis (rows 42-47.5) and hips; all stay inside the old silhouette
+add("torso_core", "chest", loft("z", [
+    (FR(38.0), rect(-5.5, 5.5, FC(59), FC(77), 1.5)),
+    (FR(30.0), rect(-6.0, 6.0, FC(56), FC(80), 2.0)),
+    (FR(24.0), rect(-6.3, 6.3, FC(53.5), FC(82.5), 2.0)),
+    (FR(17.5), rect(-6.0, 6.0, FC(54), FC(82), 1.5)),
+], T))
+add("waist_core", "spine", loft("z", [
+    (FR(47.5), rect(-5.0, 5.0, FC(60), FC(76), 1.2)),
+    (FR(40.0), rect(-5.3, 5.3, FC(59.5), FC(76.5), 1.5)),
+    (FR(33.5), rect(-5.5, 5.5, FC(60), FC(76), 1.5)),
+], T))
 # core of the lower chest + abdomen (T, shows as the centre line between the P plates and as the back)
 add("core", "spine", loft("z", [
     (FR(43.0), rect(-4, 3.5, FC(62.5), FC(75), 1.5)),
@@ -205,12 +219,14 @@ add("shin", "shin", loft("z", [
     (FR(82.0), rect(-3, 2.5, FC(62.5), FC(68), 1.0)),
     (FR(74.0), rect(-3.3, 3, FC(60.5), FC(68), 1.2)),
     (FR(67.0), rect(-3.5, 3.3, FC(59), FC(68), 1.2)),
+    (FR(65.5), rect(-3.5, 3.3, FC(59), FC(68), 1.2)),  # 1.5 px up into the thigh
 ], S), both=True)
 # feet (T): rows 82-87, cols 60-68; side cols 5-17 (x 5.5..-6)
 add("foot", "foot", loft("z", [
     (FR(88.0), rect(-5, 5.5, FC(61), FC(68.5), 1.0)),
     (FR(84.5), rect(-5.5, 5.5, FC(60.5), FC(68.5), 1.2)),
     (FR(82.0), rect(-3.5, 3.5, FC(61.5), FC(68), 1.0)),
+    (FR(80.0), rect(-2.8, 2.3, FC(62.7), FC(67.8), 0.8)),  # 2 px up inside the shin greave
 ], T), both=True)
 
 # repair-bay chest spike pairs (R6): horizontal, wide, from the upper chest corners (repair-only)
@@ -218,8 +234,8 @@ add("rp_cspike", "x_katana_rp_cspike", prism("x", -1.6, 1.6, [(FC(56), FR(12.0))
     both=True)
 
 # ================================================================ ARMS (T-pose along -y)
-# shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side: r 3.6 -> 4.4, half-length 2.5 -> 3.8)
-add("sho_ball", "upperarm", joint((0.0, FC(46.5), FR(19.5)), 3.8, "y", S, hl=3.2), both=True)
+# shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side; extended 1.8 px into the chest, hl 5.3, so it overlaps chest_up by >= 1.5 px)
+add("sho_ball", "upperarm", joint((0.0, FC(48.3), FR(19.5)), 3.8, "y", S, hl=5.3), both=True)
 # shoulder spike (S): from the shoulder top (row 16.5 cols 44-49) up and out to the tip row 10 col 41. Rooted in the
 # upper arm: the MECHLAB turntable (T-pose) shows it up-and-out, and the 65-deg repair pose swings it near-horizontal
 # like the repair-bay sprite's spikes (a chest-rooted horizontal pair broke turntable view 0 by 0.03 IoU)
@@ -228,6 +244,7 @@ add("spike", "upperarm", prism("x", -1.5, 1.5, [(FC(44.5), FR(17)), (FC(49), FR(
 # upper arm (T): SMOOTH tube cols 25-44 (the sprite has no ribs): rows 15-22 (8 thick) with the sprite's slight
 # bulge at col 32 (rows 14-22) and the 7-row taper at the elbow (col 26); 16-sided-ish chamfer = round section
 add("upperarm", "upperarm", loft("y", [
+    (FC(47.5), rect(FR(22.0), FR(16.5), -3.0, 3.0, 1.3)),  # +3 px into the chest (was gap 1.6/1.2)
     (FC(44.5), rect(FR(22.0), FR(16.5), -3.0, 3.0, 1.3)),
     (FC(38.0), rect(FR(22.5), FR(15.7), -3.4, 3.4, 1.5)),
     (FC(32.0), rect(FR(22.5), FR(15.3), -3.4, 3.4, 1.5)),
@@ -248,6 +265,7 @@ add("wrist_pin", "hand", joint((0.0, FC(10.2), FR(20.0)), 3.2, "y", T, hl=2.0), 
 add("hand", "hand", box((-2.0, FC(9.2), FR(21.6)), (2.0, FC(10.8), FR(18.0)), T, chamfer=0.6), both=True)
 # hilt (S): cols 0-9 rows 18-21 through the blade
 add("hilt", "x_katana_blade", loft("y", [
+    (FC(11.5), rect(FR(21.5), FR(18.0), -1.8, 1.8, 0.5)),  # 2.5 px into the forearm cone
     (FC(9.0), rect(FR(21.5), FR(18.0), -1.8, 1.8, 0.5)),
     (FC(0.0), rect(FR(21.0), FR(18.5), -1.3, 1.3, 0.4)),
 ], S), both=True)

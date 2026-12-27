@@ -246,3 +246,13 @@ and shifted like the sprites; fights stay ortho (sprite fights are 2D side views
 Result: Blender persp mean over 20 views 0.766 -> 0.766 (silhouette change within noise); ortho 0.699, python persp 0.758 -> 0.763. The remaining gap is the all-round fatness (T1) and
 the arm/blade geometry, not a missing part. IoU is not acceptance evidence. Repair bay (`hangar_overlay.py`, game scale): 0.45 -> 0.51 (did not drop; the 0.610 of stage 3 is a different, adjusted measurement).
 Review image: `~/.hermes/cache/scratch/review/katana_turntable_after.png`.
+
+## Solid torso and waist (owner: "many holes at waist/torso height")
+
+Before: the banded plates (band_up/band_lo, pec V plates, fins, abdomen, hips) sat on thin lofts, so background showed between chest and belt, beside and behind the V plates (side view), between belt and hips (3/4 view) and at the arm roots; the sprite torso is solid.
+Fix in `katana_parts.py` (closed lofts, T, inside the old silhouette; bands/plates stay on top):
+- `torso_core` (chest bone, rows 17.5-38, x +-6.3, cols 53.5-82.5) and `waist_core` (spine bone, rows 33.5-47.5, x +-5.5): 4.5 px mutual overlap, overlap pelvis/hips/bands/pecs/fins by >= 3 px.
+- upper arm tube +3 px into the chest, `sho_ball` half-length 3.2 -> 5.3 (overlaps chest_up by ~2 px); shin top 1.5 px into the thigh, foot top 2 px into the shin, hilt 2.5 px into the forearm cone.
+Connectivity (har_connectivity.py, katana): floating groups 4 -> 0 (2 arm groups + others), rest gaps 2 -> 0, bad posed states 17 -> 0, worst gap 1.61 -> 0.07 px. Rest-adjacent pairs that separate when posed: 5 -> 15 states, worst 1.18 px (pre-existing chest/head m10/f4), new ones <= 0.87 px (sho_ball vs chest in m42/m48).
+Turntable silhouettes views 0/5/10: before/after mask IoU 0.993-0.994 (model grows <= 0.8%), so IoU vs sprite cannot drop by more than ~0.01.
+Review image: `~/.hermes/cache/scratch/review/katana_torso_solid.png`. Test: `tests/unit/test_katana_solid.gd`.
