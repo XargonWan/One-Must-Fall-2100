@@ -36,3 +36,63 @@ Default scheme: T = blue, P = gold (wing membranes, head side panel), S = red.
 
 Still different (honest list): the sprite membranes are mostly blue with gold patches between many 1-px ribs, ours gold with 7 ribs; outer wing edge is a front/back compromise (green in f00 diff, red in f10); feet less crescent-like from
 the front; chest slightly wide.
+
+---
+
+# Visual audit (step 1 of the drastic rebuild; no model/pose changes in this step)
+
+Owner: "the Gargoyle model must be fixed DRASTICALLY". Evidence: sprite | 3D | 50% blend | diff sheets (`anim_sheet.py`, local,
+contain original art) for m11 idle, m10 walk, m42 punch, m41 kick, m30, m31 (flight), m9, m1, m7, m22, m35, m48 (victory), m55;
+hangar overlay (`hangar_overlay.py gargoyle`: MECHLAB 0/3/5/10/15 + VS front + HD VS); training screenshot (`versus_proto -- --training
+--versus-hars=8,0`). Sprites win over HD (HD VS only tagged "AI may have artifacts"). `poses.json` = re-fit 6d2e431, yaw 45, 277 frames.
+
+Measured: fight-frame IoU (sprite vs 3D, same scale): idle 0.71, walk 0.74, punch 0.69, kick 0.69, m30 0.66, m9 0.68, m1 0.56,
+m22 0.59, m35 0.56, m48 0.60, m31 (flight) 0.51, m7 0.46, m55 0.66 (frames 0.30-0.87). Hangar: front 0.70, 3/4 0.62, side 0.77,
+back 0.71, 270deg 0.61, VS front 0.51 (sprite-only 19%, model-only 29%), HD VS 0.46. Paint-channel mismatch 36-47% in every view.
+
+## Problem table
+
+| # | Area | Sprite has | Model has / is wrong | Numbers |
+|---|---|---|---|---|
+| 1 | Wings: posing | Wings move per frame: folded and trailing back on hits (m1: long red streak behind), spread flat/horizontal in flight (m31), spread V in victory (m48) | Wing bone rotation is IDENTICAL to the chest bone in all 277 poses (median 37.8, p90 76.5 deg in both): wings are rigid on the back, never fold, flap or spread | m31 IoU 0.39-0.60, m1 0.47-0.58, m48 0.55-0.70; m48 diff shows wing tips red (sprite only) and the legs/feet green |
+| 2 | Wings: structure/colour | Blue spars with red strips and bone-white spikes along the leading edge, scalloped trailing edge, ~7 fine ribs | One flat maroon/gold angular fan (straight edges, "box" silhouette, in game dark grey membrane with blue ribs), no leading-edge spikes, no scallops | back view arms/wings region sprite 1849 px vs model 1638 (-11%), mismatch 26%; shoulders channel mismatch 35-51% |
+| 3 | Wings: attachment | Wing roots on the back/shoulder blades, sweep up and back; from the front they stand behind the shoulders | Root is a box block on the back, wing starts higher and further out, side view: 3/4 view model-only (green) on the near wing | MECHLAB 3 IoU 0.62 (sprite-only 23%), 270deg 0.61, arms bbox dH 2.8, width -9 px at 270deg |
+| 4 | Torso / chest | Wide barrel chest covered by white rib slats (grille) down to a narrow waist, hunched forward | Narrow dark tube chest, slats absent in render (too thin/flush), reads as a different robot from side | chest IoU region ok (5-11% mismatch, same width) but channel mismatch chest 37-43%: colours/slat pattern wrong; VS front: model body is a plain block, model-only 29% |
+| 5 | Head | Long narrow hood pointing forward, red crest and red/white beak, white horn spikes | Boxy head with a red cap block on top (flat), hood too short/blocky, no white spike horns above the head | head region mismatch front 72%, side 46%, 270deg 55% (dTop -2.5..-3.5 px: head too low/short), front width +9 px |
+| 6 | Horns / spikes | 2 long curved bone-white spines from shoulders (m42: curved up and back), several white horn tips on head/shoulders | Only a few short tan horns; spines too short and straight | shoulder/head diff red tips on every sheet (m11, m42, m41) |
+| 7 | Arms / claws | Long thin arms ending in a forked white pincer, bone-white elbow barbs | Arms ok in length (arms px 1480 vs 1466 front) but hands are almost absent: tiny forks | hands px: front 14 vs 39, side 2 vs 41, back 5 vs 141 (97% mismatch), 3/4 15 vs 37; side hands bbox dW -46 px |
+| 8 | Legs | Digitigrade, thicker blue thighs/shins with a bent hock, ankle spur | Thin dark tubes, shins 59-61% mismatch front/3/4/back; legs read as a mannequin | shins sprite 157/199/157 px vs model 127/157/115; thighs 3/4 mismatch 59% |
+| 9 | Feet / talons | Large bone-white pointed talon feet, crescent from the front | Small separate tan claws (3 loose talons) | feet px side 69 vs 37 (58% mismatch), back 87% mismatch, front dW -17 px |
+| 10 | Tail | Sprites show no separate tail beyond the wing/leg trail; no tail in model either | none missing (not a finding), but the white "tail-like" streak in m1/m5 hits is the folded wing | - |
+| 11 | Proportions | Hunched forward, wide wingspan, long arms | Model stands too upright; idle diff: red at back of head/spikes, green on the front of the chest and wing underside; overall 15-23% sprite-only | bbox front sprite [14,7,136,96] vs model [16.75,6.5,133.25,96] (span -5 px); side head -2.5 px |
+| 12 | Colours / channels (palette order is NOT the bug: primary->chest 32-47, secondary->body 16-31, tertiary->legs 0-15) | Wings blue with red strips, chest white slats, legs blue; head blue + red crest | Wing membrane painted P/gold (renders grey in game with pilot colours), body T-blue, red parts S: wing and chest channels disagree with the sprite | channel mismatch: front 40%, 3/4 38%, side 36%, back 36%, 270 40%, VS 47%, HD VS 51%; by region front arms 47, chest 40, shoulders 35, back feet 62, hands 51 |
+| 13 | Poses: swaps/clipping (lint) | - | 158 of ~350 frames flagged, but most are shin/foot sphere hits in crouched/knockdown/effect-like frames (m7 shin through head 0.7-0.79, m2, m4, m5); true cases: m41 kick foot_r in head 0.73-0.86 (kick frames f1-f3), m9 hand roll 160 deg (f3-f5), m2 f0 foot roll 109 deg | see docs/comparison/GARGOYLE_POSE_LINT.txt; idle m11/m10 only wing-near-head 0.03-0.06 (wing root close to the head, below the 0.08 threshold) |
+| 14 | Poses: IoU | - | Whole-library mean IoU 0.43 (6d2e431); fights: idle/walk/punch/kick 0.69-0.74 but all other moves 0.46-0.66; m31 flight leg/arm placement does not follow the sprite | see top |
+| 15 | Ground | Feet on the floor line | In training the model stands correctly (feet at the floor), but the talons read tiny; not yet measured per frame (fit_gargoyle_ground.py does not exist) | in-game idle OK |
+
+Training screenshot (Crystal's colours): body bright blue, horns/claws tan, wings dark grey/blue ribs; silhouette reads as a
+blocky bird-monster, not the sprite's sleek insect-like Gargoyle; wings are far smaller in mass than the sprite's.
+
+Ignored HD (AI) features: none copied; HD VS only used to confirm that sprite wings are wide in the VS front pose.
+
+## REBUILD PLAN (ordered by impact)
+
+1. **Wings (rig + poses, biggest impact on every non-idle move).** Give each wing 3 independent bones (root/arm, mid, tip) so wings
+   fold, trail and spread; re-fit m1, m31, m48, m35, m55 from the sprite wing silhouettes by hand overrides; stop wing bone == chest bone.
+2. **Wing model.** Rebuild as blue spars + red strips with scalloped trailing edge, leading-edge white spikes, ~7 ribs; thin membrane
+   plates as decals; correct the root (shoulder blade, not a back box) and the 3/4/270deg outline.
+3. **Hands / pincers and talons.** Forked white pincers 2.5-3x the current volume (hands px target 39/41/141 vs 14/2/5), big bone-white
+   talon feet, crescent from the front; both are bone-white, fixed channel.
+4. **Head.** Long narrow forward hood with red crest and beak, white horns; lower/lengthen by 2.5-3.5 px, drop the flat red cap.
+5. **Torso.** Wider barrel chest with visible white rib slats, hunched forward (spine lean), narrow waist.
+6. **Legs.** Digitigrade thicker thighs/shins (+25% shin volume), hock, ankle spur.
+7. **Channels.** Wings T/S (blue + red), slats fixed white, re-check with `melee_select --melee-har-page` under both default and
+   pilot colour schemes; re-run `hangar_overlay.py` (target channel mismatch < 25%).
+8. **Re-fit poses** on the new rig (`fit_pose_library_3d.py gargoyle --yaw 45`), then `gargoyle_pose_lint.py` clean on core moves
+   (m41 kick foot-in-head, m9 hand roll first), ground contact script, in-game strips with `--colors`.
+
+Targets: hangar IoU >= 0.8 front/side/back, VS front >= 0.7, channel mismatch < 25%, core-move fight IoU >= 0.8, lint 0 on core moves.
+
+Lint: `uv run -q --no-project --with numpy python tools/blender/gargoyle_pose_lint.py [--moves 11,41]` (adapted from nova_pose_lint.py plus
+a wing-through-head test). It is a first-order check: the head sphere comes from the long hood, so shin/foot "head" hits in
+crumpled frames (m7, m2, m4) are partly false positives; read them with the sheets.
