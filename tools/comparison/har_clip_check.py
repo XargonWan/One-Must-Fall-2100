@@ -104,18 +104,24 @@ class Solid:
 
 
 class Union:
-    """Union of two solids: depth = distance to the OUTER surface (samples of one solid that lie outside the other)."""
+    """Union of solids: depth = distance to the OUTER surface (samples of one solid that lie outside all the others)."""
 
-    def __init__(self, A: Solid, B: Solid):
-        self.A, self.B = A, B
-        pa, pb = A.tree.data, B.tree.data
-        pa = pa[~B.inside(pa)]
-        pb = pb[~A.inside(pb)]
-        self.tree = cKDTree(np.concatenate([pa, pb]))
+    def __init__(self, *S: Solid):
+        self.S = S
+        keep = []
+        for k, A in enumerate(S):
+            pa = A.tree.data
+            for m, B in enumerate(S):
+                if m != k:
+                    pa = pa[~B.inside(pa)]
+            keep.append(pa)
+        self.tree = cKDTree(np.concatenate(keep))
 
     def depth(self, P):
         P = np.atleast_2d(np.asarray(P, float))
-        ins = self.A.inside(P) | self.B.inside(P)
+        ins = np.zeros(len(P), bool)
+        for A in self.S:
+            ins |= A.inside(P)
         d, _ = self.tree.query(P)
         return np.where(ins, d, -d)
 
@@ -204,6 +210,62 @@ def solve(mod, side: str):
     return out
 
 
+def reaches(pb, jn, hn):
+    """reach collars (neighbour-coloured cones on the host bone) belonging to this joint/host pair."""
+    side = jn[-2:] if jn.endswith(("_r", "_l")) else ""
+    hk = hn.rsplit("_", 1)[0] if hn.endswith(("_r", "_l")) else hn
+    jk = jn.rsplit("_", 1)[0] if side else jn
+    return [n for n in pb if n.startswith("reach_") and n.endswith(side) and hk in n and jk.split("_")[0] in n]
+
+
+def check_reach(pb, verbose=True) -> bool:
+    """joint vs neighbour along the joint axis line after the neighbour reach: gap must be 0 and overlap >= need
+    (hip drum only 2.2 px thick: 1.1, others 1.0); reach cones start/end >= 0.6 px inside host/joint."""
+    ok_all = True
+    pairs = [("hip_ball", "abdomen", "z", 1.1), ("shoulder_ball", "chest", "y", 1.0),
+             ("elbow", "upperarm", "y", 1.0), ("wrist", "forearm", "y", 1.0)]
+    for jn, hn, ax, need in pairs:
+        for s in ("r", "l"):
+            j = f"{jn}_{s}"
+            hk = f"{hn}_{s}" if f"{hn}_{s}" in pb else hn
+            VJ = np.asarray(pb[j][1][0], float)
+            i = "xyz".index(ax)
+            c = (VJ.min(0) + VJ.max(0)) / 2
+            J = Solid(*pb[j][1][:2])
+            rs = [n for n in pb if n.startswith("reach_") and n.endswith("_" + s) and hn in n and jn.split("_")[0] in n]
+            Hs = [Solid(*pb[hk][1][:2])] + [Solid(*pb[r][1][:2]) for r in rs]
+            ts = np.arange(c[i] - 8, c[i] + 8, 0.02)
+            line = np.tile(c, (len(ts), 1))
+            line[:, i] = ts
+            inJ = J.inside(line)
+            inH = np.zeros(len(ts), bool)
+            for h in Hs:
+                inH |= h.inside(line)
+            ov = float((inJ & inH).sum() * 0.02)
+            # gap between the joint interval and the nearest host interval toward the host side
+            jt, ht = ts[inJ], ts[inH]
+            # host side = the side where the host interval lies relative to the joint centre
+            hs = ht[np.abs(ht - c[i]) < 12]
+            gap = 0.0
+            if ov == 0 and len(hs):
+                gap = float(np.min(np.abs(hs[:, None] - jt[None, :])))
+            ok = ov >= need - 0.03 and gap == 0
+            for r in rs:
+                V = np.asarray(pb[r][1][0], float)
+                t = V[:, i]
+                far = np.abs(t - c[i]) > np.abs(t - c[i]).max() - 1e-6
+                tip = np.abs(t - c[i]) < np.abs(t - c[i]).min() + 1e-6
+                dh = Solid(*pb[hk][1][:2]).depth(V[far]).min()
+                dj = J.depth(V[tip]).min()
+                ok &= dh >= MARGIN - 1e-6 and dj >= MARGIN - 1e-6
+                if verbose:
+                    print(f"  {r} start_depth_in_host {dh:.2f} tip_depth_in_joint {dj:.2f}")
+            ok_all &= bool(ok)
+            if verbose:
+                print(f"reach {j:16s} vs {hk:12s} gap {gap:.2f} overlap {ov:.2f} need {need} {'OK' if ok else 'FAIL'}")
+    return ok_all
+
+
 def check(verbose=True) -> bool:
     new = load_parts("buried")
     old_parts = {n: g for n, b, g in load_parts("old").PARTS}
@@ -213,18 +275,29 @@ def check(verbose=True) -> bool:
     # visible joints identical to the pre-3414382 shapes
     same = True
     for n, (b, g) in pb.items():
-        if n.startswith("conn_") or n == "neck_pin":
+        if n.startswith("conn_") or n.startswith("reach_") or n == "neck_pin":
             continue
-        if n not in old_parts or not np.allclose(np.asarray(old_parts[n][0]), np.asarray(g[0])):
+        if n not in old_parts:
             same = False
             print("CHANGED", n)
+            continue
+        A, B = np.asarray(old_parts[n][0]), np.asarray(g[0])
+        if A.shape == B.shape and np.allclose(A, B):
+            continue
+        if n.rsplit("_", 1)[0] in getattr(new, "REACH_END", {}) and A.shape == B.shape:  # neighbour: only its end ring moves
+            mv = np.abs(A - B).max(1) > 1e-9
+            mvd = np.abs(A - B)[mv].max(0)
+            print(f"neighbour {n}: {int(mv.sum())} end vertices moved by {mvd.round(2).tolist()} (along y), rest identical")
+            continue
+        same = False
+        print("CHANGED", n)
     print("joints_identical", same)
     rep = []
     for cn, (jn, hn, ax, t0, t1, ab, r) in new.CONNECTORS.items():
         V = np.asarray(pb[cn][1][0], float)
         J = Solid(*pb[jn][1][:2])
         H = Solid(*pb[hn][1][:2])
-        d = Union(J, H).depth(V)
+        d = Union(J, H, *[Solid(*pb[r][1][:2]) for r in reaches(pb, jn, hn)]).depth(V)
         i = "xyz".index(ax)
         VH = np.asarray(pb[hn][1][0], float)
         VJ = np.asarray(pb[jn][1][0], float)
@@ -243,6 +316,9 @@ def check(verbose=True) -> bool:
     out = ROOT / "data/hars/jaguar/connector_margins.json"
     out.write_text(json.dumps({r[0]: {"radius": round(r[1], 3), "host_halfwidth": round(r[2], 3), "joint_radius": round(r[3], 3),
                                       "min_depth": round(r[4], 3), "margin": MARGIN} for r in rep}, indent=1, sort_keys=True) + "\n")
+    reach_ok = check_reach(pb, verbose)
+    print(f"reach_ok {reach_ok}")
+    bad += 0 if reach_ok else 1
     print(f"connectors {len(rep)} radius_fail {bad} max_exposed_gap {max([r[5] for r in rep] or [0]):.2f}")
     return same and bad == 0 and len(rep) > 0
 

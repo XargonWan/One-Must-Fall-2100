@@ -101,14 +101,14 @@
   "host_halfwidth": 2.993,
   "joint_radius": 1.379,
   "margin": 0.6,
-  "min_depth": 0.743,
+  "min_depth": 0.779,
   "radius": 0.35
  },
  "conn_wrist_forearm_r": {
   "host_halfwidth": 2.993,
   "joint_radius": 1.379,
   "margin": 0.6,
-  "min_depth": 0.704,
+  "min_depth": 0.741,
   "radius": 0.4
  }
 }

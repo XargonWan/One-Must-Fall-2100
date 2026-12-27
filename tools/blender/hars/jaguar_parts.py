@@ -393,6 +393,23 @@ CONNECTORS = {
     'conn_ankle_shin_l': ('ankle_l', 'shin_l', 'z', -25.221, -18.881, (-0.5, 3.1), 0.6),
 }
 CONNECTOR_MARGIN = 0.6
+
+
+def _circ(a, b, r, n=16):
+    return [(a + r * math.cos(2 * math.pi * k / n), b + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+
+
+# name: (host part, axis, (a, b) centre in the two other coordinates (right side; for axis z b mirrors), sections
+# [(t, radius)] from inside the host to the tip inside the joint piece (right side), direction sign of t on the right)
+# t on the right side as written; for axis y the left side negates t.
+REACH = {
+    'reach_hip_abdomen': ('abdomen', 'z', (0.0, -3.6), [(14.03, 2.45), (12.49, 1.85), (11.35, 1.3)], 1),
+    'reach_shoulder_chest': ('chest', 'y', (38.823, -0.5), [(-10.8, 2.3), (-13.9, 2.0), (-15.0, 1.4)], 1),
+}
+# neighbour ends moved toward the joint piece (flat extension of the limb's own end ring, same cross-section):
+# part -> new end coordinate along y (right side, outward = negative). upperarm end -32.52 -> -34.0 (ring starts at
+# -33.0: gap 0.5 closed + 1.0 overlap), forearm end -52.0 -> -53.52 (ball starts at -52.51: gap 0.5 + 1.0 overlap).
+REACH_END = {'upperarm': -34.0, 'forearm': -53.52}
 _MODE = _os.environ.get("JAG_MODE", "buried")  # dev only: old = before 3414382, ext = 3414382 (stretched joints)
 
 
@@ -431,6 +448,26 @@ if _MODE != "old":
         _c[_i] = (_t0 + _t1) / 2
         _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
         PARTS.append((_cn, _hostbone[_hn], drum(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, ch=P if _jn.split("_")[0] in ("elbow", "wrist", "shoulder") else T, sides=12, e=0.1)))
+    # REACH collars (owner OK'd closing the 0.5-0.9 px rest gaps): a neighbour-coloured cone on the HOST bone starts
+    # >= 0.6 px inside the neighbour, flares out of its face, meets the joint piece's face at (a little under) its
+    # rim radius and ends 1.1 px inside the joint piece (tip >= 0.6 px below its surface). The joint pieces are not
+    # touched; the cone fills the gap, so no connector pin is visible any more.
+    for _k, (_n, _b, (_V, _F, _C)) in enumerate(PARTS):
+        _bn = group_of(_n)
+        if _bn in REACH_END and not _os.environ.get("JAG_NOREACH"):  # JAG_NOREACH=1: dev, the da14def state
+            _sg = -1.0 if _n.endswith("_l") else 1.0
+            _end = REACH_END[_bn] * _sg
+            _ext = max(v[1] * -_sg for v in _V) * -_sg  # outermost y of the end ring
+            PARTS[_k] = (_n, _b, ([[v[0], _end, v[2]] if abs(v[1] - _ext) < 0.05 else list(v) for v in _V], _F, _C))
+    _hostbone = {n: b for n, b, _g in PARTS}
+    for _rn, (_hn, _ax, _ab, _sec, _gs) in ([] if _os.environ.get("JAG_NOREACH") else REACH.items()):
+        for _side in ("r", "l"):
+            _i = "xyz".index(_ax)
+            _sg = _gs * (-1 if (_ax == "y" and _side == "l") else 1)  # axis-direction of the right/left side
+            _ctr = (_ab[0], _ab[1] * (1 if _side == "r" else -1)) if _ax == "z" else _ab
+            _hn2 = _hn + "_" + _side if (_hn + "_" + _side) in _hostbone else _hn
+            _secs = [(t * _sg, _circ(_ctr[0], _ctr[1], r)) for t, r in _sec]
+            PARTS.append((f"{_rn}_{_side}", _hostbone[_hn2], loft(_ax, _secs, T)))
     # neck pin: a buried core from the chest top through the neck drum up into the helmet (neck>head 0.66 overlap,
     # 1.15 posed gap in the victory frames; chest>neck)
     PARTS.append(("neck_pin", "neck", drum((0.3, HEAD_YC, 44.0), 2.6, "z", 3.9, ch=P)))

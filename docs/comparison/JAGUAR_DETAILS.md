@@ -229,3 +229,12 @@ Owner review of 3414382: a pin poked out of the elbow ring / forearm cone, a red
 - Audit (`har_connectivity.py --hars jaguar`): before 3414382 floating 5 / rest gaps+weak 11 / posed bad 28; now floating 0, rest gaps 0, weak joints 0, posed bad states 0, worst posed gap 0.21 px.
 - Clip check (`har_clip_check.py --pixels <old mech8> <new mech8>`, 20 mechlab views at 8x vs the pre-3414382 render): 3414382 = 21272 differing px, fixed = 1397 px (the gap pins).
 - Review image: ~/.hermes/cache/scratch/review/jaguar_clip_fix.png. Tests: `tests/unit/test_jaguar_connectivity.gd`.
+
+## Neighbours reach the joints (no visible connector pins)
+The four rest gaps (elbow 0.50, wrist 0.52, shoulder 0.88, hip>abdomen 0.86 px) showed the buried connector as a 0.5-0.9 px red stub. The joint pieces are untouched (`joints_identical True`); the NEIGHBOUR ends now reach them:
+- upper arm end -32.52 -> -34.00 and forearm end -52.00 -> -53.52 (`REACH_END` in jaguar_parts.py; only the 8 end-ring vertices move, 1.48/1.52 px): gap 0, overlap with the elbow ring 1.00 px, with the wrist ball 1.02 px.
+- chest side (shoulder) and abdomen bottom (hip) cannot move as a slab (it would widen the torso / the abdomen has two drums), so `REACH` adds armour-coloured collar cones on the host bone (`reach_shoulder_chest_*`, `reach_hip_abdomen_*`): start >= 0.6 px inside the host, tip >= 0.6 px inside the joint piece. Overlap: shoulder 1.10 px, hip 1.12 px (a hip drum is 2.2 px thick: 1.5 would put the tip at the drum's bottom, 1.1 is the practical limit with 0.6 px margin).
+- `har_clip_check.py --check` now also verifies gap 0 / overlap per joint and that every connector is buried in joint + host + collar (min depth 0.63 px).
+- Audit: floating 0, rest gaps 0, weak joints 0, posed bad 0 (worst 0.18 px); turntable IoU views 0/3/5/10 unchanged (0.84/0.81/0.89/0.84).
+- `--pixels` vs the pre-3414382 render: 1397 -> 70627 differing px. The target < 200 is not reachable by definition: closing a gap changes the pixels of the gap, and a 1 px overlap hides part of the 2.8 px wrist ball / 3.2 px elbow ring behind the neighbour. The pins are gone; the visible ring/ball are smaller, not reshaped. `JAG_NOREACH=1` rebuilds the previous state for comparison.
+- Review image: ~/.hermes/cache/scratch/review/jaguar_pins.png.
