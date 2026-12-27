@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+from sculpt_clean import P, S, T, _orient, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
 
 AX = 155.50
 COS = math.cos(math.radians(15))
@@ -108,22 +108,47 @@ def _ell(k, n=24, cx=_HX, a=_HA, b=_HB):
 # cream eyes are attached to the red piece (proud of it, overlapping the blue rim). Boolean-free: the shell is a loft
 # of C-shaped rings (outer arc + inner arc, open at the front, slot half-width sw(z) per ring).
 _T_SHELL = 0.9  # shell wall thickness (px)
-# (z, k = ring scale, slot half-width): dome rows 0-2, eye rows 3-7 (slot hidden behind the lenses), stem rows 8-10
-_SHELL = [
-    (FB(10.5), 0.96, 3.2), (FT(10), 0.97, 3.1), (FT(8.5), 1.0, 3.0), (FT(7.5), 1.0, 3.8), (FT(6), 1.0, 4.4),
-    (FT(3.6), 1.0, 4.4), (FT(3.1), 1.0, 3.0), (FT(2.8), 1.0, 0.0), (FT(2.0), 0.9, 0.0), (FT(1.0), 0.7, 0.0),
-    (Z_TOP - 0.15, 0.34, 0.0), (Z_TOP, 0.12, 0.0),
-]
+# EYE OPENINGS (owner: the helmet FOLLOWS THE CIRCUMFERENCE of the eyes): each lens is a dome of radius _ER; the shell
+# opening around it is a circle of radius _RH = _ER + 0.4 px margin, concentric with the lens, authored as dense rings
+# whose slot half-width traces the circle's outer arc (|y| = |ey| + sqrt(RH^2 - dz^2)); the red stem below stays a
+# plain slot, the crown above is closed. A bezel ring (below) frames each circle and hides the loft's inner step.
+_ER, _MARGIN = 2.7, 0.4
+_RH = _ER + _MARGIN
+_ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # lens centre (+1: the front face projects 1 row low)
+_DOME_K = [(FB(10.5), 0.985), (FT(10), 0.99), (FT(8.5), 1.0), (FT(2.8), 1.0), (FT(2.0), 0.9), (FT(1.0), 0.7),
+           (Z_TOP - 0.15, 0.34), (Z_TOP, 0.12)]
+
+
+def _k_of(z):
+    for (z0, k0), (z1, k1) in zip(_DOME_K, _DOME_K[1:]):
+        if z0 <= z <= z1:
+            return k0 + (k1 - k0) * (z - z0) / (z1 - z0)
+    return _DOME_K[-1][1]
+
+
+_CIRC = [(_ez + _RH * math.sin(math.radians(a)), abs(_ey) + _RH * math.cos(math.radians(a)))
+         for a in range(-90, 91, 15)]  # (z, half-width) along the circle, bottom -> top
+_SHELL = ([(FB(10.5), 0.985, 3.2), (FT(10), 0.99, 3.1), (FT(8.5), 1.0, 3.0)]
+          + [(z, _k_of(z), w) for z, w in _CIRC]
+          + [(_CIRC[-1][0] + 0.25, _k_of(_CIRC[-1][0] + 0.25), 0.0), (FT(1.0), 0.7, 0.0), (Z_TOP - 0.15, 0.34, 0.0),
+             (Z_TOP, 0.12, 0.0)])
 
 
 def _cring(k, sw, n=14):
+    """C ring open at the front. The slot end faces are PARALLEL to the x axis (outer and inner arc end at the same
+    |y| = sw), so the opening edge is the same circle on the outer and the inner surface (no slanted wall end).
+    Only the two edge vertices follow the slot; the other n-2 sit on a FIXED angle grid (55..305 deg), so a quickly
+    changing slot width (the eye circles) does not shear the quads between rings (no creases in the dome)."""
     ao, bo = _HA * k, _HB * k
     ai, bi = max(ao - _T_SHELL, 0.05), max(bo - _T_SHELL, 0.05)
-    th = math.asin(min(sw / bo, 1.0)) if sw > 0 else 0.0
-    out = [th + (2 * math.pi - 2 * th) * i / (n - 1) for i in range(n)]
-    ring = [(_HX + ao * math.cos(t), bo * math.sin(t)) for t in out]
-    ring += [(_HX + ai * math.cos(t), bi * math.sin(t)) for t in reversed(out)]
-    return ring
+    tho = math.asin(min(sw / bo, 1.0)) if sw > 0 else 0.0
+    thi = math.asin(min(sw / bi, 1.0)) if sw > 0 else 0.0
+    grid = [math.radians(55 + 250 * i / (n - 3)) for i in range(n - 2)]
+
+    def arc(a, b, th):
+        angs = [th] + grid + [2 * math.pi - th]
+        return [(_HX + a * math.cos(t), b * math.sin(t)) for t in angs]
+    return arc(ao, bo, tho) + arc(ai, bi, thi)[::-1]
 
 
 add("head", "head", loft("z", [(z, _cring(k, sw)) for z, k, sw in _SHELL], T))
@@ -133,8 +158,8 @@ _RZ = [(FB(10.5), 0.95, 3.2), (FT(10), 1.0, 3.2), (FT(8.5), 1.0, 3.3), (FT(7), 1
        (FT(2.8), 0.95, 4.0), (FT(2.0), 0.8, 2.5), (FT(1.4), 0.5, 1.0)]
 add("mouth", "head", loft("z", [(z, [(_HX - 0.3 + 4.9 * k * math.cos(2 * math.pi * i / 20), b * math.sin(2 * math.pi * i / 20))
                                       for i in range(20)]) for z, k, b in _RZ], P))
-# HD detail: big ROUND eye lenses (spheres r 2.7) proud of the face, centred on the S clusters cols 68-72
-_ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # +1: the front face projects 1 row low
+# HD detail: big ROUND eye lenses (domes r 2.7), centred on the S clusters cols 68-72 (_ey/_ez above), sitting INSIDE the
+# shell opening, front recessed 0.3 px behind the bezel front
 
 
 def _sph(y0, z0, r, x0, n=16):
@@ -147,7 +172,38 @@ def _sph(y0, z0, r, x0, n=16):
     return secs
 
 
-add("eye", "head", loft("x", _sph(_ey, _ez, 2.7, _HX + _HA - 1.4), S), both=True)
+
+
+def _shell_x(y, z):
+    """Outer front surface x of the helmet shell at (y, z)."""
+    k = _k_of(z)
+    return _HX + _HA * k * math.sqrt(max(1.0 - (y / (_HB * k)) ** 2, 0.0))
+
+
+# bezel: a flat trim ring (rect section) around each opening, conformal to the shell surface: inner radius 0.2 px inside
+# the opening edge (so no raw loft edge shows), outer radius 0.5 px onto the shell (buried 0.55 px into the wall).
+_BZ_IN, _BZ_OUT, _BZ_F_IN, _BZ_F_OUT, _BZ_BACK = _RH - 0.2, _RH + 0.5, 0.45, 0.2, 0.55
+
+
+def _bezel(n=32):
+    V, Fc = [], []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        ca, sa = math.cos(a), math.sin(a)
+        for r, f in ((_BZ_IN, _BZ_F_IN), (_BZ_OUT, _BZ_F_OUT), (_BZ_OUT, -_BZ_BACK), (_BZ_IN, -_BZ_BACK)):
+            y, z = _ey + r * ca, _ez + r * sa
+            V.append([_shell_x(y, z) + f, y, z])
+    for i in range(n):
+        j = (i + 1) % n
+        for c in range(4):
+            c2 = (c + 1) % 4
+            Fc.append([4 * i + c, 4 * j + c, 4 * j + c2, 4 * i + c2])
+    return _orient(V, Fc, [T] * len(Fc))
+
+
+_LENS_TIP = _shell_x(_ey, _ez) + _BZ_F_IN - 0.3
+add("bezel", "head", _bezel(), both=True)
+add("eye", "head", loft("x", _sph(_ey, _ez, _ER, _LENS_TIP - 0.8 * _ER), S), both=True)
 
 # ---------------------------------------------------------------- shoulder yoke (T): rows 11-22 cols 52-95,
 # side rows 8-17 cols 4-23 (deep plate)
@@ -290,5 +346,5 @@ add("horn", "upperarm", loft("y", [
     S), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
+CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'bezel': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
 PARTS = apply_tune(PARTS, load_tune("thorn"), CARRIER)

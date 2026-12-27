@@ -139,3 +139,11 @@ NOT done: the measurement is the lowest point of the whole model, not per foot; 
 `"stretch": true` on the kick-leg targets (thorn_kick_overrides.py). IoU old -> new: m41 f2 0.639 -> 0.638 (reach already enough, no scale), m41 f3 0.428 -> 0.454
 (thigh/shin_l x1.175, foot closer to the sprite foot; kept, only frame changed in poses.json). m42 f0/f2: legs+arms read targets applied with stretch
 scored 0.494 -> 0.444 and 0.553 -> 0.424 (limb roles still ambiguous), so they stay on the solver frames; m42 f1/f3 have no targets (0.505, 0.513 unchanged).
+
+## Head v5: helmet opening follows the eye circumference (owner: "eyes clip through the helmet edges")
+Measured before: the straight keyhole slot (half-width 4.4) ended in the middle of each lens (lens y 1.05..6.45), so the rim cut through both lenses in front and 3/4 views (11 of 144 lens vertices inside the shell wall) and the lens tip stood 1.3 px proud of the shell, poking past it in the side view. Only Thorn has this helmet-with-eyes construction; no other HAR was changed.
+- `head` rings: the slot half-width now traces a circle of radius 3.1 px (lens r 2.7 + 0.4 margin) concentric with each lens (15-degree ring steps, outer and inner arc end at the same |y| so the edge is the same circle on both wall surfaces); below the eyes a plain slot (red stem), above them the dome is closed. Ring vertices sit on a fixed angle grid so the quick width change does not shear the dome.
+- `bezel_r/_l` (T, carrier head): thin trim ring (radius 2.9..3.6, conformal to the shell, 0.45 px proud at the inner edge, buried 0.55 px in the wall), framing each opening.
+- `eye_r/_l`: lens front 0.3 px behind the bezel front (tip x 5.10 vs bezel 5.40 at the lens axis), radius 2.7 everywhere, attached to the red head.
+- Measured after (tools: head render + point-in-mesh/point-to-triangle script): 0 of 144 lens vertices inside the shell, min lens-to-shell distance 0.37 px (margin 0.4 by construction); bezel only overlaps the wall on purpose. Checked by eye: front, 3/4, side, back at 8x, in-game training and pose strips in two colour schemes. Review image: thorn_eyes_helmet.png.
+- Remaining: the red between the eyes at the crown is a small notch above the lens centres (sprite shows a red patch there too); the bezel rings are an interpretation, the sprite has none.
