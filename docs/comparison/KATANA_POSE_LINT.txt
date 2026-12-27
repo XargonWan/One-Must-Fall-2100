@@ -1,0 +1,139 @@
+m1 f2: roll foot_l 93
+m1 f3: roll foot_l 95
+m1 f4: roll foot_l 79
+m1 f5: roll foot_l 79
+m1 f6: roll foot_l 79
+m1 f7: roll foot_l 79
+m2 f0: torso foot_r 0.06
+m2 f1: torso shin_l 0.32; torso foot_l 0.85
+m3 f0: head forearm_r 0.19; torso forearm_r 0.25; head hand_r 0.26; roll foot_r 85
+m3 f1: head forearm_r 0.16; torso forearm_r 0.25; head hand_r 0.33; torso hand_r 0.32; roll foot_r 81
+m3 f2: torso forearm_r 1.0; torso hand_r 0.43; roll foot_r 96
+m5 f0: head forearm_r 0.06; torso forearm_r 0.55
+m7 f0: torso shin_l 0.78; head shin_r 0.07; torso shin_r 1.0; torso foot_l 1.0; torso foot_r 0.96
+m7 f1: torso shin_l 0.76; head shin_r 0.09; torso shin_r 1.0; torso foot_l 1.0; torso foot_r 0.97
+m7 f2: torso shin_l 0.76; head shin_r 0.09; torso shin_r 1.0; torso foot_l 1.0; torso foot_r 0.98
+m7 f3: head shin_l 0.12; torso shin_l 1.0; head shin_r 0.1; torso shin_r 1.0; torso foot_l 1.0; torso foot_r 0.96
+m7 f4: torso shin_l 0.92; head shin_r 0.05; torso shin_r 1.0; torso foot_l 0.96; torso foot_r 0.99
+m8 f0: head shin_l 0.24; torso shin_l 1.0; torso shin_r 0.95; torso foot_l 1.0; torso foot_r 1.0; roll foot_r 150
+m8 f1: head shin_l 0.24; torso shin_l 1.0; torso shin_r 0.95; torso foot_l 1.0; torso foot_r 1.0; roll foot_r 160
+m8 f2: head shin_l 0.24; torso shin_l 1.0; torso shin_r 0.95; torso foot_l 1.0; torso foot_r 1.0; roll foot_r 160
+m8 f3: head shin_l 0.24; torso shin_l 1.0; torso shin_r 0.95; torso foot_l 1.0; torso foot_r 1.0; roll foot_r 168
+m9 f7: roll foot_r 117
+m9 f8: roll foot_r 141
+m9 f10: roll foot_r 107
+m9 f13: torso forearm_l 1.0; torso hand_l 0.59
+m9 f14: torso forearm_l 0.97; torso hand_l 0.45
+m9 f16: roll foot_r 76
+m9 f18: torso forearm_l 0.86; torso hand_l 0.72; roll foot_r 81
+m9 f19: torso forearm_r 0.91; torso hand_r 0.28; torso foot_r 0.38; roll foot_r 91
+m9 f20: torso forearm_r 0.61; torso foot_r 0.26; roll foot_r 88
+m9 f21: torso forearm_r 0.71; torso hand_r 0.12; torso foot_r 0.24; roll foot_r 88
+m9 f22: torso forearm_r 0.67; torso hand_r 0.19; torso foot_r 0.24; roll foot_r 89
+m9 f23: torso forearm_r 0.18; torso foot_r 0.19; roll foot_r 89
+m10 f0: torso forearm_r 0.79; head hand_r 0.2; torso hand_r 0.15
+m10 f1: torso hand_r 0.24
+m10 f2: torso forearm_r 0.39; head hand_r 0.17; torso hand_r 0.61
+m10 f3: torso forearm_r 0.38; head hand_r 0.08; torso hand_r 0.62
+m10 f4: torso forearm_r 0.31; head hand_r 0.05; torso hand_r 0.62
+m11 f0: torso forearm_r 0.83; head hand_r 0.19; torso hand_r 0.19
+m13 f0: torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.4; roll foot_l 118; roll foot_r 84
+m13 f1: torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.44; roll foot_l 118; roll foot_r 104
+m13 f2: head shin_l 0.65; torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.39; roll foot_l 118
+m13 f3: head shin_l 0.6; torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.39; roll foot_l 118
+m13 f4: torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.39; roll foot_l 122; roll foot_r 76
+m13 f5: torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.4; roll foot_l 123; roll foot_r 81
+m13 f6: torso shin_l 1.0; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.43; roll foot_l 123; roll foot_r 100
+m13 f7: torso shin_l 0.54; torso shin_r 0.11; torso foot_l 0.99; torso foot_r 0.43; roll foot_l 123; roll foot_r 106
+m13 f8: torso shin_l 0.38; torso shin_r 0.11; torso foot_l 0.96; torso foot_r 0.43; roll foot_l 123; roll foot_r 106
+m13 f9: torso shin_l 0.54; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.45; roll foot_l 123; roll foot_r 120
+m13 f10: torso shin_l 0.95; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.5; roll foot_l 123; roll foot_r 148
+m13 f11: torso shin_l 0.99; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.5; roll foot_l 123; roll foot_r 154
+m13 f12: torso shin_l 0.96; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.51; roll foot_l 125; roll foot_r 156
+m13 f13: torso shin_l 0.96; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.51; roll foot_l 125; roll foot_r 156
+m13 f14: torso shin_l 0.96; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.51; roll foot_l 125; roll foot_r 156
+m13 f15: torso shin_l 0.97; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.51; roll foot_l 125; roll foot_r 156
+m13 f16: torso shin_l 0.96; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.53; roll foot_l 125; roll foot_r 168
+m13 f17: torso shin_l 0.98; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.57; roll foot_l 125; roll foot_r 163
+m13 f18: torso shin_l 0.97; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.57; roll foot_l 125; roll foot_r 163
+m13 f19: torso shin_l 0.97; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.59; roll foot_l 125; roll foot_r 151
+m13 f20: torso shin_l 0.97; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.59; roll foot_l 125; roll foot_r 151
+m13 f21: torso shin_l 0.93; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.59; roll foot_l 125; roll foot_r 151
+m13 f22: torso shin_l 0.93; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.59; roll foot_l 125; roll foot_r 151
+m13 f23: torso shin_l 0.93; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.59; roll foot_l 125; roll foot_r 151
+m13 f24: torso shin_l 0.95; torso shin_r 0.11; torso foot_l 1.0; torso foot_r 0.59; roll foot_l 125; roll foot_r 151
+m19 f0: roll foot_r 86
+m19 f3: roll foot_r 95
+m21 f0: roll foot_r 79
+m21 f2: roll foot_r 85
+m21 f3: head forearm_r 0.79; torso forearm_r 0.39; torso hand_l 0.15; roll foot_r 76
+m21 f4: torso hand_r 0.21; roll foot_l 75
+m21 f7: torso shin_l 0.39; torso shin_r 0.83; torso foot_l 1.0; torso foot_r 0.99
+m22 f1: roll foot_r 84
+m22 f2: roll foot_l 80
+m22 f3: head forearm_r 1.0; torso forearm_r 0.83; head hand_r 0.19
+m22 f6: roll foot_l 102
+m23 f1: roll foot_r 84
+m23 f2: roll foot_l 80
+m23 f3: head forearm_r 1.0; torso forearm_r 0.83; head hand_r 0.19
+m23 f6: roll foot_l 102
+m24 f1: roll foot_r 84
+m24 f2: roll foot_l 80
+m24 f3: head forearm_r 1.0; torso forearm_r 0.83; head hand_r 0.19
+m24 f6: roll foot_l 102
+m25 f0: torso forearm_l 1.0; torso hand_l 0.5
+m25 f3: torso foot_r 0.05; roll foot_r 76
+m26 f0: torso shin_r 0.39; torso foot_r 0.66
+m26 f1: torso shin_r 0.47; torso foot_r 0.41
+m26 f5: torso shin_l 0.35; head foot_l 0.18; torso foot_l 1.0
+m26 f6: torso foot_l 0.62
+m26 f7: torso forearm_l 0.14
+m27 f0: torso forearm_l 1.0; torso hand_l 0.5
+m27 f3: torso foot_r 0.05; roll foot_r 76
+m28 f0: torso forearm_l 1.0; torso hand_l 0.5
+m28 f3: torso foot_r 0.05; roll foot_r 76
+m29 f0: roll foot_r 92
+m29 f1: torso forearm_l 0.48; roll foot_r 100
+m29 f2: torso forearm_l 0.87; torso hand_l 0.21
+m29 f4: roll foot_r 81
+m30 f1: torso forearm_r 0.51
+m31 f1: torso foot_l 0.32
+m32 f0: torso forearm_l 0.23; torso hand_l 0.55
+m32 f6: roll foot_l 92; roll foot_r 87
+m33 f0: roll foot_r 77
+m34 f4: roll foot_r 76
+m34 f6: torso forearm_l 0.21; torso hand_l 0.27
+m34 f8: roll foot_r 84
+m34 f9: roll foot_l 77; roll foot_r 76
+m34 f10: roll foot_l 80
+m34 f11: head forearm_l 0.34; torso forearm_l 0.4; torso hand_l 0.52; roll foot_l 79
+m40 f4: roll foot_r 76
+m40 f6: torso forearm_l 0.21; torso hand_l 0.27
+m40 f8: roll foot_r 84
+m40 f9: roll foot_l 77; roll foot_r 76
+m40 f10: roll foot_l 80
+m40 f11: head forearm_l 0.34; torso forearm_l 0.4; torso hand_l 0.52; roll foot_l 79
+m41 f1: torso foot_l 0.32
+m43 f0: roll foot_r 77
+m43 f3: roll foot_l 76
+m44 f2: roll foot_r 102
+m48 f8: roll foot_l 79
+m50 f0: head shin_l 0.37; torso shin_l 0.64; head shin_r 0.1; torso shin_r 0.95; head foot_l 0.89; torso foot_l 0.37; head foot_r 0.07; torso foot_r 0.48
+m51 f0: torso shin_r 0.39; torso foot_r 0.66
+m51 f1: torso shin_r 0.47; torso foot_r 0.41
+m51 f5: torso shin_l 0.35; head foot_l 0.18; torso foot_l 1.0
+m51 f6: torso foot_l 0.62
+m51 f7: torso forearm_l 0.14
+m55 f0: torso shin_l 0.94; torso shin_r 0.89; torso foot_l 1.0; torso foot_r 0.98
+m55 f1: torso shin_l 0.56; torso shin_r 0.3; torso foot_l 0.29; torso foot_r 0.21; roll foot_r 81
+m55 f2: torso shin_l 0.27; torso shin_r 0.05; torso foot_l 0.13; torso foot_r 0.15; roll foot_r 88
+m55 f3: torso shin_l 0.08; torso shin_r 0.54; torso foot_l 0.13; torso foot_r 0.24; roll foot_l 113; roll foot_r 112
+m55 f4: torso shin_l 0.09; head shin_r 0.16; torso shin_r 0.96; torso foot_l 0.11; torso foot_r 0.6; roll foot_l 85; roll foot_r 112
+m55 f5: torso shin_l 0.11; head shin_r 0.1; torso shin_r 0.97; torso foot_l 0.13; torso foot_r 0.63; roll foot_l 85; roll foot_r 124
+m57 f0: torso shin_l 0.94; torso shin_r 0.89; torso foot_l 1.0; torso foot_r 0.98
+m57 f1: torso shin_l 0.56; torso shin_r 0.3; torso foot_l 0.29; torso foot_r 0.21; roll foot_r 81
+m57 f2: torso shin_l 0.27; torso shin_r 0.05; torso foot_l 0.13; torso foot_r 0.15; roll foot_r 88
+m57 f3: torso shin_l 0.08; torso shin_r 0.54; torso foot_l 0.13; torso foot_r 0.24; roll foot_l 113; roll foot_r 112
+m57 f4: torso shin_l 0.09; head shin_r 0.16; torso shin_r 0.96; torso foot_l 0.11; torso foot_r 0.6; roll foot_l 85; roll foot_r 112
+m57 f5: torso shin_l 0.11; head shin_r 0.1; torso shin_r 0.97; torso foot_l 0.13; torso foot_r 0.63; roll foot_l 85; roll foot_r 124
+138 violating (move, frame); worst: m8f3, m8f1, m8f2, m8f0, m7f3, m13f17, m13f16, m13f18

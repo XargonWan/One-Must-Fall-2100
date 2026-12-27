@@ -53,3 +53,56 @@ f05 58/20/25 -> 45/19/24, f10 79/22/22 -> 36/13/6, f15 59/22/23 -> 45/20/23. Sil
 f00 5%/10%, f10 6%/11%. The side views stay highest because arm, sword and body overlap there and the 1-px paint
 borders differ.
 In game: 0 sprite fallbacks in 2 CPU matches, pose strips clean, melee HAR page clean for both colour schemes.
+
+## Visual audit (step 1 of the rebuild: the owner says the model must be redone substantially)
+
+Sheets (local, contain original art, in `~/.hermes/cache/scratch/katana_audit/`): sprite | 3D | 50% blend for m11 f0, m10 f2,
+m42 f1/f2, m41 f1/f2, m30 f2, m33 f2, m21 f3, m22/23/24 f6, m29 f2, m43 f2 (`limb_sheet.py` + `render_pose3d_batch.py`);
+MECHLAB views 0/3/5/10/15 at 4x sprite | HD | model | blend | diff (`har_sheet.py`); hangar overlay (`hangar_overlay.py katana`,
+numbers in HANGAR_OVERLAY.md, unchanged by this run); training screenshot (`versus_proto -- --training --versus-hars=5,0`);
+VS front `reference/local/vs_front/katana.png` (tiny, only used through the hangar overlay). HD only read where it agrees with the sprite.
+Blade/arm-sword moves of the AF: 22/23/24 (the three blade slashes, same sprites), 21 (100-dmg special, profile pose),
+29/30/32 (jump/crouch/hard attacks), 33 (throw), 43/44 (spin attacks), 41/42 (kick/punch also swing the arm blades).
+Note: the pose-fit IoU in the sheets is the fitted whole-frame silhouette IoU; the MECHLAB T-pose IoU is a different, much
+better number (parts_overlay camera) because the T-pose has no limb problems.
+
+### Numbers
+
+| Measure | Value |
+|---|---|
+| T-pose parts overlay IoU views 0/3/5/10/15 | 0.86 / 0.65 / 0.87 / 0.85 / 0.86 (mean 0.82); 54-deg view worst |
+| Channel mismatch views 0/3/5/10/15 (har_chan_metric) | 14 / 24 / 26 / 11 / 26 % ; side views worst in rows 13-45 (arm/sword/chest overlap) |
+| Hangar overlay (production renderer) IoU view 0/3/5/10/15 | 0.49 / 0.44 / 0.79 / 0.45 / 0.79 ; repair VS 0.40, HD VS 0.37 |
+| Pose-frame silhouette IoU (sprite vs 3D) | idle m11 0.67, walk m10 0.66, punch m42 0.65, kick m41 0.61/0.67, m30 0.66, m33 0.71, m21 0.62, m22-24 0.63, m29 0.61, m43 0.58 (mean of these 0.64) |
+| Pose lint (`tools/blender/katana_pose_lint.py`, output KATANA_POSE_LINT.txt) | 138 violating (move, frame): roll>75 deg in 95, limb/blade through torso in 99, through head in 32 |
+
+### Problem table (what the sprite has that the model lacks or has wrong)
+
+| # | Area | Sprite | Model | Numbers / evidence |
+|---|---|---|---|---|
+| 1 | **Arm blades (structure)** | Tall cream lozenge/fin blade at each hand end, in fights a long spike far beyond the forearm (m42 f2, m33 f2: ~1.5-2x forearm length), swooshing curved blade tail in m22-24 | Short 3-point blade rigidly on the `hand` bone (hilt+blade parts), bone `x_katana_blade_l/r` exists but no part uses it; T-pose blade shorter and thinner | hangar front: hands top +22.8 px low, width -12.2 (back +23.8 / -13.2); repair VS (arms 48 deg): hands w +66 px, top -23.8 (blade swings out diagonally, sprite keeps it near-vertical); in fights blade tip misses the sprite tip by ~10-20 sprite px |
+| 2 | Arms | Smooth blue tubes with a cream forearm cone, thin pins at the joints | Upper arm with 4 stacked ribs (arm_rib0-3 applique), reads as a ribbed hose | arms 27% region mismatch front, 31% back (top -1.2/+3.0, w -0.5), 20% at 54 deg (top -4.0, w -5.2) |
+| 3 | Head / horns | Wide helmet with large crescent horns, face a narrow slit | Horns too low, helmet too shallow in front, too tall/narrow from the side | front head top +5.5 px short, w -2.8; back +6.2 / -2.8; side top -6.0 (too tall), w -6.8 (too narrow) |
+| 4 | Shoulders / chest silhouette | Wide shoulder spikes and cream fins, chest wider at the pecs | Chest narrower, spikes shorter | 54 deg: chest 9% (w -2.2); side: chest 4% (w -2.0), shoulders 4% (w -2.8); overall width -12.2 front / -13.2 back comes mostly from blades+shoulders |
+| 5 | Torso paint channels | Red (P) pectoral V, abdomen, hips; blue back with one red band | P regions misplaced on side/back, red too large in places | P mismatch f00 15%, f03 31%, f05 46%, f10 36%, f15 45%; S (cream) 8-20%; T 6-23% (bands rows 13-45 worst, 24-47%) |
+| 6 | Legs | Thick blue thighs with the 1-px gap, cream shin greaves, feet big and splayed in the fighting stance | Thighs/shins boxy; idle/walk stance narrower than the sprite | 54 deg: thighs 10% (w +/-2), shins 8%; in the idle blend the front leg of the model is thicker and the rear leg is short of the sprite's heel |
+| 7 | Poses: limb swaps | m41 f1 kick: sprite raises the leg to the right; m43 f2 spin: leg extends right | The model hangs the leg down and swings an arm blade to the right (limb swap: arm blade fits the silhouette better than the leg) | m41 f1 IoU 0.61, m43 f2 0.58 (worst), m29 f2 0.61 |
+| 8 | Poses: clipping | Idle: right forearm crosses the chest in front, no intersection | forearm_r 83% inside the torso capsule in m11 f0; walk m10 f0-f4: right forearm 31-79% inside the torso, hand through the head (5-20%), hand 15-62% in the torso | KATANA_POSE_LINT.txt: worst m8 f0-f3, m7 f3, m13 f16-f18 (25 frames of m13), m9 (12 frames) |
+| 9 | Poses: wrist/ankle roll | Wrist stays aligned with the forearm | hand/foot twist beyond 75 deg vs the limb | 95 frames; each causes a blade popping in the 50 ms blend |
+| 10 | Ground contact | Sole on the floor line | Not measured: there is no `fit_katana_ground.py` yet | todo in step 2/4 |
+| 11 | Training screenshot | Katana blue/cream with large blades | In the 3D training fight the model reads as a noisy blue/orange mass, blades not readable at the fight size (blue/orange = pilot colours, not a channel bug) | training.png (local) |
+| 12 | Colour check | | The old note "HD gold = P, red = S" disagrees with the sprite json masks: use the masks (P red, S cream, T blue); `--colors` order primary->chest 32-47, secondary->body 16-31, tertiary->legs 0-15, so the grey/blue/orange in-game shot is the palette, not a wrong channel | har_chan_metric reads the json masks |
+
+HD features ignored (single-frame or AI artifacts): horn curl, gold highlights, glossy ribs.
+
+### Rebuild plan (ordered by impact)
+
+1. **Blades as their own bone/part** (problem 1, biggest: hangar worst HAR 0.49/0.40). Measure the lozenge at 8x from f00/f05/f10 and the fight frames (m42 f2, m33 f2, m22 f6), build blade + hilt on `x_katana_blade_l/r` (child of hand, own pivot at the hilt) so the VS/repair pose can keep it vertical, T-pose length matches (tip row 0 .. row ~42). Blade length from the fights, not from the T-pose.
+2. **Poses** (problems 7-9): IK overrides from sprite readings for m41/m42/m43/m30/m29/m33/m10/m11 and the blade slashes 22-24 (adapt `thorn_kick_overrides.py` + targets json), then lint to 0 on core moves (`katana_pose_lint.py`, reference list KATANA_POSE_LINT.txt), `fit_katana_ground.py` for the sole.
+3. **Arms**: smooth upper arm (no applique ribs), forearm cone to the hilt, thin pin joints overlapping both limb parts; fix arm region 20-31% mismatch.
+4. **Head and horns**: depth from the side view (-6 px too tall, 6.8 too narrow), horn height +5.5 px; then cheek guard/collar.
+5. **Chest / shoulders / paint**: widen chest and spikes (-2 to -3 px), move P regions per f03/f05/f10 masks (side/back P mismatch 36-46%).
+6. **Legs/feet**: thigh/shin widths and wider stance from the idle/walk blends.
+7. **Re-fit** poses on the final bones (best-of-per-frame vs old), regenerate glb/blend/components, hangar overlay again (target front IoU > 0.75, VS > 0.6), in-game strips with `--colors`, 0 fallbacks.
+
+No model or pose change was made in this audit step.
