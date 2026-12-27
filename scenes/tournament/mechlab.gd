@@ -140,9 +140,13 @@ func _ready() -> void:
 				trn_idx = clampi(a.trim_prefix("--trn-index=").to_int(), 0, trns.size() - 1)
 			"--mechlab-menu=new": _open_new_player()
 			"--mechlab-menu=photo":
-				new_pilot = TournamentRun.new_pilot("XARGON", 0, 1)
+				new_pilot = TournamentRun.new_pilot("", 0, 1)
 				view = new_pilot
 				_open_photo_select()
+			"--mechlab-menu=name":
+				new_pilot = TournamentRun.new_pilot("", 0, 1)
+				name_input = "XARGON"
+				_open_name_entry()
 			"--mechlab-menu=arena": _go_arena.call_deferred()
 			"--mechlab-menu=autofight": _dev_autofight.call_deferred()
 
@@ -634,17 +638,35 @@ func _enemy_at_rank(r: int) -> int:
 	return -1
 
 
-# ---- new pilot chain: name -> photo -> difficulty -> tournament ----------------------------
+# ---- new pilot chain: CHARACTER (photo) -> name -> difficulty -> tournament (NewPilotFlow) ----
 
 func _open_new_player() -> void:
-	dash = DASH_NEW_PLAYER
-	hint = ""
 	name_input = ""
 	new_pilot = TournamentRun.new_pilot("", 0, 0)
 	view = new_pilot
+	_open_photo_select()
+
+
+## NAME step (after the character): keyboard, or the holo on-screen keyboard / Android system
+## keyboard where needed (HoloOsk.should_show, `--osk=on|off|auto`).
+func _open_name_entry() -> void:
+	dash = DASH_NEW_PLAYER
+	hint = ""
+	view = new_pilot
 	_update_palette()
 	menu = {"sheet": null, "buttons": [], "selected": 0}
+	_osk_open()
 	queue_redraw()
+
+
+func _leave_name(step: int) -> void:
+	_osk_close()
+	if step == NewPilotFlow.EXIT:
+		_open_main()
+	elif step == NewPilotFlow.PHOTO:
+		_open_photo_select()
+	else:
+		_open_difficulty()
 
 
 func _open_photo_select() -> void:
@@ -665,8 +687,9 @@ func _open_photo_select() -> void:
 		queue_redraw()
 	stack.clear()
 	menu = {}
-	_set_menu(_select_menu(_sprintf(OmfLanguage.get_text(224, "SELECT A PHOTO FOR %s"), [new_pilot.name]),
-		_open_difficulty, func() -> void: set_photo.call(-1), func() -> void: set_photo.call(1), _open_main))
+	set_photo.call(0) # apply the current choice (palette/female flag) before the first draw
+	var title: String = "SELECT YOUR CHARACTER" if String(new_pilot.name).is_empty() else _sprintf(OmfLanguage.get_text(224, "SELECT A PHOTO FOR %s"), [new_pilot.name])
+	_set_menu(_select_menu(title, _open_name_entry, func() -> void: set_photo.call(-1), func() -> void: set_photo.call(1), _open_main))
 
 
 func _open_difficulty() -> void:
@@ -681,7 +704,11 @@ func _open_difficulty() -> void:
 	stack.clear()
 	menu = {}
 	_set_menu({"sheet": [1, 6], "buttons": b, "labels": [[Rect2(87, 155, 150, 10), "SELECT A DIFFICULTY LEVEL", TEXT_MEDIUM_GREEN]],
-		"esc": _open_main})
+		"esc": func() -> void:
+			if new_pilot.is_empty() or String(new_pilot.name).is_empty():
+				_open_main()
+			else:
+				_open_name_entry()})
 
 
 func _open_trnselect() -> void:
@@ -800,22 +827,73 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _name_input(event: InputEvent) -> void:
-	if not (event is InputEventKey) or not event.pressed:
-		return
-	var k: InputEventKey = event
-	if k.keycode == KEY_ESCAPE:
-		_open_main()
-	elif k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
-		if not name_input.strip_edges().is_empty():
-			new_pilot.name = name_input.strip_edges()
-			_open_photo_select()
-	elif k.keycode == KEY_BACKSPACE:
-		name_input = name_input.left(name_input.length() - 1)
-	else:
-		var c: String = String.chr(k.unicode).to_upper() if k.unicode > 0 else ""
-		if c.length() == 1 and " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".contains(c) and name_input.length() < 16:
-			name_input += c
+	if event is InputEventKey and event.pressed:
+		var k: InputEventKey = event
+		if _osk != null and _osk.visible and k.physical_keycode != 0 and not OS.has_feature("android") and _osk_mode == HoloOsk.MODE_AUTO:
+			_osk_close() # a physical keyboard is in use: the holo keyboard is not needed
+		if k.keycode == KEY_ESCAPE:
+			_leave_name(NewPilotFlow.back(NewPilotFlow.NAME))
+		elif k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
+			_name_key("OK")
+		elif k.keycode == KEY_BACKSPACE:
+			_name_key("BACK")
+		elif k.unicode > 0:
+			_name_key(String.chr(k.unicode))
+	elif event.is_action_pressed("ui_cancel") and not (event is InputEventKey) and not (event is InputEventJoypadButton and _osk != null and _osk.visible):
+		_leave_name(NewPilotFlow.back(NewPilotFlow.NAME)) # touch BACK button
 	queue_redraw()
+
+
+## One typed key (keyboard or OSK) through the shared name rules.
+func _name_key(key: String) -> void:
+	var r: Dictionary = NewPilotFlow.apply_key(name_input, key)
+	name_input = r.name
+	if r.confirm:
+		new_pilot.name = name_input.strip_edges()
+		_osk_close()
+		_open_difficulty()
+	queue_redraw()
+
+
+# ---- on-screen keyboard (HoloOsk) -------------------------------------------------------
+var _osk: HoloOsk = null
+var _osk_mode: int = HoloOsk.MODE_AUTO
+
+
+func _osk_open() -> void:
+	var flags: Dictionary = HoloOsk.platform_flags()
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--osk="):
+			_osk_mode = HoloOsk.parse_mode(a.get_slice("=", 1))
+	if _osk_mode < 0:
+		_osk_mode = HoloOsk.MODE_AUTO
+	var touch: bool = DisplayServer.is_touchscreen_available() or OS.has_feature("mobile")
+	var native: bool = HoloOsk.use_native(flags, DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD))
+	var has_kb: bool = not (touch or Input.get_connected_joypads().size() > 0) # desktop: assume one until it is seen missing
+	if native and _osk_mode != HoloOsk.MODE_ON:
+		DisplayServer.virtual_keyboard_show(name_input, Rect2(0, size.y * 0.1, size.x, size.y * 0.1),
+			DisplayServer.KEYBOARD_TYPE_DEFAULT, NewPilotFlow.MAX_NAME, name_input.length(), name_input.length())
+		return
+	if not HoloOsk.should_show(_osk_mode, flags, touch, has_kb, Input.get_connected_joypads().size() > 0):
+		return
+	if _osk == null:
+		_osk = HoloOsk.new()
+		add_child(_osk)
+		_osk.key_pressed.connect(_name_key)
+	_osk.open()
+	var to: Node = get_node_or_null("/root/TouchOverlay")
+	if to != null:
+		to.set_suppressed(true)
+
+
+func _osk_close() -> void:
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD):
+		DisplayServer.virtual_keyboard_hide()
+	if _osk != null and _osk.visible:
+		_osk.close()
+		var to: Node = get_node_or_null("/root/TouchOverlay")
+		if to != null:
+			to.set_suppressed(false)
 
 
 func _process(delta: float) -> void:
