@@ -80,6 +80,32 @@ for _s, _g in (("r", -1), ("l", 1)):
     BONES[f"x_katana_rp_cspike_{_s}"] = ((0, _g * -FC(55.0), _FRC(18.0)), (0, _g * -FC(40.0), _FRC(18.0)))
 BONES["x_katana_rp_vee"] = ((0, 0, _FRC(9.0)), (0, 0, _FRC(6.0)))
 
+
+def ering(a0, a1, b0, b1, n=14, p=2.4):
+    """Rounded (super-ellipse) ring, n verts, same vertex count everywhere: pills, lobes, rounded plates."""
+    ca, cb, ra, rb = (a0 + a1) / 2, (b0 + b1) / 2, abs(a1 - a0) / 2, abs(b1 - b0) / 2
+    out = []
+    for k in range(n):
+        t = 2 * math.pi * k / n
+        c, s_ = math.cos(t), math.sin(t)
+        out.append((ca + ra * math.copysign(abs(c) ** (2 / p), c), cb + rb * math.copysign(abs(s_) ** (2 / p), s_)))
+    return out
+
+
+def pill(x0, x1, y0, y1, z0, z1, ch, n=10):
+    """Capsule-like block: vertical (z) loft of elliptical rings with rounded ends."""
+    zc, hz = (z0 + z1) / 2, abs(z1 - z0) / 2
+    secs = []
+    for u, sc in ((-1.0, 0.45), (-0.72, 0.85), (0.0, 1.0), (0.72, 0.85), (1.0, 0.45)):
+        secs.append((zc + u * hz, ering(*_sc(x0, x1, sc), *_sc(y0, y1, sc), n=n, p=2.0)))
+    return loft("z", secs, ch)
+
+
+def _sc(a, b, k):
+    c, h = (a + b) / 2, (b - a) / 2 * k
+    return c - h, c + h
+
+
 PARTS = []
 add = adder(PARTS)
 
@@ -129,9 +155,12 @@ add("chest_up", "chest", loft("z", [
     (FR(16.8, 3), rect(-3, 2.5, FC(58.5), FC(79), 1.5)),
 ], T))
 # collar plates (S): rows 16-19 cols 52-63 / 74-84, sloping down to the shoulders
-add("collar", "chest", prism("x", -5.5, 6.0, [(FC(63.5), FR(16)), (FC(64), FR(18)), (FC(62.5), FR(20.5)),
-                                              (FC(55), FR(20)), (FC(52), FR(18.5)), (FC(55), FR(16.8))], S),
-    both=True)
+add("collar", "chest", loft("y", [
+    (FC(64.2), ering(FR(16.3), FR(18.3), -4.2, 4.6, 12)),
+    (FC(62.0), ering(FR(15.9), FR(20.4), -5.5, 6.0, 12)),
+    (FC(57.0), ering(FR(16.6), FR(20.3), -5.5, 6.0, 12)),
+    (FC(52.2), ering(FR(17.6), FR(19.2), -4.0, 4.6, 12)),
+], S), both=True)
 # chevron (P): two strokes cols 64-66 / 70-72 rows 18-20 joining into a block cols 64-71 rows 20-22
 add("chevron", "chest", prism("x", 5.0, 7.2, [(FC(64), FR(18.2, 7)), (FC(66.5), FR(18.2, 7)), (FC(68.5), FR(20.2, 7)),
                                               (FC(68.5), FR(23, 7)), (FC(64.5), FR(23, 7)), (FC(63.5), FR(20.5, 7))],
@@ -159,19 +188,22 @@ add("core", "spine", loft("z", [
 # pectoral V plates (P): row 23 cols 53-57, row 25 cols 54-66, row 28 57-66, row 31 60-66, row 34 63-67;
 # side: front face cols 0-5 at rows 24-27 (x 10..5), cols 4-7 by row 34
 add("pec", "chest", loft("z", [
-    (FR(35.0, 5.5), rect(0.0, 5.5, FC(63.5), FC(67), 0.8)),
-    (FR(31.0, 7.5), rect(0.0, 7.5, FC(60), FC(67), 1.0)),
-    (FR(27.5, 9.0), rect(0.0, 9.0, FC(56.5), FC(67), 1.2)),
-    (FR(24.5, 10.0), rect(0.0, 10.0, FC(53.5), FC(67), 1.2)),
-    (FR(22.5, 8.0), rect(0.0, 8.0, FC(53), FC(58), 1.0)),
+    (FR(36.0, 5.0), ering(0.0, 4.0, FC(65.0), FC(67.2), 14)),
+    (FR(33.0, 6.5), ering(0.0, 6.5, FC(62.0), FC(67.2), 14)),
+    (FR(29.5, 8.5), ering(0.0, 8.5, FC(58.0), FC(67.2), 14)),
+    (FR(26.0, 9.8), ering(0.0, 9.8, FC(54.0), FC(67.0), 14)),
+    (FR(23.8, 9.0), ering(0.0, 9.0, FC(52.8), FC(62.0), 14)),
+    (FR(22.4, 6.0), ering(0.0, 6.0, FC(53.6), FC(58.0), 14)),
 ], P), both=True)
 # side fins (S): rows 24-35, cols 51-56 at the top narrowing to col 57 at row 34 (also in the back view)
 add("fin", "chest", prism("x", -4.5, 4.5, [(FC(50.5), FR(24)), (FC(55.5), FR(24.5)), (FC(58.5), FR(35)),
                                            (FC(57.5), FR(35.5))], S), both=True)
 # abdomen (P, front half): rows 34-42 cols 62-75, T centre line col 68, side P cols 4-7 (x 6..3.5)
 add("abdomen", "spine", loft("z", [
-    (FR(42.5, 6), rect(0.0, 5.5, FC(62.5), FC(67.6), 1.0)),
-    (FR(34.5, 6.5), rect(0.0, 6.0, FC(62.5), FC(67.6), 1.0)),
+    (FR(42.6, 5.0), ering(0.0, 4.5, FC(63.2), FC(67.4), 14, 3.0)),
+    (FR(41.0, 6.0), ering(0.0, 5.8, FC(62.5), FC(67.6), 14, 3.0)),
+    (FR(36.0, 6.0), ering(0.0, 5.8, FC(62.5), FC(67.6), 14, 3.0)),
+    (FR(34.4, 5.0), ering(0.0, 4.5, FC(63.2), FC(67.4), 14, 3.0)),
 ], P), both=True)
 
 # chest band and belt band (F dark metal, repair bay: two dark segmented bands across the torso): a dark slab on the
@@ -183,15 +215,17 @@ add("band_up", "chest", loft("z", [
     (FR(16.8, 6.2), rect(-5.4, 5.4, FC(54), FC(82), 1.0)),
 ], BORE))
 add("band_lo", "spine", loft("z", [
-    (FR(42.2, 6.6), rect(-4.6, 4.6, FC(58), FC(78), 0.8)),
-    (FR(35.8, 6.6), rect(-4.8, 4.8, FC(58), FC(78), 0.8)),
+    (FR(42.6, 5.0), ering(-3.8, 3.8, FC(59.5), FC(76.5), 16, 3.0)),
+    (FR(41.0, 6.6), ering(-4.6, 4.6, FC(58), FC(78), 16, 3.0)),
+    (FR(37.0, 6.6), ering(-4.8, 4.8, FC(58), FC(78), 16, 3.0)),
+    (FR(35.4, 5.0), ering(-4.0, 4.0, FC(59.5), FC(76.5), 16, 3.0)),
 ], BORE))
 for _i in range(8):
     _c0 = 53.5 + _i * 3.75
-    add(f"rib_up{_i}", "chest", box((6.0, FC(_c0), FR(21.0, 7.0)), (7.4, FC(_c0 + 2.7), FR(17.4, 7.0)), T if _i % 2 else P, chamfer=0.3))
+    add(f"rib_up{_i}", "chest", pill(4.4, 7.4, FC(_c0), FC(_c0 + 2.7), FR(21.0, 7.0), FR(17.4, 7.0), T if _i % 2 else P), both=False)
 for _i in range(6):
     _c0 = 58.5 + _i * 3.4
-    add(f"rib_lo{_i}", "spine", box((6.0, FC(_c0), FR(41.6, 7.0)), (7.4, FC(_c0 + 2.4), FR(36.4, 7.0)), T if _i % 2 else P, chamfer=0.3))
+    add(f"rib_lo{_i}", "spine", pill(4.4, 7.4, FC(_c0), FC(_c0 + 2.4), FR(41.6, 7.0), FR(36.4, 7.0), T if _i % 2 else P), both=False)
 
 # ================================================================ HIPS
 # pelvis core (T): rows 42-47, the centre is blue front AND back (crotch trapezoid cols 61-75 -> col 68)
@@ -200,11 +234,20 @@ add("pelvis", "pelvis", loft("z", [
     (FR(42.0, 5.5), rect(-5, 5, FC(60.5), FC(77), 1.5)),
 ], T))
 # hip blocks (P): rows 42-47 cols 58-61 / 76-78, full depth (side rows 44-50 P cols 5-16)
-add("hip", "pelvis", prism("x", -5.8, 5.8, [(FC(58), FR(42)), (FC(61.5), FR(42)), (FC(63.5), FR(47.5)),
-                                            (FC(58), FR(47.5))], P), both=True)
-# loincloth V (P): rows 47-53, cols 59-77 -> cols 67-69 at row 53 (front and back)
-add("loin", "pelvis", prism("x", -5.0, 5.4, [(FC(58.5), FR(46.5)), (FC(68.5), FR(46.5)), (FC(68.5), FR(54.0)),
-                                             (FC(67.5), FR(54.0))], P), both=True)
+add("hip", "pelvis", loft("z", [
+    (FR(41.8), ering(-4.8, 4.8, FC(58.6), FC(61.2), 14)),
+    (FR(43.5), ering(-5.8, 5.8, FC(58.0), FC(62.0), 14)),
+    (FR(46.0), ering(-5.8, 5.8, FC(58.0), FC(63.2), 14)),
+    (FR(47.8), ering(-4.8, 4.8, FC(58.6), FC(62.6), 14)),
+], P), both=True)
+# loincloth V (P): rows 47-53, cols 59-77 -> cols 67-69 at row 53, rounded tip
+add("loin", "pelvis", loft("z", [
+    (FR(46.0), ering(-5.0, 5.2, FC(58.6), FC(68.5), 14)),
+    (FR(49.0), ering(-4.6, 4.8, FC(61.0), FC(68.5), 14)),
+    (FR(51.5), ering(-3.6, 3.8, FC(64.2), FC(68.5), 14)),
+    (FR(53.2), ering(-2.2, 2.4, FC(66.6), FC(68.5), 14)),
+    (FR(54.2), ering(-1.0, 1.2, FC(67.6), FC(68.5), 14)),
+], P), both=True)
 
 # ================================================================ LEGS
 # thighs (T): rows 48-66, cols 55-67 (1-col gap at 68), rounded; side cols 5-16

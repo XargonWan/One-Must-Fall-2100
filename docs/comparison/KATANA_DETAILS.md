@@ -273,3 +273,11 @@ Owner: the muscle ornaments are ROUNDED in the original, ours are boxy/angular. 
 | Collar / neck yoke | rounded horseshoe around the neck base | ~6 x 5 | ~11 px deep | `collar` | flat prism | S |
 
 What the sheet shows: in the front sprite and the channel map the red P regions (pec lobes, abdomen plates, belt saddle) have curved outer edges and soft tips; our versions have ruler-straight edges and a flat front. The diff (column 4) is yellow on the silhouette, so the error is not in the outline but in the interior shapes: lobes versus trapezoids, pills versus boxes. In the repair bay the rib bands are long strips of thin, closely packed vertical pills (about 2 px wide, 60+ across), i.e. finer than our 8 + 6 blocks. Fix direction for the next step (not done here): round the section of `pec`, `hip`, `abdomen`, `loin` (more rings, larger chamfer or elliptical rings, shade smooth) and replace the rib boxes with capsule-like blocks.
+
+### Rounded ornaments: status (step B)
+
+Rebuilt with super-ellipse rings (`ering`, `pill` in katana_parts.py), smooth shaded. Review: `~/.hermes/cache/scratch/review/katana_rounded.png`.
+- ROUNDED: chest rib blocks `rib_up0..7` and belt rib blocks `rib_lo0..5` (pills, T/P alternation kept); pec plates (6-ring teardrop lobes on torso_core); abdomen plates; waist saddle `band_lo`; hip blocks; loincloth V (rounded tip); collar (rounded horseshoe loft).
+- NOT rounded (prisms): side fins, shoulder spikes, horns, chevron, repair-bay spikes/wings. `pelvis` core stays a box loft.
+- Checks: connectivity 0 floating / 0 rest gaps (worst 0.06 px); silhouette IoU vs previous build 0.990/0.978/0.991 (views 0/5/10); chan mismatch views 0/3/5/10 = 21.5/21.6/30.0/15.3 %; 195 unit tests, 0 failures.
+- Known: the repair-bay rib bands are finer (60+ thin pills); ours remain 8 + 6.
