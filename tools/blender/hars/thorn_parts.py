@@ -109,10 +109,10 @@ def _ell(k, n=24, cx=_HX, a=_HA, b=_HB):
 # of C-shaped rings (outer arc + inner arc, open at the front, slot half-width sw(z) per ring).
 _T_SHELL = 0.9  # shell wall thickness (px)
 # EYE OPENINGS (owner: the helmet FOLLOWS THE CIRCUMFERENCE of the eyes): each lens is a dome of radius _ER; the shell
-# opening around it is a circle of radius _RH = _ER + 0.4 px margin, concentric with the lens, authored as dense rings
+# opening around it is a circle of radius _RH = _ER + 1.2 px margin, concentric with the lens, authored as dense rings
 # whose slot half-width traces the circle's outer arc (|y| = |ey| + sqrt(RH^2 - dz^2)); the red stem below stays a
-# plain slot, the crown above is closed. A bezel ring (below) frames each circle and hides the loft's inner step.
-_ER, _MARGIN = 2.7, 0.4
+# plain slot, the crown above is closed. No bezel: the opening is a plain hole in the wall.
+_ER, _MARGIN, _LD = 2.7, 1.2, 0.45  # lens depth = _LD * radius (flatter dome keeps clear of the sloping wall)
 _RH = _ER + _MARGIN
 _ey, _ez = (YL(68.5) + YR(72)) / 2, (FT(3) + FB(7)) / 2 + 1.0  # lens centre (+1: the front face projects 1 row low)
 _DOME_K = [(FB(10.5), 0.985), (FT(10), 0.99), (FT(8.5), 1.0), (FT(2.8), 1.0), (FT(2.0), 0.9), (FT(1.0), 0.7),
@@ -159,7 +159,7 @@ _RZ = [(FB(10.5), 0.95, 3.2), (FT(10), 1.0, 3.2), (FT(8.5), 1.0, 3.3), (FT(7), 1
 add("mouth", "head", loft("z", [(z, [(_HX - 0.3 + 4.9 * k * math.cos(2 * math.pi * i / 20), b * math.sin(2 * math.pi * i / 20))
                                       for i in range(20)]) for z, k, b in _RZ], P))
 # HD detail: big ROUND eye lenses (domes r 2.7), centred on the S clusters cols 68-72 (_ey/_ez above), sitting INSIDE the
-# shell opening, front recessed 0.3 px behind the bezel front
+# shell opening, not touching the rim
 
 
 def _sph(y0, z0, r, x0, n=16):
@@ -167,7 +167,7 @@ def _sph(y0, z0, r, x0, n=16):
     for j in range(9):
         t = math.pi * (j / 8.0)
         rr = max(r * math.sin(t), 0.08)
-        secs.append((x0 + r * 0.8 * math.cos(t),
+        secs.append((x0 + r * _LD * math.cos(t),
                      [(y0 + rr * math.cos(2 * math.pi * i / n), z0 + rr * math.sin(2 * math.pi * i / n)) for i in range(n)]))
     return secs
 
@@ -180,30 +180,8 @@ def _shell_x(y, z):
     return _HX + _HA * k * math.sqrt(max(1.0 - (y / (_HB * k)) ** 2, 0.0))
 
 
-# bezel: a flat trim ring (rect section) around each opening, conformal to the shell surface: inner radius 0.2 px inside
-# the opening edge (so no raw loft edge shows), outer radius 0.5 px onto the shell (buried 0.55 px into the wall).
-_BZ_IN, _BZ_OUT, _BZ_F_IN, _BZ_F_OUT, _BZ_BACK = _RH - 0.2, _RH + 0.5, 0.45, 0.2, 0.55
-
-
-def _bezel(n=32):
-    V, Fc = [], []
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        ca, sa = math.cos(a), math.sin(a)
-        for r, f in ((_BZ_IN, _BZ_F_IN), (_BZ_OUT, _BZ_F_OUT), (_BZ_OUT, -_BZ_BACK), (_BZ_IN, -_BZ_BACK)):
-            y, z = _ey + r * ca, _ez + r * sa
-            V.append([_shell_x(y, z) + f, y, z])
-    for i in range(n):
-        j = (i + 1) % n
-        for c in range(4):
-            c2 = (c + 1) % 4
-            Fc.append([4 * i + c, 4 * j + c, 4 * j + c2, 4 * i + c2])
-    return _orient(V, Fc, [T] * len(Fc))
-
-
-_LENS_TIP = _shell_x(_ey, _ez) + _BZ_F_IN - 0.3
-add("bezel", "head", _bezel(), both=True)
-add("eye", "head", loft("x", _sph(_ey, _ez, _ER, _LENS_TIP - 0.8 * _ER), S), both=True)
+_LENS_TIP = _shell_x(_ey, _ez) - 0.1
+add("eye", "head", loft("x", _sph(_ey, _ez, _ER, _LENS_TIP - _LD * _ER), S), both=True)
 
 # ---------------------------------------------------------------- shoulder yoke (T): rows 11-22 cols 52-95,
 # side rows 8-17 cols 4-23 (deep plate)
@@ -346,5 +324,5 @@ add("horn", "upperarm", loft("y", [
     S), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
-CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'bezel': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
+CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
 PARTS = apply_tune(PARTS, load_tune("thorn"), CARRIER)
