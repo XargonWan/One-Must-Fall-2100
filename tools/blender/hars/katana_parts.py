@@ -86,10 +86,10 @@ add = adder(PARTS)
 # ================================================================ HEAD
 # helmet (T): narrow face cols 66-71 rows 7-15 (front), side rows 8-17 cols 8-16 behind the cheek guard
 add("helmet", "head", loft("z", [
-    (FR(16.5), rect(-4.5, 2.0, FC(63.5), FC(73.5), 1.0)),
-    (FR(13.0), rect(-6.0, 3.0, FC(62.5), FC(74.5), 1.5)),
-    (FR(9.0), rect(-5.5, 3.0, FC(65), FC(72), 1.2)),
-    (FR(7.3), rect(-3.0, 1.5, FC(66.5), FC(70.5), 1.0)),
+    (FR(16.5), rect(-4, 1.5, FC(64), FC(73.5), 1.0)),
+    (FR(13.0), rect(-5.5, 2.5, FC(63), FC(74.5), 1.5)),
+    (FR(9.0), rect(-5, 2.5, FC(65.5), FC(72), 1.2)),
+    (FR(7.3), rect(-2.5, 1, FC(67), FC(70.5), 1.0)),
 ], T))
 # cheek guard (P): rows 11-15 cols 62-66 beside the face, side cols 3-8 (projects forward of the face, x up to 7)
 add("cheek", "head", loft("z", [
@@ -124,9 +124,9 @@ add("rp_vee", "x_katana_rp_vee", prism("x", 3.0, 3.8, [(FC(62.5), FR(4.5)), (FC(
 # ================================================================ TORSO
 # upper chest armour (T): rows 16-23 between the shoulders, side rows 15-23 cols 3-17
 add("chest_up", "chest", loft("z", [
-    (FR(24.0), rect(-7.0, 7.0, FC(54), FC(83), 2.0)),
-    (FR(19.0), rect(-7.5, 6.5, FC(51), FC(86), 2.0)),
-    (FR(16.8, 3), rect(-3.5, 3.0, FC(58), FC(79), 1.5)),
+    (FR(24.0), rect(-6.5, 6.5, FC(54.5), FC(83), 2.0)),
+    (FR(19.0), rect(-7, 6, FC(51.5), FC(86), 2.0)),
+    (FR(16.8, 3), rect(-3, 2.5, FC(58.5), FC(79), 1.5)),
 ], T))
 # collar plates (S): rows 16-19 cols 52-63 / 74-84, sloping down to the shoulders
 add("collar", "chest", prism("x", -5.5, 6.0, [(FC(63.5), FR(16)), (FC(64), FR(18)), (FC(62.5), FR(20.5)),
@@ -138,9 +138,9 @@ add("chevron", "chest", prism("x", 5.0, 7.2, [(FC(64), FR(18.2, 7)), (FC(66.5), 
                                      P), both=True)
 # core of the lower chest + abdomen (T, shows as the centre line between the P plates and as the back)
 add("core", "spine", loft("z", [
-    (FR(43.0), rect(-4.5, 4.0, FC(62), FC(75), 1.5)),
-    (FR(34.0), rect(-5.5, 5.0, FC(61), FC(76), 1.5)),
-    (FR(24.0), rect(-7.0, 6.8, FC(53), FC(84), 2.0)),
+    (FR(43.0), rect(-4, 3.5, FC(62.5), FC(75), 1.5)),
+    (FR(34.0), rect(-5, 4.5, FC(61.5), FC(76), 1.5)),
+    (FR(24.0), rect(-6.5, 6.3, FC(53.5), FC(84), 2.0)),
 ], T))
 # pectoral V plates (P): row 23 cols 53-57, row 25 cols 54-66, row 28 57-66, row 31 60-66, row 34 63-67;
 # side: front face cols 0-5 at rows 24-27 (x 10..5), cols 4-7 by row 34
@@ -182,8 +182,8 @@ for _i in range(6):
 # ================================================================ HIPS
 # pelvis core (T): rows 42-47, the centre is blue front AND back (crotch trapezoid cols 61-75 -> col 68)
 add("pelvis", "pelvis", loft("z", [
-    (FR(48.0, 5), rect(-5.0, 5.0, FC(66.5), FC(70.5), 1.0)),
-    (FR(42.0, 5.5), rect(-5.5, 5.5, FC(60), FC(77), 1.5)),
+    (FR(48.0, 5), rect(-4.5, 4.5, FC(67), FC(70.5), 1.0)),
+    (FR(42.0, 5.5), rect(-5, 5, FC(60.5), FC(77), 1.5)),
 ], T))
 # hip blocks (P): rows 42-47 cols 58-61 / 76-78, full depth (side rows 44-50 P cols 5-16)
 add("hip", "pelvis", prism("x", -5.8, 5.8, [(FC(58), FR(42)), (FC(61.5), FR(42)), (FC(63.5), FR(47.5)),
@@ -195,22 +195,22 @@ add("loin", "pelvis", prism("x", -5.0, 5.4, [(FC(58.5), FR(46.5)), (FC(68.5), FR
 # ================================================================ LEGS
 # thighs (T): rows 48-66, cols 55-67 (1-col gap at 68), rounded; side cols 5-16
 add("thigh", "thigh", loft("z", [
-    (FR(67.0), rect(-5.0, 5.0, FC(58), FC(68), 2.0)),
-    (FR(61.0), rect(-6.0, 6.0, FC(55.5), FC(68), 2.5)),
-    (FR(55.0), rect(-6.0, 6.0, FC(55.5), FC(68), 2.5)),
-    (FR(49.0), rect(-5.5, 5.5, FC(57), FC(67), 2.0)),
+    (FR(67.0), rect(-4.5, 4.5, FC(58.5), FC(68), 2.0)),
+    (FR(61.0), rect(-5.5, 5.5, FC(56), FC(68), 2.5)),
+    (FR(55.0), rect(-5.5, 5.5, FC(56), FC(68), 2.5)),
+    (FR(49.0), rect(-5, 5, FC(57.5), FC(66.5), 2.0)),
 ], T), both=True)
 # shin greaves (S): rows 67-81, cols 59-67 narrowing to 62-67; side cols 7-14 (x 3.5..-3.5)
 add("shin", "shin", loft("z", [
-    (FR(82.0), rect(-3.5, 3.0, FC(62), FC(68), 1.0)),
-    (FR(74.0), rect(-3.8, 3.5, FC(60), FC(68), 1.2)),
-    (FR(67.0), rect(-4.0, 3.8, FC(58.5), FC(68), 1.2)),
+    (FR(82.0), rect(-3, 2.5, FC(62.5), FC(68), 1.0)),
+    (FR(74.0), rect(-3.3, 3, FC(60.5), FC(68), 1.2)),
+    (FR(67.0), rect(-3.5, 3.3, FC(59), FC(68), 1.2)),
 ], S), both=True)
 # feet (T): rows 82-87, cols 60-68; side cols 5-17 (x 5.5..-6)
 add("foot", "foot", loft("z", [
-    (FR(88.0), rect(-5.5, 6.0, FC(60.5), FC(68.5), 1.0)),
-    (FR(84.5), rect(-6.0, 6.0, FC(60), FC(68.5), 1.2)),
-    (FR(82.0), rect(-4.0, 4.0, FC(61), FC(68), 1.0)),
+    (FR(88.0), rect(-5, 5.5, FC(61), FC(68.5), 1.0)),
+    (FR(84.5), rect(-5.5, 5.5, FC(60.5), FC(68.5), 1.2)),
+    (FR(82.0), rect(-3.5, 3.5, FC(61.5), FC(68), 1.0)),
 ], T), both=True)
 
 # repair-bay chest spike pairs (R6): horizontal, wide, from the upper chest corners (repair-only)
@@ -228,17 +228,17 @@ add("spike", "upperarm", prism("x", -1.5, 1.5, [(FC(44.5), FR(17)), (FC(49), FR(
 # upper arm (T): SMOOTH tube cols 25-44 (the sprite has no ribs): rows 15-22 (8 thick) with the sprite's slight
 # bulge at col 32 (rows 14-22) and the 7-row taper at the elbow (col 26); 16-sided-ish chamfer = round section
 add("upperarm", "upperarm", loft("y", [
-    (FC(44.5), rect(FR(22.5), FR(16.0), -3.6, 3.6, 1.5)),
-    (FC(38.0), rect(FR(23.0), FR(15.0), -4.0, 4.0, 1.7)),
-    (FC(32.0), rect(FR(23.0), FR(14.5), -4.0, 4.0, 1.7)),
-    (FC(26.0), rect(FR(23.0), FR(16.0), -3.6, 3.6, 1.5)),
-    (FC(24.5), rect(FR(22.8), FR(16.2), -3.4, 3.4, 1.4)),
+    (FC(44.5), rect(FR(22.0), FR(16.5), -3.0, 3.0, 1.3)),
+    (FC(38.0), rect(FR(22.5), FR(15.7), -3.4, 3.4, 1.5)),
+    (FC(32.0), rect(FR(22.5), FR(15.3), -3.4, 3.4, 1.5)),
+    (FC(26.0), rect(FR(22.5), FR(16.4), -3.0, 3.0, 1.3)),
+    (FC(24.5), rect(FR(22.3), FR(16.6), -2.9, 2.9, 1.2)),
 ], T), both=True)
 # forearm cone (S, cream): from the elbow (col 25, rows 16-22) to the hilt (col 9, rows 18-22, 5 thick)
 add("forearm", "forearm", loft("y", [
-    (FC(25.5), rect(FR(22.8), FR(16.2), -3.4, 3.4, 1.4)),
-    (FC(17.0), rect(FR(22.6), FR(17.4), -2.9, 2.9, 1.1)),
-    (FC(9.0), rect(FR(22.0), FR(18.0), -2.2, 2.2, 0.8)),
+    (FC(25.5), rect(FR(22.4), FR(16.6), -3.0, 3.0, 1.3)),
+    (FC(17.0), rect(FR(22.2), FR(17.6), -2.6, 2.6, 1.0)),
+    (FC(9.0), rect(FR(21.7), FR(18.2), -2.0, 2.0, 0.8)),
 ], S), both=True)
 # thin pin joints (T), 4 px long, overlapping BOTH limb parts by 2.25 px: elbow (upper arm ends col 24.5, forearm
 # starts col 25.5, pin cols 22.75-26.75) and wrist (forearm ends col 9, hand box cols 9-11, pin cols 8.2-12.2)
@@ -253,8 +253,8 @@ add("hilt", "x_katana_blade", loft("y", [
 ], S), both=True)
 # sword blade (S): vertical lozenge, tip row 0 col 7, widest by the hilt (cols 3-10), leaning in to the lower
 # tip row 42 col 14; side view 5-6 px deep (cols 7-12)
-_BL = [(0.0, 7.5, 0.4, 0.4), (4.0, 7.3, 1.5, 1.8), (11.0, 6.8, 2.8, 2.6), (17.0, 6.5, 3.6, 3.0),
-       (24.0, 7.5, 3.2, 3.0), (31.0, 10.0, 2.2, 2.4), (37.0, 12.0, 1.3, 1.6), (42.5, 14.2, 0.3, 0.4)]
+_BL = [(0.0, 7.5, 0.4, 0.4), (4.0, 7.3, 1.3, 1.6), (11.0, 6.8, 2.4, 2.3), (17.0, 6.5, 3.1, 2.7),
+       (24.0, 7.5, 2.8, 2.7), (31.0, 10.0, 1.9, 2.1), (37.0, 12.0, 1.1, 1.4), (42.5, 14.2, 0.3, 0.4)]
 add("blade", "x_katana_blade", loft("z", [
     (FR(r), [(hx, FC(c)), (0.0, FC(c) + hy), (-hx, FC(c)), (0.0, FC(c) - hy)]) for r, c, hy, hx in _BL], S),
     both=True)

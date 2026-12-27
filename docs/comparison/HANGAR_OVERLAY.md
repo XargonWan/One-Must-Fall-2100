@@ -18,12 +18,12 @@ IoU over the silhouettes at 4x; sprite-only / model-only are % of the union; `ch
 | 3 | shredder | 0.83 / 0.56 | 0.60 / 0.60 | 0.78 / 0.62 | arms 8% (top -0.8, w +0.0 px), shoulders 2% (top +0.0, w +0.0 px), hands 2% (top -1.2, w -0.2 px) |
 | 4 | shadow | 0.82 / 0.59 | 0.58 / 0.58 | 0.77 / 0.66 | arms 7% (top +1.5, w +0.0 px), head 3% (top +0.0, w +0.0 px), shins 2% (top +0.0, w -0.5 px) |
 | 5 | thorn | 0.76 / 0.64 | 0.60 / 0.60 | 0.64 / 0.60 | arms 13% (top +0.8, w +0.0 px), chest 3% (top +0.0, w +0.0 px), feet 2% (top +0.0, w -2.5 px) |
-| 6 | pyros | 0.82 / 0.52 | 0.49 / 0.49 | 0.78 / 0.65 | arms 10% (top -0.5, w +0.0 px), hands 2% (top +1.5, w +5.8 px), feet 1% (top +0.0, w -0.2 px) |
-| 7 | flail | 0.79 / 0.64 | 0.50 / 0.50 | 0.71 / 0.66 | arms 12% (top -1.0, w -3.2 px), thighs 4% (top +0.0, w +0.8 px), shins 2% (top +0.0, w +1.2 px) |
-| 8 | gargoyle | 0.76 / 0.74 | 0.52 / 0.52 | 0.70 / 0.70 | arms 13% (top -0.5, w +0.5 px), shins 2% (top +0.0, w -0.8 px), shoulders 2% (top +0.0, w +0.0 px) |
-| 9 | electra | 0.67 / 0.61 | 0.61 / 0.60 | 0.64 / 0.67 | arms 18% (top -3.5, w +0.0 px), head 5% (top -3.5, w +4.5 px), hands 3% (top -2.5, w -0.8 px) |
-| 10 | katana | 0.68 / 0.49 | 0.45 / 0.40 | 0.73 / 0.59 | arms 15% (top -0.8, w +0.0 px), hands 4% (top -2.8, w +1.0 px), head 4% (top -3.0, w +0.0 px) |
-| 11 | nova | 0.46 / 0.67 | 0.50 / 0.50 | 0.53 / 0.68 | arms 33% (top -7.5, w +0.0 px), head 7% (top -7.0, w +0.0 px), hands 5% (top -10.5, w -0.5 px) |
+| 6 | nova | 0.81 / 0.64 | 0.50 / 0.50 | 0.77 / 0.69 | arms 7% (top +0.0, w +0.0 px), head 3% (top -1.2, w +0.0 px), thighs 2% (top +0.0, w +2.5 px) |
+| 7 | pyros | 0.82 / 0.52 | 0.49 / 0.49 | 0.78 / 0.65 | arms 10% (top -0.5, w +0.0 px), hands 2% (top +1.5, w +5.8 px), feet 1% (top +0.0, w -0.2 px) |
+| 8 | flail | 0.79 / 0.64 | 0.50 / 0.50 | 0.71 / 0.66 | arms 12% (top -1.0, w -3.2 px), thighs 4% (top +0.0, w +0.8 px), shins 2% (top +0.0, w +1.2 px) |
+| 9 | gargoyle | 0.76 / 0.74 | 0.52 / 0.52 | 0.70 / 0.70 | arms 13% (top -0.5, w +0.5 px), shins 2% (top +0.0, w -0.8 px), shoulders 2% (top +0.0, w +0.0 px) |
+| 10 | electra | 0.67 / 0.61 | 0.61 / 0.60 | 0.64 / 0.67 | arms 18% (top -3.5, w +0.0 px), head 5% (top -3.5, w +4.5 px), hands 3% (top -2.5, w -0.8 px) |
+| 11 | katana | 0.68 / 0.48 | 0.51 / 0.49 | 0.71 / 0.57 | arms 14% (top -0.5, w +0.0 px), head 4% (top -2.8, w +0.0 px), hands 4% (top -2.5, w +1.0 px) |
 
 ## In-game hangar/repair scale vs true 1:1 (`game_scale_ratio`)
 
@@ -36,12 +36,12 @@ IoU over the silhouettes at 4x; sprite-only / model-only are % of the union; `ch
 | thorn | 0.04961 | 0.968 | -3.2 | 1.000 | +0.0 |
 | pyros | 0.04942 | 0.945 | -5.5 | 1.000 | +0.0 |
 | electra | 0.05325 | 0.908 | -9.2 | 1.008 | +0.8 |
-| katana | 0.04474 | 0.901 | -9.9 | 0.957 | -4.3 |
+| katana | 0.04474 | 0.901 | -9.9 | 0.965 | -3.5 |
 | shredder | 0.04795 | 0.917 | -8.3 | 1.000 | +0.0 |
 | flail | 0.05263 | 1.047 | +4.7 | 1.000 | +0.0 |
 | gargoyle | 0.05359 | 0.984 | -1.6 | 1.015 | +1.5 |
 | chronos | 0.04970 | 0.944 | -5.6 | 1.000 | +0.0 |
-| nova | 0.05028 | 0.855 | -14.5 | 1.000 | +0.0 |
+| nova | 0.05028 | 0.942 | -5.8 | 1.000 | +0.0 |
 
 ## Per HAR and view (calibrated | game)
 
@@ -179,27 +179,27 @@ Region offsets at MECHLAB 0 (model - sprite, logical px): top / bottom / width, 
 
 | view | IoU cal / game | sprite-only % cal / game | model-only % cal / game | chan % (cal) | height d px cal / game | width d px cal / game | worst regions calibrated | worst regions game |
 |---|---|---|---|---|---|---|---|---|
-| MECHLAB 0 (yaw 0) | 0.68 / 0.49 | 12.5 / 30.3 | 19.1 / 20.5 | 29 | +2.8 / -6.2 | +1.0 / -12.2 | arms 15% (top -0.8, w +0.0 px), hands 4% (top -2.8, w +1.0 px), head 4% (top -3.0, w +0.0 px) | arms 27% (top -1.2, w -0.5 px), hands 8% (top +22.8, w -12.2 px), head 5% (top +5.5, w -2.8 px) |
-| MECHLAB 3 (yaw 54) | 0.49 / 0.44 | 21.0 / 30.8 | 30.3 / 25.4 | 37 | +6.0 / +4.0 | +2.5 / -5.2 | arms 16% (top -6.0, w +2.5 px), chest 8% (top +0.0, w -4.2 px), thighs 7% (top +0.0, w +0.0 px) | arms 20% (top -4.0, w -5.2 px), chest 9% (top +0.0, w -2.2 px), thighs 7% (top +0.0, w -2.2 px) |
-| MECHLAB 5 (yaw 90) | 0.85 / 0.79 | 4.0 / 15.1 | 10.6 / 5.9 | 29 | +6.0 / +6.0 | -1.5 / -3.0 | head 5% (top -6.0, w -1.0 px), chest 3% (top +0.0, w -0.8 px), shoulders 2% (top +0.0, w -0.5 px) | head 7% (top -6.0, w -7.8 px), chest 4% (top +0.0, w -2.0 px), shoulders 4% (top +0.0, w -2.8 px) |
-| MECHLAB 10 (yaw 180) | 0.78 / 0.45 | 7.8 / 32.2 | 14.4 / 22.5 | 14 | +1.5 / -7.2 | +0.0 / -13.2 | arms 9% (top +2.5, w +0.0 px), hands 3% (top -1.5, w +0.0 px), head 3% (top -2.2, w +0.0 px) | arms 31% (top +3.0, w -1.0 px), hands 7% (top +23.8, w -13.2 px), head 5% (top +6.2, w -2.8 px) |
-| MECHLAB 15 (yaw 270) | 0.83 / 0.78 | 4.9 / 15.2 | 11.8 / 6.3 | 29 | +6.0 / +6.0 | -1.5 / -3.0 | head 5% (top -6.0, w -1.0 px), chest 3% (top +0.0, w -0.8 px), shins 2% (top +0.0, w +1.0 px) | head 7% (top -6.0, w -7.8 px), chest 4% (top +0.0, w -2.0 px), shoulders 4% (top +0.0, w -2.8 px) |
-| REPAIR VS a5 (arms 48 deg) | 0.45 / 0.40 | 21.0 / 26.8 | 33.8 / 33.1 | 35 | +0.0 / -5.8 | +50.5 / +43.5 | arms 23% (top +5.8, w +51.5 px), hands 10% (top -24.5, w +50.5 px), thighs 5% (top +0.0, w +94.5 px) | arms 23% (top +10.8, w +46.0 px), hands 9% (top -19.8, w +43.5 px), chest 6% (top +0.0, w +0.0 px) |
-| HD VS a5 - AI may have artifacts | 0.40 / 0.38 | 22.1 / 26.4 | 37.9 / 35.9 | 40 | +0.0 / -5.8 | +50.2 / +43.2 | arms 25% (top +7.5, w +49.5 px), hands 10% (top -23.2, w +50.2 px), thighs 6% (top +0.0, w +93.5 px) | arms 24% (top +12.5, w +44.0 px), hands 9% (top -18.5, w +43.2 px), chest 6% (top +0.0, w +0.2 px) |
+| MECHLAB 0 (yaw 0) | 0.68 / 0.48 | 14.8 / 32.4 | 17.5 / 19.6 | 29 | +2.5 / -6.2 | +1.0 / -12.2 | arms 14% (top -0.5, w +0.0 px), head 4% (top -2.8, w +0.0 px), hands 4% (top -2.5, w +1.0 px) | arms 27% (top -1.2, w -0.5 px), hands 8% (top +22.8, w -12.2 px), head 5% (top +5.8, w -3.2 px) |
+| MECHLAB 3 (yaw 54) | 0.49 / 0.44 | 22.2 / 32.2 | 28.7 / 24.2 | 38 | +6.0 / +4.0 | +2.5 / -5.2 | arms 16% (top -6.0, w +2.5 px), chest 7% (top +0.0, w -4.0 px), thighs 7% (top +0.0, w -1.5 px) | arms 20% (top -4.0, w -5.2 px), chest 8% (top +0.0, w -2.2 px), thighs 7% (top +0.0, w -3.2 px) |
+| MECHLAB 5 (yaw 90) | 0.84 / 0.76 | 7.0 / 18.6 | 9.5 / 5.1 | 32 | +6.0 / +6.0 | -2.0 / -3.5 | head 5% (top -6.0, w -1.0 px), chest 4% (top +0.0, w -1.2 px), thighs 2% (top +0.0, w -3.0 px) | head 7% (top -6.0, w -7.8 px), shoulders 4% (top +0.0, w -3.2 px), chest 4% (top +0.0, w -2.5 px) |
+| MECHLAB 10 (yaw 180) | 0.75 / 0.44 | 11.1 / 34.5 | 13.7 / 21.8 | 18 | +1.5 / -7.5 | +0.0 / -13.2 | arms 10% (top +3.5, w +0.0 px), hands 3% (top -1.5, w +0.0 px), head 3% (top -1.5, w +0.2 px) | arms 32% (top +3.2, w -1.0 px), hands 7% (top +24.0, w -13.2 px), head 5% (top +7.0, w -3.2 px) |
+| MECHLAB 15 (yaw 270) | 0.81 / 0.75 | 7.8 / 18.7 | 10.8 / 5.8 | 31 | +6.0 / +6.0 | -2.0 / -3.5 | head 5% (top -6.0, w -1.0 px), chest 4% (top +0.0, w -1.2 px), thighs 3% (top +0.0, w -2.0 px) | head 7% (top -6.0, w -7.8 px), shoulders 4% (top +0.0, w -3.2 px), thighs 4% (top +0.0, w -3.2 px) |
+| REPAIR VS a5 (arms 48 deg) | 0.51 / 0.49 | 20.3 / 24.0 | 29.1 / 27.3 | 41 | -0.2 / -4.8 | +53.5 / +47.5 | arms 21% (top +0.8, w +58.2 px), hands 8% (top -32.8, w +53.5 px), head 5% (top +0.2, w +0.0 px) | arms 20% (top +5.0, w +53.5 px), hands 7% (top -26.5, w +47.5 px), head 6% (top +4.8, w +0.0 px) |
+| HD VS a5 - AI may have artifacts | 0.45 / 0.43 | 21.3 / 25.2 | 33.3 / 31.9 | 44 | -0.2 / -4.8 | +53.2 / +47.2 | arms 23% (top +2.5, w +56.2 px), hands 8% (top -31.5, w +53.2 px), chest 5% (top +0.0, w +0.0 px) | arms 23% (top +6.8, w +51.5 px), hands 7% (top -25.2, w +47.2 px), chest 6% (top +0.0, w +0.2 px) |
 
 Region offsets at MECHLAB 0 (model - sprite, logical px): top / bottom / width, calibrated | game
 
 | region | cal top | cal bottom | cal width | game top | game bottom | game width |
 |---|---|---|---|---|---|---|
-| head | -3.0 | +0.0 | +0.0 | +5.5 | +0.0 | -2.8 |
-| shoulders | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | -0.5 |
-| chest | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | -0.2 |
-| arms | -0.8 | -1.5 | +0.0 | -1.2 | +3.5 | -0.5 |
-| hands | -2.8 | -3.0 | +1.0 | +22.8 | -17.5 | -12.2 |
-| waist | +0.0 | +0.0 | +1.0 | +0.0 | +0.0 | -3.2 |
-| thighs | +0.0 | +0.0 | -1.0 | +0.0 | +0.0 | -3.8 |
-| shins | +0.0 | +0.0 | -3.0 | +0.0 | +0.0 | -4.2 |
-| feet | +0.0 | +0.0 | -1.0 | +0.0 | +0.0 | -2.8 |
+| head | -2.8 | +0.0 | +0.0 | +5.8 | +0.0 | -3.2 |
+| shoulders | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | -1.8 |
+| chest | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | -0.8 |
+| arms | -0.5 | -2.0 | +0.0 | -1.2 | +3.5 | -0.5 |
+| hands | -2.5 | -2.8 | +1.0 | +22.8 | -17.5 | -12.2 |
+| waist | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | -4.0 |
+| thighs | +0.0 | +0.0 | -2.0 | +0.0 | +0.0 | -4.2 |
+| shins | +0.0 | +0.0 | -4.0 | +0.0 | +0.0 | -5.2 |
+| feet | +0.0 | +0.0 | -2.0 | +0.0 | +0.0 | -3.8 |
 
 ### shredder
 
@@ -309,27 +309,26 @@ Region offsets at MECHLAB 0 (model - sprite, logical px): top / bottom / width, 
 
 | view | IoU cal / game | sprite-only % cal / game | model-only % cal / game | chan % (cal) | height d px cal / game | width d px cal / game | worst regions calibrated | worst regions game |
 |---|---|---|---|---|---|---|---|---|
-| MECHLAB 0 (yaw 0) | 0.46 / 0.67 | 23.2 / 24.5 | 31.2 / 8.1 | 53 | +8.8 / -4.8 | -0.5 / -20.5 | arms 33% (top -7.5, w +0.0 px), head 7% (top -7.0, w +0.0 px), hands 5% (top -10.5, w -0.5 px) | arms 16% (top +4.8, w -4.5 px), head 3% (top +4.8, w -11.0 px), chest 3% (top +0.0, w -4.0 px) |
-| MECHLAB 3 (yaw 54) | 0.54 / 0.74 | 19.2 / 21.5 | 26.9 / 4.7 | 50 | +8.8 / -0.2 | +3.0 / -9.5 | arms 21% (top -6.0, w +0.8 px), head 8% (top -6.0, w +0.0 px), chest 3% (top +0.0, w -5.0 px) | arms 7% (top +0.2, w -7.5 px), head 5% (top +2.8, w -9.0 px), chest 3% (top +0.0, w -1.8 px) |
-| MECHLAB 5 (yaw 90) | 0.57 / 0.61 | 20.9 / 29.6 | 21.8 / 9.7 | 51 | +8.2 / +3.0 | -1.5 / -4.8 | head 10% (top -6.0, w +0.8 px), thighs 7% (top +0.0, w +0.0 px), chest 6% (top +0.0, w -5.8 px) | shins 7% (top +0.0, w -6.2 px), thighs 7% (top +0.0, w -1.2 px), head 7% (top -3.0, w -6.8 px) |
-| MECHLAB 10 (yaw 180) | 0.42 / 0.71 | 25.2 / 22.6 | 33.0 / 6.6 | 48 | +10.0 / -0.5 | +4.5 / -15.5 | arms 36% (top -11.0, w -1.0 px), head 7% (top -9.0, w +0.0 px), hands 6% (top -8.8, w +4.5 px) | arms 13% (top +1.5, w -1.0 px), hands 3%, head 3% (top +0.5, w +0.0 px) |
-| MECHLAB 15 (yaw 270) | 0.64 / 0.65 | 16.7 / 26.9 | 19.2 / 8.1 | 50 | +8.2 / +3.0 | -1.5 / -4.8 | head 10% (top -6.0, w -5.5 px), thighs 5% (top +0.0, w +1.0 px), chest 5% (top +0.0, w -3.8 px) | head 7% (top -3.0, w -8.8 px), shins 7% (top +0.0, w -6.2 px), chest 6% (top +0.0, w +0.2 px) |
-| REPAIR VS a5 (arms 48 deg) | 0.50 / 0.50 | 30.8 / 30.8 | 19.4 / 19.4 | 36 | +0.0 / +0.0 | +25.8 / +25.8 | arms 28% (top +4.8, w +22.2 px), chest 5% (top +0.0, w -4.2 px), hands 3% (top -10.5, w +25.8 px) | arms 28% (top +4.8, w +22.2 px), chest 5% (top +0.0, w -4.2 px), hands 3% (top -10.5, w +25.8 px) |
-| HD VS a5 - AI may have artifacts | 0.47 / 0.47 | 31.2 / 31.2 | 22.0 / 22.0 | 39 | +0.0 / +0.0 | +29.8 / +29.8 | arms 28% (top +4.8, w +26.8 px), chest 5% (top +0.0, w -4.2 px), shins 4% (top +0.0, w -13.8 px) | arms 28% (top +4.8, w +26.8 px), chest 5% (top +0.0, w -4.2 px), shins 4% (top +0.0, w -13.8 px) |
+| MECHLAB 0 (yaw 0) | 0.81 / 0.64 | 6.0 / 20.0 | 12.7 / 16.3 | 18 | +1.2 / -4.2 | -4.0 / -11.8 | arms 7% (top +0.0, w +0.0 px), head 3% (top -1.2, w +0.0 px), thighs 2% (top +0.0, w +2.5 px) | arms 21% (top +5.2, w +0.0 px), head 3% (top +4.2, w -7.2 px), chest 3% (top +0.0, w +0.0 px) |
+| MECHLAB 3 (yaw 54) | 0.77 / 0.74 | 7.9 / 14.6 | 15.2 / 11.5 | 28 | +5.8 / +0.0 | +1.5 / -3.2 | arms 8% (top -5.8, w +2.0 px), head 4% (top -3.5, w -4.8 px), chest 3% (top +0.0, w +0.5 px) | arms 9% (top +0.0, w -2.0 px), head 5% (top +2.0, w -7.8 px), chest 3% (top +0.0, w -0.2 px) |
+| MECHLAB 5 (yaw 90) | 0.73 / 0.75 | 11.7 / 16.1 | 14.8 / 9.1 | 37 | +6.0 / +2.8 | +2.8 / +1.0 | head 6% (top -6.0, w -4.2 px), chest 5% (top +0.0, w +1.5 px), thighs 4% (top +0.0, w +0.2 px) | chest 6% (top +0.0, w +0.0 px), head 5% (top -2.8, w -5.2 px), shins 4% (top +0.0, w -0.8 px) |
+| MECHLAB 10 (yaw 180) | 0.78 / 0.65 | 7.4 / 19.4 | 14.3 / 15.9 | 14 | +3.8 / -1.2 | +1.0 / -6.8 | arms 8% (top -2.2, w +0.0 px), head 3% (top -3.8, w +0.0 px), thighs 3% (top +0.0, w +3.5 px) | arms 21% (top +2.8, w +0.0 px), hands 4% (top +6.5, w -6.8 px), head 3% (top +1.2, w +0.0 px) |
+| REPAIR VS a5 (arms 48 deg) | 0.50 / 0.50 | 25.1 / 25.1 | 25.4 / 25.4 | 39 | +0.0 / +0.0 | +41.2 / +41.2 | arms 28% (top +6.2, w +28.2 px), hands 6% (top -14.5, w +41.2 px), chest 4% (top +0.0, w +0.0 px) | arms 28% (top +6.2, w +28.2 px), hands 6% (top -14.5, w +41.2 px), chest 4% (top +0.0, w +0.0 px) |
+| HD VS a5 - AI may have artifacts | 0.47 / 0.47 | 25.6 / 25.6 | 27.8 / 27.8 | 43 | +0.0 / +0.0 | +45.2 / +45.2 | arms 28% (top +6.2, w +33.0 px), hands 5% (top -16.2, w +45.2 px), chest 5% (top +0.0, w +0.0 px) | arms 28% (top +6.2, w +33.0 px), hands 5% (top -16.2, w +45.2 px), chest 5% (top +0.0, w +0.0 px) |
 
 Region offsets at MECHLAB 0 (model - sprite, logical px): top / bottom / width, calibrated | game
 
 | region | cal top | cal bottom | cal width | game top | game bottom | game width |
 |---|---|---|---|---|---|---|
-| head | -7.0 | +0.0 | +0.0 | +4.8 | +0.0 | -11.0 |
+| head | -1.2 | +0.0 | +0.0 | +4.2 | +0.0 | -7.2 |
 | shoulders | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 |
-| chest | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | -4.0 |
-| arms | -7.5 | -9.0 | +0.0 | +4.8 | -18.5 | -4.5 |
-| hands | -10.5 | -8.0 | -0.5 | - | - | - |
-| waist | +0.0 | +0.0 | -10.2 | +0.0 | +0.0 | -5.2 |
-| thighs | +0.0 | +0.0 | +2.2 | +0.0 | +0.0 | -1.0 |
-| shins | +0.0 | +0.0 | +0.5 | +0.0 | +0.0 | -3.0 |
-| feet | +0.0 | +1.8 | +0.2 | +0.0 | +0.0 | -3.5 |
+| chest | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 | +0.0 |
+| arms | +0.0 | +1.5 | +0.0 | +5.2 | +3.2 | +0.0 |
+| hands | -1.2 | -0.2 | -4.0 | +3.5 | +3.5 | -11.8 |
+| waist | +0.0 | +0.0 | +0.8 | +0.0 | +0.0 | +0.8 |
+| thighs | +0.0 | +0.0 | +2.5 | +0.0 | +0.0 | +1.2 |
+| shins | +0.0 | +0.0 | +0.5 | +0.0 | +0.0 | -1.2 |
+| feet | +0.0 | +0.0 | +0.5 | +0.0 | +0.0 | -0.8 |
 
 <!-- hangar-overlay:end -->
 

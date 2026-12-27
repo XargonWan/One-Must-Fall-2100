@@ -206,3 +206,43 @@ Repair-bay IoU 0.572 -> 0.610 (sprite-only 15.3 -> 14.1 %, model-only 27.6 -> 24
 | R10 | partly: both legs shifted toward the sprite's centre (-0.15/-0.1 units); thigh width left as is (narrowing lowered IoU), the centre gap is still filled by the model |
 | R11 | fixed by eye: the right leg offset + 0.8 width now follows the sprite's narrower, more central right shin (model symmetric in T-pose, the offset lives in the repair adj only) |
 | R12 | fixed: feet 0.8 width (repair only) |
+
+## Turntable perspective + 20-view pass (stage 4)
+
+**The original MECHLAB turntable is slightly perspective, not orthographic.** Sprite silhouettes in views 1-4 / 6-9 sit ~4-5 px sideways and are wider than an
+orthographic render (shift ~ sin(2*angle)); views 0/5/10/15 are unchanged. Fit (grid search, max mean IoU over all 20 views, `parts_overlay.py` projection):
+pinhole at **D = 500 px** from the hull axis plane (scale 1 on that plane, f = D/(D - depth)), principal point (axis column, **row 30**); camera yaw sign =
+the MECHLAB sign -1 (a negative D, i.e. the camera behind the robot, is worse: 0.670 Katana / 0.800 Jaguar). Next best: 400/30 0.753, 500/45 0.752, 500/15 0.750, 700/30, 1000/30 0.73.
+
+| HAR | ortho mean | persp mean (500, 30) | note |
+|---|---|---|---|
+| Katana | 0.699 | **0.758** | fit set |
+| Jaguar | 0.828 | **0.846** | validation, same optimum (500, 30) -> generic |
+
+Per view Katana (ortho -> persp, python projection, before the detail edits): 0 .814->.743, 1 .704->.738, 2 .654->.746, 3 .634->.742, 4 .684->.750, 5 .863->.862, 6 .660->.763,
+7 .626->.739, 8 .650->.757, 9 .701->.764, 10 .810->.747, 11 .706->.738, 12 .653->.739, 13 .625->.728, 14 .680->.730, 15 .850->.853, 16 .664->.760, 17 .634->.737, 18 .653->.755, 19 .707->.768.
+Front/back views 0 and 10 get worse (the model is ~0.5 px too fat all round, which perspective magnifies: eroding the render by 0.5 px lifts the mean 0.756 -> 0.78); the 16 intermediate views gain 0.05-0.11.
+Tools: `mechlab_render.py`, `parts_overlay.py`, `har_chan_metric.py` take `--persp [D,Y]` (default, 500/30) and `--ortho`. The Blender render matches the python projection (mean 0.766 vs 0.758).
+`hangar_overlay.py` compares the IN-GAME hangar/repair camera, so it stays as is.
+
+**Game camera: ORTHOGONAL.** `HarStage3D` turntable (`_cam.projection = PROJECTION_ORTHOGONAL`, har_stage_3d.gd:284, repair pose :489) and the fight camera
+(`har_view_3d.gd:152`) are orthographic; the original turntable is perspective. Proposal (NOT changed here): turntable camera PERSPECTIVE with horizontal fov =
+2*atan(160/500) = 35.5 deg, camera 500 sprite-px (x `hull_s`) from the axis, principal point at row 30 (`frustum_offset`), so the arms/blades of the 3/4 views are wider
+and shifted like the sprites; fights stay ortho (sprite fights are 2D side views).
+
+### 20-view pass, perspective (sheets sprite | model | diff, all 20 views seen)
+
+| # | Part | View(s) | Sprite vs model | Sev | px | Status |
+|---|---|---|---|---|---|---|
+| T1 | Whole body | all intermediate | model ~0.5 px too fat on every edge (green fringe) | M | 0.5/side | partly fixed: helmet/chest/core/pelvis/thighs/shins/feet inset 0.5 px (mean 0.758 -> 0.763 python); not every part |
+| T2 | Upper arm / forearm | 0-3, 7-10, 16-19 | tubes 1 row too thick above and below (green line along the arms) | M | ~1 row | fixed: upper arm depth/height trimmed, forearm cone thinner; IoU change small (+0.001) |
+| T3 | Blades | 0-4, 6-9, 12-13, 16-19 | outer edge green / inner edge red: model lozenge ~1 px too wide and a touch outward | M | ~1.5 | partly fixed: blade half-widths x0.85; offset left |
+| T4 | Crest horns / helmet top | 0, 1, 9-11, 17-19 | model horns slightly wider/longer at the tips, helmet top fatter (green) | M | 1-2 | partly fixed: helmet inset; horn tips untouched (turntable view 0/10 wins over repair bay) |
+| T5 | Hips / loincloth | 2-4, 6-8, 12-14, 17 | model 2-3 px wider on one side in 3/4 views (green band hips + waist) | M | 2-3 | partly fixed (pelvis inset 0.5); hip blocks/loin not changed |
+| T6 | Back (views 12-14) | 12-14 | sprite back is plain blue T plate; model shows a grey S strap across the upper back and a grey side panel (fins) | M | - | not fixed (fins/collar are S by the sprite's front; back colouring needs per-face paint) |
+| T7 | Chest ribs | 0-3, 16-19 | model ribs read as separate bumps; sprite bands are flat | L | <1 | not fixed (repair-bay detail, kept) |
+| T8 | Feet / shins | 0-4 | model feet 1 px wider, sprite-only slivers at the heel | L | 1 | fixed (inset 0.5) |
+
+Result: Blender persp mean over 20 views 0.766 -> 0.766 (silhouette change within noise); ortho 0.699, python persp 0.758 -> 0.763. The remaining gap is the all-round fatness (T1) and
+the arm/blade geometry, not a missing part. IoU is not acceptance evidence. Repair bay (`hangar_overlay.py`, game scale): 0.45 -> 0.51 (did not drop; the 0.610 of stage 3 is a different, adjusted measurement).
+Review image: `~/.hermes/cache/scratch/review/katana_turntable_after.png`.
