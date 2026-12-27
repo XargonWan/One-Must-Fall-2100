@@ -1,6 +1,8 @@
 ## Tournament NEW PILOT step order (owner: CHARACTER first, then NAME; the rest stays like
 ## OpenOMF's mechlab chain). Pure logic so it runs in -s tests; mechlab.gd only draws.
-## PHOTO (character P1-P6) -> NAME -> DIFFICULTY -> TOURNAMENT. docs/design/OSK.md
+## PHOTO (character P1-P6) -> NAME -> DIFFICULTY -> TOURNAMENT. docs/design/NEW_PILOT.md
+## The TOURNAMENT step starts on NO TOURNAMENT (entry 0) and never commits by itself: the
+## player moves the selection and confirms (entry 0 = free play, entry n = tournament n-1).
 class_name NewPilotFlow
 extends RefCounted
 
@@ -60,3 +62,36 @@ static func apply_key(name: String, key: String) -> Dictionary:
 	if accepts(name, key):
 		return {"name": name + key.to_upper(), "confirm": false}
 	return {"name": name, "confirm": false}
+
+
+# ---- TOURNAMENT step: entry 0 = NO TOURNAMENT, entries 1.. = the available tournaments ----
+
+const SEL_NONE: int = 0
+
+
+## Selection when the step opens: NO TOURNAMENT, never a tournament (nothing is pre-committed
+## by confirming the name or difficulty step).
+static func initial_selection() -> int:
+	return SEL_NONE
+
+
+## Entries shown: NO TOURNAMENT + the tournaments.
+static func entry_count(tournaments: int) -> int:
+	return tournaments + 1
+
+
+static func move_selection(sel: int, d: int, tournaments: int) -> int:
+	var n: int = entry_count(tournaments)
+	return posmod(sel + d, n)
+
+
+## Tournament index (into the list) chosen by `sel`, or -1 for NO TOURNAMENT.
+static func tournament_index(sel: int) -> int:
+	return sel - 1
+
+
+## Confirm on the TOURNAMENT step: {tournament: index or -1, done: true}. Only called by an
+## explicit confirm; the previous steps' confirms only advance via next().
+static func confirm_tournament(sel: int, tournaments: int) -> Dictionary:
+	var i: int = tournament_index(sel)
+	return {"tournament": i if i < tournaments else -1, "done": true}

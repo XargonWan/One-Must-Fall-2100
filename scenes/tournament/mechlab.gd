@@ -136,6 +136,10 @@ func _ready() -> void:
 				view = new_pilot
 				_open_difficulty()
 			"--mechlab-menu=trnselect": _open_trnselect()
+			"--mechlab-menu=tournament": # dev: the new-pilot TOURNAMENT step (NO TOURNAMENT selected)
+				new_pilot = TournamentRun.new_pilot("XARGON", 0, 1)
+				view = new_pilot
+				_open_trnselect_for(new_pilot, true)
 			_ when a.begins_with("--trn-index=") and dash == DASH_TRNSELECT:
 				trn_idx = clampi(a.trim_prefix("--trn-index=").to_int(), 0, trns.size() - 1)
 			"--mechlab-menu=new": _open_new_player()
@@ -281,6 +285,11 @@ func _in_tournament() -> bool:
 	return TournamentRun.active and int(TournamentRun.pilot().get("rank", 0)) != 0
 
 
+## TRAINING / TUNING / HANGAR: a pilot in a tournament, or a NO TOURNAMENT pilot (hangar only).
+func _can_tune() -> bool:
+	return _in_tournament() or (TournamentRun.active and not TournamentRun.has_tournament() and not TournamentRun.pilot().is_empty())
+
+
 func _chr_loaded() -> bool:
 	return TournamentRun.active
 
@@ -290,6 +299,9 @@ func _hint(id: int) -> Callable:
 
 
 ## lab_menu_main_create(): sheet 1#2, buttons anim 8.
+const NO_TRN_HINT: String = "NO ACTIVE TOURNAMENT: CHOOSE ONE IN THE TOURNAMENT MENU (ENTER TOURNAMENT)"
+
+
 func _open_main() -> void:
 	dash = DASH_STATS
 	view = TournamentRun.pilot() if TournamentRun.active else {}
@@ -301,15 +313,15 @@ func _open_main() -> void:
 			hint = OmfLanguage.get_text(537).replace("%s", String(TournamentRun.enemies()[i].name))
 	var b: Array = [
 		_button(8, 0, "ARENA", _go_arena, func() -> bool: return TournamentRun.active and int(TournamentRun.pilot().rank) > 1, arena_focus),
-		_button(8, 1, "TRAINING COURSES", _open_training, _in_tournament, _hint(538)),
-		_button(8, 2, "BUY", func() -> void: _open_customize(false), _in_tournament, _hint(539)),
-		_button(8, 3, "SELL", func() -> void: _open_customize(true), _in_tournament, _hint(540)),
+		_button(8, 1, "TRAINING COURSES", _open_training, _can_tune, _hint(538)),
+		_button(8, 2, "BUY", func() -> void: _open_customize(false), _can_tune, _hint(539)),
+		_button(8, 3, "SELL", func() -> void: _open_customize(true), _can_tune, _hint(540)),
 		_button(8, 4, "LOAD", _open_load, Callable(), _hint(541)),
 		_button(8, 5, "NEW", _open_new_player, Callable(), _hint(542)),
 		_button(8, 6, "DELETE", _open_delete, Callable(), _hint(543)),
 		_button(8, 7, "SIM", _open_sim, _in_tournament, _hint(544)),
 		_button(8, 8, "QUIT", func() -> void: get_tree().change_scene_to_file(MENU_SCENE), Callable(), _hint(545), true),
-		_button(8, 9, "NEW TOURNAMENT", _open_trnselect, _chr_loaded, _hint(546)),
+		_button(8, 9, "NEW TOURNAMENT" if TournamentRun.has_tournament() or not TournamentRun.active else "ENTER TOURNAMENT", _open_trnselect, _chr_loaded, _hint(546)),
 	]
 	_layout(b, {0: [true, [0, 0, 2, 0]], 1: [false, [22, 0, 0, 0]], 2: [true, [0, 0, 2, 0]], 3: [true, [0, 0, 2, 0]],
 		4: [false, [12, 0, 0, 0]], 5: [false, [12, 0, 0, 0]], 6: [false, [12, 0, 0, 0]], 7: [true, [0, 0, 2, 0]],
@@ -325,6 +337,8 @@ func _open_main() -> void:
 		b[3].focus = func() -> void: hint = "YOUR ROBOTS: SWITCH, SELL OR BUY A NEW ONE."
 		b[3].text_only = true
 	menu = {}
+	if TournamentRun.active and not TournamentRun.has_tournament() and not TournamentRun.pilot().is_empty():
+		hint = NO_TRN_HINT
 	_set_menu({"sheet": [1, 2], "buttons": b, "esc": func() -> void: get_tree().change_scene_to_file(MENU_SCENE)})
 
 
@@ -700,7 +714,7 @@ func _open_difficulty() -> void:
 		var d: int = i
 		b.append(_button(2, i, OmfLanguage.get_text(444 + i, ["ALUMINIUM", "IRON", "STEEL", "HEAVY METAL"][i]), func() -> void:
 			new_pilot.difficulty = d
-			_open_trnselect_for(new_pilot)))
+			_open_trnselect_for(new_pilot, true)))
 	stack.clear()
 	menu = {}
 	_set_menu({"sheet": [1, 6], "buttons": b, "labels": [[Rect2(87, 155, 150, 10), "SELECT A DIFFICULTY LEVEL", TEXT_MEDIUM_GREEN]],
@@ -715,18 +729,25 @@ func _open_trnselect() -> void:
 	_open_trnselect_for(TournamentRun.pilot().duplicate(true))
 
 
-func _open_trnselect_for(p: Dictionary) -> void:
+## `with_none`: the new-pilot step. Entry 0 is NO TOURNAMENT and is the selection when the step
+## opens; nothing starts until the player confirms (NewPilotFlow TOURNAMENT step).
+func _open_trnselect_for(p: Dictionary, with_none: bool = false) -> void:
 	trns = TournamentRun.list_tournaments()
-	if trns.is_empty():
+	if trns.is_empty() and not with_none:
 		popup = "NO TOURNAMENT FILES (*.TRN) FOUND"
 		return
-	trn_idx = 0
+	if with_none:
+		trns.insert(0, TournamentRun.none_entry())
+	trn_idx = NewPilotFlow.initial_selection() if with_none else 0
 	hint = ""
 	dash = DASH_TRNSELECT
 	stack.clear()
 	menu = {}
 	var m: Dictionary = _select_menu(OmfLanguage.get_text(486, "SELECT TOURNAMENT"), func() -> void:
-		TournamentRun.start_tournament(p, trns[trn_idx])
+		if bool(trns[trn_idx].get("none", false)):
+			TournamentRun.start_without_tournament(p)
+		else:
+			TournamentRun.start_tournament(p, trns[trn_idx])
 		_open_main(), func() -> void:
 			trn_idx = (trn_idx - 1 + trns.size()) % trns.size()
 			tex_cache.erase("logo")
@@ -1038,7 +1059,7 @@ func _draw_dashboard(p: Dictionary) -> void:
 	UiKit.text_line(self, font, Vector2(18, 70), "WINS: %d" % int(p.wins), dg, false)
 	UiKit.text_line(self, font, Vector2(12, 76), "LOSES: %d" % int(p.losses), dg, false)
 	UiKit.text_line(self, font, Vector2(12, 82), "MONEY: $ %sK" % _fmt(int(p.money)), dg, false)
-	UiKit.text_line(self, font, Vector2(12, 88), String(p.get("trn_desc", "")), bg, false)
+	UiKit.text_line(self, font, Vector2(12, 88), String(p.get("trn_desc", "")) if not String(p.get("trn_desc", "")).is_empty() or p.has("trn_index") else "NO ACTIVE TOURNAMENT", bg, false)
 	var hn: String = OmfLanguage.get_text(31 + int(p.har_id), MatchSetup.HAR_NAMES[int(p.har_id)]).strip_edges()
 	UiKit.text_center(self, font, 2, 220, 100, hn, bg)
 	PalTex.draw_text(self, font, Rect2(220, 19, 100, 70), OmfLanguage.get_text(492 + int(p.har_id)), bg, Color(0, 0, 0, 0), Vector2(1, 1), 1, 0)
@@ -1422,7 +1443,7 @@ func _hd_dashboard(L: HoloLayout, p: Dictionary) -> void:
 	L.text_line(Vector2(18, 70), "WINS: %d" % int(p.wins), dg)
 	L.text_line(Vector2(12, 76), "LOSES: %d" % int(p.losses), dg)
 	L.text_line(Vector2(12, 82), "MONEY: $ %sK" % _fmt(int(p.money)), HoloUi.AMBER)
-	L.text_line(Vector2(12, 88), String(p.get("trn_desc", "")), bg)
+	L.text_line(Vector2(12, 88), String(p.get("trn_desc", "")) if not String(p.get("trn_desc", "")).is_empty() or p.has("trn_index") else "NO ACTIVE TOURNAMENT", bg)
 	var hn: String = OmfLanguage.get_text(31 + int(p.har_id), MatchSetup.HAR_NAMES[int(p.har_id)]).strip_edges()
 	L.text_center(2, 220, 100, hn, bg)
 	L.text_box(Rect2(220, 19, 100, 70), OmfLanguage.get_text(492 + int(p.har_id)), bg, 1, 0)
@@ -1480,6 +1501,13 @@ func _hd_trnselect(L: HoloLayout) -> void:
 		L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
 	# OMF:2100 circuit data: fee / winnings / competitors / difficulty in the bar under the panel
 	L.text_box(INFO_RECT, String(t.get("info", "")), HoloUi.AMBER)
+	# the choice list: current entry lit (entry 0 of the new-pilot step is NO TOURNAMENT)
+	var n: int = trns.size()
+	if n > 1:
+		var cw: float = 306.0 / n
+		for i: int in n:
+			var nm: String = String(trns[i].get("title", ""))
+			L.text_line(Vector2(7.0 + cw * i, 3), nm.left(14), HoloUi.AMBER if i == trn_idx else HoloUi.dim(HoloUi.GREEN, 0.55), HORIZONTAL_ALIGNMENT_CENTER, cw)
 
 
 ## lab_dash_sim at the original coordinates.

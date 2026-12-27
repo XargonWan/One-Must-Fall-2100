@@ -27,6 +27,8 @@ const AI_DIFFICULTY_FOR: Array[int] = [2, 4, 5, 6]
 
 ## Running tournament session (game_player->chr != NULL)
 static var active: bool = false
+## Save value of `tournament` for a pilot who is not in a tournament (free play / hangar only).
+const NO_TOURNAMENT: String = "none"
 static var chr: Dictionary = {}
 static var enemy_idx: int = -1
 static var fight: Dictionary = {}
@@ -218,6 +220,52 @@ static func start_tournament(pilot: Dictionary, trn: Dictionary) -> void:
 	save()
 
 
+## OMF:2100: a new pilot who chose NO TOURNAMENT. Same pilot record, no enemies, rank 0; the
+## tournament can be entered later (NEW TOURNAMENT / ENTER TOURNAMENT in the mechlab).
+static func start_without_tournament(pilot: Dictionary) -> void:
+	var p: Dictionary = pilot.duplicate(true)
+	p.trn_name = ""
+	p.trn_desc = ""
+	p.trn_image = ""
+	p.rank = 0
+	p.wins = 0
+	p.losses = 0
+	p.enemies_inc_unranked = 0
+	p.enemies_ex_unranked = 0
+	HarEconomy.ensure_hangar(p)
+	chr = _none_chr(int(p.har_id))
+	chr.pilot = p
+	_rebuild_rank_index()
+	active = true
+	save()
+
+
+static func _none_chr(cutscene_har: int) -> Dictionary:
+	return {"tournament": NO_TOURNAMENT, "cutscene_har": cutscene_har, "bk_name": "", "tournament_id": 0,
+		"winnings_multiplier": 1.0, "cutscene_text": [], "end_texts": [], "enemies": []}
+
+
+## True when the loaded pilot is registered in a tournament (false for NO TOURNAMENT pilots
+## and when nothing is loaded).
+static func has_tournament() -> bool:
+	if chr.is_empty():
+		return false
+	var t: String = String(pilot().get("trn_name", "")).to_lower()
+	return not t.is_empty() and t != NO_TOURNAMENT
+
+
+## Entry 0 of the tournament list: no logo, no TRN data; the mechlab draws it like a tournament.
+static func none_entry() -> Dictionary:
+	var pal: PackedColorArray = PackedColorArray()
+	pal.resize(40)
+	pal.fill(Color(0.4, 1, 0.4))
+	return {"none": true, "filename": NO_TOURNAMENT.to_upper(), "title": "NO TOURNAMENT", "pal": pal,
+		"logo": {"pixels": PackedByteArray(), "w": 0, "h": 0, "x": 0, "y": 0}, "logo_tex": null,
+		"desc_meta": {"width": 300, "center": 160, "vmove": 40, "color": -1},
+		"description": "NO TOURNAMENT\n\nFREE PLAY: GO TO THE HANGAR AND TUNE YOUR ROBOT. ENTER A TOURNAMENT LATER FROM THE MECHLAB (ENTER TOURNAMENT).",
+		"info": "NO REGISTRATION FEE"}
+
+
 ## Enemy records exactly as the tournament definition gives them at registration (before the
 ## money / random HAR / pre-simulation steps): the base slim saves diff against.
 static func static_enemies(trn: Dictionary) -> Array:
@@ -253,7 +301,7 @@ static var _def_cache: Dictionary = {}
 ## Tournament definition by filename (circuit id like NARA_OPEN, or an original TRN like NORTH_AM.TRN).
 static func tournament_def(fname: String) -> Dictionary:
 	var key: String = fname.to_upper()
-	if key.is_empty():
+	if key.is_empty() or key == NO_TOURNAMENT.to_upper():
 		return {}
 	if not _def_cache.has(key):
 		var found: Dictionary = {}
@@ -573,6 +621,8 @@ static func to_slim(c: Dictionary) -> Dictionary:
 		if not (k in PILOT_KEEP) and def.has(k) and typeof(def[k]) == typeof(v) and def[k] == v:
 			continue
 		sp[k] = v
+	if tname.is_empty():
+		tname = NO_TOURNAMENT # pilot without a tournament
 	var out: Dictionary = {"version": SAVE_VERSION, "tournament": tname,
 		"cutscene_har": int(c.get("cutscene_har", c.pilot.get("har_id", 0))), "pilot": sp}
 	var en: Array = c.get("enemies", [])
@@ -608,6 +658,11 @@ static func from_slim(s: Dictionary) -> Dictionary:
 	p.merge(s.pilot, true)
 	var tname: String = String(s.get("tournament", p.trn_name))
 	var trn: Dictionary = tournament_def(tname)
+	if (tname.is_empty() or tname.to_lower() == NO_TOURNAMENT) and not bool(s.get("enemies_embedded", false)):
+		p.trn_name = ""
+		var cn: Dictionary = _none_chr(int(s.get("cutscene_har", p.har_id)))
+		cn.pilot = p
+		return cn
 	if bool(s.get("enemies_embedded", false)) or trn.is_empty():
 		var c: Dictionary = s.duplicate(true)
 		c.erase("version")
