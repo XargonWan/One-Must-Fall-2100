@@ -300,11 +300,11 @@ _W = {k: np.array(v) for k, v in dict(R1=R1, R2=R2, W1=W1, W2=(-34.0, -51.5, 38.
 _tips = [_W["W2"], _W["W5"], _W["TA"], (_W["TA"] + _W["TB"]) / 2, _W["TB"], (_W["TB"] + _W["TC"]) / 2, _W["TC"], _W["R2"]]
 for _k in range(7):
     _nt = (_tips[_k] + _tips[_k + 1]) / 2
-    _nt = _nt + (_W["W1"] - _nt) * 0.08
+    _nt = _nt + (_W["W1"] - _nt) * 0.05
     _bn = "wing_tip" if _k < 3 else ("wing_mid" if _k < 5 else "x_gargoyle_wing")
-    _add(f"strip{_k}a", _bn, slab([_W["W1"], _tips[_k], _nt], 0.8, P), both=True)
-    _add(f"strip{_k}b", _bn, slab([_W["W1"], _nt, _tips[_k + 1]], 0.8, P), both=True)
-_add("strip_root", "x_gargoyle_wing", slab([_W["R1"], _W["W1"], _W["R2"]], 0.8, P), both=True)
+    _add(f"strip{_k}a", _bn, slab([_W["W1"], _tips[_k], _nt], 1.2, P), both=True)
+    _add(f"strip{_k}b", _bn, slab([_W["W1"], _nt, _tips[_k + 1]], 1.2, P), both=True)
+_add("strip_root", "x_gargoyle_wing", slab([_W["R1"], _W["W1"], _W["R2"]], 1.2, P), both=True)
 for _k, _q in enumerate(_tips):
     _add(f"rib{_k}", "wing_tip" if _k < 3 else ("wing_mid" if _k < 6 else "x_gargoyle_wing"), tube(_W["W1"], _q, 1.1, 0.5, T), both=True)
 for _n, (_a, _b, _r) in dict(spar0=("R1", "W1", 2.0), spar1=("W1", "W2", 1.5), edge=("W2", "W5", 1.0),
