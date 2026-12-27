@@ -9,7 +9,7 @@ func test_katana_has_band_and_visor_parts() -> void:
 	if f == null:
 		return
 	var txt: String = f.get_as_text()
-	for n: String in ["\"band_up\"", "\"band_lo\"", "rib_up", "rib_lo", "\"visor\""]:
+	for n: String in ["\"yoke\"", "\"chest_plate\"", "abdomen_seg", "\"belt\"", "\"hip_plate\"", "\"visor\""]:
 		assert_true(txt.find(n) >= 0, "katana_parts.py defines " + n)
 	var g: FileAccess = FileAccess.open("res://assets/hars/katana/models/katana.glb", FileAccess.READ)
 	assert_true(g != null and g.get_length() > 210000, "katana.glb rebuilt with the band ribs")

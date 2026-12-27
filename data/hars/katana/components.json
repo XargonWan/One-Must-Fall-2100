@@ -83,10 +83,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 374,
-    "secondary": 98,
-    "primary": 542,
-    "fixed": 60
+    "tertiary": 108,
+    "secondary": 114,
+    "primary": 600
    },
    "material": "katana_torso_paint",
    "stats": {}
@@ -104,7 +103,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 10,
-    "primary": 204
+    "primary": 202
    },
    "material": "katana_pelvis_paint",
    "stats": {}
