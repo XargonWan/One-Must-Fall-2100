@@ -130,28 +130,10 @@ def _k_of(z):
 
 _CIRC = [(_ez + _RH * math.sin(math.radians(a)), abs(_ey) + _RH * math.cos(math.radians(a)))
          for a in range(-90, 91, 15)]  # (z, half-width) along the circle, bottom -> top
-_STEM = 2.1  # half-width of the red stem slot below the eyes (sprite rows 8-10: red nose/stem 4-6 px wide)
-_ZB, _ZT = _ez - _RH, _ez + _RH  # bottom / top of the two eye holes
-_SHELL = ([(FB(10.5), 0.985, _STEM + 0.3), (FT(10), 0.99, _STEM + 0.2), (FT(8.5), 1.0, _STEM), (_ZB - 0.3, _k_of(_ZB - 0.3), _STEM)]
+_SHELL = ([(FB(10.5), 0.985, 3.2), (FT(10), 0.99, 3.1), (FT(8.5), 1.0, 3.0)]
           + [(z, _k_of(z), w) for z, w in _CIRC]
           + [(_CIRC[-1][0] + 0.25, _k_of(_CIRC[-1][0] + 0.25), 0.0), (FT(1.0), 0.7, 0.0), (Z_TOP - 0.15, 0.34, 0.0),
              (Z_TOP, 0.12, 0.0)])
-# BRIDGE between the two round holes: the C-shell above is open |y| < w(z) (w = outer edge of the holes); this closed
-# strip fills |y| < b(z) = |ey| - sqrt(RH^2 - dz^2) (inner edge of the holes), so the helmet keeps a solid bridge
-# 2*(|ey| - RH) wide at the lens height and the two openings are separate round holes. It overlaps the shell's
-# stem/crown transitions slightly so no sliver of the red head shows there.
-_BR = ([(_ZB - 0.3, _STEM + 0.2)]
-       + [(_ez + _RH * math.sin(math.radians(a)), abs(_ey) - _RH * math.cos(math.radians(a))) for a in range(-90, 91, 15)]
-       + [(_ZT + 0.25, abs(_ey) + 0.15)])
-
-
-def _brring(k, b, n=5):
-    ao, bo = _HA * k, _HB * k
-    ai, bi = max(ao - _T_SHELL, 0.05), max(bo - _T_SHELL, 0.05)
-    tho, thi = math.asin(min(b / bo, 1.0)), math.asin(min(b / bi, 1.0))
-    def arc(a, bb, th):
-        return [(_HX + a * math.cos(-th + 2 * th * i / (n - 1)), bb * math.sin(-th + 2 * th * i / (n - 1))) for i in range(n)]
-    return arc(ao, bo, tho) + arc(ai, bi, thi)[::-1]
 
 
 def _cring(k, sw, n=14):
@@ -172,7 +154,6 @@ def _cring(k, sw, n=14):
 
 
 add("head", "head", loft("z", [(z, _cring(k, sw)) for z, k, sw in _SHELL], T))
-add("bridge", "head", loft("z", [(z, _brring(_k_of(z), b)) for z, b in _BR], T))
 # red inner head: ellipsoid-ish capsule recessed in the slot (front ~0.6 px behind the rim), wider than the slot so
 # its edges hide behind the shell, widest toward the chin like the sprite's tongue/teardrop
 _RZ = [(FB(10.5), 0.95, 3.2), (FT(10), 1.0, 3.2), (FT(8.5), 1.0, 3.3), (FT(7), 1.0, 5.0), (FT(4), 1.0, 5.2),
