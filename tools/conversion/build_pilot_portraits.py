@@ -196,7 +196,21 @@ def bust_bottom(norm: Image.Image) -> int:
     return max((y for y in range(top, h) if cnt[y] >= 0.5 * widest), default=h - 1) + 1
 
 
-def crop_plan(norm: Image.Image, w: int, h: int, kind: str, name: str = "") -> dict:
+FACE_KINDS = {"cell", "hd"}  # kinds that follow framing.json "face" (face centred in the crop)
+
+
+def source_right(img: Image.Image, fix: dict | None = None) -> float:
+    """Right edge of the source drawing on the normalized canvas (px)."""
+    cx, _, hh = head_box(img)
+    if fix:
+        cx = fix.get("cx", cx / img.width) * img.width
+        hh = fix.get("h", hh / img.height) * img.height
+    k = HEAD_H * STD / hh
+    return STD / 2 - cx * k + img.width * k
+
+
+def crop_plan(norm: Image.Image, w: int, h: int, kind: str, name: str = "",
+              face_x: float | None = None, max_right: float | None = None) -> dict:
     """Uniform scale only. Start from the standard head share f; while the bust ends above
     the crop bottom, grow f (same factor on x and y) up to HEAD_CAP. Whatever is still
     missing below the bust is a flat backdrop band (band px in norm-canvas px)."""
@@ -210,7 +224,12 @@ def crop_plan(norm: Image.Image, w: int, h: int, kind: str, name: str = "") -> d
             break
         f = min(f + 0.005, cap)
     cw = ch * w / h
-    return {"f": f, "top": top, "ch": ch, "cw": cw, "left": STD / 2 - cw / 2, "bb": bb,
+    left = STD / 2 - cw / 2
+    if face_x is not None:  # slide the crop window right (image left) so the face is centred
+        left = face_x * STD - cw / 2
+        if max_right is not None:  # but never past the source's right edge (no empty band)
+            left = max(STD / 2 - cw / 2, min(left, max_right - cw))  # never left of the default window
+    return {"f": f, "top": top, "ch": ch, "cw": cw, "left": left, "bb": bb,
             "band": max(0, round(top + ch - bb)), "scale": ch / (h * SCALE)}
 
 
@@ -230,8 +249,9 @@ def add_band(norm: Image.Image, bb: int, bottom: int, colour: tuple) -> Image.Im
 
 
 def std_crop(norm: Image.Image, w: int, h: int, kind: str, name: str = "",
-             colour: tuple = (24, 24, 28)) -> Image.Image:
-    pl = crop_plan(norm, w, h, kind, name)
+             colour: tuple = (24, 24, 28), face_x: float | None = None,
+             max_right: float | None = None) -> Image.Image:
+    pl = crop_plan(norm, w, h, kind, name, face_x, max_right)
     if pl["band"] > 0:
         norm = add_band(norm, pl["bb"], round(pl["top"] + pl["ch"]), colour)
     left, top, cw, ch = pl["left"], pl["top"], pl["cw"], pl["ch"]
@@ -301,7 +321,10 @@ def main() -> None:
         raw = Image.open(f).convert("RGBA")
         colour = backdrop_colour(raw)
         img = remove_solid_background(raw)
-        norm = normalize(img, overrides.get(slug(f.stem), {}).get("norm"))
+        ov = overrides.get(slug(f.stem), {})
+        norm = normalize(img, ov.get("norm"))
+        face_x = ov.get("face", {}).get("x")  # face centre as a fraction of the normalized canvas
+        max_right = source_right(img, ov.get("norm"))
         if "--sheet" in sys.argv:
             NORM_DIR.mkdir(parents=True, exist_ok=True)
             norm.save(NORM_DIR / f"{slug(f.stem)}.png")
@@ -310,7 +333,8 @@ def main() -> None:
                 continue
             if kind in MELEE_KINDS and slug(f.stem) not in roster:
                 continue
-            crop = std_crop(norm, w, h, kind, slug(f.stem), colour)
+            fx = face_x if kind in FACE_KINDS else None
+            crop = std_crop(norm, w, h, kind, slug(f.stem), colour, fx, max_right)
             crop.save(DST / f"{slug(f.stem)}_{kind}.png", optimize=True)
         print(f.name, "->", slug(f.stem))
 

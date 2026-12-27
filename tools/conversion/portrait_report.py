@@ -43,14 +43,17 @@ def report(kinds=("cell", "hd"), only=None):
         k = B.HEAD_H * B.STD / hh if not fix else None
         # source head band (rows top..top+hh), measured on the source image
         sw, sh = region_dims(img, int(top), int(top + hh))
+        face_x = overrides.get(sl, {}).get("face", {}).get("x")
+        max_right = B.source_right(img, fix)
         ntop, nbot = int(B.HEAD_TOP * B.STD), int(B.HEAD_BOTTOM * B.STD)
         for kind in kinds:
             w, h, _ = B.TARGETS[kind]
-            pl = B.crop_plan(norm, w, h, kind, sl)
+            fx = face_x if kind in B.FACE_KINDS else None
+            pl = B.crop_plan(norm, w, h, kind, sl, fx, max_right)
             bb = pl["bb"]
             l, r = round(pl["left"]), round(pl["left"] + pl["cw"])
             nw, nh = region_dims(norm, ntop, min(nbot, bb), max(0, l), min(B.STD, r))
-            out = B.std_crop(norm, w, h, kind, sl)
+            out = B.std_crop(norm, w, h, kind, sl, face_x=fx, max_right=max_right)
             s = out.height / pl["ch"]
             sx = out.width / (round(pl["left"] + pl["cw"]) - round(pl["left"]))
             ot, ob = round((ntop - pl["top"]) * s), round((min(nbot, bb) - pl["top"]) * s)

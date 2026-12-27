@@ -43,3 +43,5 @@ add a fallback to `art_source/portraits/framing.json` (fractions of the source s
 Review: `build_pilot_portraits.py --sheet` also writes the normalized images to
 `build/portraits_norm/`; contact-sheet them with the guide lines and check that hair tops,
 eye lines and chins line up.
+
+Face centring (cell/hd only): `{ "<slug>": { "face": { "x": 0.6 } } }` = face centre as a fraction of the normalized canvas; the crop window slides right (image left) until the face is centred, but never past the source drawing's right edge (no empty band) and never left of the default window.
