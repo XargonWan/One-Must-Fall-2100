@@ -125,3 +125,12 @@ arm poses (and re-run fit_nova_ground) by that offset; poses were not changed, s
 Mechlab IoU before -> after: view0 0.800 -> 0.808, view3 0.775 -> 0.762, view5 0.701 -> 0.696, view10 0.729 -> 0.745 (mean 0.751 -> 0.753).
 Hangar overlay view 0: head left the worst regions, arms top +5.0 -> +3.8 px; repair/HD IoU fell (0.70 -> 0.59) until the arm rebase.
 Open: side head depth and 3/4 chest ~0.02 low; waist now narrower than the HD in the hangar view. Tests: 180 tests, 0 failures.
+
+### Arm/head rebase to the new head and shoulders
+`tools/blender/nova_arm_rebase.py OLD_PROXY.json` (wrapper of `leg_rebase.main('nova', limb='arm')`; OLD_PROXY = build/nova/proxy.json saved before
+`export_pose_proxy.py` re-exports it from the new model) re-expressed all 315 frames' arms on the moved shoulder/upperarm/forearm/hand bones; then
+`nova_pose_overrides.py` (kick targets re-applied) and `fit_nova_ground.py` (measured m11/m10/m41, 9 frames shifted, max 3.25 px).
+Silhouette IoU, new model + old poses -> rebased poses: m11 f0-4 0.611/0.629/0.583/0.574/0.510 -> 0.580/0.617/0.581/0.567/0.501;
+m10 f0-2 0.623/0.607/0.664 -> 0.598/0.590/0.655; m41 f0-2 0.629/0.620/0.618 -> 0.610/0.575/0.590; m42 f0-2 0.468/0.534/0.479 -> 0.467/0.556/0.485.
+The rebase keeps the old arm world positions, so it is not an IoU gain (-0.01..-0.04 on m11/m10/m41); the arms now hang from the moved shoulders without pops.
+Hangar overlay view 0 / repair / HD unchanged by it (0.61 / 0.46 / 0.59): the repair pose is procedural, it does not read poses.json.
