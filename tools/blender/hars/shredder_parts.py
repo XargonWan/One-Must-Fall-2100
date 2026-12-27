@@ -184,9 +184,12 @@ add("chest", "chest", loft("z", [
 add("chest_tri", "chest", wedge_z(FT(15.1), FB(33.4), CX0 - 0.4, 1.4, 13.4, YC(61.0), P, tip=0.9))
 add("chest_tri_b", "chest", wedge_z(FT(15.1), FB(32.4), CX1 + 0.4, -1.4, 12.2, YC(61.0), P, tip=0.9))
 # small gold triangle on each flank (side rows 22-30, cols 6-10 -> apex col 8)
-add("flank_tri", "chest", prism("y", YL(45.4) - 0.6, YL(45.4) + 0.4,
-                                [(FT(21.5), XF(5.5)), (FT(21.5), XB(10.5)), (FB(30.5), XC(8.0) - 0.4),
-                                 (FB(30.5), XC(8.0) + 0.4)], P), both=True)
+# lofted so it hugs the sloping chest side (outer face 0.4 px proud of the chest, rest buried): the old flat slab at
+# col 45.4 hung 3-5 px outside the chest below the collar (owner: "artifacts under the armpits"; the front sprite
+# shows only blue chest side there)
+add("flank_tri", "chest", loft("z", [
+    (FT(21.5), rect(XF(5.5), XB(10.5), YL(46.6) - 0.4, YL(46.6) + 0.9)),
+    (FB(30.5), rect(XC(8.0) - 0.4, XC(8.0) + 0.4, YL(50.5) - 0.4, YL(50.5) + 0.9))], P), both=True)
 # gold shoulder caps (front rows 14-17 cols 41-46, side rows 14-17 cols 4-14) and the blue cones rooted in them,
 # pointing up-out (tip front col 37.5 row 9, base col 43.5 row 13)
 add("sho_cap", "chest", box((XF(4.6), YL(42.0), FB(16.6)), (XB(12.4), YR(47.0), FT(13.8)), P, chamfer=1.2), both=True)
