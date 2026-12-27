@@ -40,3 +40,30 @@ pose library is the previous trace re-solved on this mesh (same bones); see the 
 Pitfall found: `sculpt_clean.rect(a0, a1, ...)` assumes a0 < a1; the old parts files passed `rect(XF(..), XB(..))`
 (front first, larger x) so every chamfer went OUTWARD and the chest/abdomen corners stuck out ~3 px at the 54 deg
 views. `shredder_parts.py` wraps `rect` order-free. (Other HARs' parts files written the same way have the same bug.)
+
+## Stage 1: repair bay (R), 2100 detail pass
+
+Method: VS.BK anim 5 front sprite (`reference/local/vs_front/shredder.png`, har_id 6) vs `HarStage3D.set_repair_pose`
+through `tools/dev/hangar_views.gd` (box 92,2,127,86), sprite | model | diff at 4x, crops = sprite bbox + 10%
+(full/head/arms/legs). Scripts (local): `~/.hermes/cache/scratch/sr/` (run.sh, ev.py, sheet.py, scan.sh).
+Arm scan (IoU / model bbox x, sprite bbox 44..176): 34 deg .469, 40 .506, 44 .554, 48 .604 (old default), 52 .632,
+56 .619, 60 .591 (bbox 44..175), 64 .552. IoU favours 52-56 because the model arm is fatter; by eye the sprite arm is
+a slightly bent line (upper arm ~48-50 deg below horizontal, forearm ~35 deg, small horizontal claw), so the fit is
+arm 50 + forearm hanging 48 deg out from vertical (bent variants 55/65 and 60/70 read too broken, straight 56/60 too stiff).
+Final: IoU .605, channel mismatch 43.7% (was 44.9%). Judged by eye, IoU only a guide.
+
+| # | Part | Sprite vs model | Sev | px | Status |
+|---|---|---|---|---|---|
+| R1 | arm/forearm pose | sprite: upper arm ~50 deg down, forearm flatter (~35 deg), hands at hip height; model was one straight rod at 48 deg | H | ~8 | FIXED: `REPAIR_ARM_DEG[6]=50`, `REPAIR_FOREARM_DOWN` + `REPAIR_FOREARM_OUT[6]=48` |
+| R2 | arm length/thickness | model arms (rods + gold bar) are fatter and ~6 px longer per side (model bbox 32..188 vs sprite 44..176); hands overshoot | H | 12 per side | not fixed: structural (arm part/bone lengths, hand shape) |
+| R3 | hands/claws | sprite: small 3-prong claws ending nearly horizontal; model: long thin cone spikes pointing down-out | M | 5-7 | not fixed: structural with the owner's detachable-hands request |
+| R4 | head | sprite: smaller egg/dome (~19 px) with ONE tall thin crest spike in the middle; model dome is wider (+3 px per side), onion-shaped with a short blocky stub, no spike | M | 3-4 | not fixed: crest rework (parts) |
+| R5 | shoulders/collar | sprite: broad ribbed black/white collar band across the shoulders, spike pauldrons sweeping up-out; model: plain pale caps with a dark gap between arm root and torso, spikes shorter | M | 4-6 | not fixed: structural (collar band, shoulder-arm joint) |
+| R6 | chest | sprite chest is an inverted triangle with a bright diagonal highlight and a small gold mark; model similar outline (30% region mismatch), flat shading | L | 2 | accepted (VS art lighting) |
+| R7 | waist | sprite: dark segmented belt band (dark rings) above the hips; model: smooth block, no band | M | 3 | not fixed: detail part |
+| R8 | thighs | sprite thighs wider (~+2 px) with a visible gap line, left leg shifted ~2 px out; model slimmer | M | 2-3 | not fixed (repair-only adj possible: `REPAIR_PART_ADJ[6]`) |
+| R9 | knees/shins | sprite: thin dark knee pin gap between wide thigh and narrower short shin; model: thick continuous shin, knee block green in diff | M | 3-4 | not fixed: structural (knee joint, shin width) |
+| R10 | feet | sprite: curled 3-claw feet; model: comb of straight square toes | M | 3 | not fixed: foot part rework |
+
+Structural rework (not tweaks): R2 arms, R3 hands (detachable, owner note), R4 head crest, R5 shoulder collar/joint, R9 knees, R10 feet.
+Tweak candidates (repair-only adj): R8.
