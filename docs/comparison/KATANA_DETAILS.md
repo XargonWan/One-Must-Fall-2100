@@ -170,16 +170,24 @@ Searched arm 35-90, forearm 0..-55, blade 10-25 (20 renders). IoU is only a guid
 |---|------|-----------------|-----|----|--------|
 | R1 | Arms pose | Sprite: upper arms drop steeply, elbows barely outside the shoulders, forearms fold back, hands at the hips. Model: arms stuck out wide, straight rods | H | ~30 wide/side | fixed (65 / -50) |
 | R2 | Blades | Sprite: long thin spikes run outward from the waist, ~15 deg below horizontal. Model: blades hung vertically beside the legs | H | ~50x6 each | fixed (15 deg) |
-| R3 | Blade root/length | Sprite spikes start at the belt line, inside the hands, and are slightly longer/thinner; model blades root at the hand hilt | M | ~8 offset | open |
-| R4 | Head crest | Sprite: two wide wings flaring up and out with a dark central V. Model: thin crescent, narrower and higher; sprite-only pixels on both flanks | M | ~10x6/flank | open |
-| R5 | Face | Sprite: dark mid-grey visor under the crest. Model: faceted white block with a nose ridge | M | ~14x14 | open |
-| R6 | Shoulder/chest spikes | Sprite: horizontal spike pairs at shoulder and chest top, wider than the model's short upward spikes | M | ~12 each | open |
-| R7 | Chest and belt bands | Sprite: two dark segmented bands spanning almost the full width plus a dark V frame. Model: plain wedge, bands only as paint | M | torso | open (stage 2) |
-| R8 | Shoulder pads | Model pads larger and rounder than the sprite's tight shoulders (model-only edge) | L | ~5 | open |
-| R9 | Hands/hilts | Sprite: small dark hands at the hips. Model: oversized grey cuboids at the blade roots | L | ~6x6 | open |
-| R10 | Hips/thighs | Model thighs 2-3 px wider on the outside; sprite has a dark centre gap, model a thin line | M | ~3/side | open |
-| R11 | Shins | Sprite left shin wider, right leg shifted/shorter (perspective); model symmetric, right shin 4 px outside | M | ~4x20 | open |
-| R12 | Feet | Model: two white blocks. Sprite: dark, narrower, angled | L | ~10x8 | open |
-| R13 | Paint channels | Channel mismatch 34% (chest 57%, feet 48%, shoulders 41%, head 33%) | M | - | open |
+| R3 | Blade root/length | Sprite spikes start at the belt line, inside the hands, and are slightly longer/thinner; model blades root at the hand hilt | M | ~8 offset | not fixed (root shift in/down cut repair IoU 0.572 -> 0.544; reverted, T-pose blade kept for the turntable) |
+| R4 | Head crest | Sprite: two wide wings flaring up and out with a dark central V. Model: thin crescent, narrower and higher; sprite-only pixels on both flanks | M | ~10x6/flank | not fixed (wedge wings with a dark V cost 0.02-0.03 IoU on turntable views 0/10: turntable wins; sprite's wings are P inner + S tips, ~22 px wide) |
+| R5 | Face | Sprite: dark mid-grey visor under the crest. Model: faceted white block with a nose ridge | M | ~14x14 | fixed: flat visor plate in the face (no nose ridge) |
+| R6 | Shoulder/chest spikes | Sprite: horizontal spike pairs at shoulder and chest top, wider than the model's short upward spikes | M | ~12 each | not fixed (spikes are upper-arm rooted so the 65 deg pose swings them; a chest-rooted horizontal pair cost 0.03 IoU on view 0) |
+| R7 | Chest and belt bands | Sprite: two dark segmented bands spanning almost the full width plus a dark V frame. Model: plain wedge, bands only as paint | M | torso | fixed (geometry): dark BORE slabs + 8/6 alternating T/P ribs on chest and belt |
+| R8 | Shoulder pads | Model pads larger and rounder than the sprite's tight shoulders (model-only edge) | L | ~5 | fixed: shoulder ball r 4.4 -> 3.8 |
+| R9 | Hands/hilts | Sprite: small dark hands at the hips. Model: oversized grey cuboids at the blade roots | L | ~6x6 | fixed: hand box 5.2x4 -> 4x3.6 |
+| R10 | Hips/thighs | Model thighs 2-3 px wider on the outside; sprite has a dark centre gap, model a thin line | M | ~3/side | not fixed (thighs 2 px narrower + wider gap lowered repair IoU 0.572 -> 0.559 and turntable 10 by 0.025; reverted) |
+| R11 | Shins | Sprite left shin wider, right leg shifted/shorter (perspective); model symmetric, right shin 4 px outside | M | ~4x20 | not fixed (not investigated: needs a pose/leg-offset check) |
+| R12 | Feet | Model: two white blocks. Sprite: dark, narrower, angled | L | ~10x8 | not fixed (narrower feet reverted with R10; channel is T like the sprite, the 'dark' look is the sprite palette) |
+| R13 | Paint channels | Channel mismatch 34% (chest 57%, feet 48%, shoulders 41%, head 33%) | M | - | partly: head 34 -> 47 % (worse), chest 58 -> 61 % (worse, ribs sit where the sprite has dark gaps), total 36.0 -> 37.9 %; not fixed |
 
 Stage 1 result: repair-bay IoU 0.457 -> 0.568; remaining mismatch is mostly R4-R7 and R10-R11 (model passes).
+
+### Stage 2 result (R3-R13 pass)
+
+Repair-bay IoU 0.568 -> 0.572, channel mismatch 36.0 -> 37.9 %, sprite-only 16.1 -> 15.3 %, model-only 27.0 -> 27.6 %.
+Turntable IoU (calibrated, views 0 / 3 / 5 / 10): before 0.835 / 0.523 / 0.821 / 0.802, after 0.820 / 0.531 / 0.815 / 0.788
+(no view dropped by more than 0.02). Every repair-bay fix that broke a turntable view was reverted (turntable is the authority).
+The sprite's crest/chest/belt layout is documented per pixel by `reference/local/vs_front/katana.json` (P/S/T/# rows);
+useful next step: a repair-pose-only attachment (bones' scale) for the blades and horizontal chest spikes, since the T-pose cannot serve both.

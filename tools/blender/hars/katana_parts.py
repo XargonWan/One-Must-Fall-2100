@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sculpt_clean import P, S, T, adder, box, joint, loft, prism, rect  # noqa: E402,F401
 
+BORE = 7  # dark mid-grey (har_recolor.gdshader), as in pyros_parts
 COS, SIN = math.cos(math.radians(15)), math.sin(math.radians(15))
 
 
@@ -89,9 +90,16 @@ add("cheek", "head", loft("z", [
     (FR(12.5, 7), rect(-3.5, 7.0, FC(62), FC(67), 1.2)),
     (FR(11.0, 6), rect(-3.0, 6.0, FC(62.5), FC(66.5), 1.0)),
 ], P), both=True)
-# chin (T) between the cheek plates: the face continues down to row 15 cols 67-70
-add("chin", "head", box((1.5, FC(66.5), FR(15.5, 3)), (5.0, FC(70.5), FR(11.5, 4)), T, chamfer=0.6))
-# crescent horns (S): from the brow (row 11 col 62 / row 7 col 66) up and out to the tip row 4 col 54
+# visor (T: the sprite's face is the tertiary channel, dark mid-grey in the grey ramp): a flat shallow plate over the face, cols 65.5-71.5 rows 8.5-15
+# (no nose ridge; it stays inside the helmet's front so the turntable silhouette is unchanged)
+add("visor", "head", loft("z", [
+    (FR(15.2, 3.2), rect(-3.4, 3.4, FC(66), FC(71), 0.9)),
+    (FR(12.0, 3.4), rect(-3.8, 3.8, FC(65.5), FC(71.5), 1.0)),
+    (FR(8.8, 3.0), rect(-3.2, 3.2, FC(66), FC(71), 0.9)),
+], T))
+# crescent horns (S): from the brow (row 11 col 62 / row 7 col 66) up and out to the tip row 4 col 54. The repair bay
+# sprite has wider P wings with a dark V, but wedge wings cost 0.02-0.03 IoU on turntable views 0 and 10: the turntable
+# silhouette wins (R4 stays open)
 for _k, _poly in enumerate((
         [(FC(66.5), FR(7)), (FC(66.5), FR(9.5)), (FC(62.5), FR(11.5)), (FC(59), FR(10.5)), (FC(57), FR(7.5)),
          (FC(60), FR(6))],
@@ -137,6 +145,25 @@ add("abdomen", "spine", loft("z", [
     (FR(34.5, 6.5), rect(0.0, 6.0, FC(62.5), FC(67.6), 1.0)),
 ], P), both=True)
 
+# chest band and belt band (F dark metal, repair bay: two dark segmented bands across the torso): a dark slab on the
+# front of the upper chest (rows 17-21, cols 53-83) and one on the abdomen (rows 36-42, cols 58-78), each with a row of
+# short alternating T/P ribs standing 0.8 px proud (the segments); the slabs sit inside the pec plates / chest front so views 3/5/10 keep
+# their silhouette
+add("band_up", "chest", loft("z", [
+    (FR(21.6, 6.6), rect(-5.6, 5.6, FC(53), FC(83), 1.0)),
+    (FR(16.8, 6.2), rect(-5.4, 5.4, FC(54), FC(82), 1.0)),
+], BORE))
+add("band_lo", "spine", loft("z", [
+    (FR(42.2, 6.6), rect(-4.6, 4.6, FC(58), FC(78), 0.8)),
+    (FR(35.8, 6.6), rect(-4.8, 4.8, FC(58), FC(78), 0.8)),
+], BORE))
+for _i in range(8):
+    _c0 = 53.5 + _i * 3.75
+    add(f"rib_up{_i}", "chest", box((6.0, FC(_c0), FR(21.0, 7.0)), (7.4, FC(_c0 + 2.7), FR(17.4, 7.0)), T if _i % 2 else P, chamfer=0.3))
+for _i in range(6):
+    _c0 = 58.5 + _i * 3.4
+    add(f"rib_lo{_i}", "spine", box((6.0, FC(_c0), FR(41.6, 7.0)), (7.4, FC(_c0 + 2.4), FR(36.4, 7.0)), T if _i % 2 else P, chamfer=0.3))
+
 # ================================================================ HIPS
 # pelvis core (T): rows 42-47, the centre is blue front AND back (crotch trapezoid cols 61-75 -> col 68)
 add("pelvis", "pelvis", loft("z", [
@@ -173,8 +200,10 @@ add("foot", "foot", loft("z", [
 
 # ================================================================ ARMS (T-pose along -y)
 # shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side: r 3.6 -> 4.4, half-length 2.5 -> 3.8)
-add("sho_ball", "upperarm", joint((0.0, FC(46.5), FR(19.5)), 4.4, "y", S, hl=3.8), both=True)
-# shoulder spike (S): from the shoulder top (row 16.5 cols 44-49) up and out to the tip row 10 col 41
+add("sho_ball", "upperarm", joint((0.0, FC(46.5), FR(19.5)), 3.8, "y", S, hl=3.2), both=True)
+# shoulder spike (S): from the shoulder top (row 16.5 cols 44-49) up and out to the tip row 10 col 41. Rooted in the
+# upper arm: the MECHLAB turntable (T-pose) shows it up-and-out, and the 65-deg repair pose swings it near-horizontal
+# like the repair-bay sprite's spikes (a chest-rooted horizontal pair broke turntable view 0 by 0.03 IoU)
 add("spike", "upperarm", prism("x", -1.5, 1.5, [(FC(44.5), FR(17)), (FC(49), FR(17)), (FC(42), FR(9.8)),
                                                 (FC(41.2), FR(10.2))], S), both=True)
 # upper arm (T): SMOOTH tube cols 25-44 (the sprite has no ribs): rows 15-22 (8 thick) with the sprite's slight
@@ -197,7 +226,7 @@ add("forearm", "forearm", loft("y", [
 add("elbow_pin", "forearm", joint((0.0, FC(24.75), FR(19.5)), 4.0, "y", T, hl=2.0), both=True)
 add("wrist_pin", "hand", joint((0.0, FC(10.2), FR(20.0)), 3.2, "y", T, hl=2.0), both=True)
 # hand guard (T): cols 9-11 rows 17-22
-add("hand", "hand", box((-2.6, FC(9), FR(22.5)), (2.6, FC(11), FR(17.0)), T, chamfer=0.5), both=True)
+add("hand", "hand", box((-2.0, FC(9.2), FR(21.6)), (2.0, FC(10.8), FR(18.0)), T, chamfer=0.6), both=True)
 # hilt (S): cols 0-9 rows 18-21 through the blade
 add("hilt", "x_katana_blade", loft("y", [
     (FC(9.0), rect(FR(21.5), FR(18.0), -1.8, 1.8, 0.5)),

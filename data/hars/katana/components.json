@@ -52,7 +52,7 @@
     "horn_l"
    ],
    "faces_per_channel": {
-    "tertiary": 52,
+    "tertiary": 44,
     "primary": 36,
     "secondary": 30
    },
@@ -72,9 +72,10 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 36,
+    "tertiary": 218,
     "secondary": 28,
-    "primary": 104
+    "primary": 286,
+    "fixed": 20
    },
    "material": "katana_torso_paint",
    "stats": {}
