@@ -17,6 +17,10 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 PHI, Y0, SIGN, SS = math.radians(15.0), 60.0, -1.0, 4
+PERSP_D, PERSP_Y = 500.0, 30.0  # same fitted turntable perspective as parts_overlay.py (--ortho = off)
+if "--ortho" in sys.argv:
+    PERSP_D = 0.0
+    sys.argv.remove("--ortho")
 ID = {".": 0, "P": 1, "S": 2, "T": 3}
 
 
@@ -33,8 +37,12 @@ def project(P, k, ax):
     c, s = math.cos(th), math.sin(th)
     qx = c * P[:, 0] - s * P[:, 1]
     qy = s * P[:, 0] + c * P[:, 1]
-    return np.stack([qy + ax, Y0 - (P[:, 2] * math.cos(PHI) - qx * math.sin(PHI)),
-                     qx * math.cos(PHI) + P[:, 2] * math.sin(PHI)], 1)
+    X, Yy = qy + ax, Y0 - (P[:, 2] * math.cos(PHI) - qx * math.sin(PHI))
+    Z = qx * math.cos(PHI) + P[:, 2] * math.sin(PHI)
+    if PERSP_D:
+        f = PERSP_D / (PERSP_D - Z)
+        X, Yy = ax + (X - ax) * f, PERSP_Y + (Yy - PERSP_Y) * f
+    return np.stack([X, Yy, Z], 1)
 
 
 def render(D, ax, k, by_part=False):

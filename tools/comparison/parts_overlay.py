@@ -1,6 +1,6 @@
 """Truthful same-scale overlay of hand-authored parts (<har>_parts.py) on the MECHLAB turntable frames.
 
-    uv run -q --no-project --with numpy --with pillow python tools/comparison/parts_overlay.py <har> <out.png> [views=all] [scale=3] [--render <mechlab_render dir>]
+    uv run -q --no-project --with numpy --with pillow python tools/comparison/parts_overlay.py <har> <out.png> [views=all] [scale=3] [--render <mechlab_render dir>] [--persp [D,Y] | --ortho]
 
 The parts are in the hull frame (MECHLAB px) and are projected with the calibrated MECHLAB camera
 (sculpt_hull.project: ortho, 15 deg down, axis column ax), straight into the 320x200 MECHLAB frame: no
@@ -23,6 +23,20 @@ if "--render" in sys.argv:
     i = sys.argv.index("--render")
     RENDER = Path(sys.argv[i + 1])
     del sys.argv[i:i + 2]
+# Turntable camera: the ORIGINAL MECHLAB turntable has slight perspective (silhouettes shift ~4-5 px sideways
+# in views 1-4/6-9, ~sin(2*angle)); --persp (DEFAULT) = pinhole at distance PERSP_D px, principal row PERSP_Y,
+# --persp D,Y overrides, --ortho = old orthographic projection.
+PERSP_D, PERSP_Y = 500.0, 30.0   # fitted defaults, see docs/comparison/KATANA_DETAILS.md
+if "--ortho" in sys.argv:
+    PERSP_D = 0.0
+    sys.argv.remove("--ortho")
+if "--persp" in sys.argv:
+    i = sys.argv.index("--persp")
+    if i + 1 < len(sys.argv) and "," in sys.argv[i + 1]:
+        PERSP_D, PERSP_Y = [float(v) for v in sys.argv[i + 1].split(",")]
+        del sys.argv[i:i + 2]
+    else:
+        del sys.argv[i]
 ZOOM = None  # --zoom r0,r1[,c0,c1]: crop every view to absolute MECHLAB rows (and columns), for close-ups
 if "--zoom" in sys.argv:
     i = sys.argv.index("--zoom")
@@ -46,8 +60,12 @@ def project(P, k):
     c, s = math.cos(th), math.sin(th)
     qx = c * P[:, 0] - s * P[:, 1]
     qy = s * P[:, 0] + c * P[:, 1]
-    return np.stack([qy + AX, Y0 - (P[:, 2] * math.cos(PHI) - qx * math.sin(PHI)),
-                     qx * math.cos(PHI) + P[:, 2] * math.sin(PHI)], 1)
+    X, Yy = qy + AX, Y0 - (P[:, 2] * math.cos(PHI) - qx * math.sin(PHI))
+    Z = qx * math.cos(PHI) + P[:, 2] * math.sin(PHI)  # depth towards the camera
+    if PERSP_D:
+        f = PERSP_D / (PERSP_D - Z)
+        X, Yy = AX + (X - AX) * f, PERSP_Y + (Yy - PERSP_Y) * f
+    return np.stack([X, Yy, Z], 1)
 
 
 def render(k, W, H):

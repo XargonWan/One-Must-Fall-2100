@@ -16,6 +16,15 @@ import bpy
 from mathutils import Vector
 
 ARGS = sys.argv[sys.argv.index("--") + 1:]
+# Camera: DEFAULT perspective (the original MECHLAB turntable has slight perspective, fitted on Katana + Jaguar:
+# pinhole PERSP_D px from the hull axis plane, principal row PERSP_Y); --ortho = orthographic, --persp D,Y overrides.
+PERSP_D, PERSP_Y = 500.0, 30.0
+for _i, _a in enumerate(list(ARGS)):
+    if _a == "--ortho":
+        PERSP_D = 0.0
+    elif _a == "--persp" and _i + 1 < len(ARGS) and "," in ARGS[_i + 1]:
+        PERSP_D, PERSP_Y = [float(v) for v in ARGS[_i + 1].split(",")]
+ARGS = [a for _i, a in enumerate(ARGS) if a not in ("--ortho", "--persp") and not ("," in a and _i and ARGS[_i - 1] == "--persp")]
 OUT = Path(ARGS[0]).resolve()
 SS = int(ARGS[1]) if len(ARGS) > 1 else 4
 OUT.mkdir(parents=True, exist_ok=True)
@@ -39,17 +48,27 @@ rig.matrix_parent_inverse = pivot.matrix_world.inverted()
 
 scn = bpy.context.scene
 cam = bpy.data.objects.new("mech_cam", bpy.data.cameras.new("mech_cam"))
-cam.data.type = "ORTHO"
 cam.data.sensor_fit = "HORIZONTAL"
-cam.data.ortho_scale = 320 * s
-cam.data.clip_end = 1000
+cam.data.clip_end = 5000
 scn.collection.objects.link(cam)
 fwd = Vector((-math.cos(PHI), 0, -math.sin(PHI)))
 up = Vector((-math.sin(PHI), 0, math.cos(PHI)))
 right = Vector((0, 1, 0))
-# image centre (160, 100): qy = 160 - AX, vup = Y0 - 100
-centre = off + s * (right * (160 - AX) + up * (Y0 - 100))
-cam.location = centre - fwd * 200 * s
+if PERSP_D:
+    # pinhole: scale 1 on the plane through the axis, optical axis through image point (AX, PERSP_Y)
+    cam.data.type = "PERSP"
+    cam.data.sensor_width = 32.0
+    cam.data.lens = PERSP_D / 320.0 * 32.0
+    cam.data.shift_x = -(AX - 160) / 320.0
+    cam.data.shift_y = (PERSP_Y - 100) / 320.0
+    centre = off + s * (up * (Y0 - PERSP_Y))
+    cam.location = centre - fwd * PERSP_D * s
+else:
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = 320 * s
+    # image centre (160, 100): qy = 160 - AX, vup = Y0 - 100
+    centre = off + s * (right * (160 - AX) + up * (Y0 - 100))
+    cam.location = centre - fwd * 200 * s
 cam.rotation_euler = (math.pi / 2 - PHI, 0, math.pi / 2)
 scn.camera = cam
 for rot, e in (((50, 0, 60), 5.0), ((60, 0, 220), 2.0)):
