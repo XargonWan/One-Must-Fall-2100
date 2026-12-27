@@ -296,7 +296,9 @@ add("upperarm", "upperarm", loft("y", [
     (-32.9, rect(FR(18.4), FR(13.6), -3.9, 3.9, 1.1)),
 ], T), both=True)
 add("shoulder_ball", "upperarm", drum((0, -Y_SHO - 0.6, Z_SHO), 2.4, "y", 1.7), both=True)
-add("elbow", "forearm", drum((0, -Y_ELB, Z_SHO), 1.6, "y", 1.7), both=True)
+# owner ("abbassa leggermente"): the ring sat 0.55-0.9 px above the forearm axis / upper-arm end centre: lowered 0.9
+ELB_DZ = 0.9
+add("elbow", "forearm", drum((0, -Y_ELB, Z_SHO - ELB_DZ), 1.6, "y", 1.7), both=True)
 # forearm: front rows 13-18 cols 8-24 (wider toward the elbow)
 add("forearm", "forearm", loft("y", [
     (-35.4, rect(FR(18.5), FR(12.6), -3.8, 3.8, 1.2)),
@@ -379,7 +381,7 @@ CONNECTORS = {
     'conn_hip_ball_thigh_r': ('hip_ball_r', 'thigh_r', 'z', 8.088, 11.28, (0.0, -3.6), 1.2),
     'conn_waist_ball_chest_r': ('waist_ball_r', 'chest', 'z', 21.211, 29.291, (0.3, -4.1), 1.2),
     'conn_shoulder_ball_chest_r': ('shoulder_ball_r', 'chest', 'y', -16.6, -10.84, (38.823, -0.5), 1.2),
-    'conn_elbow_upperarm_r': ('elbow_r', 'upperarm_r', 'y', -35.7, -30.32, (38.823, -0.5), 0.55),
+    'conn_elbow_upperarm_r': ('elbow_r', 'upperarm_r', 'y', -35.7, -30.32, (37.923, -0.5), 0.55),
     'conn_wrist_forearm_r': ('wrist_r', 'forearm_r', 'y', -53.9, -49.8, (37.923, 0.0), 0.4),
     'conn_knee_thigh_r': ('knee_r', 'thigh_r', 'z', -7.992, -1.532, (-0.5, -3.1), 0.55),
     'conn_ankle_shin_r': ('ankle_r', 'shin_r', 'z', -25.221, -18.881, (-0.5, -3.1), 0.6),
@@ -387,7 +389,7 @@ CONNECTORS = {
     'conn_hip_ball_thigh_l': ('hip_ball_l', 'thigh_l', 'z', 8.088, 11.28, (0.0, 3.6), 1.2),
     'conn_waist_ball_chest_l': ('waist_ball_l', 'chest', 'z', 21.211, 29.291, (0.3, 4.1), 1.2),
     'conn_shoulder_ball_chest_l': ('shoulder_ball_l', 'chest', 'y', 10.84, 16.58, (38.823, -0.5), 1.2),
-    'conn_elbow_upperarm_l': ('elbow_l', 'upperarm_l', 'y', 30.3, 35.68, (38.823, -0.5), 0.55),
+    'conn_elbow_upperarm_l': ('elbow_l', 'upperarm_l', 'y', 30.3, 35.68, (37.923, -0.5), 0.55),
     'conn_wrist_forearm_l': ('wrist_l', 'forearm_l', 'y', 49.78, 53.9, (37.923, 0.0), 0.35),
     'conn_knee_thigh_l': ('knee_l', 'thigh_l', 'z', -7.992, -1.532, (-0.5, 3.1), 0.55),
     'conn_ankle_shin_l': ('ankle_l', 'shin_l', 'z', -25.221, -18.881, (-0.5, 3.1), 0.6),
