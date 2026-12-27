@@ -390,13 +390,14 @@ static func apply_stretch(sk: Skeleton3D, rest: Array, g: Array, scale: Dictiona
 		var s: float = float(scale.get(sk.get_bone_name(bi), 1.0))
 		if absf(s - 1.0) > 1e-6:
 			var posed_a: Vector3 = (t.basis * (rest[bi] as Transform3D).basis.inverse()) * _stretch_axis(sk, rest, bi).normalized()
-			t.basis = (Basis.IDENTITY + _outer(posed_a, posed_a) * (s - 1.0)) * t.basis
+			t.basis = _stretch_basis(posed_a, s - 1.0) * t.basis
 		t.origin += shift[bi]
 		g[bi] = t
 
 
-static func _outer(a: Vector3, b: Vector3) -> Basis:
-	return Basis(a * b.x, a * b.y, a * b.z)
+## I + k * a a^T: scales by (1 + k) along the unit axis `a`, 1 elsewhere.
+static func _stretch_basis(a: Vector3, k: float) -> Basis:
+	return Basis(Vector3.RIGHT + a * (k * a.x), Vector3.UP + a * (k * a.y), Vector3.BACK + a * (k * a.z))
 
 
 ## Rest-space axis of a bone: toward its longest child (zero-length bones fall back to local Y).
