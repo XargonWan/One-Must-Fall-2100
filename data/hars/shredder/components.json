@@ -70,8 +70,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 80,
-    "primary": 102
+    "primary": 166,
+    "tertiary": 134
    },
    "material": "shredder_torso_paint",
    "stats": {}

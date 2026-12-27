@@ -73,3 +73,16 @@ Tweak candidates (repair-only adj): R8.
 - Measured in `shredder_parts.py` (hull px) at rest: wrist overlap forearm/hand 1.4 px -> 5.9 px (palm reaches back into the forearm + gold `wrist` block on the hand bone centred on the wrist pivot); shoulder arm/cap/chest 0.3 -> 8+ px (`sho_collar`); knee block overlap thigh/shin 0.7/1.0 -> 2.4/2.7 px (thigh and shin extended into it).
 - Pose library (m11, m10, m41, m42; 21 frames, surface-sample distance, script `~/.hermes/cache/scratch/sr/gap4.py`): hand/forearm max gap 0.09 -> 0.07 px (it never separated: the 'floating' look came from thin claws on a 1.4 px overlap), upperarm/chest max gap 2.28 -> 0.16 px (the repair/arm-raised frames opened a gap at the arm root), thigh/shin 0.18 -> 0.16.
 - Hands stay separate bones (`hand_r/l`) so they can still be detached. In the AF data Shredder's thrown projectile is the HEAD (anim 21, `spin_head_object`, drawn as sprite + `spin_trail`); no move throws a hand, `--fx-test=shredder,21` unchanged. Not done: R3 claw shape, R10 feet, R4 head, R7 belt.
+
+
+## Chest structure: recessed red V-neck shirt under an open blue jacket (owner note)
+
+Read at 8x from turntable views 0,1,2,3,5,8,10,12,15,19 (colour map, red = P, blue = T; local only, `reference/local/turntable/shredder`).
+- **Front (v0)**: red V, 25 px wide at row 15 (cols 49-73), 21 at row 20, 15 at row 26, 8 at row 32, apex row 34 (~19 rows tall). Framed by two blue diagonal lapel stripes 5-9 px wide (cols 46-50 at row 20 -> 49-56 at row 32). Red also runs ACROSS the shoulder line (rows 15-16, cols 41-83) and into the arm roots: the shirt includes the shoulder tops.
+- **Back (v10)**: same red V (24 px at row 17, apex row 34) with the same blue stripes; red over the shoulder tops (rows 15-16).
+- **3/4 (v1-3, 8, 12)**: red V face plus red on the shoulder side; blue lapel visible as the diagonal edge; v15/19 are the mirrored cases.
+- **Side (v5)**: 16 px deep; blue jacket bands 3-5 px wide at cols 2-6 and 10-14 (rows 22-33) with the small red flank triangle between them (cols 6-10); red shoulder wrap on top (rows 18-21, full width). NOTE: the sprite's silhouette extremes at rows 18-31 are 1-2 px RED (front/back red plane edge-on), so the sprite alone does not prove the blue stands proud; the recess follows the owner's reading of the shading (lapel edge shadow) and is kept small.
+- Model: `chest_core` (P, closed solid, reaches 2.4 px into the abdomen), `shirt` (P loft over chest, back and shoulder tops, faces 1.9 px behind the jacket faces, side faces 0.8 px), `jacket_f/jacket_b` (blue lapel plates 1.9 px proud + 0.5 px buried, V-shaped inner edge from the sprite), `jacket_sf/jacket_sb` (blue side plates 1.6 px thick, 0.8 px proud, flank triangle shows between them), `flank_tri` (red, kept: it is the shirt seen through the jacket side opening). Old `chest`, `chest_tri`, `chest_tri_b` removed.
+- Measured (har_chan_metric, colour P/S/T mismatch of shared pixels, before -> after): v0 26.6 -> 24.0%, v3 42.3 -> 34.9%, v10 27.6 -> 25.0%, v5 33.6 -> 34.6%. IoU 0.844/0.836/0.832/0.845 -> 0.842/0.816/0.854/0.839 (guide only).
+- Connectivity (har_connectivity --hars shredder): weak joints 4 -> 3 (spine>chest 0.74 px overlap fixed), floating 0, worst posed gap 0.10 -> 0.07 px.
+- Review image: `~/.hermes/cache/scratch/review/shredder_shirt.png` (local, contains original art).

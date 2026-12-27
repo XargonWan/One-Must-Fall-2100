@@ -169,27 +169,47 @@ add("crest_base", "head", prism("y", YL(59) - 0.2, YR(62) + 0.2, [(FT(2.5), XF(4
 add("neck", "neck", loft("z", [(FB(15.5), ell(XC(8.5), 0.0, 3.6, 3.4, 8)), (FT(12.5), ell(XC(8.5), 0.0, 3.3, 3.1, 8))],
                          P))
 
-# ---------------------------------------------------------------- chest
+# ---------------------------------------------------------------- chest = red V-neck SHIRT under an open blue JACKET
+# Owner reading of the sprites (docs/comparison/SHREDDER_DETAILS.md "Chest structure"): the red (channel P) is a shirt
+# shell that wraps chest, back and the shoulder tops with a V opening in front (and a V at the back); the blue (T) is an
+# open jacket: two front lapels and two back panels framing the V, plus side plates, standing JK px proud of the red.
 # front rows 15-33 cols 47-75 (narrower 49-73 at rows 27-31), side cols 1-15 (x 6.35..-7.65)
-CX0, CX1 = XF(1.6), XB(14.6)
-add("chest", "chest", loft("z", [
-    (FB(33.2), rect(XF(2.8), XB(13.6), YL(49.5), YR(72.5), 3.8)),
-    (FT(30), rect(CX0 - 0.6, CX1 + 0.4, YL(50.5), YR(71.5), 4.3)),
-    (FT(25), rect(CX0, CX1, YL(48), YR(74), 4.5)),
-    (FT(19), rect(CX0, CX1, YL(45.5), YR(76.5), 4.5)),
-    (FT(15.2), rect(CX0 - 0.8, CX1 + 0.8, YL(47), YR(75), 4.0)),
+CX0, CX1 = XF(1.6), XB(14.6)   # jacket outer faces (front / back)
+JK = 1.9                       # jacket lapel thickness = how far the blue stands proud of the red floor
+SH = 0.8                       # shirt side faces are this far inside the jacket side plates
+# closed solid core under both (nothing hollow); reaches into the abdomen for the spine joint overlap
+add("chest_core", "chest", loft("z", [
+    (FT(36.2), rect(XF(3.4) - 1.0, XB(13.2) + 1.0, YL(51.0), YR(71.0), 3.0)),
+    (FT(30), rect(CX0 - JK - 1.6, CX1 + JK + 1.6, YL(51.5), YR(70.5), 3.5)),
+    (FT(25), rect(CX0 - JK - 1.6, CX1 + JK + 1.6, YL(49.5), YR(72.5), 3.5)),
+    (FT(19), rect(CX0 - JK - 1.6, CX1 + JK + 1.6, YL(47.0), YR(75.0), 3.5)),
+    (FT(15.6), rect(CX0 - JK - 1.8, CX1 + JK + 1.8, YL(47.5), YR(74.5), 3.0)),
+], P))
+# red shirt shell: smooth loft over chest, back and shoulder tops (wide top ring = red band across the shoulder line,
+# front/back faces JK behind the jacket faces = the recessed V floor, front and back)
+add("shirt", "chest", loft("z", [
+    (FT(36.0), rect(XF(3.0) - 1.0, XB(13.4) + 1.0, YL(50.0), YR(72.0), 3.0)),
+    (FT(30), rect(CX0 - 0.6 - JK, CX1 + 0.4 + JK, YL(50.5) + SH, YR(71.5) - SH, 3.5)),
+    (FT(25), rect(CX0 - JK, CX1 + JK, YL(48) + SH, YR(74) - SH, 3.8)),
+    (FT(19), rect(CX0 - JK, CX1 + JK, YL(45.5) + 0.3, YR(76.5) - 0.3, 3.8)),
+    (FT(15.2), rect(CX0 - JK - 0.2, CX1 + JK + 0.2, YL(43.5), YR(78.5), 3.0)),
     (FT(14.2), rect(XF(4.5), XB(11.5), YL(53), YR(69), 1.5)),
-], T))
-# ONE big gold inverted triangle (front rows 15-33: cols 49-73 -> apex 60-62), proud by ~1 px; same at the back
-add("chest_tri", "chest", wedge_z(FT(15.1), FB(33.4), CX0 - 0.4, 1.4, 13.4, YC(61.0), P, tip=0.9))
-add("chest_tri_b", "chest", wedge_z(FT(15.1), FB(32.4), CX1 + 0.4, -1.4, 12.2, YC(61.0), P, tip=0.9))
-# small gold triangle on each flank (side rows 22-30, cols 6-10 -> apex col 8)
-# lofted so it hugs the sloping chest side (outer face 0.4 px proud of the chest, rest buried): the old flat slab at
-# col 45.4 hung 3-5 px outside the chest below the collar (owner: "artifacts under the armpits"; the front sprite
-# shows only blue chest side there)
+], P))
+# blue jacket lapels (thin plates, outer face = jacket face, inner face buried 0.5 px in the shirt): inner edge follows
+# the V (front cols 49 -> 58.4 from row 15.2 to 34.2), outer edge the chest side; front and back (view 10: same stripes)
+_lap = [(YL(45.4), FT(15.2)), (YL(49.0), FT(15.2)), (YL(58.4), FB(33.2)), (YL(49.5), FB(33.2))]
+for _n, _x0, _x1 in (("jacket_f", CX0 - JK - 0.5, CX0), ("jacket_b", CX1, CX1 + JK + 0.5)):
+    add(_n, "chest", prism("x", _x0, _x1, _lap, T), both=True)
+# jacket side plates (blue, over the chest sides): front and back part, the red flank triangle shows between them
+for _n, _xa, _xb in (("jacket_sf", XF(2.4), XC(6.2)), ("jacket_sb", XC(9.8), XB(13.8))):
+    add(_n, "chest", loft("z", [(FB(33.0), rect(_xa, _xb, YL(50.0) - 0.2, YL(50.0) + 1.6, 0.4)),
+                                (FT(26), rect(_xa, _xb, YL(48.0) - 0.2, YL(48.0) + 1.6, 0.4)),
+                                (FT(21.5), rect(_xa, _xb, YL(46.0) - 0.2, YL(46.0) + 1.6, 0.4))], T), both=True)
+# small red flank triangle (side rows 22-30, cols 6-10 -> apex col 8) = the shirt showing through the jacket side
+# opening; sits SH deeper than the jacket side plates
 add("flank_tri", "chest", loft("z", [
-    (FT(21.5), rect(XF(5.5), XB(10.5), YL(46.6) - 0.4, YL(46.6) + 0.9)),
-    (FB(30.5), rect(XC(8.0) - 0.4, XC(8.0) + 0.4, YL(50.5) - 0.4, YL(50.5) + 0.9))], P), both=True)
+    (FT(21.5), rect(XF(5.5), XB(10.5), YL(46.0) + 0.6, YL(46.0) + 1.9)),
+    (FB(30.5), rect(XC(8.0) - 0.4, XC(8.0) + 0.4, YL(50.0) + 0.6, YL(50.0) + 1.9))], P), both=True)
 # gold shoulder caps (front rows 14-17 cols 41-46, side rows 14-17 cols 4-14) and the blue cones rooted in them,
 # pointing up-out (tip front col 37.5 row 9, base col 43.5 row 13)
 add("sho_cap", "chest", box((XF(4.6), YL(42.0), FB(16.6)), (XB(12.4), YR(47.0), FT(13.8)), P, chamfer=1.2), both=True)
