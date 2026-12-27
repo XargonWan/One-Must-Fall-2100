@@ -176,3 +176,32 @@ Mean silhouette IoU (old poses scored on the slim model -> merged): all 305 fram
 body frames (h>=40, 189) 0.665 -> 0.678. Sheet IoU: idle m11 0.74, walk m10 0.72, punch m42 0.66, kick m41 0.64, cannon m21 0.54
 (sprite-channel reference, not HD). In-game strips (m11/10/42/41/21) show no flips or clipping; CPU match 0 sprite fallbacks;
 unit tests 166/0 failures.
+
+## Colour audit (Raven)
+Owner: on RAVEN the GOLD is missing. Raven = `PILOT_INFO[9]` colours 9,10,4 (primary, secondary, tertiary ALTPALS ids). SpriteCache
+maps primary -> palette 32-47, secondary -> 16-31, tertiary -> 0-15; the model shader rows are the same (paint R = 0-15, G = 16-31,
+B = 32-47; model P/S/T = 1/2/3). So on Raven: range 0-15 (tertiary id 4) = **GOLD** (dark brown -> gold -> cream), 16-31 (id 10) =
+silver/white, 32-47 (id 9) = near-black navy. The Jaguar sprite uses only these three ranges in views 0/3/5/10 (no indices >= 48).
+Tools: `tools/comparison/har_colour_audit.py jaguar 9,10,4 out.png` (per-part table), `har_colour_sidebyside.py` -> `img/jaguar_raven_colours.png`
+(4x, views 0 and 3: left sprite recoloured with Raven's palette, right flat proxy of the model on the same palette; Godot needs a display
+and crashed here, so no real shader render and no idle fight frame yet).
+
+| region | sprite range -> colour on Raven | model channel -> colour on Raven | match? |
+|---|---|---|---|
+| helmet, eyes, chest, abdomen, spikes, thighs, shins, upper arms, forearms, feet | 32-47 -> navy (id 9) | T -> navy | yes |
+| cat emblem | 16-31 (76%) -> silver | S -> silver | yes (emblem eyes are T, sprite S/T) |
+| shoulder balls | 0-15 (88-100%) -> GOLD | STEEL -> grey | **NO: model grey, sprite gold** |
+| waist balls | 0-15 (59-83%) -> GOLD | STEEL -> grey | **NO** |
+| hip balls | 0-15 (47-64%) / 32-47 -> GOLD/navy | STEEL -> grey | **NO** |
+| ankles | 0-15 (75-85%) -> GOLD | STEEL -> grey | **NO** |
+| wrists | 0-15 (54-85%) -> GOLD | STEEL -> grey | **NO** |
+| neck joint | 32-47 (82%), 0-15 17% -> navy | STEEL -> grey | partly (sprite mostly navy, model grey) |
+| knees, elbows | 0-15 (33-46%) / 32-47 -> GOLD / navy | STEEL -> grey | **NO** (about half gold in sprite) |
+| claws (vertical/horizontal) | 32-47 50-100%, 0-15 up to 50% -> navy/GOLD | T -> navy | partly (right vertical claw 50% gold) |
+| heel spurs | no sprite pixels under them (hidden) | P -> GOLD | n/a |
+| boots (foot) | 32-47 (82%), 0-15 16% -> navy | T -> navy | mostly |
+
+Wrong regions: every joint (shoulder, elbow, wrist, waist, hip, knee, ankle) is on STEEL (fixed grey, channel 8), but the sprite paints
+joint balls with range 0-15 = the tertiary colour = GOLD on Raven (the sprite 'P' mask). They must move to channel P (R, 0-15), not STEEL;
+heel spurs are already P. Everything else is on the right channel. Channel mismatch per view (`har_chan_metric.py jaguar`):
+view 0 7.5%, view 3 7.8%, view 5 4.6%, view 10 3.4% (mean 5.8%, IoU 0.85); the metric ignores STEEL parts (they count as fixed pixels).
