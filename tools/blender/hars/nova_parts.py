@@ -153,20 +153,36 @@ def _ring(y, z, r, n=8):
 add("spike", "chest", ploft("x", [(-7.0, _ring(-6.0, FR(26.0), 2.2)), (-10.0, _ring(-6.0, FR(24.5), 1.4)),
                                    (-13.0, _ring(-6.0, FR(23.0), 0.3))], S), both=True)
 
-# ---------------------------------------------------------------- fins: long round gold rods (rows 3-12, r 1.9)
-# from behind the shoulder plate (row 12.5, y -13) up-out to the tip (row 3.5, y -44), tapered ends
-_r0, _r1 = (0.0, -13.0, FR(13.0)), (3.0, -45.0, FR(2.6))
+# ---------------------------------------------------------------- fins: wide flat swept blades (sprite view 0, rows
+# 3-12, channel P): tip at the outer top (col 24-26, rows 3-6), lower edge slanting down-in to col 39 (row 12),
+# upper edge sweeping to col 57 at the helmet side (row 12). Thin plate (x +-1.0, bevelled rim), mirrored.
+_fp = [(YL(24.0), FT(4.2)), (YL(26.5), FT(3.0)), (YL(57.0), FT(12.4)), (YL(57.0), FB(12.4)),
+       (YL(39.5), FB(12.4)), (YL(24.0), FB(6.0))]
+_fc = (sum(p[0] for p in _fp) / 6, sum(p[1] for p in _fp) / 6)
 
 
-def _along(t):
-    return tuple(a + (b - a) * t for a, b in zip(_r0, _r1))
+def _fs(k):
+    return [(_fc[0] + (y - _fc[0]) * k, _fc[1] + (z - _fc[1]) * k) for y, z in _fp]
 
 
-_fin = []
-for _t, _rr in ((-0.03, 0.8), (0.03, 1.7), (0.85, 1.8), (0.97, 1.3), (1.02, 0.3)):
-    _x, _y, _z = _along(_t)
-    _fin.append((_y, ering(_z, _x, _rr, _rr, 10)))
-add("fin", "x_nova_fin", ploft("y", _fin, P), both=True)
+add("fin", "x_nova_fin", ploft("x", [(-1.0, _fs(0.9)), (-0.5, _fp), (0.5, _fp), (1.0, _fs(0.9))], P), both=True)
+
+
+def _plate(x0, x1, x2, quad, k=0.9):
+    """appliqué plate: quad [(y, z)] extruded from x0 (buried) to x1, rim section x2 shrunk by k about its centre."""
+    cy = sum(q[0] for q in quad) / len(quad)
+    cz = sum(q[1] for q in quad) / len(quad)
+    return [(x0, quad), (x1, quad), (x2, [(cy + (y - cy) * k, cz + (z - cz) * k) for y, z in quad])]
+
+
+# ---------------------------------------------------------------- appliqué plates on the smooth shells (audit #11):
+# chest V plate (rows 24-28.5), codpiece strip (rows 32-42), helmet visor (rows 5-9.5)
+add("chest_plate", "chest", ploft("x", _plate(6.9, 7.9, 8.4, [(-5.0, FT(24.0)), (5.0, FT(24.0)), (1.2, FB(28.5)),
+                                                              (-1.2, FB(28.5))]), P))
+add("codpiece", "spine", ploft("x", _plate(4.6, 6.0, 6.5, [(-4.2, FT(32.0)), (4.2, FT(32.0)), (4.2, FB(41.5)),
+                                                           (-4.2, FB(41.5))]), P))
+add("visor", "head", ploft("x", _plate(4.2, 5.6, 6.4, [(-5.6, FT(5.0)), (5.6, FT(5.0)), (5.0, FB(9.2)),
+                                                       (-5.0, FB(9.2))]), S))
 
 # ---------------------------------------------------------------- arms (Z_SHO): red upper arm cols 37-48 rows
 # 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
@@ -207,5 +223,7 @@ _LOWER = ("thigh", "shin", "foot")
 PARTS = [(n, b, ([[v[0] + (0.8 if b.startswith(_LOWER) else X_UP), v[1], v[2]] for v in V], F, C))
          for n, b, (V, F, C) in PARTS]
 BONES = {b: tuple((h[0] + (0.8 if b.startswith(_LOWER) else X_UP), h[1], h[2]) for h in ht) for b, ht in BONES.items()}
-PARTS = paint(PARTS, "nova", AX, {"head", "torso", "abdomen", "sho_plate"},
-              allowed={"head": "TSP", "torso": "TSP", "abdomen": "TSP", "sho_plate": "TSP"})
+_PAINTED = {"head", "crest", "horn", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
+            "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece", "visor"}
+_PAINTED |= {n + s for n in list(_PAINTED) for s in ("_r", "_l")}
+PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={n: "TSP" for n in _PAINTED})

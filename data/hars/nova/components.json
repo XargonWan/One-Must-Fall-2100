@@ -52,9 +52,9 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 853,
-    "primary": 198,
-    "secondary": 69
+    "tertiary": 797,
+    "primary": 245,
+    "secondary": 167
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "primary": 1126,
-    "tertiary": 2570,
-    "secondary": 820
+    "primary": 1333,
+    "tertiary": 2601,
+    "secondary": 780
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,9 +118,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "secondary": 338,
-    "primary": 376,
-    "tertiary": 794
+    "tertiary": 900,
+    "secondary": 221,
+    "primary": 387
    },
    "material": "nova_arm_r_paint",
    "stats": {}
@@ -142,9 +142,9 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "tertiary": 2796,
-    "primary": 258,
-    "secondary": 218
+    "secondary": 793,
+    "tertiary": 2182,
+    "primary": 297
    },
    "material": "nova_leg_r_paint",
    "stats": {}
@@ -166,9 +166,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "secondary": 338,
-    "primary": 376,
-    "tertiary": 794
+    "tertiary": 902,
+    "secondary": 218,
+    "primary": 388
    },
    "material": "nova_arm_l_paint",
    "stats": {}
@@ -190,9 +190,9 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "tertiary": 2796,
-    "primary": 258,
-    "secondary": 218
+    "secondary": 773,
+    "tertiary": 2199,
+    "primary": 300
    },
    "material": "nova_leg_l_paint",
    "stats": {}

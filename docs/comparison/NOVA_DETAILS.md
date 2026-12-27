@@ -134,3 +134,24 @@ Silhouette IoU, new model + old poses -> rebased poses: m11 f0-4 0.611/0.629/0.5
 m10 f0-2 0.623/0.607/0.664 -> 0.598/0.590/0.655; m41 f0-2 0.629/0.620/0.618 -> 0.610/0.575/0.590; m42 f0-2 0.468/0.534/0.479 -> 0.467/0.556/0.485.
 The rebase keeps the old arm world positions, so it is not an IoU gain (-0.01..-0.04 on m11/m10/m41); the arms now hang from the moved shoulders without pops.
 Hangar overlay view 0 / repair / HD unchanged by it (0.61 / 0.46 / 0.59): the repair pose is procedural, it does not read poses.json.
+
+
+## Paint channels, fin blades, appliqué plates (audit #11, #13)
+
+Channels read from the turntable json masks (`tools/comparison/nova_chan_metric.py nova`, model projected with the parts_overlay camera,
+P/S/T compared per pixel inside the shared silhouette; palette order of `pose_strip --colors` ignored). Sprite regions (view 0):
+fins P, head P with S eye patches, shoulder plate T, upper arms S, elbow P, forearm T, fist P, chest S/P (V plate P), abdomen T with P codpiece strip,
+thighs S (T hip skirts), knee band P, shins T, cuffs S wings + T core, boots T with S top band.
+Real vs false alarm of #13: fins were already P in model and sprite (the gold/red difference is palette order: FALSE ALARM); the chest is
+S/P in the sprite and partly matched; the REAL channel errors were thighs (model T, sprite S; mismatch 49% of the leg band) and the _r/_l mirrored
+parts never being repainted (paint() names missed the suffix). Joints: the sprite shows gold P bands at elbow/knee, not steel: kept P (sprite wins).
+Changes: all body parts repainted from the sprite masks; fins are flat tapered swept blades (outline measured rows 3-12, thickness 2 px);
+chest V plate, codpiece strip and helmet visor are thin appliqué plates (`chest_plate`, `codpiece`, `visor`) on the smooth shells.
+
+| mechlab views 0/3/5/10 | before | after |
+|---|---|---|
+| channel mismatch % | 21.3 / 30.0 / 34.4 / 18.6 (mean 26.0) | 14.7 / 24.0 / 26.9 / 10.3 (mean 19.0) |
+| IoU (Blender render, was 0.800/0.775/0.701/0.729) | | 0.805 / 0.769 / 0.700 / 0.749 |
+
+Leg band mismatch 49/43/30/36% -> 11/18/15/6%. Open: ankle-cuff wings (S) and boot top band, per-quad paint is blocky in game, 3/4 and side head/chest.
+Tests: 180 tests, 0 failures.
