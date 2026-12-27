@@ -79,3 +79,5 @@ Owner status review (2026-12-27): Nova still has wrong animations, missing/wrong
 - Pyros: idle wrong; fire should tint the opponent red (incandescence glow on the victim), maybe particles.
 - Nova: win animation wrong; missiles launch from the wrong point (spawn at the real launcher/cannon bone).
 - Shadow: still shows the SPRITES of the shadows instead of really sending his own shadow (3D shadow copies must be the effect, not sprite shadows).
+
+- Katana (owner, 2026-12-27): the "muscular" decorations (chest/pec plates, rib blocks on the chest band and belt) are ROUNDED in the original, not boxy: model them with rounded forms (capsules/lofts with rounded sections), check the sprite first.
