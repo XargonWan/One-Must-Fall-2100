@@ -170,9 +170,13 @@ _HEAD = [  # (front row, cx, rf front, rb back, ry)
     (10.6, -3.4, 1.2, 3.4, 2.6),
     (12.6, -5.6, 0.3, 0.6, 0.8),
 ]
-add("head", "head", solid([sel_ring(cx, 0, FT(r), rf, rb, ry, 20, 2.2) for r, cx, rf, rb, ry in _HEAD], T))
-# the hood is open on the sides (HD views 4-6 / 14-16): dark (F) recess under the brim on each side
-add("hood_gap", "head", tube((-0.2, -4.6, FR(6.6)), (-0.2, -7.2, FR(6.6)), [(0, 3.4), (1, 3.2)], 12, F, sq=(1.0, 1.2)),
+# detail pass (DETAILS T-table): the sprite head is a bigger smooth egg (back views 8-15 show it ~1.5 px taller and wider)
+_HS = 1.0
+add("head", "head", solid([sel_ring(cx, 0, FT(r), rf * _HS, rb * _HS, ry * _HS, 20, 2.2)
+                           for r, cx, rf, rb, ry in _HEAD], T))
+# the hood is open on the sides (HD views 4-6 / 14-16): dark (F) recess under the brim on each side; a shallow oval
+# sunk into the shell, low and forward (the sprite's dark pocket), not a flat disc standing off the head
+add("hood_gap", "head", tube((0.6, -5.0, FR(7.3)), (0.6, -7.2, FR(7.3)), [(0, 2.7), (1, 2.4)], 12, F, sq=(0.85, 1.3)),
     both=True)
 # red eyes peeking out under the front brim at the lower corners (f00 rows 8-9 cols 62/71)
 add("eye", "head", dome((3.4, -3.9, FR(8.3)), (1, -0.6, -0.2), 1.1), both=True)
@@ -277,13 +281,13 @@ def chest_ang(r, deg, lift=0.0):
 
 # segmented gold bands up the flanks (HD f03: from the crescent horn, along the side, up to the armpit; sprite f05
 # side view P column at x ~0.4, front rows 22-28): short plates with gaps along a path on the chest surface
-_BAND = [(32.5, 44), (30.4, 56), (28.3, 68), (26.2, 80), (24.1, 92), (22.0, 104), (19.9, 116)]
+_BAND = [(30.0, 66), (27.8, 78), (25.6, 90), (23.4, 102), (21.2, 114)]
 for _k, ((_r0, _a0), (_r1, _a1)) in enumerate(zip(_BAND, _BAND[1:])):
-    _ra, _aa = _r0 + (_r1 - _r0) * 0.1, _a0 + (_a1 - _a0) * 0.1
-    _rb2, _ab = _r0 + (_r1 - _r0) * 0.9, _a0 + (_a1 - _a0) * 0.9
+    _ra, _aa = _r0 + (_r1 - _r0) * 0.06, _a0 + (_a1 - _a0) * 0.06
+    _rb2, _ab = _r0 + (_r1 - _r0) * 0.94, _a0 + (_a1 - _a0) * 0.94
     _ring = []
     for _rr, _aa2 in ((_ra, _aa), (_rb2, _ab)):
-        for _dz, _lf in ((-1.7, -0.6), (1.7, -0.6), (1.7, 0.6), (-1.7, 0.6)):
+        for _dz, _lf in ((-1.9, -1.0), (1.9, -1.0), (1.9, 0.3), (-1.9, 0.3)):
             _x, _y, _z = chest_ang(_rr + _dz * COS, _aa2, _lf)
             _ring.append((_x, _y, _z))
     add(f"band{_k}", "chest", solid([_ring[:4], _ring[4:]], P), both=True)
@@ -334,14 +338,15 @@ add("greave", "shin", solid([[(_sx + 3.05, _ly + y, z) for y, z in _gp], [(_sx +
 add("ankle", "foot", tube((_sx, _ly, FT(75.2)), (_sx, _ly, FB(80.0)),
                           [(0, 3.3), (0.2, 3.7), (0.8, 3.7), (1, 2.8)], 12, T), both=True)
 # feet: a long red cone forward (side rows 78-83 reach col 0) and a heel cone behind (to col 18)
-add("toe_spike", "foot", cone((_sx + 1.5, _ly, FR(79.0)), (XC(0), _ly, FR(81.6)), 2.3, 8, S, sink=2.0), both=True)
+add("toe_spike", "foot", cone((_sx + 1.5, _ly, FR(79.0)), (XC(0), _ly, FR(81.7)), 1.9, 8, S, sink=2.0), both=True)
 add("toe_spike2", "foot", cone((_sx + 1.0, _ly + 1.3, FR(80.2)), (XC(4.0), _ly + 1.6, FR(82.8)), 1.3, 8, S, sink=1.5),
     both=True)
 add("heel_spike", "foot", cone((_sx - 1.5, _ly, FR(79.8)), (XC(18.5), _ly, FR(81.0)), 1.7, 8, S, sink=1.5),
     both=True)
 
 # ---------------------------------------------------------------- arms: slim cylinders, gold elbow cuff
-_az = FR(17.2)
+_AD = 0.0  # detail pass: the sprite's arms sit ~1.5 px higher than the model's (HANGAR_OVERLAY calibrated arms top +1.5)
+_az = FR(17.2) + _AD
 add("upperarm", "upperarm", tube((0, -15.0, _az), (0, -Y_ELB + 0.8, _az), [(0, 3.3), (1, 3.1)], 12, T), both=True)
 add("cuff", "upperarm", tube((0, YC(36.5), _az), (0, YC(27.0), _az),
                              [(0, 3.2), (0.1, 3.6), (0.45, 3.6), (0.5, 3.35), (0.55, 3.6), (0.9, 3.6), (1, 3.2)], 12, P),
@@ -350,15 +355,15 @@ add("elbow", "forearm", tube((0, -Y_ELB + 1.6, _az), (0, -Y_ELB - 1.6, _az),
                              [(0, 2.6), (0.3, 3.2), (0.7, 3.2), (1, 2.6)], 10, T), both=True)
 add("forearm", "forearm", tube((0, -Y_ELB, _az), (0, -Y_WRI - 0.5, _az), [(0, 2.9), (1, 2.5)], 10, T), both=True)
 # red fins on the forearm: smooth cones pointing back toward the shoulder, up and down (rows 10 / 25, col ~30)
-add("fin_up", "forearm", cone((0, YC(21.5), FR(15.2)), (0, YC(30.5), FT(10.0)), 1.35, 8, S, sink=1.0), both=True)
-add("fin_dn", "forearm", cone((0, YC(21.5), FR(19.8)), (0, YC(30.5), FB(25.0)), 1.35, 8, S, sink=1.0), both=True)
+add("fin_up", "forearm", cone((0, YC(21.5), FR(15.2) + _AD), (0, YC(30.5), FT(10.0) + _AD), 1.35, 8, S, sink=1.0), both=True)
+add("fin_dn", "forearm", cone((0, YC(21.5), FR(19.8) + _AD), (0, YC(30.5), FB(25.0) + _AD), 1.35, 8, S, sink=1.0), both=True)
 # hand: red ball (cols 8-11 rows 16-19) with a star of blue spikes (T, cols 0-12 rows 12-24)
-_hc = (0, YC(9.5), FR(17.5))
+_hc = (0, YC(9.5), FR(17.5) + _AD)
 add("hand", "hand", tube((0, YC(12.5), _hc[2]), (0, YC(6.5), _hc[2]), [(0, 0.6), (0.15, 1.7), (0.35, 2.3), (0.65, 2.3), (0.85, 1.7), (1, 0.6)],
                          10, S), both=True)
-for _k, _tip in enumerate(((0, YC(0.0), FT(12.0)), (0, YC(0.5), FB(24.0)), (0, YC(1.0), FR(17.5)),
-                           (0, YC(11.5), FT(12.6)), (0, YC(11.5), FB(22.4)), (4.6, YC(8.0), FR(17.5)),
-                           (-4.6, YC(8.0), FR(17.5)))):
+for _k, _tip in enumerate(((0, YC(0.0), FT(12.0) + _AD), (0, YC(0.5), FB(24.0) + _AD), (0, YC(1.0), FR(17.5) + _AD),
+                           (0, YC(11.5), FT(12.6) + _AD), (0, YC(11.5), FB(22.4) + _AD), (4.6, YC(8.0), FR(17.5) + _AD),
+                           (-4.6, YC(8.0), FR(17.5) + _AD))):
     add(f"hspike{_k}", "hand", cone(_hc, _tip, 1.15 if _k < 3 else 0.9, 6, T, sink=0.0), both=True)
 
 CARRIER = {}

@@ -70,7 +70,7 @@
    "faces_per_channel": {
     "tertiary": 162,
     "secondary": 1202,
-    "primary": 106
+    "primary": 82
    },
    "material": "shadow_torso_paint",
    "stats": {}

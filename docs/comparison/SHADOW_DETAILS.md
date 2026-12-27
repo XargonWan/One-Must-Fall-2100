@@ -51,3 +51,36 @@ Faces 4.4k, GLB 0.97 MB.
 
 In game: 0 sprite fallbacks in 2 CPU matches. Pose strips m11/10/42/41/48/49 have no broken frames. The melee HAR page
 is clean for both colour schemes (Crystal, Jean-Paul).
+
+## Detail check against the original hangar model (stage A)
+
+Method: repair bay first (VS.BK anim 5 front sprite vs `HarStage3D.set_repair_pose`, sprite | model | diff at 4x, full/head/arms/legs
+crops), then all 20 MECHLAB turntable views with the calibrated perspective (D=500) in 5 sheets of 4 views (top and low halves).
+Scripts (local): `~/.hermes/cache/scratch/sh/` (run.sh, ev.py, sheet.py, tsheet.py).
+
+### Repair bay (R)
+
+| # | Part | Sprite vs model | Sev | px | Status |
+|---|---|---|---|---|---|
+| R1 | arms | pose angle: model arms 48 deg were too flat/wide (model bbox 28..190 vs sprite 48..171) | H | ~19 each side | FIXED: `REPAIR_ARM_DEG[4] = 62` (IoU 0.575 -> 0.628; 55-66 deg scan, 62 best, forearm-down variants worse) |
+| R2 | hand star | sprite hands are small and merge with the cage; model star spikes read ~12 px wider | M | 12 | not fixed (turntable shows the star, turntable wins) |
+| R3 | head | sprite head is a small dark egg ~19 px (scale artefact included); model dome is pale and larger in the repair crop | L | 3 | not fixed (turntable shape wins) |
+| R4 | legs | sprite legs are wider, right leg shifted ~2 px; model legs slim and parallel | M | 2-3 | not fixed (no repair-only adj; turntable legs fit) |
+| R5 | torso studs/detail | sprite chest is dark and cluttered (VS art lighting); model reads cleaner | L | - | accepted |
+
+### Turntable (T), perspective, 20 views
+
+| # | Part | View(s) | Sprite vs model | Sev | px | Status |
+|---|---|---|---|---|---|---|
+| T1 | hood side recess (F) | 4-7, 13-17 | flat round disc standing off the head | H | 1 | FIXED: shallow oval, low and forward, end at the shell |
+| T2 | gold flank bands | 1-3, 12-19 | thin plates on the steep flank edge looked scratchy, V visible at the front | M | 1 | FIXED: 4 wider plates, path 66-114 deg, flush (lift +0.3, base -1.0) |
+| T3 | toe tip | 0, 4-7 | cone too thick/short vs the sprite's thin white spike | M | 1 | FIXED: r 2.3 -> 1.9 (a longer tip and an outward-splayed 2nd toe both lowered side-view IoU 0.01-0.03: reverted) |
+| T4 | head size | 8-15 | sprite egg ~1.5 px taller/wider | M | 1.5 | tried x1.07 + 0.5 px up: IoU -0.01..-0.03 on 12 views: reverted |
+| T5 | arms height | 0, 10 | calibrated report says arms 1.5 px low | M | 1.5 | tried +1.4: front IoU 0.817 -> 0.798 and back 0.831 -> 0.796: reverted (scale artefact) |
+| T6 | torso depth | 1-3, 9-19 | sprite chest offset 2-3 px (red left/green right) | L | 2-3 | not fixed (shading/volume, no clean depth fix) |
+| T7 | toe claws from behind | 8-12 | sprite shows forked claws spreading sideways | L | 2 | not fixed (see T3) |
+| T8 | knee ring | 2-4, 12-14 | ring 1 px wider than the sprite leg | L | 1 | not fixed |
+
+Turntable IoU (perspective, calibrated) before -> after: mean unchanged (0 .817 -> .817, 5 .757 -> .764, 10 .832 -> .831, 15 .764 -> .763,
+others within 0.01-0.03 noise except 17 .654 -> .638). Repair IoU 0.575 -> 0.628. Channel mismatch unchanged (no channel changes).
+Unit tests: 187, 0 failures, 0 SCRIPT ERROR.

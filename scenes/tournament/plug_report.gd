@@ -45,7 +45,7 @@ var _force_welder: int = -1
 ## approximated as additive blending of the sprite, boosted.
 const GLOW_MOD: Color = Color(2.2, 2.0, 1.6, 1.0)
 ## Upper-arm angle below horizontal of the anim 5 repair-bay picture per HAR id (measured on the sprite).
-const REPAIR_ARM_DEG: Dictionary = {0: 48.0, 10: 42.0, 5: 65.0}
+const REPAIR_ARM_DEG: Dictionary = {0: 48.0, 10: 42.0, 5: 65.0, 4: 62.0}
 ## HAR ids whose repair-bay forearms hang straight down from the elbow (Nova).
 const REPAIR_FOREARM_DOWN: Array[int] = [10, 5]
 ## Per-HAR forearm swing from vertical in the repair bay (negative = inward; Katana's hands rest at the hips).
