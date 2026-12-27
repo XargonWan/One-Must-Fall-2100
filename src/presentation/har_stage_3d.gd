@@ -390,6 +390,17 @@ var repair: bool = false
 ## leg layout, right leg and both feet narrower (R10-R12). Offsets are skeleton units (z = screen horizontal, -z = to the
 ## viewer's right); the crest wings, V and chest spike pairs are `_rp_` bones shown by the repair pose alone.
 const REPAIR_PART_ADJ: Dictionary = {
+	# Flail (docs/comparison/FLAIL_DETAILS.md stage 3): the sprite slab stops ~10 px short of the model's thin end tips
+	7: {
+		"x_flail_tip_r": {"scale": [1.0, 0.05, 1.0]},
+		"x_flail_tip_l": {"scale": [1.0, 0.05, 1.0]},
+		# the sprite has the slanted strut (x_flail_rp_strut_*) instead of arm rod + ball + fist
+		"upperarm_r": {"hide": true}, "upperarm_l": {"hide": true},
+		"forearm_r": {"hide": true}, "forearm_l": {"hide": true},
+		"hand_r": {"hide": true}, "hand_l": {"hide": true},
+		# the sprite drums hang ~4 px lower than the turntable's
+		"foot_r": {"offset": [0.0, -0.07, 0.0]}, "foot_l": {"offset": [0.0, -0.07, 0.0]},
+	},
 	5: {
 		"x_katana_blade_l": {"offset": [0.0, 0.02, -0.2], "scale": [0.6, 1.05, 0.6]},
 		"x_katana_blade_r": {"offset": [0.0, 0.02, 0.2], "scale": [0.6, 1.05, 0.6]},

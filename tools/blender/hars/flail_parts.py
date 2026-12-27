@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, _orient, adder, box, joint, loft, prism  # noqa: E402,F401
+from sculpt_clean import STEEL, P, S, T, _orient, adder, box, joint, loft, prism  # noqa: E402,F401
 from sculpt_clean import rect as _rect  # noqa: E402
 
 AX = 153.64
@@ -118,6 +118,18 @@ for _s, _g in (("r", -1), ("l", 1)):
         f"foot_{_s}": ((-2.0, -_g * Y_WHEEL, Z_ANKLE), (4.0, -_g * Y_WHEEL, Z_ANKLE)),
     })
 
+# slab end tips: head = inner end (the repair pose scales the bone along y about its head)
+BONES["x_flail_tip_r"] = ((BODY_X, FY(17.5), Z_ARM), (BODY_X, FY(7.5), Z_ARM))
+BONES["x_flail_tip_l"] = ((BODY_X, FY(97.5), Z_ARM), (BODY_X, FY(107.5), Z_ARM))
+BORE = 7  # dark mid-grey (har_recolor.gdshader)
+BONES["x_flail_rp_band"] = ((BODY_X, 0.0, FZ(33.0, BODY_X)), (BODY_X, 0.0, FZ(31.0, BODY_X)))
+# repair-bay-only strut (`_rp_`: collapsed outside the repair pose): sprite shows a long slanted strut/chain from under
+# the slab end down to below the drums, 4 points (y magnitude, z relative to the waist) read off VS.BK anim 5
+STRUT = [(32.5, 4.8), (36.3, -9.7), (38.7, -18.5), (43.2, -32.3)]
+for _s, _g in (("r", -1), ("l", 1)):
+    BONES[f"x_flail_rp_strut_{_s}"] = ((BODY_X, _g * STRUT[0][0], Z_WAIST + STRUT[0][1]),
+                                       (BODY_X, _g * STRUT[-1][0], Z_WAIST + STRUT[-1][1]))
+
 PARTS = []
 add = adder(PARTS)
 
@@ -126,7 +138,8 @@ add = adder(PARTS)
 # side: slab cols 10-32 (x 12..-10), thinner toward the shoulder ends
 _xf, _xb = SX(10.0), SX(32.0)
 XFF = SX(10.0)  # front face depth: visible front edges are drawn at FZ(row, XFF)
-add("slab", "chest", loft("y", [  # authored as one piece along y (right end to left end)
+_SLAB = [  # authored as one piece along y (right end to left end); the thin end tips are their own bones so the
+    # repair pose can fold them away (sprite slab stops ~10 px short per side there, R1)
     (FY(7.5), rect(FZ(35.5, BODY_X), FZ(41.5, BODY_X), _xf - 9.0, _xb + 8.0, 1.0)),   # thin tapered wing tips
     (FY(17.5), rect(FZ(29.0, BODY_X), FZ(41.0, BODY_X), _xf - 6.0, _xb + 5.0, 1.2)),
     (FY(30.0), rect(FZ(28.0, BODY_X), FZ(41.5, BODY_X), _xf - 2.0, _xb + 1.5, 2.0)),
@@ -135,14 +148,30 @@ add("slab", "chest", loft("y", [  # authored as one piece along y (right end to 
     (FY(85.0), rect(FZ(28.0, BODY_X), FZ(41.5, BODY_X), _xf - 2.0, _xb + 1.5, 2.0)),
     (FY(97.5), rect(FZ(29.0, BODY_X), FZ(41.0, BODY_X), _xf - 6.0, _xb + 5.0, 1.2)),
     (FY(107.5), rect(FZ(35.5, BODY_X), FZ(41.5, BODY_X), _xf - 9.0, _xb + 8.0, 1.0)),
-], T))
+]
+add("slab", "chest", loft("y", _SLAB[1:-1], T))
+add("slab_tip_r", "x_flail_tip_r", loft("y", _SLAB[0:2], T))
+add("slab_tip_l", "x_flail_tip_l", loft("y", _SLAB[-2:], T))
+# repair-only strut (R2): tube segments with overlapping ball joints
+for _k in range(len(STRUT) - 1):
+    _a = np.array([BODY_X, -STRUT[_k][0], Z_WAIST + STRUT[_k][1]])
+    _b = np.array([BODY_X, -STRUT[_k + 1][0], Z_WAIST + STRUT[_k + 1][1]])
+    add(f"rp_strut{_k}", "x_flail_rp_strut", tube(_a, _b, (1.7, 1.4, 1.1)[_k], (1.4, 1.1, 0.9)[_k], T, 8), both=True)
+    add(f"rp_strutj{_k}", "x_flail_rp_strut", ball((_b[0], _b[1], _b[2]), (1.9, 1.6, 1.3)[_k], T, 8, 4), both=True)
+# repair-only front band (R6): dark plate with light vertical ribs across the slab front (bone x_flail_rp_band)
+add("rp_band", "x_flail_rp_band", box((_xf - 0.2, FY(24.0), FZ(36.0, _xf)), (_xf + 0.9, FY(91.0), FZ(30.0, _xf)), BORE, chamfer=0.3))
+for _k in range(14):
+    _yb = FY(26.0) + _k * (FY(89.0) - FY(26.0)) / 13
+    add(f"rp_rib{_k}", "x_flail_rp_band", box((_xf + 0.5, _yb - 0.7, FZ(35.4, _xf)), (_xf + 1.3, _yb + 0.7, FZ(30.6, _xf)), STEEL))
 # head block: front row 23 cols 50-64, row 24 47-68, row 26 45-70, row 27 44-71; side cols 13-29
+# R5: flat dish dome (top ~1.4 rows lower, wider flat top) with a thin ridge along it
 add("head", "head", loft("z", [
     (FZ(29.0, BODY_X), rect(SX(11.5), SX(30.5), FY(43.5), FY(71.5), 2.5)),
-    (FZ(26.0, BODY_X), rect(SX(12.5), SX(29.5), FY(44.5), FY(70.5), 2.5)),
-    (FZ(24.0, BODY_X), rect(SX(14.0), SX(28.0), FY(46.5), FY(68.5), 2.0)),
-    (FZ(22.6, BODY_X), rect(SX(16.0), SX(26.0), FY(50.0), FY(64.5), 1.5)),
+    (FZ(26.4, BODY_X), rect(SX(12.5), SX(29.5), FY(44.5), FY(70.5), 2.5)),
+    (FZ(24.8, BODY_X), rect(SX(14.0), SX(28.0), FY(46.0), FY(69.0), 2.0)),
+    (FZ(23.9, BODY_X), rect(SX(15.5), SX(26.5), FY(49.0), FY(66.0), 1.5)),
 ], T))
+add("head_ridge", "head", box((SX(24.4), FY(47.5), FZ(24.6, BODY_X) - 0.2), (SX(17.6), FY(67.5), FZ(24.6, BODY_X) + 1.4), T, chamfer=0.5))
 XFF = SX(10.0)
 _xfr = SX(10.0)  # slab front face
 add("visor", "head", box((_xfr - 0.6, FY(47.5), FZ(31.6, _xfr)), (_xfr + 0.6, FY(67.5), FZ(29.6, _xfr)), S))
@@ -158,9 +187,15 @@ for _n, _c, _t in (("fang", 49.0, 50.0), ("fang_l", 66.0, 65.0)):
 
 # ---------------------------------------------------------------- pillars: blue ball (rows 0-5), gold rod
 # (rows 6-27, cols 26-30), red collar (rows 27-34, cols 27-29); side col 23
-add("pil_rod", "chest", loft("z", [(FZ(30.0, X_PIL), ell(X_PIL, Y_PIL, 2.3, 2.3, 8)),
-                                           (FZ(5.0, X_PIL), ell(X_PIL, Y_PIL, 2.1, 2.1, 8))], P), both=True)
-add("pil_ball", "chest", ball((X_PIL, Y_PIL, FZ(2.6, X_PIL)), 3.6, T, 10, 6), both=True)
+# R4: the sprite pillar is a slimmer segmented rod with a small cap (turntable keeps the rod ~4 px wide): r 2.1 rod
+# with a slim ring every ~5 rows (r 2.5), cap ball r 3.1
+_PSEC = []
+for _k in range(6):
+    _row = 30.0 - 25.0 * _k / 5
+    _PSEC += [(FZ(_row + 0.4, X_PIL), ell(X_PIL, Y_PIL, 2.05, 2.05, 8)), (FZ(_row - 0.2, X_PIL), ell(X_PIL, Y_PIL, 2.5, 2.5, 8)),
+              (FZ(_row - 0.8, X_PIL), ell(X_PIL, Y_PIL, 2.05, 2.05, 8))]
+add("pil_rod", "chest", loft("z", _PSEC, P), both=True)
+add("pil_ball", "chest", ball((X_PIL, Y_PIL, FZ(2.8, X_PIL)), 3.1, T, 10, 6), both=True)
 add("pil_collar", "chest", loft("z", [(FZ(34.0, X_PIL), ell(X_PIL, Y_PIL, 2.4, 2.4, 8)),
                                               (FZ(26.5, X_PIL), ell(X_PIL, Y_PIL, 1.9, 1.9, 8))], S), both=True)
 
@@ -187,14 +222,14 @@ for _k, (_r0, _r1) in enumerate(((50.0, 51.6), (54.0, 55.6))):  # red bands roun
 
 # ---------------------------------------------------------------- column (gold, ribbed) rows 42-62 cols 53-62,
 # red collar on top; blue axle between the drums
-for _k in range(5):
-    _r0 = 42.5 + 4.0 * _k
+for _k in range(4):  # R9: column ~3 rows shorter, thick collar
+    _r0 = 45.4 + 4.0 * _k
     add(f"column{_k}", "pelvis", loft("z", [(FZ(_r0 + 3.6, BODY_X), ell(BODY_X - 1.0, 0.0, 4.4, 4.6, 8)),
                                              (FZ(_r0 + 0.6, BODY_X), ell(BODY_X - 1.0, 0.0, 4.8, 5.0, 8)),
                                              (FZ(_r0, BODY_X), ell(BODY_X - 1.0, 0.0, 4.2, 4.4, 8))], P))
-add("col_collar", "pelvis", loft("z", [(FZ(43.0, BODY_X), ell(BODY_X - 1.0, 0.0, 5.6, 5.6, 8)),
-                                       (FZ(41.4, BODY_X), ell(BODY_X - 1.0, 0.0, 5.6, 5.6, 8))], S))
-add("axle", "pelvis", loft("y", [(FY(47.0), ell(Z_ANKLE, -2.0, 2.6, 2.6, 8)), (FY(68.0), ell(Z_ANKLE, -2.0, 2.6, 2.6, 8))], T))
+add("col_collar", "pelvis", loft("z", [(FZ(45.6, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8)),
+                                       (FZ(41.2, BODY_X), ell(BODY_X - 1.0, 0.0, 5.8, 5.8, 8))], S))
+add("axle", "pelvis", loft("y", [(FY(47.0), ell(Z_ANKLE - 1.0, -2.0, 2.6, 2.6, 8)), (FY(68.0), ell(Z_ANKLE - 1.0, -2.0, 2.6, 2.6, 8))], T))
 
 # ---------------------------------------------------------------- chains (blue links) from under the slab to the
 # gold clamps (front rows 42-50, cols 29-32)
@@ -209,22 +244,24 @@ for _k, _dy in enumerate((-3.2, 0.0, 3.2)):
     add(f"clamp_spike{_k}", "shin", tube((-1.2, FY(30.3) + _dy, FZ(47.4, 2.0)), (-0.5, FY(30.3) + _dy * 1.5, FZ(43.6, 2.0)),
                                          1.5, 0.05, P, 6), both=True)
 
+ZD = Z_ANKLE - 1.0                 # drum centre: sprite drums sit ~1 px lower (R7); bones stay at Z_ANKLE
+
 # ---------------------------------------------------------------- drums: blue 12-gon cylinders (cols 29-48,
-# rows 55-72), two rings of 8 gold cone spikes (cols 31-35 / 41-46, out to rows 48 / 76)
+# rows 55-72), two rings of 4 gold cone spikes (cols 31-35 / 41-46, out to rows 48 / 76)
 _yd0, _yd1 = FY(28.6), FY(48.4)
 add("drum", "foot", loft("y", [
-    (_yd0, ell(Z_ANKLE, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 12, 0.0)),
-    (_yd0 + 1.0, ell(Z_ANKLE, -2.0, R_DRUM, R_DRUM, 12, 0.0)),
-    (_yd1 - 1.0, ell(Z_ANKLE, -2.0, R_DRUM, R_DRUM, 12, 0.0)),
-    (_yd1, ell(Z_ANKLE, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 12, 0.0)),
+    (_yd0, ell(ZD, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 12, 0.0)),
+    (_yd0 + 1.0, ell(ZD, -2.0, R_DRUM, R_DRUM, 12, 0.0)),
+    (_yd1 - 1.0, ell(ZD, -2.0, R_DRUM, R_DRUM, 12, 0.0)),
+    (_yd1, ell(ZD, -2.0, R_DRUM - 1.0, R_DRUM - 1.0, 12, 0.0)),
 ], T), both=True)
 # red hub boss on the drum's outer face (HD/3-4 view: red disc with a blue centre)
-add("hub", "foot", loft("y", [(_yd0 - 1.2, ell(Z_ANKLE, -2.0, 2.6, 2.6, 8)), (_yd0 - 0.6, ell(Z_ANKLE, -2.0, 4.2, 4.2, 8)),
-                              (_yd0 + 0.5, ell(Z_ANKLE, -2.0, 4.4, 4.4, 8))], S), both=True)
+add("hub", "foot", loft("y", [(_yd0 - 1.2, ell(ZD, -2.0, 2.6, 2.6, 8)), (_yd0 - 0.6, ell(ZD, -2.0, 4.2, 4.2, 8)),
+                              (_yd0 + 0.5, ell(ZD, -2.0, 4.4, 4.4, 8))], S), both=True)
 for _ring, _yc in enumerate((FY(33.0), FY(43.5))):
-    for _k in range(8):
-        _a = 2 * math.pi * (_k + 0.5 * _ring) / 8
+    for _k in range(4):  # R7: sprite drums carry fewer spikes (was 8 per ring): 4 per ring, rings staggered 45 deg
+        _a = 2 * math.pi * (_k + 0.5 * _ring) / 4
         _d = np.array([math.sin(_a), 0.0, math.cos(_a)])  # (x, -, z) direction round the drum axis
-        _c = np.array([-2.0, _yc, Z_ANKLE])
+        _c = np.array([-2.0, _yc, ZD])
         add(f"spike{_ring}_{_k}", "foot", tube(_c + _d * (R_DRUM - 0.5), _c + _d * (R_DRUM + 5.2), 2.0, 0.05, P, 6),
             both=True)

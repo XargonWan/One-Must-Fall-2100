@@ -34,6 +34,31 @@
    "chain_ra",
    "chain_rb",
    "hand_r"
+  ],
+  "x_flail_rp_strut_r": [
+   "strut_la",
+   "strut_lb",
+   "chest"
+  ],
+  "x_flail_tip_r": [
+   "strut_la",
+   "strut_lb",
+   "chest"
+  ],
+  "x_flail_rp_strut_l": [
+   "strut_la",
+   "strut_lb",
+   "chest"
+  ],
+  "x_flail_tip_l": [
+   "strut_la",
+   "strut_lb",
+   "chest"
+  ],
+  "x_flail_rp_band": [
+   "strut_la",
+   "strut_lb",
+   "chest"
   ]
  },
  "joints": {

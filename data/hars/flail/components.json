@@ -35,7 +35,12 @@
   "foot_r": "shin_r",
   "x_flail_strut_l": "chest",
   "x_flail_chain_l": "chest",
-  "x_flail_chain_r": "hand_r"
+  "x_flail_chain_r": "hand_r",
+  "x_flail_rp_strut_r": "chest",
+  "x_flail_tip_r": "chest",
+  "x_flail_rp_strut_l": "chest",
+  "x_flail_tip_l": "chest",
+  "x_flail_rp_band": "chest"
  },
  "components": {
   "arm_r": {
@@ -78,7 +83,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 142,
-    "primary": 178,
+    "primary": 114,
     "secondary": 18
    },
    "material": "flail_leg_r_paint",
@@ -112,15 +117,21 @@
    "bones": [
     "chest",
     "upperarm_l",
-    "upperarm_r"
+    "upperarm_r",
+    "x_flail_rp_band",
+    "x_flail_rp_strut_l",
+    "x_flail_rp_strut_r",
+    "x_flail_tip_l",
+    "x_flail_tip_r"
    ],
    "parts": [
     "body",
     "strut_r"
    ],
    "faces_per_channel": {
-    "tertiary": 650,
-    "primary": 68,
+    "tertiary": 918,
+    "fixed": 110,
+    "primary": 324,
     "secondary": 20
    },
    "material": "flail_torso_paint",
@@ -137,7 +148,7 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 26,
+    "tertiary": 52,
     "secondary": 6,
     "primary": 6
    },
@@ -211,7 +222,7 @@
    "faces_per_channel": {
     "tertiary": 38,
     "secondary": 18,
-    "primary": 128
+    "primary": 64
    },
    "material": "flail_leg_l_paint",
    "stats": {}
@@ -229,7 +240,7 @@
     "gearbox"
    ],
    "faces_per_channel": {
-    "primary": 140,
+    "primary": 122,
     "secondary": 10,
     "tertiary": 114
    },

@@ -74,3 +74,23 @@ Repair bay (arm 55, forearm down, out -40): 0.508.
 Result: every geometry change that helped one group of views cost the front/back views (0, 9, 10: .787/.774/.705), which carry the largest area, by more than the 0.02 limit, so
 all were reverted; `flail_parts.py` is unchanged from stage 1 and the turntable IoU is unchanged (mean 0.712). A combined variant (head, slab ends, pillars, drums) averaged 0.697-0.713.
 Repair-only adjustment tried (hide fists) lowered the repair IoU 0.508 -> 0.501: reverted. Net: no model change this stage; the measured numbers above are the next stage's input.
+
+
+## Stage 3: structural fixes judged by eye (owner: up to -0.04 turntable IoU accepted)
+
+Repair bay IoU 0.508 -> 0.574; turntable (20 views, persp) mean 0.712 -> 0.708 (views 0/5/10/15: .787/.719/.705/.718 -> .778/.705/.686/.700).
+Review image (local): `~/.hermes/cache/scratch/review/flail_stage3.png`. Repair-only geometry uses `_rp_` bones (collapsed outside the
+repair pose) and `REPAIR_PART_ADJ[7]` in `har_stage_3d.gd`.
+
+| # | Status | What changed |
+|---|---|---|
+| R1 | fixed (repair) | slab end tips are own bones `x_flail_tip_r/l`, folded (scale y 0.05) in the repair pose; turntable unchanged |
+| R2 | fixed (repair) | the turntable shows only the short arm rod + fist (no strut), so the long slanted strut/chain is repair-only `x_flail_rp_strut_r/l` (4-point tube chain with ball joints, slab end to below the drums); arm rod/ball/fist are hidden in the repair pose |
+| R3 | fixed (repair) | fists hidden with the arm (the strut replaces them) |
+| R4 | partly | pillars slimmer (rod r 2.3 -> 2.05 with slim rings, cap ball 3.6 -> 3.1); the turntable pillar is a plain smooth rod, so beads/thin rod (tried r 1.5-1.9) cost the side views and were relaxed |
+| R5 | fixed | dome top ~1.4 rows lower, flatter dish, thin ridge box on top |
+| R6 | fixed (repair) | dark ribbed front band is repair-only `x_flail_rp_band` (BORE plate + 14 steel ribs) |
+| R7 | partly | drums 1 px lower on the turntable (axle with them) and ~4 px lower in the repair pose; 4 spikes per ring (was 8) instead of the requested 5-6 per drum, since the turntable sprite is spiky in side views (3 per ring: views 5/15 -0.05). Darker drums: not done (paint channel is the player colour) |
+| R8 | partly | axle follows the drums (1 px lower) |
+| R9 | fixed | column 4 rings (was 5), thicker collar (4.4 rows, r 5.8) |
+| R10 | not fixed | clamps/chains unchanged |
