@@ -71,8 +71,9 @@
     "waist"
    ],
    "faces_per_channel": {
-    "secondary": 54,
-    "tertiary": 48
+    "tertiary": 112,
+    "secondary": 152,
+    "fixed": 14
    },
    "material": "electra_torso_paint",
    "stats": {}
@@ -89,7 +90,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "secondary": 36
+    "secondary": 68
    },
    "material": "electra_pelvis_paint",
    "stats": {}

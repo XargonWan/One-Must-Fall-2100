@@ -177,3 +177,19 @@ Electra's defaults are therefore chest = primary, body = secondary, legs/bolts =
 Numbers, MECHLAB 0/3/5/10, before -> after: IoU .824/.740/.726/.837 -> .822/.736/.731/.832; channel mismatch P/S/T %
 f00 4/9/6 -> 6/11/6, f03 11/28/24 -> 12/28/27, f05 15/45/24 -> 15/41/35, f10 10/19/4 -> 3/21/4 (side T and the back P improve
 or stay within a few points; side T is the open chest-depth issue, audit #9, next job). Hangar overlay MECHLAB 0 IoU .61 -> .62, view 3 .50 -> .51, view 5 .77 -> .78.
+
+## Smooth shield, flank body, applique dot (audit #9, #10)
+
+Measured on MECHLAB c00/c05/c10 blue mask (8x contact sheet): ONE blue triangle, rows 14-45, 32 cols at rows 17-23 (cols 55-86),
+apex row 45; side view = thin plate (cols 7-13, 6-7 px deep at rows 17-23, 2-4 px below, back face flush at col 13), blue also
+visible from the back. Cream is only seen OUTSIDE the blue outline (3 px bands) but ~10 px deep in side view (cols 3-13).
+Old model: bevelled `chest_t` slab 10 px deep over its full height on a chamfered cream `body` slab (deep blue box in side view,
+cream seams). New: `chest_t` = one smooth superellipse-ring shell (16 verts, no chamfer, front surface sloped 3.6 -> -1.4, back -3.4);
+`body` = two cream flank shells beside the shield (x 5.1..-3.4, inner edge tucked under the outline); `pelvis_v` rounded rings;
+`shield_dot` = the sprite's single dark dot as a 12-gon plate on the shell (fixed channel, 0.4 px proud). Crest line and rivets are
+HD-only (the sprite shows only the dot), so they are NOT modelled. Bones unchanged: poses.json valid, nothing rebased.
+nova_chan_metric (mismatch / IoU) views 0/3/5/10, before -> after: 7.5/22.3/27.8/10.3% -> 8.8/22.4/17.7/9.6%; IoU .833/.739/.716/.832 -> .831/.734/.754/.838
+(side blue/cream no longer a full-height box; front mismatch +1.3 pt). Mechlab render IoU .824/.740/.726/.837 -> .819/.731/.755/.838.
+Hangar overlay IoU 0/3/5/10: .62/.51/.78/.64 -> .61/.51/.78/.64; chan 15/29/33/17% -> 16/37/25/17% (side -8, view 3 +8: flanks show at 54 deg).
+Strips `--colors=0,13,1` (m11, m42): one smooth blue shield, cream V flanks, dot visible; training shot shows the same. Tests: 180 tests, 0 failures.
+Not fixed: hangar shield width/height (hangar camera scale, not the model; MECHLAB shield outline matches within 1 px), side-view S still ~20%.

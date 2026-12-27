@@ -12,8 +12,10 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+from sculpt_clean import F, P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
 
 AX = 155.61
 COS = math.cos(math.radians(15))
@@ -119,30 +121,47 @@ add("nape", "head", loft("z", [
     (FT(9), rect(XB(13) - 0.5, XB(13) + 1.5, YL(69), YR(72), 0.3)),
 ], P))
 
-# ---------------------------------------------------------------- body: cream inverted triangle (S) rows 17-61
-# (row 17 cols 55-87, row 25 cols 56-85, row 35 cols 57-84 incl. flanks, row 45 cols 61-82, row 52 cols 65-77,
-# row 61 col 71); side: thin (x -3..+4), the lower V deeper toward the front (side cols 2-14)
-add("body", "chest", loft("z", [
-    (FB(45), rect(XF(5.5), XB(10), YL(61), YR(82), 1.0)),
-    (FT(35), rect(XF(5.5), XB(10), YL(57), YR(84), 1.2)),
-    (FT(25), rect(XF(6), XB(10), YL(55), YR(86), 1.2)),
-    (FT(17), rect(XF(7), XB(10), YL(55), YR(87), 1.2)),
-    (FT(15), rect(XF(8), XB(10), YL(63), YR(78), 1.0)),
-], S))
+# ---------------------------------------------------------------- body + shield: smooth shells (no bevel facets)
+# Sprite (MECHLAB c00/c05, blue mask): ONE blue triangle, rows 14-45, 32 cols wide at rows 17-23 (cols 55-86), apex
+# row 45; in side view it is a thin plate (cols 7-13 = 6-7 px deep at rows 17-23, 2-4 px below, back face flush
+# at col 13). Cream: larger inverted triangle behind it (flanks 3 px each side), body depth cols 3-13 (~9-10 px).
+# Rounded superellipse rings (16 verts) instead of chamfered rects: smooth shading, no seams, no second slab.
+def _rr(xf, xb, y0, y1, n=2.6, N=16):
+    cx, cy, hx, hy = (xf + xb) / 2, (y0 + y1) / 2, abs(xf - xb) / 2, abs(y1 - y0) / 2
+    out = []
+    for k in range(N):
+        t = 2 * math.pi * k / N
+        c, sn = math.cos(t), math.sin(t)
+        out.append((cx + hx * math.copysign(abs(c) ** (2 / n), c), cy + hy * math.copysign(abs(sn) ** (2 / n), sn)))
+    return out
+
+
+# shield rows -> (left col, right col edge of the blue mask), front surface x (side-view slope), back face x
+_SH = [(14, 64, 78, 3.0, -3.0), (17, 55, 87, 3.6, -3.4), (23, 55, 87, 2.8, -3.4), (30, 59, 83, 1.0, -3.4),
+       (35, 62, 80, 0.2, -3.0), (40, 67, 76, -0.6, -2.6), (45, 70.2, 71.8, -1.4, -2.0)]
+
+
+def _sh_front(r):
+    return float(np.interp(r, [q[0] for q in _SH], [q[3] for q in _SH]))
+
+
+add("chest_t", "chest", loft("z", [(FB(r) if r == 45 else FT(r), _rr(xf, xb, YL(c0), YR(c1))) for r, c0, c1, xf, xb in _SH], T))
+# cream flanks: the sprite shows cream only OUTSIDE the blue outline (3 px bands rows 24-45) but ~10 px deep in side
+# view (cols 3-13), so the body is two smooth flank shells beside the shield (inner edge tucked 1 px under it)
+# instead of a full slab (which hid the blue plate from the back and buried it in the side view)
+_FL = [(23, 52.0, 56.2), (30, 55.0, 59.4), (35, 57.0, 62.4), (40, 59.5, 67.3), (45.5, 61.0, 70.6)]
+add("body", "chest", loft("z", [(FB(r) if r == 45.5 else FT(r), _rr(XF(3.5), XB(13), YL(c0), YL(c1))) for r, c0, c1 in _FL], S),
+    both=True)
 # lower V (S): rows 46-61, two halves with the 1-col slit (col 72) down the middle, in front of the thighs
 add("pelvis_v", "pelvis", loft("z", [
-    (FB(61), rect(XF(5), XB(9), -0.9, -0.3, 0.2)),
-    (FT(52), rect(XF(2.5), XB(10), YL(65), -0.3, 1.0)),
-    (FT(45.5), rect(XF(2), XB(10), YL(61), -0.3, 1.0)),
+    (FB(61), _rr(XF(5), XB(9), -0.9, -0.3)),
+    (FT(52), _rr(XF(2.5), XB(10), YL(65), -0.3)),
+    (FT(45.5), _rr(XF(2), XB(10), YL(61), -0.3)),
 ], S), both=True)
-# blue chest triangle T (rows 14-45, apex row 45 col 71) proud of the cream body
-add("chest_t", "chest", loft("z", [
-    (FB(45), rect(XF(3.4), XB(13.6), -0.6, 0.6, 0.2)),
-    (FT(40), rect(XF(3.4), XB(13.6), YL(67), YR(75), 0.8)),
-    (FT(30), rect(XF(3.4), XB(13.6), YL(59), YR(82), 1.0)),
-    (FT(19), rect(XF(3.4), XB(13.6), YL(55), YR(86), 1.0)),
-    (FT(14), rect(XF(3.4), XB(13.6), YL(64), YR(77), 1.0)),
-], T))
+# applique: the sprite's single dark dot on the shield (row 19.5, col 71) as a thin plate 0.4 px above the surface
+_xs = _sh_front(19.5)
+_dot = [(0.4 + 0.9 * math.cos(2 * math.pi * k / 12), FR(19.5) + 0.9 * math.sin(2 * math.pi * k / 12)) for k in range(12)]
+add("shield_dot", "chest", loft("x", [(_xs - 0.5, _dot), (_xs + 0.4, _dot)], F))
 # shoulder fins T: rows 11-16 from the shoulder (cols 55-58) up-out to the tip at col 49 row 11
 add("fin", "chest", prism("x", XB(12), XF(8), [(YL(49), FT(11)), (YR(50), FT(11)), (YR(58), FT(16)), (YR(58), FB(18)),
                                                (YL(54), FB(17))], T), both=True)
