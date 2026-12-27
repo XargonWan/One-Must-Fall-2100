@@ -36,8 +36,78 @@ def arc(a, b):
     return np.eye(3) + K + K @ K / (1 + c)
 
 
-def main(out, har="thorn", targets=None, flag="kick_override", only=None):
-    """HAR name and paths are parameters (nova_pose_overrides.py is a thin wrapper)."""
+def _face(R, d0, nrest, V, extra=0.0):
+    """Roll R about its own bone axis (rest direction d0) so the rest plane normal `nrest` points along the view axis
+    (membrane seen face-on), plus `extra` rad."""
+    a = R @ d0; a = a / np.linalg.norm(a)
+    n = R @ nrest; n = n - (n @ a) * a
+    w = V.T @ np.array([0.0, 1.0, 0.0]); w = w - (w @ a) * a
+    if np.linalg.norm(n) < 1e-9 or np.linalg.norm(w) < 1e-9:
+        return R
+    n, w = n / np.linalg.norm(n), w / np.linalg.norm(w)
+    if n @ w < 0:
+        w = -w
+    ang = float(np.arctan2(a @ np.cross(n, w), n @ w))
+    return fp.rot(a, ang + extra) @ R
+
+
+def solve_wings(spec, chain, H, V, scr, spx, P0, R0, R1, P1):
+    """Wing chain option (Gargoyle): bones chain = (root, mid, tip) base names, suffixed _l/_r. Per frame spec["wings"] =
+    [{"root","mid","tip"} sprite px]: two entries = left/right on screen (front views), one = both wings share it
+    (profile; each wing keeps its own root offset). root aims at the measured mid (elbow) and mid at the measured
+    tip (x spec "tip_scale", default 0.88: the membrane reaches past the mid bone's end), both in the screen plane with the
+    real bone lengths (depth made up, sign spec "depth", default +1; reach clamped); the tip bone follows mid, bent by
+    spec "tip_bend" deg about the view axis. Fills R1/P1 for the chain, returns the bone names set."""
+    b1, b2, b3 = chain
+    sides = ["l", "r"]
+    S = {s: scr(P0[f"{b1}_{s}"]) for s in sides}
+    wl = spec["wings"]
+    if len(wl) == 2:
+        order = sorted(sides, key=lambda s: S[s][0])  # screen-left wing first, like the measured list
+        assign = dict(zip(order, wl))
+        off = {s: np.zeros(3) for s in sides}
+    else:
+        c = (S["l"] + S["r"]) / 2
+        assign = {s: wl[0] for s in sides}
+        off = {s: np.array([(S[s] - c)[0], 0.0, (S[s] - c)[2]]) for s in sides}
+    sg = float(spec.get("depth", 1))
+    ts = float(spec.get("tip_scale", 0.88))
+    done = set()
+    for s in sides:
+        n1, n2, n3 = f"{b1}_{s}", f"{b2}_{s}", f"{b3}_{s}"
+        L1, L2 = np.linalg.norm(H[n2] - H[n1]), np.linalg.norm(H[n3] - H[n2])
+        t = assign[s]
+        nrest = np.cross(H[n2] - H[n1], H[n3] - H[n2])  # rest plane of the spar chain (membrane faces the camera)
+        St = S[s]
+        Ks = spx(t["mid"]) + off[s]; Ks[1] = St[1]
+        As = spx(t["tip"]) + off[s]; As[1] = St[1]
+        As = St + (As - St) * ts
+        v = Ks - St; ln = np.linalg.norm(v)
+        if ln > 0.98 * L1:
+            Ks = St + v * (0.98 * L1 / ln); ln = 0.98 * L1
+        Ks[1] = St[1] + sg * np.sqrt(max(L1 ** 2 - ln ** 2, 0.0))
+        v = As - Ks; v[1] = 0.0; ln = np.linalg.norm(v)
+        if ln > 0.98 * L2:
+            As = Ks + v * (0.98 * L2 / ln); ln = 0.98 * L2
+        else:
+            As = Ks + v
+        As[1] = Ks[1] + sg * np.sqrt(max(L2 ** 2 - ln ** 2, 0.0))
+        R1[n1] = _face(arc(H[n2] - H[n1], V.T @ (Ks - St)), H[n2] - H[n1], nrest, V, np.radians(float(spec.get("roll", 0.0))))
+        P1[n1] = V.T @ St
+        R1[n2] = _face(arc(H[n3] - H[n2], V.T @ (As - Ks)), H[n3] - H[n2], nrest, V, np.radians(float(spec.get("roll", 0.0))))
+        P1[n2] = P1[n1] + R1[n1] @ (H[n2] - H[n1])
+        R1[n3] = R1[n2]
+        tb = float(spec.get("tip_bend", 0.0))
+        if tb:
+            R1[n3] = fp.rot(V.T @ np.array([0.0, 1.0, 0.0]), np.radians(tb)) @ R1[n2]
+        P1[n3] = P1[n2] + R1[n2] @ (H[n3] - H[n2])
+        done |= {n1, n2, n3}
+    return done
+
+
+def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_chain=None):
+    """HAR name and paths are parameters (nova_pose_overrides.py is a thin wrapper). wing_chain=(root, mid, tip) enables
+    the optional wing solver (gargoyle_pose_overrides.py)."""
     proxy = json.loads((ROOT / f"build/{har}/proxy.json").read_text())
     lib = json.loads((ROOT / f"data/hars/{har}/poses.json").read_text())
     tg = json.loads(Path(targets or ROOT / f"tools/blender/{har}_kick_targets.json").read_text())
@@ -124,6 +194,8 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None):
                     R1[n3] = V.T @ arc(cur, tgt) @ V @ R1[n2]
                     P1[n3] = P1[n2] + R1[n2] @ (H[n3] - H[n2])
                     done.add(n3)
+        if wing_chain and spec.get("wings"):
+            done |= solve_wings(spec, wing_chain, H, V, scr, spx, P0, R0, R1, P1)
         changed = set(done)
         for b in order:  # rigid follow of everything below an edited bone
             p = par[b]

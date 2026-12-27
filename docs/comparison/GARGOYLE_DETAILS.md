@@ -96,3 +96,26 @@ Targets: hangar IoU >= 0.8 front/side/back, VS front >= 0.7, channel mismatch < 
 Lint: `uv run -q --no-project --with numpy python tools/blender/gargoyle_pose_lint.py [--moves 11,41]` (adapted from nova_pose_lint.py plus
 a wing-through-head test). It is a first-order check: the head sphere comes from the long hood, so shin/foot "head" hits in
 crumpled frames (m7, m2, m4) are partly false positives; read them with the sheets.
+
+## STEP 1 DONE: independent wing bones + wing poses on key frames
+
+Rig (`gargoyle_parts.py` BONES, `gargoyle.json` extra_bones): per wing `wing_root_{l,r}` (shoulder blade -> leading-spar joint W1,
+parent chest) -> `wing_mid_*` (W1 -> W2) -> `wing_tip_*` (W2 -> outer corner W3); `x_gargoyle_wing_*` keeps its name and rides on
+wing_root. The old wing geometry is split over the bones by name (`_WING_BONE`): tip = membrane_out, spar1, edge*, finger_a, rib0-2;
+mid = membrane_mid, joint_w1, top_claw*, finger_b/c, rib3-4; root = the rest. Same shapes, so the rest pose is unchanged.
+`gargoyle_wing_migrate.py` copies the old wing motion to the new bones in every pose (idle/old frames render the same, <200 px of
+8x renders differ), so the old library stays valid. Rebuild: `blender -b -P tools/blender/build_har.py -- gargoyle build/gargoyle --nofit`,
+`export_pose_proxy.py`, `gargoyle_wing_migrate.py`, install glb/blend/components.json.
+
+Targets: `gargoyle_wing_measured.json` = root/elbow(leading edge)/tip per wing for the key frames m1, m11, m31, m35, m48 (read off the
+red membrane mask of the sprite; two wings on the front views m31/m48, one on profile frames; m55 has no visible membrane, no
+target). `gargoyle_wing_targets.json` = the frames where the new wing pose beat the old one. Solver: `gargoyle_pose_overrides.py`
+(wrapper) -> `thorn_kick_overrides.solve_wings` (wing chain option; screen-plane 2-bone IK on root/mid with real bone lengths, membrane
+rolled face-on, `depth`, `tip_scale`, `tip_bend`, `roll` per frame; Thorn/Nova/Electra outputs verified byte-identical with cmp).
+
+Result (IoU sprite vs 3D, mean per move, old -> best-of old/new): m1 0.570 -> 0.570, m11 0.714 -> 0.714, m31 0.490 -> 0.506,
+m35 0.565 -> 0.567, m48 0.596 -> 0.596. Only 4 of 43 key frames use the new poses (m31 f2, f4 0.55->0.66, f5, m35 f4); on the others
+the old rigid wing scored higher because the CURRENT wing geometry is much smaller than the sprite's wings (span ~56 model px vs
+sprite half-span ~75 px, membrane hangs below the spar only): the poses point the right way (m48 wings spread V, m1 trailing) but
+cannot cover the sprite wing. Honest conclusion: the pose gain waits for PLAN STEP 2 (wing geometry), then re-run
+`gargoyle_pose_overrides.py` with a `--targets` of all measured frames and re-pick per frame.
