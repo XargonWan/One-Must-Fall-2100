@@ -14,9 +14,9 @@ Same-scale overlay IoU 0/54/90/180/270: 0.87 / 0.66 / 0.88 / 0.87 / 0.85 (mean 0
 | Chest flanks | red (S) fins down the chest sides, rows 25-34 | none | FIXED: S flank fins |
 | Face | gold (P) cheek plates beside the blue face | plain T helmet | FIXED: cheek plates |
 | Abdomen | stack of gold ribs | plain block | FIXED: 3 proud ribs |
-| Upper arm | ribbed blue rings | plain loft | FIXED: 4 armour rings |
+| Upper arm | smooth blue tube (NO rings: the sprite has none, see step 3) | smooth loft + elbow pin | FIXED step 3 |
 | Horns | thick crescent horns, curling tips | flat V crown | OPEN (silhouette already matches; curl not modelled) |
-| Forearm | red cone tapering to the sword mount | straight box | OPEN |
+| Forearm | cream cone tapering to the hilt | cone elbow -> hilt + thin pins | FIXED step 3 |
 | Knee | ribbed blue knee over the red greave | hex ball | OPEN |
 | Shins / feet / blades / shoulder spikes | match at this scale | | OK |
 
@@ -44,7 +44,7 @@ Sheet: `tools/comparison/har_sheet.py katana build/katana/mech out.png 0,3,5,10,
 | Cream shin greaves rows 67-81 | shin (S) | yes |
 | Blue feet rows 82-88 | foot (T) | yes |
 | Cream shoulder balls and spikes (rows 10-17) | sho_ball, spike (S) | yes |
-| Ribbed blue upper arms | upperarm + arm_rib0-3 (T) | yes |
+| Smooth blue upper arms | upperarm (T), elbow_pin, wrist_pin | yes |
 | Cream forearm cones, blue hand guard, cream hilt | forearm, hand, hilt | yes |
 | Swords: vertical cream lozenges, upper tip row 0, lower tip leaning in to row 42 | blade (S) | front yes; 54-deg view the blades sit ~2 px off |
 
@@ -116,3 +116,23 @@ Measured with `tools/comparison/katana_blade_measure.py` (S pixels of the turnta
 - Hangar overlay before -> after: front/back unchanged (IoU 0.49/0.45, hands top +22.8, w -12.2: the geometry is identical, the width deficit is the arm/forearm length, not the blade); repair VS IoU 0.40 -> 0.40, hands width +66 -> +43.5 px, hands top -23.8 -> -19.8. Note the sprite repair picture shows the blades as outward-swept spikes near hip height, not purely vertical, so upright is only a partial match.
 - Poses: unchanged (poses.json lists x_katana_blade_*, no rebase needed; blade rotation now follows the forearm instead of the hand, same rigid transform in the fights since the forearm and hand share rotation unless an override sets the hand). Unit tests: 181, 0 failures.
 - Next: arms/forearm length (width -12 px), repair-pose blade angle, pose-based spike lengths.
+
+### Step 3 done: arms and shoulders (katana_parts.py, no pose change)
+
+Measured with `tools/comparison/katana_arm_measure.py` (turntable f00/f10 channel maps, MECHLAB px, right arm = image left; f05 shows no arm, only the 19 px deep shoulder/body):
+
+| Part | Sprite (f00 = f10) | Model before | Model now |
+|---|---|---|---|
+| Shoulder ball + spike (S) | cols 42-49, rows 12-22, spike tip row 10 col 41-42 | ball r 3.6, half-length 2.5 | r 4.4, half-length 3.8 (+2.5 px per side across, +0.8 deep) |
+| Upper arm (T) | cols 26-41, smooth: rows 15-22 (8 thick), bulge rows 14-22 at col 32, 7 thick at col 26, no rings | 4 rib rings (arm_rib0-3), 7-8 thick | one smooth loft, 5 rings, rows 14.5-23 (8-8.5 thick), chamfer 1.4-1.7; ribs removed |
+| Elbow | col 24-26 (S/T mix, ~6 rows) | none | `elbow_pin` (T), 4 px long, r 4.0, cols 22.75-26.75, overlaps upper arm 2.25 px and forearm 2.75 px |
+| Forearm cone (S, cream) | cols 11-25, 6 thick (rows 17-22) tapering to 5 (rows 18-22) at the hilt | 25 -> 10.5, rows 16-22.8 -> 17.8-22 | 25.5 -> 9.0 (cone ends at the hilt), 6.6 -> 5.2 -> 4.0 thick |
+| Wrist / hand guard | col 9-11, T rows 18-19 | guard only | `wrist_pin` (T) r 3.2, cols 8.2-12.2, overlaps forearm 3.2 and hand box 2.0 px |
+| Hilt / blade pivot | hilt cols 0-9, blade axis col 7.5, row 19.5 | same | unchanged (bone `x_katana_blade_l/r` head still FC(7.5), FR(19.5)) |
+
+Hangar overlay (production HarStage3D, views 0/5/10) before -> after: front IoU 0.49 -> 0.49, side 0.79 -> 0.79, back 0.45 -> 0.45; arm channel mismatch front 22.2% -> 22.1%, back 20.1% -> 19.7% (the arm REGION mismatch in the audit, 27%/31%, counted the ribs and the S/T boundaries; now arms are smooth); shoulders width front -1.25 -> -0.5 px, back -1.75 -> 0.0 px; total width and hands top unchanged (-12.2 / -13.2 px, +22.8 / +23.8).
+Mechlab IoU (Blender render of the same glb vs sprite, `parts_overlay.py --render`): 0.857/0.855/0.852 -> 0.861/0.855/0.857 (views 0/5/10); zoomed arm strip rows 8-30: front 0.863 -> 0.872, back 0.852 -> 0.868.
+
+FINDING (why total width and hands top did not move): the hangar model is drawn at ~0.91-0.93 of the sprite scale for the whole HAR (width ratio model/sprite 0.910, height ratio 0.928; the same shrink is in every other HAR: jaguar 0.95/0.96, shadow 0.95/0.95, electra 0.90/0.95, shredder 0.91/0.92). The Blender mechlab render of the same glb is 137 px wide against the sprite's 136, the blade/hilt sit at col 7.5 like the sprite's, so the arms are NOT short in MECHLAB projection; only ~2 % of the 9 % deficit is Katana-specific. Lengthening the arms would shrink the rest further, because `turntable_draw_rect` derives the scale from the model radius, and would break the Blender match. The "hands" region numbers (top +22.8, width -12.2) come from a hands box defined by the outer sprite columns 7-15; the model blades lie at cols 13+ in the hangar render, so they miss that box: a hangar scale effect (HarStage3D.turntable_draw_rect, shared code, not touched here), not a hand offset. Open: check that scale rule per HAR (all models are 5-9 % small in the hangar).
+
+Poses to rebase: arms. None needed yet: bone names, heads/tails and the blade pivot are unchanged and no arm length changed, so poses.json stays valid (181 unit tests, 0 failures). Rebase arms only if a later step moves the elbow/wrist bones.

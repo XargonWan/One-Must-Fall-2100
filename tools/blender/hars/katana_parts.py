@@ -172,26 +172,30 @@ add("foot", "foot", loft("z", [
 ], T), both=True)
 
 # ================================================================ ARMS (T-pose along -y)
-# shoulder ball (S): rows 16-22 cols 44-49
-add("sho_ball", "upperarm", joint((0.0, FC(46.5), FR(19.5)), 3.6, "y", S, hl=2.5), both=True)
+# shoulder ball (S): rows 16-22 cols 44-49 (widened +2.5 px per side: r 3.6 -> 4.4, half-length 2.5 -> 3.8)
+add("sho_ball", "upperarm", joint((0.0, FC(46.5), FR(19.5)), 4.4, "y", S, hl=3.8), both=True)
 # shoulder spike (S): from the shoulder top (row 16.5 cols 44-49) up and out to the tip row 10 col 41
 add("spike", "upperarm", prism("x", -1.5, 1.5, [(FC(44.5), FR(17)), (FC(49), FR(17)), (FC(42), FR(9.8)),
                                                 (FC(41.2), FR(10.2))], S), both=True)
-# upper arm (T): cols 25-44 rows 15-22, ribbed (rings at the top edge of row 15)
+# upper arm (T): SMOOTH tube cols 25-44 (the sprite has no ribs): rows 15-22 (8 thick) with the sprite's slight
+# bulge at col 32 (rows 14-22) and the 7-row taper at the elbow (col 26); 16-sided-ish chamfer = round section
 add("upperarm", "upperarm", loft("y", [
-    (FC(44.5), rect(FR(22.5), FR(16.0), -3.5, 3.5, 1.0)),
-    (FC(24.5), rect(FR(22.5), FR(16.0), -3.5, 3.5, 1.0)),
+    (FC(44.5), rect(FR(22.5), FR(16.0), -3.6, 3.6, 1.5)),
+    (FC(38.0), rect(FR(23.0), FR(15.0), -4.0, 4.0, 1.7)),
+    (FC(32.0), rect(FR(23.0), FR(14.5), -4.0, 4.0, 1.7)),
+    (FC(26.0), rect(FR(23.0), FR(16.0), -3.6, 3.6, 1.5)),
+    (FC(24.5), rect(FR(22.8), FR(16.2), -3.4, 3.4, 1.4)),
 ], T), both=True)
-for _k, _c in enumerate((29, 33, 37, 41)):
-    add(f"arm_rib{_k}", "upperarm", loft("y", [
-        (FC(_c + 2), rect(FR(23.0), FR(15.0), -4.0, 4.0, 1.2)),
-        (FC(_c), rect(FR(23.0), FR(15.0), -4.0, 4.0, 1.2)),
-    ], T), both=True)
-# forearm cone (S): from the elbow (col 24, rows 16-22) to the wrist (col 10, rows 18-21.5)
+# forearm cone (S, cream): from the elbow (col 25, rows 16-22) to the hilt (col 9, rows 18-22, 5 thick)
 add("forearm", "forearm", loft("y", [
-    (FC(25.0), rect(FR(22.8), FR(16.0), -3.5, 3.5, 1.0)),
-    (FC(10.5), rect(FR(22.0), FR(17.8), -2.2, 2.2, 0.6)),
+    (FC(25.5), rect(FR(22.8), FR(16.2), -3.4, 3.4, 1.4)),
+    (FC(17.0), rect(FR(22.6), FR(17.4), -2.9, 2.9, 1.1)),
+    (FC(9.0), rect(FR(22.0), FR(18.0), -2.2, 2.2, 0.8)),
 ], S), both=True)
+# thin pin joints (T), 4 px long, overlapping BOTH limb parts by 2.25 px: elbow (upper arm ends col 24.5, forearm
+# starts col 25.5, pin cols 22.75-26.75) and wrist (forearm ends col 9, hand box cols 9-11, pin cols 8.2-12.2)
+add("elbow_pin", "forearm", joint((0.0, FC(24.75), FR(19.5)), 4.0, "y", T, hl=2.0), both=True)
+add("wrist_pin", "hand", joint((0.0, FC(10.2), FR(20.0)), 3.2, "y", T, hl=2.0), both=True)
 # hand guard (T): cols 9-11 rows 17-22
 add("hand", "hand", box((-2.6, FC(9), FR(22.5)), (2.6, FC(11), FR(17.0)), T, chamfer=0.5), both=True)
 # hilt (S): cols 0-9 rows 18-21 through the blade
