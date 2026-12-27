@@ -331,3 +331,44 @@ standing legs stay rigid and standing-length (mechlab authority); only the kick 
   f1 .54->.60, f2 .50->.57), m41 0.516 -> 0.517, other moves unchanged. The ankle lands on the traced sprite ankle by
   construction; the blend shows the boot over the sprite boot.
 - Not applied yet: Gargoyle m41 and Thorn m42 have the same clamped-reach problem and can use `"stretch": true` the same way.
+
+
+## General detail check against the original 2097 hangar turntable (all 20 views)
+
+Method: Blender `mechlab_render.py` (hull_s 1:1, exact MECHLAB camera) vs `reference/local/turntable/nova/c00..c19`, sheets of 5 views
+(sprite | model | diff) at 4x and 6x zoom crops (head rows 0-17, upper body 0-50, lower body 38-100); local only, contain sprites.
+Channel mismatch: `nova_chan_metric.py`. Views 0/3/5/10 before -> after: IoU 0.831/0.803/0.769/0.781 -> 0.831/0.802/0.779/0.782 (see run log below),
+channel mismatch 16.5/24.3/30.7/12.1 % -> 16.4/24.2/30.6/12.1 %. All-view IoU 0.77-0.84 (best 17-19, worst 5/6/10/14).
+
+| # | Part | View(s) | Sprite shows vs model | Sev. | Size | Status |
+|---|---|---|---|---|---|---|
+| 1 | Horns | 0-2, 17-19 | thin V horns reach row 0; model tips 1-2 px short and cut off (sprite-only red at both tips) | med | ~2x3 px each | fixed (taller, thicker tip) |
+| 2 | Fist / gauntlet end | 0-2, 17-19, 8-12 | sprite ends in a flat box-like gold gauntlet; model fist tapered to a rounded tip sticking out 1.5-2 px (green at both arm ends) | med | 2 px x 8 | fixed (flat p=3.6 end, 2 px shorter) |
+| 3 | Hip skirts | 0, 1, 10, 11, 9 | sprite angular side wings, outer edge wider at rows 38-46; model skirt 1.5 px narrower (red outside) | med | 1.5 px x 8 | fixed (outer edge +1.2 px) |
+| 4 | Helmet | 0, 3, 5, 15 | sprite helmet narrow and dark; model dome 0.4-0.6 px too wide (green rim) | low | 1 px | fixed (hw -0.4) |
+| 5 | Chin vent | 0 | painted slits in the sprite; model had a tiny extra box | low | 3x2 px | fixed (geometry removed; decoration = paint) |
+| 6 | Forearm | all | sprite forearm is a bevelled box with a segment line near the elbow; model is a superellipse tube with two gold rings (gold only at elbow and fist in the sprite) | med | 10 px long | not fixed (tube kept: owner rule round limbs; rings sit on sprite P bands) |
+| 7 | Fins | 0-2, 17-19 | sprite blades are sharper, longer, thinner at the tip and start closer to the head; model blades 1 px thick everywhere | low | 2-3 px | not fixed |
+| 8 | Shoulder plate | 3, 4, 14, 15 | sprite top face is a flat slab with a visible lower V lip; model plate has no lip (diff red under plate, side views) | med | 3 px x 20 | not fixed |
+| 9 | Chest / torso depth | 5, 6, 15, 16 | side views: sprite chest 13-20 % deeper at rows 24-45, bands 24-45 channel mismatch 46 % (side) | high | 2-3 px | not fixed |
+| 10 | Legs | 0, 3, 10 | sprite thighs taper hip -> knee with an inverted V gap; model legs near-parallel with a green outer rim 1 px | low | 1 px | not fixed |
+| 11 | Boots / cuffs | 2, 3, 12, 13 | sprite boot is a bright pointed wedge with a white toe; model boot a flat slab, cuff wings simpler | med | 3-4 px | not fixed |
+| 12 | Back view chest | 10, 11 | model shows a gold glyph on the red back; sprite back has plates with a different pattern | med | 8x6 px | not fixed |
+| 13 | Rear spikes | 4, 14 | red spikes present in both; sprite spikes 1 px longer | low | 1 px | not fixed |
+| 14 | Neck | 5, 15 | hidden in sprite and model | none | - | ok |
+| 15 | Upper arms | all | match (red tubes, gold elbow) | none | - | ok |
+
+### Repair bay (VS.BK anim 5, checked first; `hangar_overlay.py` + `set_repair_pose`) — merged into the table above as R1-R8
+Source column for the table above: items 1-5 seen in TURNTABLE (20 views); 2/3/4/10/11 also in REPAIR; 6-13 TURNTABLE.
+Repair-bay IoU 0.495 (arms 48 deg straight rods) -> **0.621** (upper arm 42 deg + forearm hanging down). Channel mismatch 39.4 -> 37.4 %.
+
+| # | Part | Source | Sprite vs model | Sev. | Size | Status |
+|---|---|---|---|---|---|---|
+| R1 | Arm pose | REPAIR | sprite arms are bent: upper arm out-down, forearm hangs vertical at the elbow; the procedural pose made straight rods 48 deg out (model 41 px too wide, hands 13 px too high) | high | ~30 px | fixed (`set_repair_pose(arm, fore_down)`, Nova 42 deg + forearm down; REPAIR_FOREARM_DOWN) |
+| R2 | Fins | REPAIR | sprite fins show as dark spikes fanning up behind the head; model fins are two long wings sticking 10 px out sideways (green outside) | med | 10 px | not fixed |
+| R3 | Forearm width | REPAIR | sprite forearm/gauntlet is ~30 % wider and shorter; model tube slimmer (red outside) | med | 4 px | not fixed |
+| R4 | Head | REPAIR | head channel mismatch 74 %: sprite head dark/T with red slits, model blue dome with gold jaw (paint regions differ) | med | 12x12 px | not fixed |
+| R5 | Thighs | REPAIR | thigh channel mismatch 63 %: sprite upper legs have angular red/T plates, model plain tubes with gold knee pads at other rows | med | 10x20 | not fixed |
+| R6 | Chest / waist | REPAIR | chest 39 %, waist 43 % mismatch: sprite has dark ribbed (grille) bands at the waist and above the hips; model smooth blue | med | 40x6 | not fixed (painted detail) |
+| R7 | Hip skirts | REPAIR | sprite skirts are angular wings; model flat plates, ~1.2 px wider after fix | low | 2 px | partly fixed |
+| R8 | Crotch gap | REPAIR | model fills the gap between the legs (green strip) | low | 3x20 | not fixed |

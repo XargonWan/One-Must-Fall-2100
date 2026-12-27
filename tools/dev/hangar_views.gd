@@ -14,6 +14,7 @@ var views: PackedInt32Array = [0, 3, 5, 10, 15]
 var out_dir: String = "/tmp/hangar_views"
 var sign_: float = 1.0
 var arm: float = 48.0
+var fore: bool = false
 
 
 func _initialize() -> void:
@@ -24,6 +25,8 @@ func _initialize() -> void:
 			out_dir = a.substr(6)
 		elif a.begins_with("--sign="):
 			sign_ = float(a.substr(7))
+		elif a == "--fore":
+			fore = true
 		elif a.begins_with("--arm="):
 			arm = float(a.substr(6))
 		elif a.begins_with("--box="):
@@ -74,7 +77,7 @@ func _make(grey: bool, repair: bool) -> HarStage3D:
 				id = k
 	st.set_har(id, [0, 0, 0], false, ramp(grey))
 	if repair:
-		st.set_repair_pose(arm)
+		st.set_repair_pose(arm, fore)
 	else:
 		# the hangar spins the model at its library yaw; the MECHLAB frame 0 is the pure FRONT view
 		st._model.basis = HarView3D.view_basis(90.0, true)

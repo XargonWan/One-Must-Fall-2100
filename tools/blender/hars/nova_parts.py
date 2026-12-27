@@ -100,8 +100,8 @@ def yl(secs, ch, z, x=0.5, n=12, p=2.0):
 # at row 0 cols 56 / 84
 _HEAD = [  # narrower than the first pass: sprite helmet T+S rows 4-9 is cols 18-29 (hw ~6-7.5), horns carry the width
     (FT(12.0), 4.6, -6.8, 6.0, 2.4),
-    (FB(9.0), 5.6, -7.8, 7.4, 2.4),
-    (FB(5.5), 5.8, -8.2, 7.6, 2.4),
+    (FB(9.0), 5.6, -7.8, 7.0, 2.4),
+    (FB(5.5), 5.8, -8.2, 7.2, 2.4),
     (FT(3.0), 5.2, -7.6, 6.8, 2.4),
     (FT(0.9), 3.2, -5.4, 4.4, 2.4),
 ]
@@ -121,7 +121,7 @@ def _head_x(y, z):
 
 
 # horns: flat swept blades (sprite view 0: tip row 0 col 56/84, base on the helmet sides rows 6-9), rooted in the helmet
-_hp = [(-13.6, FT(0.0)), (-12.0, FT(0.8)), (-5.4, FT(9.6)), (-4.4, FT(8.4)), (-8.0, FT(4.0))]
+_hp = [(-14.4, FT(-0.6)), (-12.6, FT(0.6)), (-5.4, FT(9.6)), (-4.4, FT(8.4)), (-8.2, FT(3.4))]
 add("horn", "head", ploft("x", [(-2.6, [(y * 0.97, z) for y, z in _hp]), (-2.0, _hp), (-0.2, _hp),
                                  (0.4, [(y * 0.97, z) for y, z in _hp])], T), both=True)
 
@@ -141,9 +141,7 @@ add("ear", "head", yl([(-6.4, 1.9, 2.6), (-7.6, 2.0, 2.7), (-8.2, 1.5, 2.0)], P,
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.7, 2.4), (FT(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FT(9.7), 5.9, -8.0, 7.7, 2.4)], P))
-add("vent", "head", ploft("x", _plate_vent := [(4.6, [(-1.7, FT(10.1)), (1.7, FT(10.1)), (1.3, FB(11.0)), (-1.3, FB(11.0))]),
-                                               (6.3, [(-1.7, FT(10.1)), (1.7, FT(10.1)), (1.3, FB(11.0)), (-1.3, FB(11.0))]),
-                                               (6.6, [(-1.4, FT(10.3)), (1.4, FT(10.3)), (1.0, FB(10.8)), (-1.0, FB(10.8))])], T))
+# chin vent: painted detail (sprite rows 10-11 T slits), no geometry
 add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6)], T, n=10))
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
@@ -172,9 +170,9 @@ add("abdomen", "spine", zl([
 # over the thigh (col 61), flaring out; side x 8.7..-3.3
 add("skirt", "thigh", ploft("z", [
     (FB(50.4), rect(-0.8, 4.4, YL(58.5), YL(60.5), 0.8)),
-    (FB(46.0), rect(-1.4, 5.2, YL(55.0), YL(61.0), 1.0)),
-    (FB(42.5), rect(-1.6, 5.6, YL(52.0), YL(61.5), 1.2)),
-    (FT(37.5), rect(-1.6, 5.2, YL(51.5), YL(62.0), 1.2)),
+    (FB(46.0), rect(-1.4, 5.2, YL(54.0), YL(61.0), 1.0)),
+    (FB(42.5), rect(-1.6, 5.6, YL(50.8), YL(61.5), 1.2)),
+    (FT(37.5), rect(-1.6, 5.2, YL(50.5), YL(62.0), 1.2)),
     (FT(36.2), rect(-1.2, 4.4, YL(51.5), YL(62.0), 0.8)),
 ], T), both=True)
 
@@ -224,8 +222,8 @@ add("forearm", "forearm", yl([(-36.2, 4.4, 4.6), (-37.2, 5.0, 5.0), (-58.0, 5.6,
                              Z_SHO, n=12, p=3.5), both=True)
 add("wrist", "forearm", yl([(-57.4, 5.9, 5.8), (-58.2, 6.2, 6.1), (-60.6, 6.2, 6.1), (-61.2, 5.6, 5.5)], P, Z_SHO, n=12, p=3.5),
     both=True)
-add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.0, 4.0), (-67.8, 3.8, 3.8), (-69.2, 2.8, 2.8)], P, FR(17.5),
-                       n=12, p=3.0), both=True)
+add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.2, 4.0), (-66.6, 4.0, 3.8), (-67.6, 3.4, 3.2)], P, FR(17.5),
+                       n=12, p=3.6), both=True)
 
 # ---------------------------------------------------------------- legs (y -6.3, x 1.2): red thigh rows 43-57 (r 4),
 # gold knee pad rows 58-63 (front), blue shin rows 60-71 (r 4), red ankle cuff rows 72-80 flaring, blue boot

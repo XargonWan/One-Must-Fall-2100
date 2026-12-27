@@ -382,7 +382,8 @@ static func _make_platform(r: float, t: float) -> Node3D:
 var repair: bool = false
 
 
-func set_repair_pose(arm_deg: float) -> void:
+## fore_down: the forearm hangs straight down from the elbow (sprite arms bent like Nova's), not a straight rod.
+func set_repair_pose(arm_deg: float, fore_down: bool = false) -> void:
 	repair = true
 	if _blob != null: # hangs in the repair cage: no floor contact
 		_blob.visible = false
@@ -417,6 +418,15 @@ func set_repair_pose(arm_deg: float) -> void:
 			var o: Vector3 = _rest[b].origin
 			var d: Vector3 = q * (o - piv) + piv - o
 			var bq: Quaternion = q
+			if fore_down:
+				var q2: Quaternion = Quaternion((q * dir).normalized(), down)
+				var el: Vector3 = q * (_rest[fa].origin - piv) + piv
+				var fp: int = b
+				while fp >= 0 and fp != fa:
+					fp = _sk.get_bone_parent(fp)
+				if fp == fa:
+					d = q2 * (q * (o - piv) + piv - el) + el - o
+					bq = q2 * q
 			# arm blades (x_*_blade_*) stay upright like the sprite's: follow the hilt, do not rotate
 			if _sk.get_bone_name(b).begins_with("x_") and "_blade_" in _sk.get_bone_name(b):
 				bq = Quaternion.IDENTITY
