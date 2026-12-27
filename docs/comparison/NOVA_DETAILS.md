@@ -155,3 +155,33 @@ chest V plate, codpiece strip and helmet visor are thin appliqué plates (`chest
 
 Leg band mismatch 49/43/30/36% -> 11/18/15/6%. Open: ankle-cuff wings (S) and boot top band, per-quad paint is blocky in game, 3/4 and side head/chest.
 Tests: 180 tests, 0 failures.
+
+
+## Face and details pass (audit #11)
+
+Evidence (local only): sprite head crops at 8-10x from turntable views 0/3/5/10/15 (`reference/local/turntable/nova/c*.png`, `f*.json` channel rows)
+and fight frames m11 f0, m42 f1, m41 f1, m32 f0, m48 f3, m43 f1; model crops from `mechlab_render.py` at the same scale.
+The head is only ~16 px tall in the sprite, so the HD was not needed and nothing was taken from it.
+
+Sprite, in words:
+- **Helmet**: dark rounded dome (T), rows 2-12, narrow: T+S block cols 18-29 (hw ~6-7.5), small flat crest (T) rows 2-3 centre; back view: dome T with two small red (S) tips at the top corners (rows 0-2) and vertical gold strips at the sides.
+- **Eyes**: 2, red (S channel), slanted slits, not round: outer top at row 4 (cols 18-19 / 26-28) running down-inward to row 8-9 (cols 20-22 / 25-26), a V converging down on a dark T nose ridge. No glow pixels or lighter ring in the sprite (the green dots in the fight PNGs are the extractor's markers on joints/edges, spread over the whole body), so NO glow channel: the eyes use the normal S channel (switch the eye parts to `G` in `nova_parts.py` if the owner wants glow like Chronos).
+- **Horns**: two thin flat blades, tip row 0 (cols 56/84), sweeping down-in to the helmet sides at rows 8-9, behind the gold fins. **Fins** are the wide gold blades (already modelled).
+- **Cheek/ear**: gold (P) lens at each helmet side, rows 6-11. **Lower face / collar**: gold P band rows 9-11 under the dark face with dark T vents (centre T chin patch); neck T, mostly hidden by the shoulder plate. No separate mouth grille is resolvable.
+
+| Feature | Before | Now |
+|---|---|---|
+| Helmet width | hw 9.6-9.8, big round bowl | hw 7.4-7.6, narrower, crest kept |
+| Eyes | painted blocky red patch + red visor plate (`visor`) | chain of 9 small lenses per eye forming a slanted slit on the helmet surface, S channel (`eye0..8`); `visor` removed |
+| Horns | short round cones | flat swept blades rooted in the helmet (`horn`) |
+| Ear lenses | paint only | gold discs `ear` |
+| Jaw/collar, chin vent | none | gold `jaw` band + dark `vent` plate |
+| Ankle-cuff wings | none | thin red swept plates `wing_o/wing_i` on the cuff |
+| Head paint | auto-painted P/S patches (blocky) | head/neck T only, details are real parts |
+
+Tried and rejected: gold wrist ring (`wrist`) and shoulder-plate trim strips: the sprite forearm is T up to the fist and the trim has no own colour; the wrist ring raised the channel mismatch from 19.0 to 21.6%, the trim changed nothing visible. Both removed. Hip skirts unchanged (still boxier than the HD wings; no extra evidence in the sprite).
+
+Mechlab 0/3/5/10, same-scale parts projection (`nova_chan_metric.py nova`), before -> after:
+IoU 0.740/0.687/0.607/0.690 -> 0.731/0.682/0.591/0.683 (mean 0.681 -> 0.672; the narrower helmet and cuff wings cost ~0.01);
+channel mismatch 14.7/24.0/26.9/10.3 -> 15.4/24.8/28.6/10.8 (mean 19.0 -> 19.9; the face band is now mostly T with small red slits, where the sprite has wider S patches). The face now reads like the sprite by eye (slanted red eyes, V horns, gold jaw), the metric does not reward it. In-game check: `pose_strip.gd --har=nova --moves=11,42 --colors=2,7,12` clean (no floating parts); head at 1x in game is ~16 px so detail is only visible in the hangar/mechlab turntable. Tests: 180 tests, 0 failures.
+Open: animation poses (separate job), side-view head depth, mouth vents beyond the chin plate.

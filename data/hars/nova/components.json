@@ -52,9 +52,9 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 797,
-    "primary": 245,
-    "secondary": 167
+    "tertiary": 995,
+    "primary": 307,
+    "secondary": 324
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,8 +76,8 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "primary": 1333,
-    "tertiary": 2601,
+    "primary": 1312,
+    "tertiary": 2622,
     "secondary": 780
    },
    "material": "nova_torso_paint",
@@ -142,7 +142,7 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "secondary": 793,
+    "secondary": 913,
     "tertiary": 2182,
     "primary": 297
    },
@@ -190,7 +190,7 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "secondary": 773,
+    "secondary": 893,
     "tertiary": 2199,
     "primary": 300
    },

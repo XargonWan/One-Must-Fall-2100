@@ -98,19 +98,52 @@ def yl(secs, ch, z, x=0.5, n=12, p=2.0):
 # ---------------------------------------------------------------- head: round helmet rows 2-12 (hw 7-8), crest on
 # top (rows 2-3 cols 67-74), red face + gold ear lenses painted; V horns from the helmet sides up-out to the tips
 # at row 0 cols 56 / 84
-add("head", "head", zl([
-    (FT(12.0), 4.8, -7.4, 7.0, 2.4),
-    (FB(9.0), 6.0, -8.6, 9.6, 2.4),
-    (FB(5.5), 6.2, -9.0, 9.8, 2.4),
-    (FT(3.0), 5.4, -8.2, 8.6, 2.4),
-    (FT(0.9), 3.2, -6.0, 5.0, 2.4),
-], T))
+_HEAD = [  # narrower than the first pass: sprite helmet T+S rows 4-9 is cols 18-29 (hw ~6-7.5), horns carry the width
+    (FT(12.0), 4.6, -6.8, 6.0, 2.4),
+    (FB(9.0), 5.6, -7.8, 7.4, 2.4),
+    (FB(5.5), 5.8, -8.2, 7.6, 2.4),
+    (FT(3.0), 5.2, -7.6, 6.8, 2.4),
+    (FT(0.9), 3.2, -5.4, 4.4, 2.4),
+]
+add("head", "head", zl(_HEAD, T))
 add("crest", "head", zl([(FT(2.0), 4.0, -4.6, 4.4, 3.0), (FT(0.2), 2.8, -3.6, 3.4, 3.0)], T, n=8))
-add("horn", "head", ploft("z", [
-    (FT(6.5), ering(0.6, -8.8, 2.2, 2.4, 6)),
-    (FT(3.0), ering(0.6, -11.0, 1.5, 1.6, 6)),
-    (FT(0.0), ering(0.6, -12.8, 0.9, 0.9, 6)),
-], T), both=True)
+
+
+def _head_x(y, z):
+    """front surface x of the head loft at height z (superellipse sections interpolated)."""
+    zs = [s[0] for s in _HEAD]
+    k = max(0, min(len(_HEAD) - 2, sum(1 for q in zs if q <= z) - 1))
+    a, b = _HEAD[k], _HEAD[k + 1]
+    u = max(0.0, min(1.0, (z - a[0]) / (b[0] - a[0])))
+    xf, xb, hw = (a[i] + (b[i] - a[i]) * u for i in (1, 2, 3))
+    cx, rx = (xf + xb) / 2, (xf - xb) / 2
+    return cx + rx * max(0.0, 1.0 - (abs(y) / hw) ** 2.4) ** (1 / 2.4)
+
+
+# horns: flat swept blades (sprite view 0: tip row 0 col 56/84, base on the helmet sides rows 6-9), rooted in the helmet
+_hp = [(-13.6, FT(0.0)), (-12.0, FT(0.8)), (-5.4, FT(9.6)), (-4.4, FT(8.4)), (-8.0, FT(4.0))]
+add("horn", "head", ploft("x", [(-2.6, [(y * 0.97, z) for y, z in _hp]), (-2.0, _hp), (-0.2, _hp),
+                                 (0.4, [(y * 0.97, z) for y, z in _hp])], T), both=True)
+
+# EYES: sprite view 0 shows two slanted RED (S) slits, outer top row 4 (cols 18-19 / 26-28) to inner bottom row 8-9
+# (cols 20-22 / 25-26), a V converging down on the T nose ridge; no glow/colour difference in the sprite, so plain S.
+# Built as a chain of small lenses sitting on the helmet surface (follow its curvature).
+for _i in range(9):
+    _u = _i / 8.0
+    _y, _z = -(4.8 - 3.2 * _u), FR(4.4 + 4.2 * _u)
+    _xs = _head_x(_y, _z)
+    _r = 1.35 - 0.3 * _u
+    add(f"eye{_i}", "head", ploft("x", [
+        (_xs - 0.9, ering(_y, _z, _r, 0.95, 8)), (_xs + 0.05, ering(_y, _z, _r, 0.95, 8)),
+        (_xs + 0.5, ering(_y, _z, _r * 0.55, 0.5, 8))], S), both=True)
+# ear lenses: gold (P) discs on the helmet sides (sprite P rows 6-11 flanking the face), rooted in the helmet
+add("ear", "head", yl([(-6.4, 1.9, 2.6), (-7.6, 2.0, 2.7), (-8.2, 1.5, 2.0)], P, FR(8.4), x=-1.2, n=10), both=True)
+# jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
+add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.7, 2.4), (FT(10.4), 6.1, -8.2, 8.0, 2.4),
+                       (FT(9.7), 5.9, -8.0, 7.7, 2.4)], P))
+add("vent", "head", ploft("x", _plate_vent := [(4.6, [(-1.7, FT(10.1)), (1.7, FT(10.1)), (1.3, FB(11.0)), (-1.3, FB(11.0))]),
+                                               (6.3, [(-1.7, FT(10.1)), (1.7, FT(10.1)), (1.3, FB(11.0)), (-1.3, FB(11.0))]),
+                                               (6.6, [(-1.4, FT(10.3)), (1.4, FT(10.3)), (1.0, FB(10.8)), (-1.0, FB(10.8))])], T))
 add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6)], T, n=10))
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
@@ -181,9 +214,6 @@ add("chest_plate", "chest", ploft("x", _plate(6.9, 7.9, 8.4, [(-5.0, FT(24.0)), 
                                                               (-1.2, FB(28.5))]), P))
 add("codpiece", "spine", ploft("x", _plate(4.6, 6.0, 6.5, [(-4.2, FT(32.0)), (4.2, FT(32.0)), (4.2, FB(41.5)),
                                                            (-4.2, FB(41.5))]), P))
-add("visor", "head", ploft("x", _plate(4.2, 5.6, 6.4, [(-5.6, FT(5.0)), (5.6, FT(5.0)), (5.0, FB(9.2)),
-                                                       (-5.0, FB(9.2))]), S))
-
 # ---------------------------------------------------------------- arms (Z_SHO): red upper arm cols 37-48 rows
 # 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
 # far end), gold fist cols 0-7 rows 15-22
@@ -210,6 +240,11 @@ add("knee", "shin", ploft("z", [(Z_KNEE - 4.0, rect(XL - 3.8, XL + 5.0, -Y_LEG -
 add("shin", "shin", leg([(Z_ANKLE - 0.5, 4.2, 4.6), (Z_KNEE + 2.5, 4.8, 5.2)], T, p=2.4), both=True)
 add("cuff", "foot", leg([(Z_ANKLE - 5.0, 5.4, 5.4), (Z_ANKLE - 1.5, 5.0, 5.0), (Z_ANKLE + 1.5, 4.0, 4.2)], S, n=14, p=3.2),
     both=True)
+# ankle-cuff wings: thin red plates swept back on both sides of the cuff (HD wings are angular), rooted in the cuff;
+# ring coords of a y loft are (z, x)
+_wg = [(Z_ANKLE - 4.5, XL + 2.0), (Z_ANKLE - 3.2, XL - 3.8), (Z_ANKLE + 2.8, XL - 9.0), (Z_ANKLE + 2.8, XL + 3.0)]
+for _nm, _y0, _y1 in (("wing_o", -Y_LEG - 4.0, -Y_LEG - 5.9), ("wing_i", -Y_LEG + 4.0, -Y_LEG + 5.9)):
+    add(_nm, "foot", ploft("y", [(_y0, _wg), (_y1, _wg)], S), both=True)
 add("boot", "foot", ploft("z", [
     (Z_SOLE, rect(XL - 6.4, XL + 8.6, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.8)),
     (Z_SOLE + 4.0, rect(XL - 6.2, XL + 8.0, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.8)),
@@ -223,7 +258,8 @@ _LOWER = ("thigh", "shin", "foot")
 PARTS = [(n, b, ([[v[0] + (0.8 if b.startswith(_LOWER) else X_UP), v[1], v[2]] for v in V], F, C))
          for n, b, (V, F, C) in PARTS]
 BONES = {b: tuple((h[0] + (0.8 if b.startswith(_LOWER) else X_UP), h[1], h[2]) for h in ht) for b, ht in BONES.items()}
-_PAINTED = {"head", "crest", "horn", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
-            "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece", "visor"}
+_PAINTED = {"head", "crest", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
+            "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece"}
 _PAINTED |= {n + s for n in list(_PAINTED) for s in ("_r", "_l")}
-PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={n: "TSP" for n in _PAINTED})
+PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={**{n: "TSP" for n in _PAINTED},
+                                                    **{n + s: "T" for n in ("head", "neck") for s in ("", "_r", "_l")}})
