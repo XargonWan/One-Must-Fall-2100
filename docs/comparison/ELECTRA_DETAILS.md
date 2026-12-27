@@ -193,3 +193,11 @@ nova_chan_metric (mismatch / IoU) views 0/3/5/10, before -> after: 7.5/22.3/27.8
 Hangar overlay IoU 0/3/5/10: .62/.51/.78/.64 -> .61/.51/.78/.64; chan 15/29/33/17% -> 16/37/25/17% (side -8, view 3 +8: flanks show at 54 deg).
 Strips `--colors=0,13,1` (m11, m42): one smooth blue shield, cream V flanks, dot visible; training shot shows the same. Tests: 180 tests, 0 failures.
 Not fixed: hangar shield width/height (hangar camera scale, not the model; MECHLAB shield outline matches within 1 px), side-view S still ~20%.
+
+## Hips stay connected in kick poses (connectivity audit)
+
+har_connectivity.py (electra): 6 posed joint-states over 0.5 px, all pelvis>thigh (m41 f2 thigh_l 6.0 px, m42 f0 thigh_r 2.39 px; rest gap 0).
+Cause: electra_pose_overrides.py started each leg IK at the thigh position of the OLD fit (hip offset ~1 unit away from the pelvis) and
+`slide` in electra_kick_targets.json let the hip travel up to 24 px more. Fix: IK hip starts where the pelvis carries it, `slide` = 1 px on every
+kick leg target (41:2/3, 42:0-3 re-solved). Model/glb unchanged (turntable IoU identical). Result: 0 posed states over 0.5 px, worst gap 0.
+The kicking leg reaches slightly shorter than the sprite target (hip no longer slides); strips m41/m42 viewed, legs leave the hips and extend.

@@ -58,7 +58,10 @@ def main(out, only=None):
                 assign = [min("lr", key=lambda s: cost(t, s)) for t in targets]
             for t, s in zip(targets, assign):
                 n1, n2, n3 = f"{b1}_{s}", f"{b2}_{s}", f"{b3}_{s}"
-                S0 = scr(P0[n1])
+                # hip starts where the parent bone carries it (not where the old fit left it), so the thigh
+                # stays joined to the pelvis; only the explicit `slide` may move it away
+                pn = par[n1]
+                S0 = scr(P0[pn] + R0[pn] @ (H[n1] - H[pn])) if grp == 0 and pn else scr(P0[n1])
                 L1, L2 = np.linalg.norm(H[n2] - H[n1]), np.linalg.norm(H[n3] - H[n2])
                 S = S0.copy()
                 if "hip" in t:
