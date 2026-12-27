@@ -222,6 +222,17 @@ add("chest_v", "chest", loft("z", [
                                              *((y0 + _IN, y1 - _IN) if y0 is not None else (_VY[r][0] + _IN, _VY[r][1] - _IN)), rd * 0.5))
     for r, c, y0, y1, rd in _VROWS
 ], P))
+# SOLID CHEST CORE (T): the sprite torso is ONE block under the emblem. Its outer edge follows the struts' outer
+# edge (so no diagonal slit between V plate/shell and struts), its front stays below the shell/V, its back is the
+# shell's back; it overlaps the yoke (rows 16-21), the shell and the waist (rows 33-37) by >= 3 px, so nothing
+# can be seen through or into the chest from any yaw (front, 3/4, side, back, below).
+add("chest_core", "chest", loft("z", [
+    (FTX(36.5, XF(8)), rect(XF(8), XB(14), -6.5, 6.5, 1.0)),
+    (FTX(33, XF(7)), rect(XF(7), XB(14), -8.5, 8.5, 1.0)),
+    (FTX(28, XF(6.5)), rect(XF(6.5), XB(14), -12.5, 12.5, 1.0)),
+    (FTX(22, XF(6)), rect(XF(6), XB(15), -19.5, 19.5, 1.0)),
+    (FTX(16, XF(6)), rect(XF(6), XB(17), -19.5, 19.5, 1.0)),
+], T))
 # side struts (T) of the V torso: row 23 cols 55-68 -> row 33 cols 66-72, joining at the waist (rows 34-36)
 add("strut", "chest", loft("z", [  # back faces kept in front of the V's back (f10 shows red between them)
     (FB(36), rect(XF(10), XB(13), YL(68), -1.0, 0.6)),
