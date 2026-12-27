@@ -305,12 +305,19 @@ add("spallina", "chest", loft("z", [
     (FZ(30.0, X_PIL), ell(X_PIL, _sy, 6.6, 7.6, 16, 0.0)), (FZ(27.5, X_PIL), ell(X_PIL, _sy, 6.3, 7.3, 16, 0.0)),
     (FZ(25.5, X_PIL), ell(X_PIL, _sy, 5.2, 6.2, 16, 0.0)), (FZ(24.0, X_PIL), ell(X_PIL, _sy, 3.8, 4.6, 16, 0.0)),
     (FZ(23.3, X_PIL), ell(X_PIL, _sy, 2.6, 3.2, 16, 0.0))], T), both=True)
-add("spallina_step1", "chest", loft("z", [
-    (FZ(30.5, X_PIL), rect(X_PIL - 5.0, X_PIL + 5.0, Y_PIL - 12.0, Y_PIL - 2.0, 1.2)),
-    (FZ(26.3, X_PIL), rect(X_PIL - 4.4, X_PIL + 4.4, Y_PIL - 11.2, Y_PIL - 2.0, 1.2))], T), both=True)
-add("spallina_step2", "chest", loft("z", [
-    (FZ(31.0, X_PIL), rect(X_PIL - 4.2, X_PIL + 4.2, Y_PIL - 16.0, Y_PIL - 9.0, 1.0)),
-    (FZ(27.4, X_PIL), rect(X_PIL - 3.6, X_PIL + 3.6, Y_PIL - 15.2, Y_PIL - 9.0, 1.0))], T), both=True)
+# WING PLATES (owner annotation, FLAIL_DETAILS.md): the slab edge flares into a thin curved fairing swept UP and BACK
+# beside each pillar foot (view 0: cols 19-35, crest ~2.5 rows over the slab top at row 28; view 5: swept toward the rear
+# edge; view 17: cream S rim along the outer edge). Stations run outward along y; each ring is a 2.2 px thick shell whose
+# top rises and whose depth window slides rearward (smaller x); first station is buried >= 2 px in the slab.
+_WP = [  # (sprite col, top row, front x col, rear x col)
+    (36.0, 28.6, 12.0, 30.0), (31.0, 27.4, 13.5, 30.5), (26.0, 26.4, 15.5, 31.0), (22.0, 25.6, 18.0, 31.5), (19.0, 25.2, 20.5, 32.0)]
+_WPL = []
+for _c, _r, _f, _b in _WP:
+    _WPL.append((FY(_c), rect(FZ(_r, X_PIL), FZ(_r + 2.4, X_PIL), SX(_f), SX(_b), 0.9)))
+add("wing_plate", "chest", loft("y", _WPL, T), both=True)
+# cream S tip: the outer rim of the plate (thin band, buried 1.6 px in the plate end, swept back with it)
+add("wing_tip", "chest", loft("y", [(FY(21.0), rect(FZ(25.6, X_PIL), FZ(27.8, X_PIL), SX(19.5), SX(31.8), 0.7)),
+                                      (FY(17.8), rect(FZ(25.4, X_PIL), FZ(27.4, X_PIL), SX(22.5), SX(32.0), 0.7))], S), both=True)
 add("pil_ball", "chest", ball((X_PIL, Y_PIL, FZ(2.8, X_PIL)), 3.1, T, 10, 6), both=True)
 add("pil_collar", "chest", loft("z", [(FZ(34.0, X_PIL), ell(X_PIL, Y_PIL, 2.4, 2.4, 8)),
                                               (FZ(26.5, X_PIL), ell(X_PIL, Y_PIL, 1.9, 1.9, 8))], S), both=True)
