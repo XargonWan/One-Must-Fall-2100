@@ -79,6 +79,9 @@ func _ready() -> void:
 	if UpdateLogic.available(UpdateLogic.build_info()) or UpdateLogic.test_override(UpdateLogic.build_info(), OS.get_cmdline_user_args()) != "":
 		var up: Updater = Updater.new() # CI rolling/official builds only; frees itself otherwise
 		up.idle_check = _menu_idle
+		up.hold = true # ASK mode and manual checks wait for UPDATE NOW on the update screen
+		up.progress_changed.connect(_on_update_progress)
+		_updater = up
 		add_child(up)
 	if IntroOverlay.should_show():
 		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
@@ -92,7 +95,9 @@ func _ready() -> void:
 	CodexEvents.apply_dev_flags(OS.get_cmdline_user_args())
 	CodexToast.show_pending(self) # discoveries made during the last match
 	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
+		if a.begins_with("--update-screen="): # dev: fake-data update screen (=checking|available|downloading|...; --progress=0.42)
+			open_update_screen(true)
+		elif a.begins_with("--config-menu"): # dev: open CONFIGURATION directly (=video|graphics|audio)
 			_open_config(a.get_slice("=", 1) if "=" in a else "video")
 		elif a.begins_with("--story="): # dev: play a story directly (--story-page=N, 1-based)
 			var pg: int = 0
@@ -106,6 +111,46 @@ func _ready() -> void:
 
 var _config: ConfigMenu
 var _codex: Codex
+var _updater: Updater
+var _upd_screen: UpdateScreen
+var _upd_later: bool = false ## LATER pressed: no more auto-prompts this session
+var _upd_pending: bool = false
+
+
+## Opens the update screen. `fake` = dev preview with fake data (--update-screen=); otherwise it shows the
+## real Updater (CONFIGURATION > CHECK FOR UPDATE starts a manual check and lands here; local builds
+## without an updater get the DISABLED screen).
+func open_update_screen(fake: bool = false, manual: bool = false) -> void:
+	if _upd_screen != null:
+		return
+	_upd_screen = UpdateScreen.new()
+	if not fake:
+		if _updater != null:
+			_upd_screen.bind(_updater)
+		else:
+			_upd_screen.prog = UpdateView.fake("local")
+	_upd_screen.closed.connect(_on_update_closed)
+	add_child(_upd_screen)
+	if manual and _updater != null:
+		_updater.check_now()
+
+
+func _on_update_closed(later: bool) -> void:
+	_upd_screen = null
+	_upd_later = _upd_later or later
+
+
+## Auto-prompt: a found update opens the screen once the menu is idle (never over the intro); LATER or
+## CLOSE silences it for the session. Silent failures at startup never open it.
+func _on_update_progress(p: UpdateProgress) -> void:
+	if p.state == UpdateProgress.S.AVAILABLE and _updater != null and _updater.state == Updater.St.OFFER and not _upd_later:
+		_upd_pending = true
+
+
+func _poll_update_prompt() -> void:
+	if _upd_pending and _upd_screen == null and _menu_idle():
+		_upd_pending = false
+		open_update_screen()
 
 
 func _open_codex(har_name: String = "", with_help: bool = false) -> void:
@@ -179,6 +224,7 @@ func _play_music() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_poll_update_prompt()
 	queue_redraw()
 
 

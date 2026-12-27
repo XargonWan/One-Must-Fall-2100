@@ -8,7 +8,10 @@ extends Control
 
 signal progress_changed(prog: UpdateProgress)
 
-enum St { IDLE, CHECKING, DOWNLOADING, READY, COUNTDOWN, INSTALLING, DONE }
+enum St { IDLE, CHECKING, DOWNLOADING, READY, COUNTDOWN, INSTALLING, DONE, OFFER }
+
+## Revs the player postponed with LATER this session (the update screen never re-prompts for them).
+static var declined: Array[String] = []
 
 const DIR: String = "user://updates"
 const TIMEOUT_S: float = 8.0
@@ -30,6 +33,8 @@ var _sha: String = ""
 var _left: float = 0.0
 var _show_t: float = 0.0
 var _manual: bool = false
+## Set by the main menu when an update screen exists: ASK mode / manual checks wait in OFFER for UPDATE NOW.
+var hold: bool = false
 
 
 func _ready() -> void:
@@ -39,6 +44,7 @@ func _ready() -> void:
 	override_url = UpdateLogic.test_override(info, args)
 	if override_url != "":
 		info["rev"] = _arg(args, "--update-fake-rev=", "0000000")
+		info["version"] = _arg(args, "--update-fake-version=", "0.4.0-alpha.1") # older than the fake release
 		info["kind"] = "rolling"
 		info["built_at"] = 0
 	elif not UpdateLogic.enabled(info, args, OS.get_environment("OMF_NO_UPDATE"), DisplayServer.get_name() == "headless") \
@@ -60,12 +66,16 @@ static func _arg(args: PackedStringArray, prefix: String, dflt: String) -> Strin
 
 
 func _mode() -> String:
+	if override_url != "": # dev/test override only: --update-mode=auto|ask|off
+		var m: String = _arg(OS.get_cmdline_user_args(), "--update-mode=", "").to_upper()
+		if m in UpdateLogic.MODES:
+			return m
 	return UpdateLogic.MODES[clampi(int(Settings.values.get("gameplay/updates", 0)), 0, 2)]
 
 
 ## CONFIGURATION > CHECK NOW.
 func check_now() -> void:
-	if state in [St.IDLE, St.DONE]:
+	if state in [St.IDLE, St.DONE, St.OFFER]:
 		_manual = true
 		_check()
 
@@ -123,19 +133,66 @@ func _on_text(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 			return
 		if UpdateLogic.attempted(DIR, String(release.rev), rev):
 			state = St.IDLE
+			if _manual:
+				prog.fail("this update was already tried from this build")
+				progress_changed.emit(prog)
 			return # this rev was already tried from this build: never loop
 		prog.set_available(String(info.version), String(release.get("version", release.get("rev", ""))), UpdateLogic.channel_tag(String(info.kind)), int(release.get("size", 0)), String(release.get("notes", "")))
 		progress_changed.emit(prog)
 		_show_t = 6.0
-		_sha = ""
-		if String(release.sums_url) != "":
-			_pending = "sums"
-			_fetch(String(release.sums_url))
-		else:
-			_download()
+		if hold and (_manual or (_mode() == "ASK" and not declined.has(String(release.rev)))):
+			state = St.OFFER # the update screen asks UPDATE NOW / LATER
+			progress_changed.emit(prog)
+			return
+		_begin_fetch()
 	else:
 		_sha = UpdateLogic.hash_from_sums(text, String(release.name))
 		_download()
+
+
+func _begin_fetch() -> void:
+	_sha = ""
+	if String(release.sums_url) != "":
+		_pending = "sums"
+		_fetch(String(release.sums_url))
+	else:
+		_download()
+
+
+## UPDATE NOW on the update screen.
+func accept_update() -> void:
+	if state in [St.OFFER, St.IDLE] and not release.is_empty():
+		_begin_fetch()
+
+
+## LATER: remember the rev for this session and forget the offer.
+func decline() -> void:
+	if state == St.OFFER:
+		declined.append(String(release.get("rev", "")))
+		state = St.IDLE
+
+
+## RETRY after an error or a cancel: re-download a known release, else check again.
+func retry() -> void:
+	prog.retry()
+	if release.is_empty() or prog.state == UpdateProgress.S.CHECKING:
+		_manual = true
+		_check()
+	else:
+		state = St.IDLE
+		progress_changed.emit(prog)
+		accept_update()
+
+
+## INSTALL NOW on the update screen (verified file ready).
+func install_now() -> void:
+	if state in [St.READY, St.COUNTDOWN]:
+		install()
+
+
+## Seconds left in the AUTO countdown (-1 when none).
+func countdown_left() -> float:
+	return _left if state == St.COUNTDOWN and _mode() == "AUTO" else -1.0
 
 
 func _download() -> void:
@@ -165,6 +222,7 @@ func _on_file(result: int, code: int, _h: PackedStringArray, _b: PackedByteArray
 	DirAccess.rename_absolute(part, ProjectSettings.globalize_path(_file))
 	state = St.READY
 	progress = 1.0
+	progress_changed.emit(prog)
 
 
 ## Aborts a running download and deletes the partial file.

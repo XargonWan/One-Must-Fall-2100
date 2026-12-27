@@ -95,9 +95,13 @@ func _accept() -> void:
 		back()
 	elif key == "gameplay/update_check":
 		Sfx.play_simple(20)
-		var u: Node = get_tree().root.find_child("Updater", true, false)
-		if u != null:
-			u.check_now()
+		var mm: Node = get_parent()
+		if mm != null and mm.has_method("open_update_screen"):
+			mm.open_update_screen(false, true) # same screen as the launch prompt; starts the manual check
+		else:
+			var u: Node = get_tree().root.find_child("Updater", true, false)
+			if u != null:
+				u.check_now()
 	else:
 		_change(1)
 
