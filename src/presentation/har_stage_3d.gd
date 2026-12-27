@@ -404,10 +404,11 @@ const REPAIR_PART_ADJ: Dictionary = {
 
 
 ## fore_down: the forearm hangs straight down from the elbow (sprite arms bent like Nova's), not a straight rod.
-func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN, adj: Dictionary = {}, wing_deg: float = NAN) -> void:
+func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN, adj: Dictionary = {}, wing_deg: float = NAN, arm_len: float = 1.0) -> void:
 	repair = true
 	if adj.is_empty():
 		adj = REPAIR_PART_ADJ.get(har_id, {})
+	adj = adj.duplicate(true)
 	if _blob != null: # hangs in the repair cage: no floor contact
 		_blob.visible = false
 	_frames.clear()
@@ -433,6 +434,11 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: floa
 		var h: Vector3 = dir - down * dir.dot(down)
 		if h.length() < 0.01:
 			continue
+		if absf(arm_len - 1.0) > 1e-4: # shorten the arm parts along their own axis (Gargoyle R4: sprite arms are shorter)
+			for lb: String in ["upperarm_", "forearm_"]:
+				var la: Dictionary = adj.get(lb + side, {})
+				la["scale"] = [1.0, arm_len, 1.0]
+				adj[lb + side] = la
 		var a: float = deg_to_rad(arm_deg)
 		var target: Vector3 = h.normalized() * cos(a) + down * sin(a)
 		var q: Quaternion = Quaternion(dir, target.normalized())
@@ -443,7 +449,7 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: floa
 			if p != ua:
 				continue
 			var o: Vector3 = _rest[b].origin
-			var d: Vector3 = q * (o - piv) + piv - o
+			var d: Vector3 = q * (o - piv) * arm_len + piv - o # arm_len < 1 pulls every arm child toward the shoulder
 			var bq: Quaternion = q
 			if fore_down:
 				var q2: Quaternion = Quaternion((q * dir).normalized(), (down * cos(fore_out) + h.normalized() * sin(fore_out)).normalized())

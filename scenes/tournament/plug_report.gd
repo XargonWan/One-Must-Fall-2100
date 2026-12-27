@@ -45,6 +45,8 @@ var _force_welder: int = -1
 ## approximated as additive blending of the sprite, boosted.
 const GLOW_MOD: Color = Color(2.2, 2.0, 1.6, 1.0)
 ## Upper-arm angle below horizontal of the anim 5 repair-bay picture per HAR id (measured on the sprite).
+## Repair-pose arm length factor per HAR (the sprite's arms are shorter than the model's): Gargoyle R4.
+const REPAIR_ARM_LEN: Dictionary = {8: 0.8}
 const REPAIR_ARM_DEG: Dictionary = {0: 48.0, 10: 42.0, 5: 65.0, 4: 62.0, 7: 55.0, 6: 50.0, 8: 52.0}
 ## HAR ids whose repair-bay forearms hang straight down from the elbow (Nova).
 const REPAIR_FOREARM_DOWN: Array[int] = [10, 5, 7, 6]
@@ -295,7 +297,7 @@ func _set_hd(on: bool) -> void:
 		var p: Dictionary = TournamentRun.pilot()
 		_stage.set_har(int(p.get("har_id", 0)), [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))], false, _har_ramp(p))
 		_stage.set_repair_pose(float(REPAIR_ARM_DEG.get(int(p.get("har_id", 0)), 40.0)), int(p.get("har_id", 0)) in REPAIR_FOREARM_DOWN,
-			float(REPAIR_FOREARM_OUT.get(int(p.get("har_id", 0)), NAN)), float(REPAIR_BLADE_DEG.get(int(p.get("har_id", 0)), NAN)), {}, float(REPAIR_WING_DEG.get(int(p.get("har_id", 0)), NAN)))
+			float(REPAIR_FOREARM_OUT.get(int(p.get("har_id", 0)), NAN)), float(REPAIR_BLADE_DEG.get(int(p.get("har_id", 0)), NAN)), {}, float(REPAIR_WING_DEG.get(int(p.get("har_id", 0)), NAN)), float(REPAIR_ARM_LEN.get(int(p.get("har_id", 0)), 1.0)))
 	elif not on and _stage != null:
 		_stage.queue_free()
 		_stage = null
