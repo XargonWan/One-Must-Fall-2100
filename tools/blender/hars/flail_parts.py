@@ -166,44 +166,68 @@ for _k in range(len(STRUT) - 1):
 # rearward (cols 19-27), front ring raked 1:1 (~45 deg) down to the nose, rear edge ~0.55:1, sides roll down as smooth
 # 24-segment superellipse rings (no chamfer facets), base 22 deep x 28 wide buried in the slab.
 HOOD_YC = FY(57.5)
-HOOD_E = 2.4
-HOOD_TOP = 19.0  # owner (red outline): a prominent crowned bonnet, crest 9 rows above the slab edge; the 1:1 front rake
-# then lands exactly on the slab front (col 10) at the slab edge (row 28)
+HOOD_E = 3.2
 HOOD_N = 24
+# v2 (owner: NOT a dome: a long, wide, solid BEAK / rhino snout / car hood thrusting FORWARD): one heavy shell that rises from
+# the slab top mid-length (crown ~9 rows over the slab edge, rear), runs forward and down, juts ~9 px past the slab front
+# (sprite view 5: col 10 -> col 1) and ends in a blunt rounded tip that merges with the muzzle. ~24-26 px wide, convex across.
+BEAK_X0, BEAK_X1 = SX(32.0), SX(1.5)  # rear (buried in the slab) -> blunt tip
 
 
-def hood_ring_par(r):  # front-frame row -> (front col, rear col, half width)
-    fc = max(10.0, 19.0 - 1.0 * (r - HOOD_TOP))
-    rc = min(32.0, 27.0 + 0.55 * (r - HOOD_TOP))
-    hw = min(14.0, 7.5 + 0.75 * (r - HOOD_TOP))
-    return fc, rc, hw
+def _lerp(t, pts):
+    for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+        if t <= t1:
+            u = (t - t0) / (t1 - t0)
+            u = u * u * (3 - 2 * u)
+            return v0 + (v1 - v0) * u
+    return pts[-1][1]
 
 
-def hood_ring(r, k=1.0):
-    fc, rc, hw = hood_ring_par(r)
-    xc, hx = SX((fc + rc) / 2), (rc - fc) / 2 * k
+# t = 0 rear .. 1 tip.  top row (front frame), bottom row, half width
+_TOP = [(0.0, 25.5), (0.12, 23.6), (0.45, 24.2), (0.7, 27.0), (0.88, 31.5), (1.0, 37.0)]
+_BOT = [(0.0, 36.0), (0.5, 38.0), (0.8, 39.0), (1.0, 40.0)]
+
+
+def _hwf(t):  # race-car bonnet: full width to 60%, then a blunt wedge nose (rounded-but-crisp front)
+    return 14.0 if t <= 0.6 else 8.5 + 5.5 * max(0.0, 1 - ((t - 0.6) / 0.4) ** 2) ** 0.5
+
+
+def beak_par(x):  # -> (z top, z bottom, half width)
+    t = min(1.0, max(0.0, (x - BEAK_X0) / (BEAK_X1 - BEAK_X0)))
+    return FZ(_lerp(t, _TOP), BODY_X), FZ(_lerp(t, _BOT), BODY_X), _hwf(t)
+
+
+def beak_ring(x, k=1.0):
+    zt, zb, hw = beak_par(x)
+    zc, hh = (zt + zb) / 2, (zt - zb) / 2 * k
     hw *= k
     pts = []
     for i in range(HOOD_N):
         t = 2 * math.pi * (i + 0.5) / HOOD_N
         c, s_ = math.cos(t), math.sin(t)
-        pts.append((xc + hx * math.copysign(abs(c) ** (2 / HOOD_E), c), HOOD_YC + hw * math.copysign(abs(s_) ** (2 / HOOD_E), s_)))
+        pts.append((HOOD_YC + hw * math.copysign(abs(c) ** (2 / HOOD_E), c), zc + hh * math.copysign(abs(s_) ** (2 / HOOD_E), s_)))
     return pts
 
 
-def hood_surface_z(x, y):  # z of the hood top at (x, y) or None when outside the footprint
-    for i in range(0, 301):
-        r = HOOD_TOP - 0.2 + i * 0.03
-        fc, rc, hw = hood_ring_par(r)
-        xc, hx = SX((fc + rc) / 2), (rc - fc) / 2
-        v = (abs(x - xc) / hx) ** HOOD_E + (abs(y - HOOD_YC) / hw) ** HOOD_E
-        if v <= 1.0:
-            return FZ(r, BODY_X)
-    return None
+def hood_surface_z(x, y):  # z of the beak top at (x, y) or None outside the footprint
+    if not BEAK_X0 < x < BEAK_X1:
+        return None
+    zt, zb, hw = beak_par(x)
+    v = abs(y - HOOD_YC) / hw
+    if v >= 1.0:
+        return None
+    return (zt + zb) / 2 + (zt - zb) / 2 * (1 - v ** HOOD_E) ** (1 / HOOD_E)
 
 
-_HR = [(30.5, 1.0), (29.0, 1.0), (28.0, 1.0), (26.5, 1.0), (25.0, 1.0), (23.5, 1.0), (22.0, 1.0), (20.5, 1.0), (19.5, 0.95), (19.0, 0.8), (18.8, 0.5)]
-add("head", "head", loft("z", [(FZ(r, BODY_X), hood_ring(r, k)) for r, k in _HR], T))
+_BX = [BEAK_X0 + (BEAK_X1 - BEAK_X0) * t for t in (0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.93, 0.97, 0.99)]
+_BK = [1.0] * 11 + [0.9, 0.8]
+_beak_secs = [(x, beak_ring(x, k)) for x, k in zip(_BX, _BK)] + [(BEAK_X1 + 0.3, beak_ring(BEAK_X1, 0.45))]
+add("head", "head", loft("x", _beak_secs, T))
+# race-car splitter lip under the nose (S, overlaps the beak tip and the muzzle)
+_spx = SX(2.0)
+add("splitter", "head", loft("z", [
+    (FZ(41.2, _spx), rect(_spx - 1.0, SX(9.0), HOOD_YC - 11.0, HOOD_YC + 11.0, 0.8)),
+    (FZ(38.6, _spx), rect(_spx - 1.0, SX(9.0), HOOD_YC - 11.0, HOOD_YC + 11.0, 0.8))], S))
 
 
 def swell(name, bone, cx, ys, surf, both=False):
@@ -217,10 +241,9 @@ def swell(name, bone, cx, ys, surf, both=False):
     add(name, bone, loft("y", secs, T), both=both)
 
 
-for _i, _c in enumerate((SX(17.0), SX(18.5), SX(20.0))):  # 3 low arcs on the raked front of the hood
-    swell(f"hood_swell_f{_i}", "head", _c, [HOOD_YC + d for d in (-7, -5, -3, -1, 1, 3, 5, 7)], hood_surface_z)
-for _i, _c in enumerate((SX(22.5), SX(24.5), SX(26.5))):  # 3 low arcs behind the crown
-    swell(f"hood_swell_b{_i}", "head", _c, [HOOD_YC + d for d in (-6, -4, -2, 0, 2, 4, 6)], hood_surface_z)
+# soft swells arc ACROSS the beak top along its length (owner: light blue strokes on the shell)
+for _i, _c in enumerate((SX(15.0), SX(17.5), SX(20.0), SX(22.5), SX(25.0), SX(27.5))):
+    swell(f"hood_swell{_i}", "head", _c, [HOOD_YC + d for d in (-8, -6, -4, -2, 0, 2, 4, 6, 8)], hood_surface_z)
 
 
 def _slab_top(x, y):  # slab top z at (x, y<0): rows 28 -> 27.5 between the pillar and the hood
@@ -233,20 +256,17 @@ for _i, _c in enumerate((SX(13.5), SX(16.0), SX(18.5))):  # short soft group at 
     swell(f"root_swell{_i}", "chest", _c, [-26.0, -24.5, -23.0, -21.5, -20.0, -18.5], _slab_top, both=True)
 XFF = SX(10.0)
 _xfr = SX(10.0)  # slab front face
-# arced eye screen (S): 21 px wide, 2 rows high, centre ~1 px above the ends (radius ~55 px), laid ON the raked hood flank
-# (follows the hood cross-section in x), 0.2 px proud, buried 1.6 px
-def _hood_front_x(r, d):
-    fc, rc, hw = hood_ring_par(r)
-    hx = (rc - fc) / 2
-    return SX((fc + rc) / 2) + hx * (1 - min(1.0, abs(d) / hw) ** HOOD_E) ** (1 / HOOD_E)
-
-
+# arced eye screen (S): 21 px wide, ~2 rows long, bows ~1 px, lying across the beak's sloped top (follows its surface)
+_va, _vb = SX(10.5), SX(13.5)
 _sc = []
 for _d in (-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5):
     _arc = 1.0 * (1 - (_d / 10.5) ** 2)
-    _rb, _rt = 26.4 - _arc, 24.4 - _arc
-    _sc.append((HOOD_YC + _d, [(FZ(_rb, BODY_X), _hood_front_x(_rb, _d) + 0.2), (FZ(_rb, BODY_X), _hood_front_x(_rb, _d) - 1.6),
-                              (FZ(_rt, BODY_X), _hood_front_x(_rt, _d) - 1.6), (FZ(_rt, BODY_X), _hood_front_x(_rt, _d) + 0.2)]))
+    _y = HOOD_YC + _d
+    _xa, _xb2 = _va + _arc * 0.8, _vb + _arc * 0.8
+    _za, _zb = hood_surface_z(_xa, _y), hood_surface_z(_xb2, _y)
+    if _za is None or _zb is None:
+        continue
+    _sc.append((_y, [(_za + 0.2, _xa), (_za - 1.6, _xa), (_zb - 1.6, _xb2), (_zb + 0.2, _xb2)]))
 add("visor", "head", loft("y", _sc, S))
 add("emblem", "head", prism("x", _xfr - 2.4, _xfr + 0.7, [(FY(55.6), FZ(32.6, _xfr)), (FY(59.4), FZ(32.6, _xfr)),
                                                        (FY(58.8), FZ(34.4, _xfr)), (FY(56.2), FZ(34.4, _xfr))], P))

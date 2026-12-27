@@ -146,8 +146,8 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 566,
-    "secondary": 56,
+    "tertiary": 710,
+    "secondary": 66,
     "primary": 6
    },
    "material": "flail_head_paint",
