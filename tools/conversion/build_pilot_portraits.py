@@ -178,12 +178,45 @@ def normalize(img: Image.Image, fix: dict | None = None) -> Image.Image:
     return out
 
 
+FILL_MAX_F = {"cell": 0.76, "hd": 0.78}  # largest head fraction allowed while filling the bottom
+
+
+def bust_bottom(norm: Image.Image) -> int:
+    """Lowest row of the bust: last row at least half as wide as the widest row below the head."""
+    a = norm.getchannel("A").point(lambda v: 255 if v > 64 else 0)
+    w, h = a.size
+    px = a.load()
+    cnt = [sum(1 for x in range(0, w, 2) if px[x, y]) * 2 for y in range(h)]
+    top = int(HEAD_BOTTOM * STD)
+    bbox_bottom = a.getbbox()[3]
+    if bbox_bottom <= top + 10:  # head-only source: nothing below the head box
+        return bbox_bottom
+    widest = max(cnt[top:], default=0)
+    return max((y for y in range(top, h) if cnt[y] >= 0.5 * widest), default=h - 1) + 1
+
+
 def std_crop(norm: Image.Image, w: int, h: int, kind: str, name: str = "") -> Image.Image:
+    """Fixed head box; if the bust ends above the crop bottom, grow the head up to
+    FILL_MAX_F, then stretch the last bust rows (last resort) so no empty band remains."""
     f, m = KIND_BOX_FIX.get((name, kind), KIND_BOX[kind])
-    ch = HEAD_H * STD / f
+    bb = bust_bottom(norm)
+    while True:
+        ch = HEAD_H * STD / f
+        top = HEAD_TOP * STD - m * ch
+        if top + ch <= bb or f >= FILL_MAX_F.get(kind, f):
+            break
+        f = min(f + 0.01, FILL_MAX_F.get(kind, f))
     cw = ch * w / h
-    top = HEAD_TOP * STD - m * ch
     left = STD / 2 - cw / 2
+    bottom = top + ch
+    if bottom > bb:  # stretch the last 12% of bust rows downwards over the deficit
+        n = 150
+        deficit = int(bottom - bb) + 2
+        band = norm.crop((0, bb - n, STD, bb)).resize((STD, n + deficit), Image.Resampling.BICUBIC)
+        ext = Image.new("RGBA", (STD, bb - n + n + deficit + 8), (0, 0, 0, 0))
+        ext.paste(norm.crop((0, 0, STD, bb - n)), (0, 0))
+        ext.paste(band, (0, bb - n))
+        norm = ext
     return norm.crop((round(left), round(top), round(left + cw), round(top + ch))).resize(
         (w * SCALE, h * SCALE), Image.Resampling.LANCZOS)
 
