@@ -41,15 +41,36 @@ Review image: `~/.hermes/cache/scratch/review/flail_repair.png` (local, contains
 
 | # | Part | Sprite vs model | Sev | px (sprite px) | Status |
 |---|---|---|---|---|---|
-| R1 | Slab ends | sprite slab stops ~8 px short each side at this pose; model slab tips are wider and flare out (green wedges) | H | ~10 per side | open |
-| R2 | Arm/strut | sprite shows a long slanted strut/chain from the slab end to below the drums (bottom corners); model arm is a short rod ending in a ball | H | ~25 long | open (geometry) |
-| R3 | Fists | sprite fists are not visible as boxes at the strut ends; model fist boxes sit beside the drums | M | ~12 box | open |
-| R4 | Pillars | sprite pillars: dark segmented rod with small cap, thinner; model rod is plain with a big ball top, slightly left of the sprite's (red/green strip) | M | 2-3 offset, ball +2 | open |
-| R5 | Slab top/head | sprite dome is a flat dark dish with a ridge; model dome is a taller trapezoid block | M | ~4 high | open |
+| R1 | Slab ends | sprite slab stops ~8 px short each side at this pose; model slab tips are wider and flare out (green wedges) | H | ~10 per side | open (slab end is the arm root; no repair-only bone for it) |
+| R2 | Arm/strut | sprite shows a long slanted strut/chain from the slab end to below the drums (bottom corners); model arm is a short rod ending in a ball | H | ~25 long | open (geometry; turntable arm rod wins) |
+| R3 | Fists | sprite fists are not visible as boxes at the strut ends; model fist boxes sit beside the drums | M | ~12 box | tried `hide` hand_l/r via REPAIR_PART_ADJ: repair IoU 0.508 -> 0.501, reverted |
+| R4 | Pillars | sprite pillars: dark segmented rod with small cap, thinner; model rod is plain with a big ball top, slightly left of the sprite's (red/green strip) | M | 2-3 offset, ball +2 | tried (rod r 2.3 -> 2.8 / ball 4.0): front/back turntable IoU -0.02..-0.03, reverted |
+| R5 | Slab top/head | sprite dome is a flat dark dish with a ridge; model dome is a taller trapezoid block | M | ~4 high | tried (head block 1 px lower/narrower): view 10 -0.02, reverted |
 | R6 | Slab front | sprite has a dark striped/ribbed front band; model is a flat grey chamfer | L | band ~6 | open (paint) |
-| R7 | Drums | sprite drums are lower/darker with only a few spikes; model drums sit ~4 px higher with 8+ spikes each | M | ~4 down | open |
+| R7 | Drums | sprite drums are lower/darker with only a few spikes; model drums sit ~4 px higher with 8+ spikes each | M | ~4 down | tried (drums 1.5 px lower, r 8.3, spikes +0.4): front views 0/10 -0.06, reverted |
 | R8 | Axle | sprite axle is a dark bar slightly below the drum centre; model axle is thin and level | L | 2 | open |
 | R9 | Column | sprite ribbed column is shorter with a thicker dark collar; model column is longer, with 5 rings | L | ~3 | open |
 | R10 | Clamps/chains | sprite has hanging chains between slab and drums; model has small gold crowns | L | ~6 | open |
 
 Repair arm/forearm angles fitted by scan (done). R1-R10 are for the next stages.
+
+
+## Stage 2: 20 turntable views (perspective D=500, in-game hangar_views + hangar_overlay.eval_tt), 5 sheets x top/low
+
+Baseline IoU per view 0..19: .787 .726 .637 .628 .731 .719 .722 .719 .735 .774 .705 .740 .717 .727 .738 .718 .702 .629 .646 .734, mean 0.712.
+Repair bay (arm 55, forearm down, out -40): 0.508.
+
+| # | Part | View(s) | Sprite vs model | Sev | px | Status |
+|---|---|---|---|---|---|---|
+| T1 | Head block | 0, 8-11, 19 | model top ~1 px too tall and ~1 px wide on each side (green rim) | L | 1 | tried (top -1, sides -0.7): IoU change +-0.01, back view 10 -0.02: reverted |
+| T2 | Slab ends | 0, 8-10, 19 | model slab end top ~1 px high (green band at the tips) | L | 1 | tried (-0.7): no gain, reverted |
+| T3 | Pillars | 4-7, 12-15, 16-18 | sprite pillar + chain read ~2 px thicker than the model rod (red strip beside it), ball ~0.5 px bigger | M | 2 | tried (rod 2.8, ball 4.0, chain wider): side views +0.00, front/back 0/10 -0.03..-0.06: reverted (pillars show in front/back too) |
+| T4 | Drums/spikes | 0-3, 8-9, 11-13, 16-19 | sprite drums+spikes reach ~1.5 px lower (red along the bottom), sprite is spikier; model drum inner edge 1 px too close to the column (green in the windows) | M | 1.5 | tried (drums -1.5, r 8.3, spikes +0.4): front views 0/10 -0.06: reverted |
+| T5 | Axle | 0, 8, 10 | sprite axle is a dark bar 2 px below the model's (red bar) | L | 2 | tried with T4 (lower, r 2.9): reverted with it |
+| T6 | Fangs/clamps | 2-3, 12-14 | clamp crowns and fang tips differ by 2-3 px in the 3/4 views (red/green blotches) | M | 2-3 | not fixed |
+| T7 | Column | 0-3 | sprite column flares wider at the top collar | L | 1 | not fixed |
+| T8 | Chain links | 4-7, 12-19 | sprite chains are lacy/thicker, model boxes thin and regular | L | 1-2 | not fixed (see T3) |
+
+Result: every geometry change that helped one group of views cost the front/back views (0, 9, 10: .787/.774/.705), which carry the largest area, by more than the 0.02 limit, so
+all were reverted; `flail_parts.py` is unchanged from stage 1 and the turntable IoU is unchanged (mean 0.712). A combined variant (head, slab ends, pillars, drums) averaged 0.697-0.713.
+Repair-only adjustment tried (hide fists) lowered the repair IoU 0.508 -> 0.501: reverted. Net: no model change this stage; the measured numbers above are the next stage's input.
