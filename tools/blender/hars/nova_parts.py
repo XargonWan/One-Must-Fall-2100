@@ -248,10 +248,11 @@ _wg = [(Z_ANKLE - 4.5, XL + 2.0), (Z_ANKLE - 3.2, XL - 3.8), (Z_ANKLE + 2.8, XL 
 for _nm, _y0, _y1 in (("wing_o", -Y_LEG - 4.0, -Y_LEG - 5.9), ("wing_i", -Y_LEG + 4.0, -Y_LEG + 5.9)):
     add(_nm, "foot", ploft("y", [(_y0, _wg), (_y1, _wg)], S), both=True)
 add("boot", "foot", ploft("z", [
-    (Z_SOLE, rect(XL - 6.4, XL + 8.6, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.8)),
-    (Z_SOLE + 3.3, rect(XL - 6.2, XL + 8.0, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.8)),
-    (Z_SOLE + 6.4, rect(XL - 5.2, XL + 4.6, -Y_LEG - 4.8, -Y_LEG + 4.8, 1.6)),
-    (Z_ANKLE - 2.0, rect(XL - 4.6, XL + 4.2, -Y_LEG - 4.6, -Y_LEG + 4.6, 1.4)),
+    # boot length 21 px in the MECHLAB side view (sprite 21, was 14), width 11 in the front view (sprite 11, was 10)
+    (Z_SOLE, rect(XL - 7.6, XL + 12.8, -Y_LEG - 5.4, -Y_LEG + 5.4, 2.0)),
+    (Z_SOLE + 3.3, rect(XL - 7.4, XL + 12.0, -Y_LEG - 5.5, -Y_LEG + 5.5, 2.0)),
+    (Z_SOLE + 6.4, rect(XL - 6.0, XL + 6.0, -Y_LEG - 5.4, -Y_LEG + 5.4, 1.8)),
+    (Z_ANKLE - 2.0, rect(XL - 5.0, XL + 4.6, -Y_LEG - 5.0, -Y_LEG + 5.0, 1.4)),
 ], T), both=True)
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it

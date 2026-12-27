@@ -289,3 +289,26 @@ Rows measured per row-profile (sprite `c00.png` placed at f00.json x/y vs `mechl
 Change: thigh 23 -> 18.5, shin 20 -> 16, boot 11 -> 9 px (Z_KNEE/Z_ANKLE/Z_SOLE, boot loft sections scaled). Rebuilt glb/blend/components.json, imported.
 Calibrated hangar overlay, before -> after: view 0 IoU 0.46 -> 0.82 (bbox model 0-99.75 -> 7.25-98.0 vs sprite 7-98), view 3 0.54 -> 0.79, view 5 0.57 -> 0.61; per-region top deltas view 0: head 0.25, arms 1.0, hands 0.0 (were -7, -7.5, -10.5). Remaining: view 5 head top 6 px high (fin/horn tips in side view), view 3 arm top -5 (arm swing), feet width -5 (boot 3/4).
 Poses: `nova_leg_rebase.py` (old proxy exported from the pre-change blend), `nova_pose_overrides.py`, `fit_nova_ground.py` (MAXD 4.5, 47 frames). Fight-frame IoU (anim_sheet), 7bb40e3 -> now: m11 0.534 -> 0.471, m10 0.594 -> 0.588, m41 0.565 -> 0.510, m42 0.498 -> 0.493, m48 0.527 -> 0.522. The stance targets (11:0-4, 10:0, 41:0-2, 48:0-3) were already read from the sprite and are re-applied exactly (2D ankles/knees exact); the loss is geometric: the fight idle sprite's legs are 34 px hip-to-ankle in a squat, the squat now needs straight legs, the model silhouette is ~20% smaller in area (3066 vs 3825 px in m11 f0) because the limbs are thinner than the sprite's. Tried: lifting pelvis/torso/head to the slid IK hips (head top row 11 -> 1 vs sprite 0): m11 0.455, m41 0.525, m48 f0 0.46, no net gain, dropped. Kick reach (m42) is limited by thigh+shin 34.5 vs the sprite's 55 in-plane: the kick sprites and the standing MECHLAB legs disagree in length; MECHLAB (calibrated 1:1) wins.
+
+## Limb thickness per sprite (b205e65 -> now; `tools/comparison/nova_limb_measure.py`, `nova_limb_idle.py`, `nova_reach.py`)
+Thickness = median mask run across the limb axis. MECHLAB views (sprite c00/c05 vs `mechlab_render.py`, px), before the change:
+
+| view | part | sprite | model | ratio |
+|---|---|---|---|---|
+| 0 front | upper arm | 9.0 | 11.0 | 1.22 |
+| 0 front | forearm | 10.0 | 11.0 | 1.10 |
+| 0 front | gauntlet/fist | 7.5 | 8.0 | 1.07 |
+| 0 front | thigh | 8.0 | 10.0 | 1.25 |
+| 0 front | shin | 8.0 | 10.0 | 1.25 |
+| 0 front | boot width | 11.0 | 10.0 | 0.91 |
+| 0 front | silhouette area | 3276 | 3421 | 1.04 |
+| 5 side | thigh depth | 6.0 | 9.0 | 1.50 |
+| 5 side | shin depth | 8.5 | 10.0 | 1.18 |
+| 5 side | boot length | 21.0 | 14.0 | 0.67 |
+| 5 side | silhouette area | 1263 | 1188 | 0.94 |
+
+Idle fight frame m11 f0 (perpendicular run along the targets of `nova_kick_targets.json`): the clean segments agree (thigh/shin 10-12 px sprite vs 10-12 model, forearm 12 vs 14); the other readings are overlap artefacts (a limb crossing the other leg). Silhouette area 3825 vs 2870 (0.75): the missing area is boots (sprite boot height 17-35 px along the ankle-toe axis, model 9 px and misplaced), the fins/shoulder plate span and the foreshortened near thigh, not arm/leg tube width.
+Decision: the MECHLAB turntable is the calibrated authority and shows the model limbs already 1.1-1.25x the sprite (front) and 1.5x deep (thigh), so tubes were NOT thickened (that would break the views 0/3 match). Changed only what both views agree on: boot 21 px long (was 14) and 11 px wide (was 9.2), sole/ankle heights unchanged, bones/lengths unchanged (no pose rebase). Knee/elbow overlaps untouched (>= 1.5 px).
+Re-read targets: bone lengths and joints are unchanged, so the 11:0-4/10:0/41:0-2/42:0-2 readings of `nova_kick_targets.json` stay exact; `nova_pose_overrides.py` re-applied. Kick m42: the model foot ends at cols 98/102/106 vs the sprite 113/123/137 (15-31 px short, toe included): hip->ankle in the sprite is 44-60 px, thigh+shin is 34.5, and the hip already sits on the sprite hip (a larger `slide` changed nothing), so the 5 px reach goal is NOT met. It needs either longer leg bones (contradicts the MECHLAB height) or a kick-only leg stretch in HarView3D; left open.
+Ground fit: `fit_nova_ground.py` MAXD 4.5, 49 frames shifted, re-measure 0; frames 41:2 and 42:2 (IoU drop > 0.03, kick frames) restored (`nova_restore_frames.py`).
+IoU (anim_sheet) before -> after: m11 0.471 -> 0.460, m10 0.585 -> 0.590, m41 0.510 -> 0.516, m42 0.493 -> 0.501, m48 0.522 -> 0.574. MECHLAB silhouette IoU (own mask metric, views 0/3/5/10): 0.837 / 0.805 / 0.769 / 0.782 (hangar_overlay before: 0.82 / 0.79 / 0.61 for 0/3/5; different metric, boot length is the side-view gain).
