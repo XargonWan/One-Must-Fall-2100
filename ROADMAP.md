@@ -84,3 +84,5 @@ Owner status review (2026-12-27): Nova still has wrong animations, missing/wrong
 
 - Shredder (owner, 2026-12-27): the RED chest part is connected to the BACK and includes part of the SHOULDERS (re-check the sprites, turntable views 0/3/10): it reads like an open 1970s V-neck SHIRT wrapping the torso (a garment shell with a V opening), not a flat triangle plate on the chest.
   Detail (owner): the red part is RECESSED (sunken) relative to the rest of the chest: the blue rest of the chest/shoulders is like an open JACKET, framing the red V-neck shirt underneath (jacket lapels/edges stand proud of the red; the red sits deeper).
+
+- Shredder (owner, 2026-12-27, after 7d535d4): CHECK THE DETAILS: the chest has CURVATURES in the sprite that are not reproduced (the red V-neck shirt and the blue jacket edges are curved/bulging, the lower part of the V and the flanks curve; our shirt/jacket are flat plates with straight edges). Re-read the sprite channel map and shading at 8x (views 0/3/10 + repair bay) and model the curves (convex shirt surface, curved lapel edges, curved hem), then re-check every other chest/torso detail the same way (shoulder tops, back, waist).
