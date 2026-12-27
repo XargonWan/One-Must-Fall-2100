@@ -95,8 +95,8 @@ add("chin", "head", box((1.5, FC(66.5), FR(15.5, 3)), (5.0, FC(70.5), FR(11.5, 4
 for _k, _poly in enumerate((
         [(FC(66.5), FR(7)), (FC(66.5), FR(9.5)), (FC(62.5), FR(11.5)), (FC(59), FR(10.5)), (FC(57), FR(7.5)),
          (FC(60), FR(6))],
-        [(FC(60), FR(6)), (FC(57), FR(7.5)), (FC(55), FR(6.5)), (FC(54), FR(3.8)), (FC(55.5), FR(4.5))])):
-    add(f"horn{_k}", "head", prism("x", -1.0, 2.5, _poly, S), both=True)
+        [(FC(60), FR(6)), (FC(57), FR(7.5)), (FC(55), FR(6.5)), (FC(54.3), FR(4.2)), (FC(55.8), FR(4.8))])):
+    add(f"horn{_k}", "head", prism("x", -2.0, 1.6, _poly, S), both=True)
 
 # ================================================================ TORSO
 # upper chest armour (T): rows 16-23 between the shoulders, side rows 15-23 cols 3-17

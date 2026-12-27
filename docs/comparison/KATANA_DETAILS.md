@@ -136,3 +136,16 @@ Mechlab IoU (Blender render of the same glb vs sprite, `parts_overlay.py --rende
 FINDING (why total width and hands top did not move): the hangar model is drawn at ~0.91-0.93 of the sprite scale for the whole HAR (width ratio model/sprite 0.910, height ratio 0.928; the same shrink is in every other HAR: jaguar 0.95/0.96, shadow 0.95/0.95, electra 0.90/0.95, shredder 0.91/0.92). The Blender mechlab render of the same glb is 137 px wide against the sprite's 136, the blade/hilt sit at col 7.5 like the sprite's, so the arms are NOT short in MECHLAB projection; only ~2 % of the 9 % deficit is Katana-specific. Lengthening the arms would shrink the rest further, because `turntable_draw_rect` derives the scale from the model radius, and would break the Blender match. The "hands" region numbers (top +22.8, width -12.2) come from a hands box defined by the outer sprite columns 7-15; the model blades lie at cols 13+ in the hangar render, so they miss that box: a hangar scale effect (HarStage3D.turntable_draw_rect, shared code, not touched here), not a hand offset. Open: check that scale rule per HAR (all models are 5-9 % small in the hangar).
 
 Poses to rebase: arms. None needed yet: bone names, heads/tails and the blade pivot are unchanged and no arm length changed, so poses.json stays valid (181 unit tests, 0 failures). Rebase arms only if a later step moves the elbow/wrist bones.
+
+### Step 4 done: head (katana_parts.py horns only; helmet/cheek/chin unchanged)
+
+Sheet: `tools/comparison/katana_head_sheet.py <out.png>` (8x sprite | Blender mechlab render | blend | diff, views 0/3/5/10, window rows 0-18, cols axis +-17, bbox numbers). Measured sprite minus model (MECHLAB px):
+
+| View | horn tip row | head width | height | area sprite/model | head IoU before -> after |
+|---|---|---|---|---|---|
+| 0 front | 4 vs 4 (0) | 34 vs 34 (0) | 15 vs 15 | 267/304 | 0.848 -> 0.836 |
+| 3 (54) | 2 vs 1 (+1, model horn 1 px high) | 34 vs 34 | 17 vs 18 | 309/342 | 0.815 -> 0.808 |
+| 5 side | 0 vs 0 | 15 vs 18 (model 3 px deeper, to the back, partly shoulder/neck below the head) | 19 vs 19 | 195/203 | 0.877 -> 0.877 |
+| 10 back | 4 vs 4 | 34 vs 34 | 15 vs 15 | 266/304 | 0.828 -> 0.845 |
+
+Finding: the premise "horns too low/short, head too narrow" does not hold on the Blender render: tip height and total width already match to 0 px; the model's horns are ~1 px too thick (model area +10-14%) and the horn tips are fatter at the outer edge. Edits: horns 3.6 px thinner in depth (x -2.0..1.6, was -1.0..2.5, sprite horn is a flat blade placed slightly behind the face), tip tucked to col 54.3 row 4.2 (was 54 / 3.8). Tried raising/lengthening the horns and fattening the inner edge: front IoU dropped (0.848 -> 0.823, tip row 3 vs 4), so reverted. Full mechlab IoU (parts_overlay --render) 0.861/0.855/0.857 -> 0.860/0.855/0.859 (views 0/5/10), mean 0.858 -> 0.858: neutral; the head is not a limiting region. Bones unchanged, poses valid.
