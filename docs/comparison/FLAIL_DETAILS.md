@@ -157,6 +157,43 @@ Model before: only a flat 1.3 px emblem plate and the fang tusks (tips at col 2)
 inside the slab so it is connected, chest>head overlap 3.0 px, tip at col 1, 4 px wide tapering to 2); the emblem plate is
 shortened to rows 32.6-34.4 above it. View 5 IoU 0.730 -> 0.744, views 0/3 0.741/0.750 -> 0.743/0.751.
 
+## Muzzle re-reading (car-like?)
+
+Step A, reading only, NO model change. Owner: "re-check the muzzle, it should look more like... a CAR maybe?". Sources: turntable
+views 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 19 (luminance `f*.png`, channel map `c*.png`/`f*.json`, rows 12-58), fight idle m11 f0-4,
+HD sprites `fighter-FLAIL` (entries 439, 526, idle; HD only used where the sprite shows the same thing). Sheet (views 0, 3, 5 at 8x:
+sprite | channel map | our model | annotations, cyan = sprite outline, yellow = ours): `~/.hermes/cache/scratch/review/flail_muzzle_reading.png`.
+Rows/cols are MECHLAB frame px of each view; P = red, S = cream, T = blue in the channel map.
+
+What the sprite head is: a wide flat blue slab (rows 28-41 in view 0, cols 18-97 = 80 px, ~14 rows) with a 28x5 px dome on top (rows 23-27),
+a recessed face plate on the slab front and a RAKED nose. It is a predator/serpent head (HD: gold fangs, two slanted red eye slits, gold
+slotted vent on the cheek, red round pods at the outer corners), not a vehicle front. Nothing in views 1, 2, 4, 6, 8, 10, 12, 15, 19
+adds a snout element: 8/10/12 show a plain boat-hull slab + dome (no front elements, they are the back/side of it), 15 is edge-on.
+
+| element | measured (sprite) | ours | channel (sprite / ours) |
+|---|---|---|---|
+| snout length, side view 5 | tip col 1 (rows 44-50, col 0 at 50-51); slab front col 10 at row 33 -> juts 9 px; 16-18 px ahead of the head top (col 17-19, rows 25-26) | tip col 3-5 (rows 44-50) -> 2-4 px short; slab front col 11 | P (red wedge edge, rows 34-40 cols 3-9, rows 43-50 cols 1-5) / S |
+| nose profile, view 5 | ONE straight raked line from head top (r25 c17) to tip (r49 c1): 16 cols x 24 rows = ~56 deg below horizontal (34 deg from vertical); segments 25-33: 41 deg from vertical, 33-44: 39 deg; last 4 rows vertical at col 1 | vertical slab front at col 11 for rows 32-37, then slopes (col 10 at r38 -> col 3 at r46-48): the rake starts ~5 rows late and is 4-8 px behind the sprite at rows 34-40 (sprite col 7..3, ours col 11..8) | T body + P edge / T + S |
+| hood (top plane sloping toward the front) | none: the top is the dome (rows 23-27, 28 px wide, flat 15 px crest) on a flat slab; no separate long, shallow top plane. The only forward slope is the 56 deg nose rake, far steeper than a hood (a car hood is 5-15 deg) | dome + slab, same | T / T |
+| bumper-like flat front face | none: no vertical front face and no full-width lower lip. The lowest forward point is a 2-4 px wide red keel. Front view: red bar is 4 px (rows 33-36) then 2 px (rows 37-40) = 8 rows tall, ~5 % of the slab width | red wedge 4 px wide (S), parts file rows 34-44.5, tip rows 44.5; no 2 px lower half | P / S |
+| front face plate (view 0) | rectangular recessed plate, 22 px wide x 13 rows (cols 48-70, rows 29-41), dark frame 1-2 px (cols 47-49 and 68-70), lit inside; it is the only flat frontal element, and the visor + red slot sit on it | no plate: visor box (20 px wide, rows 29.6-31.6) and emblem only | T frame / T |
+| grille slats | no horizontal slats anywhere. One vertical centre slot (the red bar, 4 -> 2 px wide, rows 33-40, i.e. a single centre bar like an old radiator split, not several bars) = 1 bar, 0 horizontal bars. HD shows a small gold slotted vent (5-6 vertical slits) on the cheek of the slab in one 3/4 frame only (not in sprite views: NOT used) | none (single red wedge) | P / S |
+| lamps / eyes | no round lamps. Eyes = two cream S strokes forming a shallow chevron (peak at centre), view 0 rows 30-31: row 30 cols 55-62, row 31 cols 49-57 and 60-68, i.e. each stroke ~9 px long, 1-2 px thick, ~10 deg; in view 3 it is one diagonal S stroke rows 33-41 (the same two slits seen from 54 deg). HD agrees: 2 slanted red slits. Round red pods exist only at the outer slab corners (HD), 3-4 px | visor box, 20 px x 2 rows, flat (no chevron) | S (the sprite's red in HD is the recolour channel S) / S |
+| side fenders / wheel arches | none on the head. The slab ends flare into two flat wing plates (view 0 rows 28-35, out to the arm mounts) = wings, not arches. Wheels are the discs on the legs, far below | wing plates exist | T / T |
+| lower air dam / splitter | the red keel (rows 43-50 side view) is the only lower front part; the 20 px red mass under the slab in view 0 (rows 42-53, cols 46-69) is the hub/stem top, not the snout | fang tusks P (cols 49/66, rows 41-47) | P / P |
+| fangs | red in the channel map (P; gold in HD): view 0 rows 42-47 cols 46-52 and 63-69, side forward to col 1-3 | matches (P tubes) | P / P |
+
+Verdict: the sprite snout does NOT read as a car front. There is no hood plane, no flat bumper face and no grille bars, and no round
+headlamps or wheel arches on the head. What it has is a raked wedge nose (one ~56 deg line from the head top to a red keel at the lowest
+front), a recessed rectangular face plate (22x13 px, the closest thing to a car grille opening, with a single vertical red centre slot),
+a chevron of two slanted eye slits (the closest thing to headlamps, but 1-2 px thin, not round) and flat wing plates at the slab ends
+(the closest thing to fenders). If the owner wants a "car-like" reading, the elements that carry it are the face plate + centre slot
+(grille), the eye chevron (lamps) and the single raked line (low wedge nose); hood/bumper/slats would be HD-less inventions.
+Differences to ours to fix in step B (not done here): (1) the nose rake must start at the head top and run straight to the keel (ours is
+a vertical front until row 37, 4-8 px short at rows 34-40, tip 2-4 px short); (2) the red keel is P in the sprite, ours is S; (3) ours
+has no face-plate frame (22x13 recessed rectangle) and a flat visor instead of the chevron; (4) our front-view bar stays 4 px wide to
+the tip (sprite: 4 px rows 33-36, then 2 px rows 37-40).
+
 ## Wheel assembly measured (step A, measure only, no model change)
 
 Owner: "two PARALLEL WHEELS on a crooked (skewed) T with a SHOCK-ABSORBER ROD holding them". Measured on the Flail MECHLAB turntable
