@@ -70,9 +70,21 @@ tools/comparison/har_reference_sheet.py [har ...] [--views 0,3,5,10,15]   # -> r
 tools/extraction/scan_bk_sprite_sizes.py [min_height]   # table of every BK anim with sprites >= min_height px
 ```
 
-- `<har>.json` has the same convention as the turntable `fNN.json` (`rows`: `.` empty, `P/S/T` colour ranges 0x00-0x2F, `#` fixed).
-  The PNG uses VS.BK palette 0, so the HAR is grey (player-colour ranges are unmapped) and the hazard stripes/cage fragments
-  around it are part of the sprite: read colour regions from the json channels or from the HD column.
+- **Correction (the first extraction was dirty).** The old `vs_front/<har>.png` was the raw sprite in VS.BK palette 0. Facts:
+  the HAR uses only palette indices 0-47 (player-colour ramps; VS.BK palette 0 holds grey there), while 0x70-0x7f (yellow
+  hazard stripes) and 0x80-0x9f (dark cage greys) are the CAGE baked into the sprite. The 'text band' is not text: three
+  horizontal gantry bars (screen rows 36-45, 72-81, 108-119 of VS.BK's background) pass IN FRONT of the robot and the sprite
+  keeps only the robot pixels visible through the bars' perforations (their dark teeth are drawn with the lowest ramp
+  indices, so they even look like HAR pixels). The chest, abdomen and hip rows behind the bars DO NOT EXIST in the data; the
+  Remastered HD scene-VS has the same cuts. Readings that took the band rows or the grey/yellow specks as robot detail
+  (e.g. Katana 'rows of thin vertical pills') were wrong.
+- Now: `extract_vs_front.py` keeps only indices 0-47, recolours with ALTPALS (default blue/gold/red = primary 5, secondary 13,
+  tertiary 1; `_player` = 5/11/8), replaces the bar rows by filling from the HAR pixels directly above/below (lower-case in
+  the json = filled, not original data), and writes `<har>.png`, `_nofill`, `_player`, `_lum`, `_dirty`. Judge only the
+  rows outside the three bars (HAR rows ~31-40, 67-77, 103-114 of a 5-px-high sprite are bar rows); inside them use the
+  MECHLAB turntable (view 0) and the fight sprites.
+- `<har>.json` has the same convention as the turntable `fNN.json` (`rows`: `.` empty, `P/S/T` colour ranges 0-15/16-31/32-47,
+  only HAR pixels, lower-case = filled).
 - Sheet columns (all 4x native, bottom aligned): VS front original | HD VS front | MECHLAB views 0,3,5,10,15 original | the same HD.
   HD columns need the local Remastered clone and are tagged "AI: may have artifacts" (original wins). Sheets are ~4000-5000 px
   wide: open them at 100% or crop; the VS pair is the leftmost ~1100 px.
