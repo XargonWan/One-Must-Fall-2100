@@ -45,7 +45,7 @@ def FR(r):
 Z_TOP = FT(1)
 Z_CHIN = FR(12.0)
 Z_NECK = FR(13.0)
-Z_SHO = FR(18.0)
+Z_SHO = FR(17.0)   # 1 row up vs 18 (mechlab sprite arms rows 14-22; 2.5 rows up made the silhouette worse)
 Z_WAIST = FR(40.0)
 Z_HIPJ = FR(51.0)
 # Legs (sprite kick, nova_kick_targets.json m42 f2): hip-to-ankle reach ~58 px (thigh ~30, shin ~27), boot ~11 px tall.
@@ -99,19 +99,19 @@ def yl(secs, ch, z, x=0.5, n=12, p=2.0):
 # top (rows 2-3 cols 67-74), red face + gold ear lenses painted; V horns from the helmet sides up-out to the tips
 # at row 0 cols 56 / 84
 add("head", "head", zl([
-    (FB(12.4), 4.4, -6.6, 6.0, 2.4),
-    (FB(9.0), 5.4, -7.6, 8.2, 2.4),
-    (FB(5.5), 5.6, -8.0, 8.4, 2.4),
-    (FT(3.5), 4.8, -7.4, 7.4, 2.4),
-    (FT(2.4), 2.8, -5.4, 4.2, 2.4),
+    (FT(12.0), 4.8, -7.4, 7.0, 2.4),
+    (FB(9.0), 6.0, -8.6, 9.6, 2.4),
+    (FB(5.5), 6.2, -9.0, 9.8, 2.4),
+    (FT(3.0), 5.4, -8.2, 8.6, 2.4),
+    (FT(0.9), 3.2, -6.0, 5.0, 2.4),
 ], T))
-add("crest", "head", zl([(FT(3.0), 3.6, -4.0, 3.8, 3.0), (FT(1.8), 2.6, -3.4, 3.0, 3.0)], T, n=8))
+add("crest", "head", zl([(FT(2.0), 4.0, -4.6, 4.4, 3.0), (FT(0.2), 2.8, -3.6, 3.4, 3.0)], T, n=8))
 add("horn", "head", ploft("z", [
-    (FT(6.5), ering(0.6, -7.6, 2.2, 2.4, 6)),
-    (FT(3.0), ering(0.6, -10.4, 1.5, 1.6, 6)),
-    (FT(0.0), ering(0.6, -12.6, 0.3, 0.3, 6)),
+    (FT(6.5), ering(0.6, -8.8, 2.2, 2.4, 6)),
+    (FT(3.0), ering(0.6, -11.0, 1.5, 1.6, 6)),
+    (FT(0.0), ering(0.6, -12.8, 0.9, 0.9, 6)),
 ], T), both=True)
-add("neck", "neck", zl([(FT(14.0), 2.6, -3.0, 3.6), (FT(11.0), 2.6, -3.0, 3.6)], T, n=10))
+add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6)], T, n=10))
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
@@ -125,25 +125,33 @@ add("torso", "chest", zl([
 ], T, n=20))
 # wide shoulder plate (bow-tie wing): straight top edge row 12.5 over the upper arms (hw 28.6), lower edge from
 # the outer ends (row 16) slanting in to a V at the centre (row 23.5); front face proud of the chest
-_pl = [(-28.6, FT(12.6)), (-28.2, FB(16.0)), (-14.0, FB(22.0)), (0.0, FB(23.6)), (14.0, FB(22.0)),
-       (28.2, FB(16.0)), (28.6, FT(12.6)), (14.0, FT(12.2)), (-14.0, FT(12.2))]
+_pl = [(-28.6, FT(12.6)), (-28.2, FB(14.0)), (-14.0, FB(19.5)), (0.0, FB(21.4)), (14.0, FB(19.5)),
+       (28.2, FB(14.0)), (28.6, FT(12.6)), (14.0, FT(12.2)), (-14.0, FT(12.2))]
 add("sho_plate", "chest", ploft("x", [(-8.0, [(y, z - 0.3) for y, z in _pl]), (-7.4, _pl), (6.8, _pl),
                                       (7.6, [(y * 0.97, z - 0.4) for y, z in _pl])], T))
 add("abdomen", "spine", zl([
-    (FB(43.4), 5.0, -6.4, 8.6, 3.0),
-    (FB(38.0), 5.4, -7.0, 10.4, 3.0),
+    (FB(43.4), 4.6, -6.0, 7.0, 3.0),
+    (FB(38.0), 5.2, -6.8, 9.2, 3.0),
     (FB(34.5), 5.6, -7.2, 11.4, 3.0),
     (FT(31.0), 5.8, -7.4, 12.6, 3.0),
 ], T, n=20))
 # hip skirts: angled blue side plates rows 36-50, outer edge col 49 (rows 37-43) -> col 56 (row 50), inner edge
 # over the thigh (col 61), flaring out; side x 8.7..-3.3
 add("skirt", "thigh", ploft("z", [
-    (FB(50.4), rect(-0.8, 4.4, YL(56.5), YL(60.5), 0.8)),
-    (FB(46.0), rect(-1.4, 5.2, YL(52.0), YL(61.0), 1.0)),
-    (FB(42.5), rect(-1.6, 5.6, YL(49.0), YL(61.5), 1.2)),
-    (FT(37.5), rect(-1.6, 5.2, YL(49.5), YL(62.0), 1.2)),
+    (FB(50.4), rect(-0.8, 4.4, YL(58.5), YL(60.5), 0.8)),
+    (FB(46.0), rect(-1.4, 5.2, YL(55.0), YL(61.0), 1.0)),
+    (FB(42.5), rect(-1.6, 5.6, YL(52.0), YL(61.5), 1.2)),
+    (FT(37.5), rect(-1.6, 5.2, YL(51.5), YL(62.0), 1.2)),
     (FT(36.2), rect(-1.2, 4.4, YL(51.5), YL(62.0), 0.8)),
 ], T), both=True)
+
+# rear spikes: two red cones on the back of the chest, pointing back-up (sprite side view)
+def _ring(y, z, r, n=8):
+    return [(y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+
+
+add("spike", "chest", ploft("x", [(-7.0, _ring(-6.0, FR(26.0), 2.2)), (-10.0, _ring(-6.0, FR(24.5), 1.4)),
+                                   (-13.0, _ring(-6.0, FR(23.0), 0.3))], S), both=True)
 
 # ---------------------------------------------------------------- fins: long round gold rods (rows 3-12, r 1.9)
 # from behind the shoulder plate (row 12.5, y -13) up-out to the tip (row 3.5, y -44), tapered ends
@@ -168,7 +176,7 @@ add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 
     both=True)
 add("forearm", "forearm", yl([(-36.2, 4.4, 4.6), (-37.2, 5.0, 5.0), (-58.0, 5.6, 5.4), (-61.0, 5.0, 5.0)], T,
                              Z_SHO, n=12, p=3.5), both=True)
-add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.0, 4.0), (-67.8, 3.8, 3.8), (-69.2, 2.8, 2.8)], P, FR(18.5),
+add("fist", "hand", yl([(-60.6, 3.6, 3.6), (-61.6, 4.0, 4.0), (-67.8, 3.8, 3.8), (-69.2, 2.8, 2.8)], P, FR(17.5),
                        n=12, p=3.0), both=True)
 
 # ---------------------------------------------------------------- legs (y -6.3, x 1.2): red thigh rows 43-57 (r 4),

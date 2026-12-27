@@ -109,3 +109,19 @@ Mean m11 0.605 -> 0.591 (idle f4 and f2/f3 lose a few points: boots are shorter/
 IoU is only a guide: the in-game strips (`pose_strip.gd --colors=0,1,2`) now read as the sprite's squat with the raised near guard arm, no pops.
 Mechlab front IoU unchanged (model not touched, 0.845). Lint: m11/m10/m41 roll clean; remaining m11 `torso hand_r` is the guard fist in front of the belt,
 as in the sprite. Open: m42 hand/foot rolls (kick frames), boots read short/tilted in the 3/4 view, head position (#5).
+
+
+## Head, shoulders, waist, rear spikes (audit #5, #9, #11, #12)
+
+Measured per row (mechlab views 0/3/5/10 at 8x, sprite vs Blender mechlab render, silhouette widths in px):
+front rows 6/9/12 sprite 46/47/60 vs model 42/39/57 (head+horns too narrow 3-8 px, tips too thin); front row 21 sprite 110 vs model 138 and
+row 24 sprite 30 vs model 80 (shoulder plate lower V ~2.5 rows too low); hips rows 45-50 sprite 27/24/21 vs model 39/32/28 (skirts too wide);
+side view 5 head rows 0-3 sprite 15-17 wide vs model 9-13 (head too shallow front-to-back); sprite arms rows 14-22.
+Changes in `nova_parts.py`: head 1.2-1.6 px wider, 1.5 px deeper, chin raised to the plate top (row 12), crest and horn tips thicker/wider;
+shoulder plate lower edge up 2 rows (outer 14, centre 21.4); abdomen hw -1.4/-1.2 and skirt outer edges 2-3 px in; two red rear spikes
+(`spike_r/l`, bone `chest`); Z_SHO 18 -> 17 (a 2.5-row raise to match the hangar "5 px low" dropped front IoU to 0.751: the sprite wins).
+Bone names unchanged. **Moved bones: shoulder_*/upperarm_*/forearm_*/hand_* z +1 row, neck/head chin ~1 px**: the next job must rebase the
+arm poses (and re-run fit_nova_ground) by that offset; poses were not changed, so arm frames and the hangar repair/HD overlays are off until then.
+Mechlab IoU before -> after: view0 0.800 -> 0.808, view3 0.775 -> 0.762, view5 0.701 -> 0.696, view10 0.729 -> 0.745 (mean 0.751 -> 0.753).
+Hangar overlay view 0: head left the worst regions, arms top +5.0 -> +3.8 px; repair/HD IoU fell (0.70 -> 0.59) until the arm rebase.
+Open: side head depth and 3/4 chest ~0.02 low; waist now narrower than the HD in the hangar view. Tests: 180 tests, 0 failures.
