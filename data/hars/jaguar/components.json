@@ -53,8 +53,9 @@
     "ear2"
    ],
    "faces_per_channel": {
-    "tertiary": 96,
-    "white": 12
+    "tertiary": 34,
+    "white": 12,
+    "primary": 62
    },
    "material": "jaguar_head_paint",
    "stats": {}
@@ -77,7 +78,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 92,
-    "secondary": 18,
+    "white": 18,
     "primary": 124
    },
    "material": "jaguar_torso_paint",

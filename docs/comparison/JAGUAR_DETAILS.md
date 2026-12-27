@@ -205,3 +205,11 @@ Wrong regions: every joint (shoulder, elbow, wrist, waist, hip, knee, ankle) is 
 joint balls with range 0-15 = the tertiary colour = GOLD on Raven (the sprite 'P' mask). They must move to channel P (R, 0-15), not STEEL;
 heel spurs are already P. Everything else is on the right channel. Channel mismatch per view (`har_chan_metric.py jaguar`):
 view 0 7.5%, view 3 7.8%, view 5 4.6%, view 10 3.4% (mean 5.8%, IoU 0.85); the metric ignores STEEL parts (they count as fixed pixels).
+
+## Owner colour pass: neck = joint colour, logo = eye colour
+
+Owner (hangar screenshot): "the NECK colour should be the JOINT colour; the LOGO colour should be the colour of the EYES".
+- `neck_joint` moved T -> **P** (same channel as every joint ball/drum). Sprite (views 0/3/5/10): neck pixels are 59% range 32-47 (body) and 40% range 0-15 (joint), so this is an owner override of the sprite's majority.
+- `emblem` (chest logo) moved S -> **W** (fixed white, vertex colour 1,1,1), the channel of the eye slits. Sprite: the logo is 73% range 16-31 (secondary), the eyes are painted body-range (32-47); again an owner override. The almond cutouts inside the logo stay T (they show body colour, as in the sprite).
+- Geometry unchanged (connectivity audit: floating/restgap/badstates/worst 5/5/28/1.43, same as before). Colour audit (`har_colour_audit.py`, default and Raven palettes): neck `T(32-47)` -> `P(0-15)`, emblem `S(16-31)` -> `W`.
+- Tests: `tests/unit/test_jaguar_paint_channels.gd`.

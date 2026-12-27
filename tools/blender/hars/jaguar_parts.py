@@ -163,7 +163,7 @@ for _g in (-1, 1):
     add(f"eye_{'l' if _g > 0 else 'r'}", "head", loft("y", [(_a[0], _ring(*_a)), (_b[0], _ring(*_b))], W))  # owner: white eyes
 # neck: red joint under the chin (front rows 9-10 cols 58-62; side rows 10-12 cols 10-14)
 # HD reference: the neck is a wide metal ring (cylinder), not a block
-add("neck_joint", "neck", drum((0.3, HEAD_YC, (Z_NECK - 1.5 + Z_CHIN) / 2), 3.8, "z", (Z_CHIN - Z_NECK + 1.5) / 2, ch=T))
+add("neck_joint", "neck", drum((0.3, HEAD_YC, (Z_NECK - 1.5 + Z_CHIN) / 2), 3.8, "z", (Z_CHIN - Z_NECK + 1.5) / 2, ch=P))  # owner: neck = joint colour (P)
 
 # ---------------------------------------------------------------- chest: V-shaped armour block
 # front: row 13 cols 45-74 (hw 15), row 19 cols 48-72 (hw 12.5), row 27 cols 51-68 (hw 9)
@@ -191,7 +191,7 @@ _emb_l = [(60, 27.6), (58.2, 26.6), (56, 24.6), (54.0, 22.6), (53, 21.2), (53, 1
           (57.6, 18.6), (60, 17.6)]
 _emb = [_E(c, r) for c, r in _emb_l[:-1]] + [_E(120 - c, r) for c, r in reversed(_emb_l[1:])]
 # a thin decal on the chest plate (front face x 8.2 between rows 13 and 27): 0.1 proud, bound to the chest bone
-add("emblem", "chest", prism("x", 7.9, 8.3, _emb, S))
+add("emblem", "chest", prism("x", 7.9, 8.3, _emb, W))  # owner: logo = eye colour (W, white)
 # emblem eyes (body-colour cutouts slanting down toward the centre): image-left eye = row 20 col 55,
 # row 21 cols 56-57, row 22 cols 56-58; drawn as body-colour plates 0.1 proud of the emblem
 # almond cutouts (HD shape on the native T pixels r20 col 55, r21 56-57, r22 56-58): pointed high outer end,
