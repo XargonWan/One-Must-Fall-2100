@@ -3,7 +3,7 @@
 class_name UpdateProgress
 extends RefCounted
 
-enum S { CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, VERIFYING, INSTALLING, ERROR, CANCELLED, DISABLED_LOCAL }
+enum S { CHECKING, UP_TO_DATE, AVAILABLE, DOWNLOADING, VERIFYING, INSTALLING, ERROR, CANCELLED, DISABLED_LOCAL, NEED_INSTALL_PERMISSION, CONFIRM_ANDROID }
 
 ## Time constant of the speed moving average (ms): roughly "the last 3 seconds".
 const SPEED_TAU_MS: float = 3000.0
@@ -15,6 +15,9 @@ var channel: String = ""
 var size_bytes: int = 0
 var notes: String = ""
 var error: String = ""
+## ERROR came from the install step (not the check/download); `android` adds OPEN DOWNLOAD FOLDER.
+var install_error: bool = false
+var android: bool = false
 var downloaded: int = 0
 var total: int = -1
 var speed_bps: float = 0.0
@@ -98,7 +101,24 @@ func begin_install() -> void:
 
 func fail(msg: String) -> void:
 	error = msg
+	install_error = false
+	android = false
 	state = S.ERROR
+
+
+## The install step failed (the verified file is still on disk: RETRY re-installs it).
+func fail_install(msg: String, on_android: bool = false) -> void:
+	fail(msg)
+	install_error = true
+	android = on_android
+
+
+func set_need_permission() -> void:
+	state = S.NEED_INSTALL_PERMISSION
+
+
+func set_confirm_android() -> void:
+	state = S.CONFIRM_ANDROID
 
 
 func cancel() -> void:

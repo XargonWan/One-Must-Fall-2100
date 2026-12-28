@@ -60,10 +60,10 @@ func _target() -> float:
 
 
 func _refresh() -> void:
-	var key: String = "%d/%s" % [prog.state, str(_ready_to_install())]
+	var key: String = "%d/%s/%s" % [prog.state, str(_ready_to_install()), str(prog.android)]
 	if key != _last_key:
 		_last_key = key
-		_btns = UpdateView.buttons(prog.state, _ready_to_install())
+		_btns = UpdateView.buttons(prog.state, _ready_to_install(), prog.state == S.ERROR and prog.android)
 		focus = clampi(focus, 0, maxi(_btns.size() - 1, 0)) if _last_state == prog.state else 0
 		_last_state = prog.state
 
@@ -101,9 +101,22 @@ func _activate(id: String) -> void:
 				prog.cancel()
 		UpdateView.B_RETRY:
 			if updater != null:
-				updater.retry()
+				if prog.install_error:
+					updater.retry_install()
+				else:
+					updater.retry()
 			else:
 				prog.retry()
+		UpdateView.B_SETTINGS:
+			if updater != null:
+				updater.android_open_settings()
+		UpdateView.B_FOLDER:
+			if updater != null:
+				updater.android_open_folder()
+		UpdateView.B_ABORT:
+			if updater != null:
+				updater.abort_install()
+			_close(false)
 		UpdateView.B_INSTALL:
 			if updater != null:
 				updater.install_now()
@@ -165,7 +178,7 @@ func _draw() -> void:
 	var ph: float = minf(avail_bot - avail_top, 500.0 * s)
 	var pw: float = minf(size.x - 2.0 * e, 1000.0 * s)
 	var P: Rect2 = Rect2((size.x - pw) * 0.5, avail_top + (avail_bot - avail_top - ph) * 0.5, pw, ph)
-	var warn: bool = prog.state == S.ERROR
+	var warn: bool = prog.state == S.ERROR or prog.state == S.NEED_INSTALL_PERMISSION
 	var col: Color = HoloUi.AMBER if warn else HoloUi.GREEN
 	HoloUi.panel(self, P, s, "UPDATE", col)
 	var pad: float = 30.0 * s
@@ -195,13 +208,14 @@ func _draw() -> void:
 			S.AVAILABLE: _draw_available(body, s)
 			S.DOWNLOADING: _draw_download(body, s)
 			S.VERIFYING, S.INSTALLING: _draw_bar_only(body, s)
+			S.CONFIRM_ANDROID: _draw_bar(Rect2(body.position.x, body.position.y + 18.0 * s, body.size.x, 28.0 * s), -1.0, s, false)
 			S.UP_TO_DATE: _draw_versions(body, s, false)
 			S.CANCELLED: _draw_versions(body, s, true)
 	_draw_buttons(P, btn_top, btn_h, s)
 	var hints: Array = [["ENTER", "SELECT"], ["ARROWS", "MOVE"]]
 	var c: String = UpdateView.cancel_action(prog.state, ready)
 	if c != "":
-		hints.append(["ESC", {UpdateView.B_LATER: "LATER", UpdateView.B_CANCEL: "CANCEL"}.get(c, "CLOSE")])
+		hints.append(["ESC", {UpdateView.B_LATER: "LATER", UpdateView.B_CANCEL: "CANCEL", UpdateView.B_ABORT: "CANCEL"}.get(c, "CLOSE")])
 	HoloUi.hint_bar(self, size, s, hints)
 
 

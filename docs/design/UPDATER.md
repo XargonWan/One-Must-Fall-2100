@@ -23,8 +23,7 @@ Only CI-built `rolling`/`official` builds contain it: `data/build_info.json` (gi
   the user confirms and must allow "install unknown apps" once. Needs the same signing key: CI signs with the
   persistent debug keystore from secret `ANDROID_DEBUG_KEYSTORE_B64` (per-run fallback if absent). Older APKs
   must be uninstalled once. `version/code` = `GITHUB_RUN_NUMBER + 1000`, `version/name` = SemVer.
-  **Not verified on a device**: the prebuilt template has no FileProvider, so `file://` + a StrictMode
-  relaxation is used and may fail on some Android versions; REQUEST_INSTALL_PACKAGES is not yet in the preset.
+  See 'Android install path' below (the old `file://` + StrictMode route was the cause of the endless INSTALLING).
 - Test override (dev/local only, never CI builds): `--update-url=http://127.0.0.1:PORT/ --allow-insecure-update-url
   [--update-fake-rev=r] [--update-target=<file>]`; `tools/dev/fake_update_server.py` serves a fake release.
 
@@ -128,3 +127,51 @@ Now (`src/updater/update_session.gd`, static `UpdateSession`, tests `tests/unit/
 - Dev override (`--update-url=...`) ignores the rate limit (not the once-per-session rule). Dev flag `--dev-menu-reloads=N`
   reloads the main menu scene N times (2 s apart) to simulate returns.
 Evidence run (fake server, 4 menu visits = start + 3 reloads): `GET /release.json` exactly once.
+
+## Android install path (owner bug: stuck on "INSTALLING / RESTARTING")
+
+**Root cause** (`src/updater/updater.gd`, old `_install_android`): the APK stayed in `user://updates` (the app's private
+dir) and was handed over as a `file://` URI (`Uri.fromFile`) with a StrictMode relaxation. The package installer cannot
+read the private dir and API 24+ forbids `file://` exposure, so `startActivity` failed or the installer closed at once.
+Nothing noticed: Godot's JNI wrapper swallows Java exceptions, the code then set `Updater.state = DONE` but never touched
+`UpdateProgress` (still `INSTALLING`), the screen has no buttons in that state, and no timeout existed. In addition the
+`canRequestPackageInstalls()` check was missing (the `REQUEST_INSTALL_PACKAGES` permission itself came with 2528667), so
+without "Install unknown apps" for the game the installer never opened. Same hang class on Linux/Windows: an install error
+or the "saved to Downloads" outcome set `Updater.state` but left the screen on INSTALLING.
+
+**Template evidence**: `~/.local/share/godot/export_templates/4.7.2.stable/android_source.zip` -> `src/main/AndroidManifest.xml`
+has no `<provider>` and `grep -ri fileprovider` over the whole source finds nothing; `export_presets.cfg` has
+`gradle_build/use_gradle_build=false` and the repo has no `android/build`. A FileProvider would need a gradle build with a
+custom manifest + `file_paths.xml` (the whole gradle template, JDK/SDK-driven build in CI) or a Godot plugin.
+
+**Decision: MediaStore.Downloads (no FileProvider, no manifest change beyond REQUEST_INSTALL_PACKAGES).**
+The bridge (`android_install_bridge.gd`, JNI via `AndroidRuntime` + `JavaClassWrapper`) inserts a row into
+`content://media/external/downloads` (`Download/OMF2100/<apk>`, mime `application/vnd.android.package-archive`), copies the
+bytes through `openOutputStream` in 256 KB chunks (API 29+ needs no storage permission for rows the app creates), then fires
+`ACTION_VIEW` with that `content://` URI, `FLAG_GRANT_READ_URI_PERMISSION | FLAG_ACTIVITY_NEW_TASK`. The file also stays in
+Downloads so the player can tap it by hand. Below Android 10 (API < 29) the in-game install reports an error (minSdk is 24;
+those devices would need the FileProvider route). Options rejected: gradle build (big template in the repo, longer CI),
+plugin (native build), PackageInstaller sessions (need a BroadcastReceiver, not possible from GDScript).
+
+**Flow** (`src/updater/android_install.gd`, state machine with an injectable bridge; tests `test_android_install.gd`):
+1. `can_install()` = `PackageManager.canRequestPackageInstalls()` (API 26+). False -> **NEED_INSTALL_PERMISSION**
+   ("ALLOW INSTALLING APPS FROM THIS GAME", OPEN SETTINGS / CANCEL). OPEN SETTINGS fires
+   `Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES` with `package:<id>`.
+2. On `NOTIFICATION_APPLICATION_RESUMED` the permission is checked again; granted -> continues by itself.
+3. **PREPARING** (copy to Downloads, a few frames after the screen shows it; the copy is synchronous on the main thread),
+   then the intent fires -> **LAUNCHED**.
+4. The app pause (`NOTIFICATION_APPLICATION_PAUSED`) means the installer opened -> **CONFIRM_ANDROID**
+   ("CONFIRM THE INSTALL IN THE ANDROID DIALOG", CANCEL always available). Resume while still running = the user cancelled
+   -> ERROR "THE INSTALL WAS NOT CONFIRMED" with RETRY. (On a real update the process is replaced by the new APK.)
+5. No pause within **20 s** of the intent -> ERROR "COULD NOT START THE INSTALLER: IT DID NOT OPEN WITHIN 20 s". Any bridge
+   error -> ERROR "COULD NOT START THE INSTALLER: <reason>". Android errors offer RETRY (re-installs the verified file),
+   OPEN DOWNLOAD FOLDER (`ACTION_VIEW_DOWNLOADS`) and CLOSE. Every step prints `[updater] ...` (`adb logcat -s godot`).
+
+**No hang on any platform**: every install failure goes through `Updater._fail_install` -> `UpdateProgress.fail_install`
+(ERROR + RETRY); Linux/Windows additionally time out after 20 s in INSTALLING (the quit/relaunch did not happen), and a
+saved-not-replaced result (no `$APPIMAGE`) is shown as a message, not INSTALLING.
+
+**Not verified**: no Android device/emulator here (`adb devices` empty), so the JNI calls (overload resolution of
+`ContentValues.put`, `OutputStream.write(byte[])`, `JavaClassWrapper.get_exception`, SDK_INT read), the real
+installer hand-off and the pause/resume timing are untested; only the state machine and the UI states are.
+Dev preview: `--update-screen=permission|confirm|androiderror`.

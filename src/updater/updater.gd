@@ -16,6 +16,13 @@ static var declined: Array[String] = []
 const DIR: String = "user://updates"
 const TIMEOUT_S: float = 8.0
 const CHUNK_BYTES: int = 65536
+## Linux/Windows: the game must have quit and relaunched by then, else the screen shows an error.
+const INSTALL_TIMEOUT_S: float = 20.0
+
+var android_bridge: AndroidInstallBridge = null
+var _ai: AndroidInstall = null
+var _prep_frames: int = 0
+var _install_t: float = 0.0
 
 ## Set by the main menu: true when nothing else is on screen (no intro, config, story, submenu).
 var idle_check: Callable = Callable()
@@ -254,6 +261,7 @@ func _fail(why: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_tick_install(delta)
 	_show_t = maxf(0.0, _show_t - delta)
 	if state == St.DOWNLOADING and _http != null and _http.get_body_size() > 0:
 		progress = float(_http.get_downloaded_bytes()) / float(_http.get_body_size())
@@ -305,11 +313,42 @@ func install() -> String:
 			err = _install_android(path)
 		_:
 			err = "unsupported platform"
+	print("[updater] install on %s -> '%s' state=%d" % [OS.get_name(), err, state])
+	_install_t = 0.0
 	if err != "":
-		note = err
-		state = St.DONE
-		push_warning("updater: " + err)
+		_fail_install(err)
+	elif state == St.DONE and note != "":
+		# not replaced in place (not an AppImage, or the dev override): the screen must not stay on INSTALLING
+		_fail_install(note)
 	return err
+
+
+## Install step failed: ERROR screen with the reason (RETRY re-installs the verified file), never INSTALLING forever.
+func _fail_install(why: String) -> void:
+	_ai = null
+	note = why
+	state = St.IDLE
+	prog.fail_install(why, OS.get_name() == "Android")
+	progress_changed.emit(prog)
+	push_warning("updater: " + why)
+	print("[updater] install failed: " + why)
+
+
+## RETRY after an install error: install the verified file again (download again when it is gone).
+func retry_install() -> void:
+	if _file != "" and FileAccess.file_exists(_file) and not release.is_empty():
+		prog.error = ""
+		install()
+	else:
+		retry()
+
+
+func abort_install() -> void:
+	_ai = null
+	if state == St.INSTALLING:
+		state = St.DONE
+		note = ""
+		prog.state = UpdateProgress.S.AVAILABLE
 
 
 func _install_linux(path: String) -> String:
@@ -356,24 +395,78 @@ func _install_windows(path: String) -> String:
 	return ""
 
 
-## Android cannot self-update silently: hand the verified APK to the system installer (user confirms;
-## "install unknown apps" must be allowed once). The file is served by the DownloadManager content URI.
+## Android cannot self-update silently: permission check -> copy to Downloads via MediaStore -> ACTION_VIEW
+## with a content:// URI (docs/design/UPDATER.md, 'Android install path'). Runs as a state machine
+## (AndroidInstall) driven from _process and the app pause/resume notifications; never blocks, never hangs.
 func _install_android(path: String) -> String:
-	var rt: Object = Engine.get_singleton("AndroidRuntime")
-	if rt == null:
-		return "no android runtime"
-	var ctx: Object = rt.getApplicationContext()
-	# no FileProvider in the prebuilt template manifest: lift the file:// exposure check (known workaround)
-	var sm: Object = JavaClassWrapper.wrap("android.os.StrictMode")
-	sm.setVmPolicy(JavaClassWrapper.wrap("android.os.StrictMode$VmPolicy$Builder").new().build())
-	var uri: Object = JavaClassWrapper.wrap("android.net.Uri").fromFile(JavaClassWrapper.wrap("java.io.File").new(path))
-	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new("android.intent.action.VIEW")
-	intent.setDataAndType(uri, "application/vnd.android.package-archive")
-	intent.addFlags(1 | 0x10000000) # GRANT_READ_URI_PERMISSION | NEW_TASK
-	ctx.startActivity(intent)
-	note = "CONFIRM THE INSTALL"
-	state = St.DONE
+	if android_bridge == null:
+		android_bridge = AndroidInstallBridge.new()
+	_ai = AndroidInstall.new(android_bridge)
+	_ai.begin(path, _now())
+	_prep_frames = 0
+	_sync_android()
 	return ""
+
+
+func _now() -> float:
+	return float(Time.get_ticks_msec()) / 1000.0
+
+
+func android_open_settings() -> void:
+	if _ai != null:
+		_ai.open_settings()
+		_sync_android()
+
+
+func android_open_folder() -> void:
+	var err: String = AndroidInstall.new(android_bridge if android_bridge != null else AndroidInstallBridge.new()).open_download_folder()
+	if err != "":
+		print("[updater] open download folder failed: " + err)
+
+
+## Mirrors the AndroidInstall state into the UI progress state.
+func _sync_android() -> void:
+	if _ai == null:
+		return
+	match _ai.state:
+		AndroidInstall.S.NEED_PERMISSION:
+			prog.set_need_permission()
+		AndroidInstall.S.PREPARING:
+			prog.begin_install()
+		AndroidInstall.S.LAUNCHED:
+			prog.begin_install()
+		AndroidInstall.S.CONFIRM:
+			prog.set_confirm_android()
+		AndroidInstall.S.ERROR:
+			_fail_install(_ai.error)
+			return
+	progress_changed.emit(prog)
+
+
+func _notification(what: int) -> void:
+	if _ai == null:
+		return
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_ai.on_pause()
+		_sync_android()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_ai.on_resume(_now())
+		_sync_android()
+
+
+func _tick_install(delta: float) -> void:
+	if _ai != null:
+		if _ai.state == AndroidInstall.S.PREPARING:
+			_prep_frames += 1
+			if _prep_frames == 3: # the screen had frames to show PREPARING before the (blocking) copy
+				_ai.advance(_now())
+				_sync_android()
+		_ai.tick(_now())
+		_sync_android()
+	elif state == St.INSTALLING:
+		_install_t += delta
+		if _install_t >= INSTALL_TIMEOUT_S: # the quit/relaunch never happened
+			_fail_install("THE INSTALL DID NOT FINISH WITHIN %d s" % int(INSTALL_TIMEOUT_S))
 
 
 func _status_line() -> String:
