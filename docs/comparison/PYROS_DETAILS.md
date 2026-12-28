@@ -118,3 +118,18 @@ Per-frame silhouette IoU A-E before -> after: 0.707/0.735/0.745/0.732/0.743 -> 0
 Connectivity (`har_connectivity.py --hars pyros`): floating 0, rest gaps 0, bad posed states 0, worst gap 0.21 px, unchanged.
 Left: sprite arms are two red rods held horizontally across the belly, the model's rods still go up-and-out from the shoulders before the
 gauntlet (red/green in the diff at the arm ends); the loop seam B->A is smooth (frame deltas are as small as inside the loop).
+
+## Idle arms held across the belly (m11)
+Sprite reading (channel rows of `reference/local/hars/3/channels/m11_f0*.json`): per arm the S rod (thick bar, ~7 px) runs from the shoulder
+down-and-out to the elbow (screen-left arm: elbow at col ~2-8, row ~34; screen-right arm: short, near vertical, elbow at col ~45, row ~32),
+then the P gauntlet lies HORIZONTAL across the belly (rows 33-40; the left one reaches the centre, the right one points outward). In the
+sprite palette used for review the P bars look red and the S rods cream: the colours depend on the pilot palette order, the geometry does not.
+Solver: `fit_pyros_arms.py --belly` (m11 only) adds, per side, a penalty on the elbow's screen distance to the end of the sprite's S bar
+(`belly_targets`: bottom 3 rows of each S component above row 37) and on the gauntlet's screen slope (horizontal), in all three stages
+(rod direction, gauntlet direction, refinement). Head/torso untouched (2bab934). Re-fit: `--moves 11 --belly`, then `fit_pyros_tubes.py --moves 11`.
+Result: the screen-right arm no longer folds out-and-back in frames A/B (elbow was at col 58, now 46); both gauntlets are horizontal across the belly.
+IoU A-E before -> after: .744/.760/.770/.761/.757 -> .732/.759/.769/.750/.750 (mean .758 -> .752: slightly lower, the arm structure now follows the sprite).
+Gaps still open: the model's gauntlet (~29 px + stub) is shorter than the sprite's belly bar (~38 px), so the left bar does not reach the
+centre (needs a longer forearm bone = model change, not done); frame A left hand shows the barrel end-on; forearm_r turns 25 deg between A and B
+(the loop seam B->A is that step, the other steps are <= 14 deg).
+Connectivity (pyros): floating 0, rest gaps 0, weak 0, posed bad 0, worst gap 0.21 px.

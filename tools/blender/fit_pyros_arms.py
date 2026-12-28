@@ -121,7 +121,26 @@ def val(code, want):
                                                 np.where(code >= 3, 0.05, -0.8)))
 
 
-def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6):
+def belly_targets(img, ch):
+    """Idle arms (m11): the sprite arm is a thick S rod running down-and-out from the shoulder to the elbow, then the
+    P gauntlet held horizontally across the belly. Returns {screen side: elbow screen point} read from the S pixels
+    of rows above the belly bar (bottom 3 rows of each S component) and the horizontal gauntlet direction."""
+    S = (img == 2)
+    S[37:] = False
+    lab, n = ndimage.label(S, structure=np.ones((3, 3)))
+    out = {}
+    for i in range(1, n + 1):
+        ys, xs = np.nonzero(lab == i)
+        if len(ys) < 15:
+            continue
+        low = ys >= ys.max() - 2
+        cx, cy = xs[low].mean() + 0.5, ys[low].mean() + 0.5
+        side = "L" if xs.mean() < img.shape[1] / 2 else "R"
+        out[side] = (cx + ch["x"], -(cy + ch["y"]))
+    return out
+
+
+def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6, tgt=None, w_el=0.05, w_dir=0.8):
     sh, ua, fa, hd, g = ARM[s]
     J0 = A.shoulder_point(s, pose)
     pu, cu, pf, cf = A.sub[s]
@@ -134,6 +153,23 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
     Uscr = np.stack([Uxy[:, 1] + ch["x"] + 0.5, -(Uxy[:, 0] + ch["y"] + 0.5)], 1) if len(Uxy) else np.zeros((0, 2))
     nU = max(1, int(U.sum()))
     side = np.array([0, g, 0.0])
+    el_t = None
+    if tgt:
+        jx = (J0 @ V.T)[0]
+        el_t = tgt.get("L" if jx < ch["x"] + ch["w"] / 2 else "R")
+
+    def belly(R1, R2):
+        """penalty: elbow off the sprite rod end, gauntlet not horizontal on screen"""
+        if el_t is None:
+            return 0.0
+        E = J0 + R1 @ Lel
+        e = E @ V.T
+        pen = w_el * math.hypot(e[0] - el_t[0], e[2] - el_t[1])
+        if R2 is not None:
+            f = (R2 @ Lf) @ V.T
+            n = math.hypot(f[0], f[2])
+            pen += w_dir * (abs(f[2]) / n if n > 1e-6 else 1.0)
+        return pen
 
     def cover(P2):  # P2 (n,2) screen points -> mean over U samples of exp(-d^2/2.2^2)
         if not len(Uscr):
@@ -152,6 +188,7 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
         sc1[i] = m + w_cov * 0.5 * c - w_lat * max(0.0, -0.15 - float(DIRS6[i] @ side))
         if prior is not None:
             sc1[i] -= w_prior * (1 - float(DIRS6[i] @ prior[0]))
+        sc1[i] -= belly(R, None)
     order = np.argsort(-sc1)
     top = []
     for i in order:
@@ -178,6 +215,7 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
                 - 0.5 * w_lat * max(0.0, -0.3 - float(u2 @ side))
             if prior is not None:
                 sc -= w_prior * (2 - float(DIRS6[i] @ prior[0]) - float(u2 @ prior[1]))
+            sc -= belly(R1, R2)
             if best is None or sc > best[0]:
                 best = (sc, DIRS6[i], u2)
     sc, u1, u2 = best
@@ -196,7 +234,7 @@ def solve_side(A, s, pose, ch, img, U, prior, w_lat=0.6, w_prior=0.12, w_cov=1.6
             t -= 1.0
         if prior is not None:
             t -= w_prior * (2 - float(u1 @ prior[0]) - float(u2 @ prior[1]))
-        return t
+        return t - belly(R1, R2)
 
     # ---- stage 3: local refinement (random-free coordinate search, shrinking steps)
     cur = total(u1, u2)
@@ -238,8 +276,9 @@ def code_img(ch):
     return np.array([[CODE.get(c, 0) for c in r] for r in ch["rows"]], np.int8)
 
 
-def init(proxy_path, yaw):
+def init(proxy_path, yaw, belly=False):
     G["A"] = Arms(json.loads(Path(proxy_path).read_text()), yaw)
+    G["belly"] = belly
 
 
 def run_move(args):
@@ -264,7 +303,8 @@ def run_move(args):
         for it in range(2):
             for s in ("r", "l") if it == 0 else ("l", "r"):
                 Us = U & ~covered if it == 0 else U & ~res.get("cov_" + ("l" if s == "r" else "r"), covered)
-                u1, u2, sc, J0 = solve_side(A, s, pose, ch, img, Us, prior[s])
+                u1, u2, sc, J0 = solve_side(A, s, pose, ch, img, Us, prior[s],
+                                            tgt=belly_targets(img, ch) if G.get("belly") and mv == "11" else None)
                 res[s] = (u1, u2, sc, J0)
                 # pixels this arm explains
                 sh, ua, fa, hd, g = ARM[s]
@@ -297,6 +337,7 @@ def main(argv):
     ap.add_argument("--proxy", default=str(ROOT / "build/pyros/proxy.json"))
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--belly", action="store_true", help="m11: elbow/gauntlet targets read from the idle sprites")
     ap.add_argument("--jobs", type=int, default=3)
     a = ap.parse_args(argv)
     pf = ROOT / "data/hars/pyros/poses.json"
@@ -304,7 +345,7 @@ def main(argv):
     moves = a.moves.split(",") if a.moves else list(lib["poses"])
     jobs = [(mv, lib["poses"][mv]) for mv in moves]
     tot = {"fit": 0, "nochan": 0}
-    with Pool(a.jobs, initializer=init, initargs=(a.proxy, lib["yaw_deg"])) as pool:
+    with Pool(a.jobs, initializer=init, initargs=(a.proxy, lib["yaw_deg"], a.belly)) as pool:
         for mv, out, st in pool.imap_unordered(run_move, jobs):
             lib["poses"][mv] = out
             for k in tot:
