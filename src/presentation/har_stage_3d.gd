@@ -416,10 +416,10 @@ const REPAIR_PART_ADJ: Dictionary = {
 		"x_katana_blade_r": {"offset": [0.0, 0.02, 0.2], "scale": [0.6, 1.05, 0.6]},
 		"thigh_l": {"offset": [0.0, 0.0, -0.15]},
 		"shin_l": {"offset": [0.0, 0.0, -0.15]},
-		"foot_l": {"offset": [0.0, 0.0, -0.15], "scale": [1.0, 1.0, 0.8]},
-		"thigh_r": {"offset": [0.0, 0.0, -0.1], "scale": [1.0, 1.0, 0.8]},
-		"shin_r": {"offset": [0.0, 0.0, -0.1], "scale": [1.0, 1.0, 0.8]},
-		"foot_r": {"offset": [0.0, 0.0, -0.1], "scale": [1.0, 1.0, 0.8]},
+		"foot_l": {"offset": [0.0, 0.0, -0.15]},
+		"thigh_r": {"offset": [0.0, 0.0, -0.1]},
+		"shin_r": {"offset": [0.0, 0.0, -0.1]},
+		"foot_r": {"offset": [0.0, 0.0, -0.1]},
 	},
 }
 

@@ -178,7 +178,7 @@ add("torso_core", "chest", loft("z", [
 add("waist_core", "spine", loft("z", [
     (FR(47.5), rect(-5.0, 3.8, FC(58.5), FC(78.5), 1.2)),
     (FR(43.8), rect(-4.7, 3.8, FC(58.5), FC(78.5), 1.2)),
-    (FR(42.4), rect(-4.7, 4.2, FC(60.5), FC(76.5), 1.2)),
+    (FR(42.4), rect(-4.7, 4.2, FC(61.5), FC(75.5), 1.2)),
     (FR(41.0), rect(-4.7, 4.0, FC(62.2), FC(74.8), 1.2)),
     (FR(36.0), rect(-3.7, 3.4, FC(62.5), FC(74.5), 1.2)),
     (FR(30.4), rect(-4.7, 5.0, FC(61.0), FC(76.0), 1.2)),
@@ -231,6 +231,10 @@ add("hip", "pelvis", loft("z", [
 # hip skirt plate (P): ONE wide convex plate cols 58-78 rows 43-52, groove near row 46, V lower edge ending in a tip at row 52
 _HP = [(52.2, 0.8, 4.8), (51.0, 3.4, 5.2), (49.0, 6.0, 5.6), (47.0, 8.4, 5.3), (46.2, 8.0, 4.5), (45.4, 9.2, 4.6), (43.6, 10.0, 4.4), (42.8, 8.5, 4.2)]
 add("hip_plate", "pelvis", loft("z", [(FR(r, 0), ering(-6.5 if r > 48 else -5.7, d, FC(68.5 - w), FC(68.5 + w), 16, 3.0)) for r, w, d in _HP], P))
+# hip groove (T): the sprite's rows 45-46 are P at the sides (hip blocks) and T in the centre (the plate groove): a paint band
+# 0.2 px proud of the plate, so the centre reads T while the hip blocks stay P (P count 21 + 21 -> ~23 vs sprite 24)
+_HG = [(46.8, 7.7, 3.4), (45.8, 8.8, 4.6), (45.2, 9.4, 5.0)]
+add("hip_groove", "pelvis", loft("z", [(FR(r, d), ering(-4.0, d, FC(68.5 - w), FC(68.5 + w), 16, 3.0)) for r, d, w in _HG], T))
 
 # ================================================================ LEGS
 # thighs (T): rows 48-66, cols 55-67 (1-col gap at 68), rounded; side cols 5-16

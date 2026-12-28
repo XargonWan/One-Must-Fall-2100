@@ -374,3 +374,31 @@ Torso-only row widths, front view 0 (MECHLAB rows, cols 130-180, swords excluded
 P visibility: cores in the hip/waist area (waist_core rows 43.8-47.5, pelvis top) are 0.7-0.9 px shallower in depth so the hip-plate P shows (view 0 P count rows 45-46: 5-6 -> 21 vs sprite 10-14: now too much red there); connectors unchanged, no visible round joint touched.
 Metrics (HEAD -> now): channel mismatch views 0/3/5/10 21.9/23.6/32.3/16.5 -> 20.3/22.8/31.7/15.6 %; IoU .761/.780/.889/.758 -> .763/.784/.892/.760. Connectivity floating 0, rest gaps 0, bad posed 0 (worst 0.08 px). 218 unit tests 0 failures, 0 SCRIPT ERROR. In-game strips m11/10/41/42/48 viewed: no shards or gaps.
 Does not match: chest P region reads as one red mass in the metric (sprite alternates red V strips with cream), belt rows 41-42 +2 px, rows 31-34 -2 px, hip P now too large at rows 45-46. Review image: `~/.hermes/cache/scratch/review/katana_belt.png`.
+
+## R table redo with the clean bay
+Method: clean bay `reference/local/vs_front/katana.png` (head/arms/legs; the gantry bars band chest, waist and head, so torso/hip verdicts come from the MECHLAB turntable rows/channels), repair numbers from the production repair pose (`--arm 65 --fore --fout -50 --blade 15`, a throwaway copy of `hangar_overlay.py`, deleted; HANGAR_OVERLAY.md restored) and the REPAIR_PART_ADJ of har 5. Deltas are model minus sprite in px (region report, calibrated scale), bay IoU 0.456 -> 0.466 (a different, stricter mask than the 0.61 of stage 3: the clean sprite has the cage bars as holes, so model-only is 41 %).
+
+| # | Claim | Re-test (model minus sprite) | Verdict |
+|---|---|---|---|
+| R1 | arms pose | bay arms region top +0.8, bottom +0.2, width +2.5, centre +1.0; hands bottom -3.2. Pose matches; the elbow/forearm shape still gives 21 % of the bay mismatch | SETTLED (pose); elbow/forearm shape STILL OPEN (> 2 px, pose work) |
+| R2 | blades angle | blend: both blades lie on the sprite's lower-hip spikes at the same angle; hands region width +10.5 = blade length/tip, not angle | SETTLED (angle); length STILL OPEN (~5 px/side) |
+| R3 | blade root/length | root at the belt line after the repair adj (blend) | SETTLED |
+| R4 | head crest | bay head top +0.2, width 0 (repair pose matches); turntable view 0 head top -2.75, width +4.0, view 3 width +8, view 10 +4.5 (T-pose model crest higher/wider) | SETTLED in the bay; turntable crest STILL OPEN (earlier test cost IoU 0.02-0.03) |
+| R5 | face visor | bay head mismatch 5.4 % of total, shape not isolated (bars cover the face) | STILL OPEN, not re-checked per pixel |
+| R6 | shoulder/chest spikes | blend shows both the upper-arm pair and the horizontal chest pair near the shoulder, sprite only the horizontal pair | STILL OPEN (as stage 3) |
+| R7 | chest/belt bands | settled by the torso re-reading (e3c7aa1, 00d1d62, 83b9093) | SETTLED |
+| R8 | shoulder pads | shoulders region width 0.0, top 0.0 in the bay and in views 0/10 | CONFIRMED fixed |
+| R9 | hands/hilts | bay hands bottom -3.2 (model hands 3 px higher; the sprite hands sit lower on the hip) | STILL OPEN (pose, > 2 px) |
+| R10 | thighs 2-3 px wider outside | model thighs are NARROWER: turntable view 0 -2.0, 5 -3.0, 10 -2.0; bay -4.5 | WRONG |
+| R11 | right shin 4 px outside, left wider | shins narrower: view 0 -4.0, 10 -2.0, bay -3.2 (centre offset -1.0 .. +0.4) | WRONG (direction) |
+| R12 | feet too big/white | feet narrower: view 0 -2.0, 5 -1.0, 10 -2.0, bay -3.5; the 0.8 repair scale was widening the gap | WRONG |
+| R13 | channel mismatch 34 % | turntable chan 20.3/22.8/31.7/15.6 % (views 0/3/5/10) before, 19.5/22.5/32.0/15.6 after | PARTLY (torso is the remainder: bands 13-45 are 28-55 %) |
+
+3 of 13 claims WRONG (R10-R12, all in the direction of the fix), R5 not provable from the bay.
+
+Fixes (cheap, one or two parts):
+- Repair pose (`REPAIR_PART_ADJ[5]` in har_stage_3d.gd): removed the 0.8 depth scale on thigh_r, shin_r, foot_r and foot_l (offsets kept; zero offsets gave 0.430). Bay IoU 0.456 -> 0.466, thighs width -4.5 -> -2.5, shins -3.2 -> -2.0, feet -3.5 -> -1.0.
+- Hips rows 45-46 (the leftover red excess): the P count in view 0 rows 45-46 was 42 vs sprite 24, and the pattern was inverted: the sprite is P at both sides (hip blocks, 5-7 px each) and T in the centre (the plate groove). Raising the `waist_core` front depth (3.8 -> 4.6) gave 23 px but the wrong layout (P centre, T sides, band 45-73 mismatch 10 -> 15 %), so the core stays at 3.8 (0.4 px alone gave 35 px) and a thin T paint band `hip_groove` (0.2 px proud of the hip plate, rows 45.2-46.8, 10 -> 7 px wide) sits in the centre of the plate: rows 45-46 P 42 -> 26 (sprite 24), layout now like the sprite (rows 45/46 identical to the sprite columns). Band 45-73 mismatch view 0 10 -> 7 %.
+- Belt rows 41-42: `waist_core` row 42.4 narrowed 1 px per side: row 41 width +2 -> 0. Row 42 stays +2 (hip blocks/pelvis top), rows 31-34 stay -1..-2 (the chest-plate edge moved 1 px did not change the silhouette: the limit is the fins/cores, not the plates; reverted).
+- Turntable (python projection, views 0/3/5/10): IoU .763/.784/.892/.760 -> .764/.784/.882/.760 (no drop > 0.02), channel mismatch 20.3/22.8/31.7/15.6 -> 19.5/22.5/32.0/15.6 %. Connectivity floating 0, rest gaps 0, weak 0, posed bad 0 (worst 0.08 px). 218 unit tests, 0 failures, 0 SCRIPT ERROR. Strips of moves 11, 41, 42, 48 all viewed: no gaps or clipping.
+Open: elbow/forearm shape and hands 3 px high (bay), blade length, turntable crest, double shoulder spikes, belt row 42 +2 px, rows 31-34 -2 px, P segments, bay torso (bars). Not checked: other colour schemes of the groove band, the HD bay, forearm/hand shape per pixel. Review image: `~/.hermes/cache/scratch/review/r_katana.png`.

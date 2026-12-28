@@ -102,7 +102,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "tertiary": 10,
+    "tertiary": 44,
     "primary": 202
    },
    "material": "katana_pelvis_paint",
