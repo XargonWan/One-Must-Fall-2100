@@ -299,6 +299,34 @@ def eye_part(line, widths, heights, n=10, bury=0.3):
 add("eye", "head", eye_part(EYE_LINE, EYE_W, EYE_H), both=True)
 
 # ---------------------------------------------------------------- paint the markings from the sprites
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+from sculpt_clean import loft  # noqa: E402,F811
+
+
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_nozzle_lower_rod': ('x_pyros_lowerhand', 'y', -31.35, -27.9, (17.6, 1.0), 1.2, S, True),
+    'conn_waist_lower_rod': ('x_pyros_lowerarm', 'z', 13.346, 18.746, (1.0, -5.468), 0.45, S, True),
+    'conn_head_chest': ('chest', 'z', 40.475, 45.875, (1.15, -0.3), 1.6, T, False),
+    'conn_robe_waist': ('spine', 'z', 4.436, 9.836, (0.3, -0.3), 1.6, P, False),
+    'conn_waist_chest': ('chest', 'z', 13.346, 18.746, (0.3, -0.3), 1.6, T, False),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
+
 PARTS = paint(PARTS, "pyros", AX, {"head"}, allowed={"head": "T"})
 # chest, belt and robe: body colour (tertiary) everywhere, the gold flames/belt are a smooth texture mask
 # (pyros_flames.py: UVs = loft grid, mask baked from the sprite votes, recoloured by the primary paint channel)

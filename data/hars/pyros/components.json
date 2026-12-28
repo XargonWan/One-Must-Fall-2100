@@ -71,7 +71,8 @@
     "waist"
    ],
    "faces_per_channel": {
-    "tertiary": 5026
+    "tertiary": 5102,
+    "primary": 38
    },
    "material": "pyros_torso_paint",
    "stats": {}
@@ -156,7 +157,7 @@
     "lowerfist_l"
    ],
    "faces_per_channel": {
-    "secondary": 252,
+    "secondary": 328,
     "primary": 168,
     "fixed": 96
    },
@@ -176,7 +177,7 @@
     "lowerfist_r"
    ],
    "faces_per_channel": {
-    "secondary": 252,
+    "secondary": 328,
     "primary": 168,
     "fixed": 96
    },
