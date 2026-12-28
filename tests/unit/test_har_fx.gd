@@ -137,3 +137,23 @@ func test_nova_missile_launch_bones_resolve_in_glb() -> void:
 					found += 1
 		assert_eq(found >= 2, true, "nova launch bones resolve both arms (found %d)" % found)
 		assert_eq((d.presets as Dictionary).has(str(lc.get("flash", ""))), true, "launch flash preset exists")
+
+
+## Owner FX bugs (ROADMAP 2026-12-27): Electra jump + victory discharge, Chronos grab (AF move 22 throw).
+func test_electra_chronos_fx_pass_mapping_and_bones() -> void:
+	var d: Dictionary = HarFx.load_data()
+	assert_eq(HarFx.body_preset(d, "electra", 1), "electra_hand_sparks", "Electra jump (ANIM_JUMPING 1) hand sparks")
+	assert_eq(HarFx.body_preset(d, "electra", 48), "electra_discharge", "Electra victory (ANIM_VICTORY 48) discharge")
+	assert_eq(HarFx.body_preset(d, "chronos", 22), "chronos_grip", "Chronos grab (throw move 22)")
+	assert_eq(str(((d.victim as Dictionary).chronos as Dictionary).preset), "chronos_grip_victim", "Chronos grip victim preset")
+	for pair: Array in [["electra", "electra_hand_sparks"], ["electra", "electra_discharge"], ["chronos", "chronos_grip"]]:
+		var bones: PackedStringArray = _glb_bones(str(pair[0]))
+		if bones.is_empty():
+			continue
+		var ba: Dictionary = ((d.presets as Dictionary)[pair[1]] as Dictionary).bone_arcs
+		var found: int = 0
+		for b: Variant in ba.bones:
+			for cand: String in [str(b), str(b) + "_l", str(b) + "_r"]:
+				if cand in bones:
+					found += 1
+		assert_eq(found >= 2, true, "%s bone_arcs bones resolve in the GLB (found %d)" % [pair[1], found])

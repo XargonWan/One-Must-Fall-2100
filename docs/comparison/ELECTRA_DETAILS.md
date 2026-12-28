@@ -201,3 +201,8 @@ Cause: electra_pose_overrides.py started each leg IK at the thigh position of th
 `slide` in electra_kick_targets.json let the hip travel up to 24 px more. Fix: IK hip starts where the pelvis carries it, `slide` = 1 px on every
 kick leg target (41:2/3, 42:0-3 re-solved). Model/glb unchanged (turntable IoU identical). Result: 0 posed states over 0.5 px, worst gap 0.
 The kicking leg reaches slightly shorter than the sprite target (hip no longer slides); strips m41/m42 viewed, legs leave the hips and extend.
+
+## FX pass step 1 (owner bugs 2026-12-27)
+- "jump animation wrong": the jump is AF move 1 (ANIM_JUMPING; AF move 9 is the damage anim). The original jump sprites carry a cyan star-burst on each hand in all 8 frames (~70 cyan px); the 3D jump had none. Fixed (FX): body preset `electra_hand_sparks` on anim 1. NOT fixed: the 3D tumble poses (m1 f4-f7 and the airborne m9 damage frames f9-f11/f15) deviate from the sprite orientation (body trace issue, needs a pose re-trace). Candidate readings of "wrong": missing sparks (fixed), tumble orientation (open).
+- "victory pose lacks the electric discharge": victory = anim 48; original frames 3-6 grow branching lightning (200-440 cyan px) over the raised arm. Fixed: body preset `electra_discharge` (bone arcs hand/forearm/upperarm/head/chest + hand particles) on anim 48. Not a frame-exact reproduction of the growing branches.
+- Found, not requested: the original also shows hand sparks in idle (m11), walk (m10) and more moves; not added.

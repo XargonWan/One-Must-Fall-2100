@@ -75,3 +75,7 @@ Fight screenshot (Crystal's colours): crystal visible in the open chest frame, c
 `~/.hermes/cache/scratch/chronos_v2_sheet.png`.
 Still open: kinked/short rear leg in some walk frames (rigid bones), knockdown/throw frames' BODY trace (m8/m12/m37-39) is old,
 head lean in depth is not measurable from silhouettes, no RUNNING_ORIGINAL comparison, crystal glow is soft (colour = pilot secondary).
+
+## FX pass step 1 (owner bugs 2026-12-27)
+- "grab (presa) effect missing": the grab is AF move 22 (`P6`, throw category, 2 sprites). Original has no painted effect, so the effect is ours: body preset `chronos_grip` (gold/violet bone arcs + particles on hand/forearm/upper arm) and victim preset `chronos_grip_victim` while the victim is held/recoiling after move 22. Verified in game on the attacker (screenshot); the victim-side preset is mapped and unit-tested but its in-game look was not captured (throw needs to connect).
+- "head animation problems": NOT reproduced as one specific defect. Strips of m1 (jump), m22 (grab), m48 (victory) show the head following the body; remaining head errors are in knockdown/hit frames (m9 f6-f10, f16-f23: head tucked or hidden behind the arms), the already documented body-trace misfits (needs a body re-trace). Candidates: head in knockdown frames; head lean in depth in the grab; head vs shoulder clipping in m22 f0. Not changed.
