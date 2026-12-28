@@ -4,6 +4,7 @@ extends TestBase
 const View = preload("res://src/presentation/arena_view_3d.gd")
 const Cam = preload("res://src/presentation/dyn_camera.gd")
 const Arena4 = preload("res://scenes/arenas/arena_4_3d.gd")
+const Arena0 = preload("res://scenes/arenas/arena_0_3d.gd")
 const EYE: float = (200.0 - 92.0) * 0.05
 
 
@@ -89,7 +90,8 @@ func test_extension_pan_limits() -> void:
 
 func test_scene_exists_and_palette_numbers() -> void:
 	assert_eq(View.has_scene(4), true, "arena 4 scene")
-	assert_eq(View.has_scene(0), false, "other arenas not built yet -> 2D fallback")
+	assert_eq(View.has_scene(0), true, "arena 0 scene")
+	assert_eq(View.has_scene(1), false, "other arenas not built yet -> 2D fallback")
 	assert_eq(Arena4.SKY_ROWS.size(), Arena4.SKY_COLS.size(), "sky stops")
 	assert_eq(Arena4.GROUND_ROWS.size(), Arena4.GROUND_COLS.size(), "ground stops")
 	assert_eq(Arena4.SKY_ROWS.size() >= 24, true, "measured sky table")
@@ -141,3 +143,48 @@ func test_region_colours_match_the_committed_table() -> void:
 			got = _table_mean(Arena4.GROUND_ROWS, Arena4.GROUND_COLS, int(rows[0]), int(rows[1]))
 		var err: float = maxf(absf(want.r - got.r), maxf(absf(want.g - got.g), absf(want.b - got.b)))
 		assert_eq(err < limit, true, "%s: scene table mean %s vs original %s" % [name, got.to_html(false), want.to_html(false)])
+
+
+func test_arena0_camera_numbers() -> void:
+	# stone room: eye at its vanishing row, back wall depth/scale, wall/gallery/ceiling rows on the back plane
+	var eye0: float = (200.0 - Arena0.EYE_ROW) * 0.05
+	var f: Dictionary = View.frame(Rect2(0, 0, 320, 200), eye0)
+	assert_eq(absf(float(f["pos"].y) - eye0) <= 0.0001, true, "camera at the arena 0 eye height")
+	assert_eq(absf(float(Arena0.floor_point(160.0, 190.0)[0].z)) <= 0.001, true, "floor line row 190 at depth 0")
+	assert_eq(absf(float(Arena0.floor_point(160.0, 180.0)[0].z) - Arena0.BACK_Z) <= 0.2, true, "row 180 = foot of the back wall")
+	assert_eq(absf(Arena0.y_at_row(72.0, Arena0.BACK_Z) - 7.79) <= 0.02, true, "wall top at row 72")
+	assert_eq(absf(Arena0.plane_scale(Arena0.BACK_Z) - 0.7407) <= 0.001, true, "back wall plane scale")
+	assert_eq(Arena0.LAMPS_L.size(), 18, "18 lamps per bank")
+	assert_eq(Arena0.LAMPS_R.size(), 18, "18 lamps per bank")
+
+
+func test_arena0_region_colours_match_the_committed_table() -> void:
+	var f: FileAccess = FileAccess.open("res://data/arenas/arena0_region_colours.json", FileAccess.READ)
+	assert_eq(f != null, true, "arena 0 region colour table exists")
+	if f == null:
+		return
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	var limit: float = float(d["limit"]) / 255.0
+	var regions: Dictionary = d["regions"]
+	assert_eq(regions.size() >= 9, true, "all regions present: %d" % regions.size())
+	for name: String in regions:
+		var r: Dictionary = regions[name]
+		for v: float in r["delta"]:
+			assert_eq(absf(v) < 6.0, true, "%s recorded delta %s" % [name, r["delta"]])
+		var a: Color = Color(r["hex2d"])
+		var b: Color = Color(r["hex3d"])
+		assert_eq(maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))) < limit + 0.002, true, "%s hex2d vs hex3d" % name)
+	assert_eq(float(d["row_luminance_mean_abs_diff"]) < 6.5, true, "per-row luminance profile")
+	# the scene's tables equal the committed tables and, averaged over each region's rows, reproduce the 2D hex
+	var tabs: Dictionary = d["tables"]
+	assert_eq(tabs["wall"]["hex"], Arena0.WALL_COLS, "wall table is the committed one")
+	assert_eq(tabs["ceil"]["hex"], Arena0.CEIL_COLS, "ceiling table")
+	assert_eq(tabs["floor"]["hex"], Arena0.FLOOR_COLS, "floor table")
+	var checks: Array = [["wall_top", Arena0.WALL_ROWS, Arena0.WALL_COLS, 0.0], ["wall_mid", Arena0.WALL_ROWS, Arena0.WALL_COLS, 0.0], ["wall_low", Arena0.WALL_ROWS, Arena0.WALL_COLS, 0.0], ["floor", Arena0.FLOOR_ROWS, Arena0.FLOOR_COLS, 0.0], ["ceiling", Arena0.CEIL_ROWS, Arena0.CEIL_COLS, 0.0]]
+	for c: Array in checks:
+		var r: Dictionary = regions[c[0]]
+		var rows: Array = r["rows"]
+		var want: Color = Color(r["hex2d"])
+		var got: Color = _table_mean(c[1], c[2], int(rows[0]), int(rows[1]))
+		var err: float = maxf(absf(want.r - got.r), maxf(absf(want.g - got.g), absf(want.b - got.b)))
+		assert_eq(err < limit, true, "%s: scene table mean %s vs original %s" % [c[0], got.to_html(false), want.to_html(false)])
