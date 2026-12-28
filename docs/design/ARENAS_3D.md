@@ -116,7 +116,8 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 |----|-------|
 | 4  | **prototype polished: measured colours, awaiting owner approval.** Colours measured against a 1280x800 frame of the 2D original (default frame, no HUD): every region mean within 6/255 per channel (table below, `data/arenas/arena4_region_colours.json`, checked by `test_arena_3d.gd`). Camera match re-verified: 7 guides 0.00 px at the default frame. |
 | 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
-| 1-3 | not started |
+| 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
+| 2-3 | not started |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
 geometry, big textured walls), arena 1 ~ 1.5 days (tunnel, pipes, light), arena 3 ~ 1.5 days (hall, columns,
@@ -217,3 +218,58 @@ Still different from the original (honest list):
 - The wall foot (row 179-180) is about 1 row off (max row error 46/255 on that single row); no rivet dots; floor tile joints are an invention (faint 4 m grid).
 - Corner-patch shimmer is a hard A/B flip of the noise phase (3 Hz) like the BK anim; in the wide frame the patch rectangles are visible as steps in the ceiling streaks.
 - Lateral extension is an invention (owner brief): fins every 16 m, the room continues; the original has nothing outside x 0-320.
+
+## Arena 1 (dark tunnel)
+
+### Elements of the 2D original (ARENA1.BK: one 320x200 background layer, 1 palette, extracted locally with dump_arenas.py / a1_anim.py / a1_spr.py)
+
+All rows/columns are logical px of the default frame. The in-game picture is not the raw BK image: it is dimmer in the sky (blue 0x24 vs 0x4d mean over the top centre) and brighter on the floor, so every table is sampled from the 1280x800 in-game frame (no HUD), not from the BK.
+
+| # | element | position (default frame) | notes |
+|---|---------|--------------------------|-------|
+| 1 | blue vault ribs (left) | cols 0-85, rows 20-95 | 9 lit blue pilasters on the left wall, the nearest at col 7 and the farthest at col 83; the spacing shrinks with distance exactly as equal 5.4 m steps along a wall at x = -8.6 m (derived: z = -4.9, -10.1, -16.4, -24.5, -30.5, -34.8, -40, -45, -49.3) |
+| 2 | vault drapes (top left) | cols 0-110, rows 0-65 | dark navy curved bands, blue mean #0c0f42 |
+| 3 | far end / sky | cols 91-229, rows 0-62 | blue sky with faint lighter horizontal streaks; a black rim with 5 spikes pointing up (apex rows 33, base row 62, spacing ~21 px at col 115 / 137 / 157 / 178 / 200) |
+| 4 | tunnel mouth | cols 90-250, rows 56-130 | black (mean #000001): no lights, no pipes, no haze other than the dark itself |
+| 5 | brick side walls | left: cols 0-85, lit edge from (0,77) to (83,143); right: cols 233-320, lit edge from (319,47) to (271,128) | dark brown bricks (#27211c mean), courses ~14 rows apart near the camera (0.8 m), running bond; the lit area is cut by slanted lines that are lighting falloff (asymmetric: the left edge is shallower than the right) |
+| 6 | wall-floor lines | (0,182) to (83,143) and (319,183) to (233,137) | meet at the vanishing row ~100: eye at row 100, walls at x = +-8.6 m |
+| 7 | tiled floor | rows 130-199 | stone tiles 29.5 px wide at row 190 / 31.7 at row 197 (1.5 m), joints at rows 196, 190, 184, 178, 172, 166, 160, 155...; brightness fades from #79695c at the bottom to black at row ~130 |
+| 8 | lights / pipes / windows | none | the arena has no lights, pipes or windows (only the blue glow on the left ribs); nothing was invented |
+| 9 | animated parts | BK anim 0: 2 floor sprites (94x19 at x 226, y 181; 90x17 at x 0, y 183), string `A2-B2-A2-B2`, prob 1, no hazard | floor corner patches shimmering A/B (mean colour #77675a, same as the floor around them) |
+| 10 | hazard anims | 1-5: five claws/spikes (5 sprites each, hazard damage 30, prob 1000, strings `E10-s20sb-100l60D10-C10-B10-A14-B10-C10-D10-E10`, x velocity -100 / 100 / -50 / 50 / 0, sound 0x14/0x15) | dark pointed claws sweeping in from the ceiling at x 35-117 / 201-290 / 93-140 / 176-223 / 152-164; sim hazards: they stay 2D sprites over the 3D backdrop |
+| 11 | sparks | anims 24-27 (7 / 7 / 4 / 2 sprites), 6-11 announcer | impact sparks (orange rings) and a red/grey light; announcer anims replaced by the HD announcements |
+
+### 3D implementation (`scenes/arenas/arena_1_3d.gd`)
+
+- Camera: same frustum rig as arenas 0 and 4, eye at the vanishing row 100. Guides: 7 / 7 at 0.00 px, default frame.
+- Depth layers: tiled floor plane y 0.5 m from z = +38 to -60 (joints at the measured rows converted to depth, pitch 1.5 m); brick walls at x = +-8.6 m from z = +30 to -60, height 18 m, bricks 0.8 x 1.7 m in running bond; 9+ blue rib boxes (0.55 x 3.2 x 3.1 m, y 6.3-9.5) on the left wall every 5.4 m continuing to z = +25, so the wide frame shows more ribs; far end plane at z = -60 (scale 0.4) with the black rim and 5 spikes under the streaked sky.
+- Colour: each surface reads a hex table (row means of the original frame, every 2-3 rows) at the row the point has on the default frame (`data/arenas/arena1_region_colours.json`), times zero-mean brick / tile / rib structure; lit area of the walls = depth falloff (left h = 6.9 + 0.15 z, right h = 7.9 + 0.27 (z + 3.3)); gains 1.04 (left wall), 1.02 (right wall).
+- Animation: the two floor corner patches flip A/B 5 times a second (+-2%, soft edges: no seam in the wide frame), sky streaks drift slowly.
+- No original pixel is stored: shapes, shaders and hex numbers only.
+
+### Arena 1 measured colours (default frame 1280x800, no HUD, hex = region mean)
+
+| region (logical rows) | 2D original | 3D | delta R/G/B |
+|---|---|---|---|
+| top centre (0-55, cols 105-215) | #040424 | #010221 | -2.8 -2.8 -3.2 |
+| top left (0-60, cols 25-99) | #0c0f42 | #080c46 | -3.9 -3.0 +3.9 |
+| ribs left (20-76, cols 0-24) | #0d103c | #090d3a | -3.8 -3.3 -1.8 |
+| wall left (78-175, cols 0-24) | #27211c | #27211c | +0.4 -0.2 -0.7 |
+| wall right (60-175, cols 295-319) | #26211c | #261f1a | -0.8 -1.3 -1.7 |
+| tunnel dark (64-95, cols 110-250) | #000001 | #000000 | -0.0 -0.0 -0.9 |
+| floor far (132-149, cols 135-172) | #3a312b | #3b312a | +0.4 -0.2 -0.7 |
+| floor (150-175, cols 135-172) | #756558 | #746558 | -0.8 -0.4 -0.3 |
+| floor near (176-199, cols 36-62 + 258-290) | #79695c | #7a695c | +0.7 +0.6 +0.4 |
+
+Per-row luminance mean |3D - 2D|/255: floor columns 135-172 3.1, right wall 3.9 (both under 5), left wall 6.4, centre columns 7.8. Exceptions: left wall rows 0-24 (-10: the original's vault above the ribs is brighter than our dark gaps) and the brick rows 100-175 (6-9: course/joint positions are procedural, 2D has painted per-brick shading); centre columns include the fighters of the 2D frame (rows 100-175) and the fighters' shadows on the floor rows 176-199 (max 25 at row 177), so those two are not a colour error. First render before the table was sampled from the in-game frame (the raw BK is dimmer on the floor and brighter in the sky): sky +32 blue, floor -6.
+
+Animation check (frames 300 / 306 / 312, no fighters moved in centre region): sky 0.01-0.02, wall 0.00, centre floor 0.05-0.12, floor corner patches 0.9-5.2 (fighter movement included).
+Wide frame 0.72 (`--arena3d-zoom=0.72 --no-hud`): no black void at x < 0 / x > 320: walls, ribs and floor continue; at the far end (inside the frame) the sky is the same rectangle as in the default frame.
+
+Still different from the original (honest list):
+- Walls are mirror-symmetric geometry; the original is asymmetric (the lit edge on the left is shallower, left ribs lit blue, the right wall has no ribs). The lit edges are linear fits in depth, not the painted shapes.
+- Bricks, tile grain and rib shading are procedural; the vault drapes top left are flat blue with the ribs in front, the original's curved bands have more structure (8x crop in the review image).
+- The 5 spikes are a regular tooth row (period 2.6 m), the original's are slightly irregular; the sky streaks are noise.
+- The floor's horizontal joints are at the measured rows only up to row ~132; beyond that the pattern is black anyway.
+- Floor corner shimmer amplitude (+-2%) is estimated, the BK sprites are the same mean colour as the floor. Hazard anims 1-5 remain 2D sprites.
+- Lateral extension is an invention (owner brief): the wall planes simply continue, the ribs repeat every 5.4 m.
