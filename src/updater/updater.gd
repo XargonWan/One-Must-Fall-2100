@@ -35,6 +35,8 @@ var _show_t: float = 0.0
 var _manual: bool = false
 ## Set by the main menu when an update screen exists: ASK mode / manual checks wait in OFFER for UPDATE NOW.
 var hold: bool = false
+## Set by the main menu from UpdateSession.begin_startup: only the first menu of the process starts the automatic check.
+var auto_check: bool = false
 
 
 func _ready() -> void:
@@ -54,7 +56,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 100
-	if _mode() != "OFF" and bool(Settings.values.get("gameplay/update_at_start", true)) and UpdateLogic.channel_tag(String(info.kind)) != "":
+	if auto_check and _mode() != "OFF" and bool(Settings.values.get("gameplay/update_at_start", true)) and UpdateLogic.channel_tag(String(info.kind)) != "":
 		_check.call_deferred()
 
 
@@ -106,6 +108,7 @@ func _fetch(url: String, to_file: String = "") -> void:
 
 
 func _check() -> void:
+	UpdateSession.record_check(int(Time.get_unix_time_from_system())) # rate-limit clock (startup, manual and retry)
 	state = St.CHECKING
 	prog.begin_check()
 	progress_changed.emit(prog)

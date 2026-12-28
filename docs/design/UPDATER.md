@@ -108,3 +108,23 @@ AVAILABLE / ERROR with the reason (`COULD NOT REACH GITHUB: <reason>`, `NO ASSET
 AUTO still downloads by itself but shows the progress screen. Channels: rolling = `releases/tags/rolling`, official =
 `releases/latest` (newest non-prerelease). Rolling is deleted and recreated per push (same tag): "newer" = higher SemVer in the asset
 name (`OMF2100-<semver>-<sha>-<suffix>`), equal SemVer + other sha only when published after this build's `built_at`.
+
+## Startup rules and session state (owner bug: "every time I go back to the menu the updater starts")
+Root cause: `main_menu.tscn` is a scene, rebuilt on EVERY return from a fight/hangar/settings. Since 2528667 its `_ready`
+created a new `Updater` (whose `_ready` calls `_check.call_deferred()`) and set `_upd_startup = true` (CHECKING screen once the
+menu is idle), so each return re-ran the check and reopened the screen, and a download in progress died with the old menu.
+Now (`src/updater/update_session.gd`, static `UpdateSession`, tests `tests/unit/test_update_session.gd`):
+- The ONE `Updater` is a child of the root (`/root/Updater`), created by the first menu; later menus only rebind `idle_check`
+  and the `progress_changed` signal (disconnected/cleared in `_exit_tree`, so nothing installs while a fight runs). A download
+  continues across menu visits; a READY update is offered again only at the next app start.
+- The automatic startup check (and its visible CHECKING screen) belongs to the first main menu of the process:
+  `UpdateSession.begin_startup(now)` returns true once; every later call (menu reload, return from fight) is false.
+- Rate limit: no automatic check within 30 min (`RATE_LIMIT_S` = 1800) of the last check of any kind; the time is persisted in
+  `user://update_state.cfg` (`[updater] last_check_unix`; NOT in pilot saves, and a separate file because `Settings.save_to`
+  rewrites `settings.cfg` from its own schema and would drop the key). A restart inside the window skips the check and the screen.
+- AVAILABLE versions already shown (`mark_shown`: auto-opened or dismissed with LATER/CLOSE) are not auto-shown again this
+  session (`seen_versions`); a newer version is. `Updater.declined` keeps the ASK-mode per-rev memory.
+- CONFIGURATION > CHECK FOR UPDATE (`check_now`) ignores the session flag, the window and `seen_versions`, and refreshes the time.
+- Dev override (`--update-url=...`) ignores the rate limit (not the once-per-session rule). Dev flag `--dev-menu-reloads=N`
+  reloads the main menu scene N times (2 s apart) to simulate returns.
+Evidence run (fake server, 4 menu visits = start + 3 reloads): `GET /release.json` exactly once.

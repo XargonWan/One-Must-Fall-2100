@@ -77,13 +77,21 @@ func _ready() -> void:
 	use_3d = not ("--menu-2d" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
 	_set_3d(use_3d)
 	if UpdateLogic.available(UpdateLogic.build_info()) or UpdateLogic.test_override(UpdateLogic.build_info(), OS.get_cmdline_user_args()) != "":
-		var up: Updater = Updater.new() # CI rolling/official builds only; frees itself otherwise
+		# ONE Updater per process, parented to the root so it (and a running download) survives every menu
+		# scene change; each menu visit only rebinds it. The automatic check belongs to the first menu of the
+		# process (UpdateSession.begin_startup), never to a return from a fight/hangar/settings.
+		var up: Updater = get_tree().root.get_node_or_null("Updater") as Updater
+		if up == null:
+			up = Updater.new() # CI rolling/official builds only; frees itself otherwise
+			up.name = "Updater" # found again by later menus and by CONFIGURATION > CHECK FOR UPDATE
+			up.hold = true # ASK mode and manual checks wait for UPDATE NOW on the update screen
+			up.auto_check = UpdateSession.begin_startup(int(Time.get_unix_time_from_system()),
+					UpdateLogic.test_override(UpdateLogic.build_info(), OS.get_cmdline_user_args()) != "")
+			_upd_startup = up.auto_check # visible CHECKING screen once the menu is idle (see _poll_update_prompt)
+			get_tree().root.add_child.call_deferred(up)
 		up.idle_check = _menu_idle
-		up.hold = true # ASK mode and manual checks wait for UPDATE NOW on the update screen
 		up.progress_changed.connect(_on_update_progress)
 		_updater = up
-		_upd_startup = true # visible CHECKING screen once the menu is idle (see _poll_update_prompt)
-		add_child(up)
 	if _upd_startup:
 		_intro_pending = true # owner: the update check runs BEFORE the intro screens (see _poll_update_prompt)
 	else:
@@ -151,6 +159,8 @@ func open_update_screen(fake: bool = false, manual: bool = false) -> void:
 func _on_update_closed(later: bool) -> void:
 	_upd_screen = null
 	_upd_later = _upd_later or later
+	if later and _updater != null:
+		UpdateSession.mark_shown(_updater.prog.new_version)
 	if _intro_pending:
 		_start_intro()
 
@@ -158,7 +168,8 @@ func _on_update_closed(later: bool) -> void:
 ## Auto-prompt: a found update opens the screen once the menu is idle (never over the intro); LATER or
 ## CLOSE silences it for the session. Silent failures at startup never open it.
 func _on_update_progress(p: UpdateProgress) -> void:
-	if p.state == UpdateProgress.S.AVAILABLE and _updater != null and _updater.state == Updater.St.OFFER and not _upd_later:
+	if p.state == UpdateProgress.S.AVAILABLE and _updater != null and _updater.state == Updater.St.OFFER and not _upd_later \
+			and UpdateSession.should_show_available(p.new_version):
 		_upd_pending = true
 
 
@@ -170,12 +181,16 @@ func _poll_update_prompt() -> void:
 			open_update_screen()
 			if _upd_screen != null:
 				_upd_screen.startup = true
+				if _updater.prog.state == UpdateProgress.S.AVAILABLE:
+					UpdateSession.mark_shown(_updater.prog.new_version)
 				return
 		if _intro_pending: # no startup check (updates OFF / check at start disabled): intro right away
 			_start_intro()
 		return
 	if _upd_pending and _upd_screen == null and _menu_idle():
 		_upd_pending = false
+		if is_instance_valid(_updater):
+			UpdateSession.mark_shown(_updater.prog.new_version) # an auto-shown version is not shown again this session
 		open_update_screen()
 
 
@@ -222,6 +237,10 @@ func _set_3d(on: bool) -> void:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_updater):
+		if _updater.progress_changed.is_connected(_on_update_progress):
+			_updater.progress_changed.disconnect(_on_update_progress)
+		_updater.idle_check = Callable() # no countdown/install while another scene is up
 	if city != null:
 		remove_child(city)
 		city = null
@@ -248,10 +267,25 @@ func _start_har_pose() -> void:
 func _play_music() -> void:
 	Music.play(MUSIC_ORIGINAL if ResourceLoader.exists(MUSIC_ORIGINAL) else MUSIC_FALLBACK, 0.0)
 
+static var _dev_reloads_done: int = 0
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_poll_update_prompt()
+	_dev_menu_reload()
 	queue_redraw()
+
+
+## Dev: `--dev-menu-reloads=N` reloads this scene N times, 2 s apart (what returning from a fight/hangar does),
+## to prove the updater's startup check does not run again (fake server request count).
+func _dev_menu_reload() -> void:
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--dev-menu-reloads=") and _t > 2.0 and _dev_reloads_done < a.get_slice("=", 1).to_int():
+			_dev_reloads_done += 1
+			print("dev: menu reload ", _dev_reloads_done)
+			get_tree().change_scene_to_file.call_deferred(scene_file_path)
+			set_process(false)
 
 
 func _unhandled_input(event: InputEvent) -> void:
