@@ -79,3 +79,33 @@ head lean in depth is not measurable from silhouettes, no RUNNING_ORIGINAL compa
 ## FX pass step 1 (owner bugs 2026-12-27)
 - "grab (presa) effect missing": the grab is AF move 22 (`P6`, throw category, 2 sprites). Original has no painted effect, so the effect is ours: body preset `chronos_grip` (gold/violet bone arcs + particles on hand/forearm/upper arm) and victim preset `chronos_grip_victim` while the victim is held/recoiling after move 22. Verified in game on the attacker (screenshot); the victim-side preset is mapped and unit-tested but its in-game look was not captured (throw needs to connect).
 - "head animation problems": NOT reproduced as one specific defect. Strips of m1 (jump), m22 (grab), m48 (victory) show the head following the body; remaining head errors are in knockdown/hit frames (m9 f6-f10, f16-f23: head tucked or hidden behind the arms), the already documented body-trace misfits (needs a body re-trace). Candidates: head in knockdown frames; head lean in depth in the grab; head vs shoulder clipping in m22 f0. Not changed.
+
+## Damage anim 9 head diagnosis
+Data: silhouette IoU per frame of the committed pose library (`/tmp/chr_before.json`, 313 frames, mean 0.474), in-game strip
+`pose_strip.gd --har=chronos --moves=9,22 --colors=2,2,2`, sheet `~/.hermes/cache/scratch/review/chronos_diag.png` (sprite silhouette on top, model below).
+**No frame of m9/m22 is below 0.5** (min 0.505); mean m9 = 0.662, m22 = 0.73. Weakest frames (<0.65): 0,1,10,11,12,13,17,19,20,22,23. The sprite row is a silhouette only (channel mask), so head pitch/yaw cannot be judged from it; verdicts below are from the model strip against the silhouette.
+
+| frame | IoU | frame | IoU | frame | IoU | frame | IoU |
+|---|---|---|---|---|---|---|---|
+| 0 | 0.604 | 6 | 0.686 | 12 | 0.619 | 18 | 0.657 |
+| 1 | 0.621 | 7 | 0.798 | 13 | 0.511 | 19 | 0.607 |
+| 2 | 0.721 | 8 | 0.797 | 14 | 0.662 | 20 | 0.563 |
+| 3 | 0.742 | 9 | 0.715 | 15 | 0.786 | 21 | 0.721 |
+| 4 | 0.744 | 10 | 0.641 | 16 | 0.704 | 22 | 0.614 |
+| 5 | 0.709 | 11 | 0.505 | 17 | 0.634 | 23 | 0.522 |
+
+m22 (grab): f0 0.774, f1 0.693 (both fine; f1 arm/shoulder slightly low, head follows the body).
+
+Worst frames and what is wrong:
+- **f11 (0.505)**: whole body. Sprite is a diagonal fall (head high, feet low-right); model is a compact crouched lump, head tucked into the shoulders.
+- **f13 (0.511)**: lying on the back; model is flatter/shorter than the sprite, head merged into the torso (hidden), legs not extended.
+- **f23 (0.522)**: lying, sprite long and arm extended; model heap with head hidden behind the arms.
+- **f20 (0.563)**: whole body. Sprite is upright with a long stride; model is a small crouched pose with head tucked low.
+- **f0/f1 (0.60/0.62)**: head OK; arms/torso lean misfit (silhouette only).
+- **f10 (0.641)**: sprite upright-falling, model already bent over (whole body, head forward/tucked).
+- **f12, f22 (0.62/0.61)**: lying frames, head not distinguishable from the arms (hidden).
+- **f17/f19 (0.63/0.61)**: standing recovery, body mismatch (not inspected closely).
+
+Proposed fix (re-fit with tumble starts, then re-run IoU + strip; check the head by eye on the blend, since IoU cannot see it):
+`uv run -q --no-project --with numpy python tools/blender/fit_pose_library_3d.py chronos --moves 9 --frames 9:11,9:13,9:23,9:20,9:10,9:12,9:22,9:0,9:1 --tumble`
+(use only `--moves 22` untouched: no fix needed). Head tuck/hide frames (11,13,20,23) may also need a head-bone `lock`/`prerot` override as for Pyros if the fit still hides it.
