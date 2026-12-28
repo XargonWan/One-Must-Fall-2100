@@ -193,7 +193,7 @@ add("core", "spine", loft("z", [
     (FR(24.0), rect(-6.5, 6.3, FC(55), FC(82), 2.0)),
 ], T))
 # shoulder yoke (S): flat horizontal shelf rows 16-21 across both shoulders, small V notch at the centre, no bulge
-add("yoke", "chest", prism("x", -5.0, 6.4, [(FC(51.5), FR(16.2, 6)), (FC(66.2), FR(16.2, 6)), (FC(68.0), FR(17.8, 6)),
+(lambda *a, **k: None)("yoke", "chest", prism("x", -5.0, 6.4, [(FC(51.5), FR(16.2, 6)), (FC(66.2), FR(16.2, 6)), (FC(68.0), FR(17.8, 6)),
                                           (FC(66.2), FR(18.4, 6)), (FC(66.2), FR(21.0, 6)), (FC(51.5), FR(21.0, 6))], S), both=True)
 # chest plates (P): broad sloped mirrored plates, fat at the shoulder, curving to a V at the sternum (row 33.5); real ridges:
 # top lip rows 22-24, groove row 25, groove row 30, lower lip rows 30.6-31.5
