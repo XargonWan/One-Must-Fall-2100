@@ -61,14 +61,24 @@ static func win_frame(pw: Vector2) -> Array:
 	return [z, clamp_center(c, z)]
 
 
-## Keeps the visible rect (BASE / z around c) inside the BK.
+## 3D arenas (--arena3d) may show geometry beyond the BK: `extra_x` widens the lateral pan limit and
+## `min_zoom` < 1 allows a wide frame. Defaults (0 / 1) keep the 2D behaviour exactly.
+static var extra_x: float = 0.0
+static var min_zoom: float = 1.0
+
+
+## Keeps the visible rect (BASE / z around c) inside the BK (plus `extra_x` laterally).
 static func clamp_center(c: Vector2, z: float) -> Vector2:
-	var half: Vector2 = BASE * 0.5 / maxf(z, 1.0)
-	return Vector2(clampf(c.x, half.x, BASE.x - half.x), clampf(c.y, half.y, BASE.y - half.y))
+	var half: Vector2 = BASE * 0.5 / maxf(z, min_zoom)
+	return Vector2(_clamp_axis(c.x, half.x - extra_x, BASE.x - half.x + extra_x), _clamp_axis(c.y, half.y, BASE.y - half.y))
+
+
+static func _clamp_axis(v: float, lo: float, hi: float) -> float:
+	return (lo + hi) * 0.5 if lo > hi else clampf(v, lo, hi)
 
 
 static func visible_rect(c: Vector2, z: float) -> Rect2:
-	var sz: Vector2 = BASE / maxf(z, 1.0)
+	var sz: Vector2 = BASE / maxf(z, min_zoom)
 	return Rect2(c - sz * 0.5, sz)
 
 

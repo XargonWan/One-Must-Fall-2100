@@ -46,6 +46,10 @@ const VIEW_NAMES: PackedStringArray = ["SPRITES", "3D", "OVERLAY"]
 var view_mode: int = VIEW_3D # owner: 3D fighters by default (sprite fallback per frame); F2 cycles
 var view_banner: float = 0.0
 var view3d: HarView3D
+var arena3d: ArenaView3D # --arena3d=on: 3D arena backdrop instead of the BK picture (default OFF)
+var _arena3d_on: bool = false
+var _guides: bool = false # dev --arena-guides: 1 px magenta playfield guides (walls 20/300, floor 190, corners) for overlay checks
+var _arena3d_zoom: float = 0.0 # dev --arena3d-zoom=Z: fixed wide/zoom frame to show the lateral extension
 var har_fx: HarFx # 3D particle effects of special moves/projectiles (data/hars/effects.json)
 var _fx_test: Array = [] # dev --fx-test=har,anim: [har id, anim id]; P1 fires the move whenever idle
 var drawn_3d: Array[bool] = [false, false]
@@ -117,6 +121,10 @@ func _ready() -> void:
 				MatchSetup.har_ids = [_fx_test[0], MatchSetup.har_ids[1]]
 			mode = 1
 			autostart = true
+		elif a == "--arena3d-zoom" or a.begins_with("--arena3d-zoom="):
+			_arena3d_zoom = a.get_slice("=", 1).to_float() if "=" in a else 0.8
+		elif a == "--arena-guides":
+			_guides = true
 		elif a == "--versus-3d":
 			view_mode = VIEW_3D
 		elif a.begins_with("--versus-view="):
@@ -308,6 +316,9 @@ func _process(delta: float) -> void:
 		var won: int = sim.winner if sim.over and sim.winner >= 0 and sim.winner < 2 else -1
 		dyncam.step(delta, Vector2(sim.hars[0].px(), sim.hars[0].py()), Vector2(sim.hars[1].px(), sim.hars[1].py()),
 			won, bool(Settings.get_value("gameplay/dynamic_camera")), int(Settings.get_value("gameplay/camera_speed")))
+		if _arena3d_zoom > 0.0: # dev: fixed frame (wide when < 1)
+			dyncam.zoom = _arena3d_zoom
+			dyncam.center = DynCamera.BASE * 0.5
 		if view_mode != VIEW_SPRITES:
 			_update_3d()
 	view_banner -= delta
@@ -568,12 +579,25 @@ func _unhandled_input(event: InputEvent) -> void:
 func _ensure_3d() -> void:
 	if view3d != null or phase != PHASE_FIGHT:
 		return
+	_ensure_arena3d()
 	view3d = HarView3D.new()
 	view3d.setup(self, [HAR_NAMES[har_ids[0]].to_lower(), HAR_NAMES[har_ids[1]].to_lower()], cache.base_palette, BLOCKOUT)
 	har_fx = HarFx.new()
 	har_fx.setup(view3d.viewport, [HAR_NAMES[har_ids[0]].to_lower(), HAR_NAMES[har_ids[1]].to_lower()], cache.base_palette,
 			int(Settings.get_value("graphics/particles")))
 	har_fx.view = view3d
+
+
+func _ensure_arena3d() -> void:
+	_arena3d_on = ArenaView3D.flag_enabled()
+	if arena3d != null or not _arena3d_on or not ArenaView3D.has_scene(arena):
+		return
+	arena3d = ArenaView3D.new()
+	if not arena3d.setup(self, arena):
+		arena3d = null
+		return
+	DynCamera.extra_x = 80.0 # lateral extension is only visible with 3D arenas
+	DynCamera.min_zoom = minf(0.6, _arena3d_zoom) if _arena3d_zoom > 0.0 else 1.0
 
 
 func _update_3d() -> void:
@@ -721,11 +745,17 @@ func _draw() -> void:
 	if announce_hd != null:
 		announce_hd.begin(Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale()))
 		announce_hd.queue_redraw()
-	if bg_tex != null:
+	if arena3d != null and phase == PHASE_FIGHT:
+		var avis: Rect2 = _world_rect()
+		arena3d.set_view(avis)
+		draw_texture_rect(arena3d.viewport.get_texture(), avis, false)
+	elif bg_tex != null:
 		draw_texture(bg_tex, Vector2.ZERO)
 	else:
 		draw_rect(Rect2(0, 0, 320, 200), Color(0.08, 0.1, 0.16))
 		draw_rect(Rect2(0, A.FLOOR, 320, 10), Color(0.2, 0.18, 0.15))
+	if _guides and phase == PHASE_FIGHT:
+		ArenaView3D.draw_guides(self)
 	match phase:
 		PHASE_NO_DATA:
 			_draw_no_data()
