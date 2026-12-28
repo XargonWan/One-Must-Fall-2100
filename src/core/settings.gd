@@ -80,6 +80,7 @@ const OPTIONS: Array[Dictionary] = [
 	{"key": "touch/left_handed", "label": "LEFT-HANDED LAYOUT", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	# UPDATES (src/updater; rows only exist in CI-built rolling/official builds, see UpdateLogic.available)
 	{"key": "gameplay/updates", "label": "UPDATES", "values": [0, 1, 2], "labels": ["AUTO", "ASK", "OFF"], "active": true},
+	{"key": "gameplay/update_at_start", "label": "CHECK FOR UPDATES AT START", "values": [true, false], "labels": ["ON", "OFF"], "active": true},
 	{"key": "gameplay/update_channel", "label": "UPDATE CHANNEL", "values": [0], "labels": ["ROLLING"], "active": true},
 	{"key": "gameplay/update_check", "label": "CHECK FOR UPDATE", "values": [0], "labels": ["CHECK NOW"], "active": true},
 	{"key": "gameplay/speed", "label": "SPEED", "values": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
@@ -128,7 +129,7 @@ static func defaults(low_end: bool = low_end_device()) -> Dictionary:
 		"audio/mute_unfocused": false,
 		"gameplay/speed": 5, "gameplay/fight_mode": 0, "gameplay/power1": 5, "gameplay/power2": 5,
 		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false, "graphics/arena3d": false,
-		"gameplay/updates": 0, "gameplay/update_channel": 0, "gameplay/update_check": 0, "gameplay/hazards": true, "gameplay/difficulty": 1, "gameplay/rounds": 1, "gameplay/dynamic_camera": true, "gameplay/camera_speed": 0, "gameplay/crowd_cheering": true,
+		"gameplay/updates": 1, "gameplay/update_at_start": true, "gameplay/update_channel": 0, "gameplay/update_check": 0, "gameplay/hazards": true, "gameplay/difficulty": 1, "gameplay/rounds": 1, "gameplay/dynamic_camera": true, "gameplay/camera_speed": 0, "gameplay/crowd_cheering": true,
 	}
 	if low_end:
 		d["video/render_scale"] = 75

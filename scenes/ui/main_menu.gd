@@ -82,6 +82,7 @@ func _ready() -> void:
 		up.hold = true # ASK mode and manual checks wait for UPDATE NOW on the update screen
 		up.progress_changed.connect(_on_update_progress)
 		_updater = up
+		_upd_startup = true # visible CHECKING screen once the menu is idle (see _poll_update_prompt)
 		add_child(up)
 	if IntroOverlay.should_show():
 		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
@@ -115,6 +116,7 @@ var _updater: Updater
 var _upd_screen: UpdateScreen
 var _upd_later: bool = false ## LATER pressed: no more auto-prompts this session
 var _upd_pending: bool = false
+var _upd_startup: bool = false
 
 
 ## Opens the update screen. `fake` = dev preview with fake data (--update-screen=); otherwise it shows the
@@ -148,6 +150,13 @@ func _on_update_progress(p: UpdateProgress) -> void:
 
 
 func _poll_update_prompt() -> void:
+	if _upd_startup and _upd_screen == null and _menu_idle():
+		_upd_startup = false
+		if _updater != null and _updater.state != Updater.St.IDLE or (_updater != null and _updater.prog.state in [UpdateProgress.S.UP_TO_DATE, UpdateProgress.S.ERROR]):
+			open_update_screen()
+			if _upd_screen != null:
+				_upd_screen.startup = true
+			return
 	if _upd_pending and _upd_screen == null and _menu_idle():
 		_upd_pending = false
 		open_update_screen()

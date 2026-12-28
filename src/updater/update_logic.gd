@@ -29,7 +29,30 @@ static func build_info(path: String = BUILD_INFO) -> Dictionary:
 
 ## Which release tag the build follows (CHANNEL ROLLING now; official later = "latest").
 static func channel_tag(kind: String) -> String:
-	return "rolling" if kind == "rolling" else ""
+	return "rolling" if kind == "rolling" else ("latest" if kind == "official" else "")
+
+
+## GitHub API URL of the channel: rolling = releases/tags/rolling (prerelease replaced in place),
+## official = releases/latest (newest NON-prerelease). "" for local/dev builds.
+static func api_url(kind: String) -> String:
+	var t: String = channel_tag(kind)
+	if t == "":
+		return ""
+	return API_URL.replace("/releases/tags/", "/releases/latest") if t == "latest" else API_URL + t
+
+
+## Player-facing reason of a failed HTTP check (result = HTTPRequest.Result, code = HTTP status).
+static func fail_reason(result: int, code: int) -> String:
+	if result != 0:
+		const R: Dictionary = {1: "CHUNK MISMATCH", 2: "CANNOT CONNECT (NO NETWORK?)", 3: "CANNOT RESOLVE HOST", 4: "CONNECTION ERROR",
+			5: "TLS HANDSHAKE ERROR", 6: "NO RESPONSE", 7: "BODY TOO BIG", 8: "REQUEST FAILED", 9: "CANNOT OPEN FILE",
+			10: "CANNOT WRITE FILE", 11: "TOO MANY REDIRECTS", 12: "TIMED OUT"}
+		return "COULD NOT REACH GITHUB: " + String(R.get(result, "ERROR %d" % result))
+	if code == 403 or code == 429:
+		return "COULD NOT REACH GITHUB: RATE LIMITED (HTTP %d)" % code
+	if code == 404:
+		return "NO RELEASE FOUND (HTTP 404)"
+	return "COULD NOT REACH GITHUB: HTTP %d" % code
 
 
 ## The updater (config rows, check, overlay) exists only in CI-built rolling/official builds.
@@ -48,11 +71,11 @@ static func test_override(info: Dictionary, args: PackedStringArray) -> String:
 	return ""
 
 
-## Updating is only for stamped rolling builds (official: later), never dev/editor/headless/opt-out.
+## Updating is only for stamped rolling/official builds, never dev/editor/headless/opt-out.
 static func enabled(info: Dictionary, args: PackedStringArray, env_no_update: String, headless: bool) -> bool:
 	if headless or env_no_update == "1" or "--no-update" in args:
 		return false
-	return String(info.get("kind", "dev")) == "rolling" and available(info)
+	return String(info.get("kind", "dev")) in ["rolling", "official"] and available(info)
 
 
 ## Revision embedded in an asset name `OMF2100-<ver>-<rev>-<suffix>`; "" when it does not match.

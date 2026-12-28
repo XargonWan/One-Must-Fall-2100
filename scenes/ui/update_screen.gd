@@ -21,6 +21,9 @@ var _btns: Array = []
 var _rects: Array[Rect2] = []
 var _last_key: String = ""
 var _last_state: int = -1
+## Opened by the main menu at launch: a tap/key skips the CHECKING state, UP TO DATE closes itself after 2 s.
+var startup: bool = false
+var _ok_t: float = 0.0
 
 
 func _ready() -> void:
@@ -67,6 +70,11 @@ func _refresh() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if startup and prog.state == S.UP_TO_DATE:
+		_ok_t += delta
+		if _ok_t >= 2.0:
+			_close(false)
+			return
 	_refresh()
 	var tg: float = _target()
 	if prog.state == S.VERIFYING or prog.state == S.INSTALLING:
@@ -109,6 +117,11 @@ func _close(later: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if startup and prog.state == S.CHECKING and ((event is InputEventMouseButton and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+			or (event is InputEventKey and event.pressed) or (event is InputEventJoypadButton and event.pressed)):
+		_close(false) # skipped: the check keeps running silently, the menu stays free
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseMotion:
 		for i: int in _rects.size():
 			if _rects[i].has_point((event as InputEventMouseMotion).position):

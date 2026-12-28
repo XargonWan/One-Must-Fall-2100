@@ -96,3 +96,15 @@ Verified here (Linux, Wayland screenshots, Godot 4.7.1):
 - Real flow against the throttled fake server (2 MB/s, 40 MB): launch prompt AVAILABLE -> UPDATE NOW -> DOWNLOADING bar moving (13 %, 28 %, 49 % frames; speed/ETA update) -> sha256 check -> UPDATE READY (INSTALL NOW / LATER).
 - `--fail-at=50%`: ERROR screen, RETRY restarts the download (28 % frame after retry).
 Not verified: a real GitHub download, the install step on AppImage/Windows/Android (INSTALL NOW was not pressed against a real target), gamepad focus on hardware (keys only), touch on a real phone (the on-screen touch pad of the touch overlay can overlap the panel on phones), cancel via B on a pad, CANCEL deleting the `.part` file was not inspected on disk in this run (code path unchanged from step A).
+
+## Visible check at start, channels, rolling compare (owner bug: "no screen that looks for updates")
+Root causes found (Android rolling): (1) default `gameplay/updates` was AUTO and AUTO never opens the screen, startup failures were
+silent (`_fail` only noted when manual) -> nothing ever appeared; (2) `export_presets.cfg` Android preset had no `permissions/internet`
+(no INTERNET -> HTTPRequest cannot connect, silent) and no REQUEST_INSTALL_PACKAGES; (3) an empty release (no asset for this OS) was
+treated as UP TO DATE. CI embeds `kind=rolling` correctly (release.yml: OMF_BUILD_KIND for develop, `write_build_info.sh android`).
+Now: default mode ASK; setting `CHECK FOR UPDATES AT START` ON/OFF (default ON, rows only in CI builds); the main menu opens the update
+screen as soon as it is idle: CHECKING (any tap/key skips it, the check goes on silently) -> UP TO DATE (closes after 2 s) / UPDATE
+AVAILABLE / ERROR with the reason (`COULD NOT REACH GITHUB: <reason>`, `NO ASSET FOR <OS> IN THE <CHANNEL> RELEASE`, HTTP 403/404).
+AUTO still downloads by itself but shows the progress screen. Channels: rolling = `releases/tags/rolling`, official =
+`releases/latest` (newest non-prerelease). Rolling is deleted and recreated per push (same tag): "newer" = higher SemVer in the asset
+name (`OMF2100-<semver>-<sha>-<suffix>`), equal SemVer + other sha only when published after this build's `built_at`.

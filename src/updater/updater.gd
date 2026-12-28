@@ -54,7 +54,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	z_index = 100
-	if _mode() != "OFF" and UpdateLogic.channel_tag(String(info.kind)) != "":
+	if _mode() != "OFF" and bool(Settings.values.get("gameplay/update_at_start", true)) and UpdateLogic.channel_tag(String(info.kind)) != "":
 		_check.call_deferred()
 
 
@@ -70,7 +70,7 @@ func _mode() -> String:
 		var m: String = _arg(OS.get_cmdline_user_args(), "--update-mode=", "").to_upper()
 		if m in UpdateLogic.MODES:
 			return m
-	return UpdateLogic.MODES[clampi(int(Settings.values.get("gameplay/updates", 0)), 0, 2)]
+	return UpdateLogic.MODES[clampi(int(Settings.values.get("gameplay/updates", 1)), 0, 2)]
 
 
 ## CONFIGURATION > CHECK NOW.
@@ -83,7 +83,7 @@ func check_now() -> void:
 func _api_url() -> String:
 	if override_url != "":
 		return override_url.path_join("release.json")
-	return UpdateLogic.API_URL + UpdateLogic.channel_tag(String(info.kind))
+	return UpdateLogic.api_url(String(info.kind))
 
 
 func _fetch(url: String, to_file: String = "") -> void:
@@ -118,13 +118,16 @@ var _pending: String = ""
 
 
 func _on_text(result: int, code: int, _h: PackedStringArray, body: PackedByteArray) -> void:
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200: # offline / rate limit / 404: stay silent
-		_fail("check failed %d/%d" % [result, code])
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200: # the update screen shows the reason
+		_fail(UpdateLogic.fail_reason(result, code))
 		return
 	var text: String = body.get_string_from_utf8()
 	if _pending == "release":
 		release = UpdateLogic.parse_release(text, OS.get_name(), override_url)
 		var rev: String = String(info.rev)
+		if release.is_empty():
+			_fail("NO ASSET FOR %s IN THE %s RELEASE" % [OS.get_name().to_upper(), UpdateLogic.channel_tag(String(info.kind)).to_upper()])
+			return
 		if not UpdateLogic.is_newer(rev, int(info.built_at), release, String(info.version)):
 			state = St.IDLE
 			prog.set_up_to_date()
@@ -243,8 +246,8 @@ func _fail(why: String) -> void:
 	prog.fail(why)
 	progress_changed.emit(prog)
 	state = St.IDLE
-	note = "UPDATE CHECK FAILED" if _manual else ""
-	push_warning("updater: " + why) # silent for the player
+	note = "UPDATE CHECK FAILED"
+	push_warning("updater: " + why)
 
 
 func _process(delta: float) -> void:

@@ -152,3 +152,45 @@ func test_version_policy_never_one() -> void:
 	for msg: String in ["feat!: break", "BREAKING CHANGE: x", "+semver: major", "release 1.0"]:
 		assert_true(re.search(msg) == null, "never bumps major: " + msg)
 	assert_true(cfg == "" or "major-version-bump-message: '(?!x)x'" in cfg, "config disables major bumps")
+
+
+func test_channels_and_api_urls() -> void:
+	assert_eq(U.channel_tag("rolling"), "rolling", "rolling channel")
+	assert_eq(U.channel_tag("official"), "latest", "official channel")
+	assert_eq(U.channel_tag("local"), "", "local has none")
+	assert_true(U.api_url("rolling").ends_with("/releases/tags/rolling"), "rolling queries the rolling tag")
+	assert_true(U.api_url("official").ends_with("/releases/latest"), "official queries latest non-prerelease")
+	assert_eq(U.api_url("dev"), "", "dev never queries")
+	assert_true(U.enabled({"kind": "official", "rev": "abc"}, PackedStringArray(), "", false), "official enabled")
+	assert_true(not U.enabled({"kind": "local", "rev": "abc"}, PackedStringArray(), "", false), "local disabled")
+
+
+func test_ci_asset_names_and_rolling_in_place_compare() -> void:
+	# the rolling release is deleted+recreated per push: same tag, new revision in the asset name
+	var names: Array = ["OMF2100-0.4.0-alpha.574-5db14da-android.apk", "OMF2100-0.4.0-alpha.574-5db14da-linux-x86_64.AppImage",
+		"OMF2100-0.4.0-alpha.574-5db14da-windows-x86_64.exe", "SHA256SUMS"]
+	var assets: Array = []
+	for n: String in names:
+		assets.append({"name": n, "size": 9, "browser_download_url": BASE + n})
+	var js: String = JSON.stringify({"published_at": "2026-12-28T08:07:13Z", "assets": assets})
+	for os_name: String in ["Android", "Linux", "Windows"]:
+		assert_eq(U.parse_release(js, os_name).rev, "5db14da", "CI-like name selected for " + os_name)
+	var rel: Dictionary = U.parse_release(js, "Android")
+	assert_true(U.is_newer("1111111", 0, rel, "0.4.0-alpha.500"), "older alpha updates")
+	assert_true(not U.is_newer("5db14da", 0, rel, "0.4.0-alpha.574"), "same rev up to date")
+	assert_true(not U.is_newer("2222222", 0, rel, "0.4.0-alpha.600"), "newer alpha never downgrades")
+	assert_true(U.parse_release(JSON.stringify({"assets": [{"name": "SHA256SUMS", "browser_download_url": BASE + "SHA256SUMS"}]}), "Android").is_empty(), "no asset for this OS")
+
+
+func test_fail_reasons_and_mode_default() -> void:
+	assert_true(U.fail_reason(2, 0).begins_with("COULD NOT REACH GITHUB"), "network")
+	assert_true("TLS" in U.fail_reason(5, 0), "tls")
+	assert_true("RATE" in U.fail_reason(0, 403), "rate limit")
+	assert_true("404" in U.fail_reason(0, 404), "404")
+	assert_true("\"gameplay/updates\": 1," in FileAccess.get_file_as_string("res://src/core/settings.gd"), "default mode ASK")
+
+
+func test_android_export_permissions() -> void:
+	var cfg: String = FileAccess.get_file_as_string("res://export_presets.cfg") if FileAccess.file_exists("res://export_presets.cfg") else ""
+	assert_true(cfg == "" or "permissions/internet=true" in cfg, "android INTERNET permission")
+	assert_true(cfg == "" or "REQUEST_INSTALL_PACKAGES" in cfg, "android install permission")
