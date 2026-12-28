@@ -117,7 +117,8 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 | 4  | **prototype polished: measured colours, awaiting owner approval.** Colours measured against a 1280x800 frame of the 2D original (default frame, no HUD): every region mean within 6/255 per channel (table below, `data/arenas/arena4_region_colours.json`, checked by `test_arena_3d.gd`). Camera match re-verified: 7 guides 0.00 px at the default frame. |
 | 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
 | 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
-| 2-3 | not started |
+| 2  | not started |
+| 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
 geometry, big textured walls), arena 1 ~ 1.5 days (tunnel, pipes, light), arena 3 ~ 1.5 days (hall, columns,
@@ -273,3 +274,64 @@ Still different from the original (honest list):
 - The floor's horizontal joints are at the measured rows only up to row ~132; beyond that the pattern is black anyway.
 - Floor corner shimmer amplitude (+-2%) is estimated, the BK sprites are the same mean colour as the floor. Hazard anims 1-5 remain 2D sprites.
 - Lateral extension is an invention (owner brief): the wall planes simply continue, the ribs repeat every 5.4 m.
+
+## Arena 3 (red-brown hall)
+
+### Elements of the 2D original (ARENA3.BK: one 320x200 background layer, 3 palettes, extracted locally with dump_arenas.py / a3_spr.py)
+
+All rows/columns are logical px of the UNZOOMED default frame (`--arena3d-zoom=1.0 --no-hud`; a first reference taken with the dynamic camera was zoomed ~1.1x and was discarded). Colour tables are sampled from the 1280x800 in-game frame, not from the BK.
+
+| # | element | position (default frame) | notes |
+|---|---------|--------------------------|-------|
+| 1 | ceiling | rows 0-36, cols 90-230 (narrowing to the sides) | dark red-brown (#3e1616 mean) dome with faint lighter scallops; meets the wall tops at the V of the back wall (row 28 at the sides, row 36 at the centre pillar) |
+| 2 | back wall (V) | cols 62-258, rows 28-150 | two marble panel walls folding towards the centre pillar (apex 12 m behind the side pillars): 2 vertical seams per half (cols 101, 130 / 190, 219) and two horizontal ledges (rows ~72 and ~112) |
+| 3 | side walls | left cols 0-62, right cols 258-320 | marble panels with a diagonal ledge, parallel walls at +-8.43 m; vertical seams every ~10 m; the wall foot runs from (0, 186) to (62, 157) and (320, 186) to (258, 157) |
+| 4 | three red pillars | left col 70 (width ~15), centre col 158 (~16), right col 248; tops rows 18 / 33 / 18, feet rows 157 / 150 / 157 | red lacquer cylinders with orange highlight, flared base ring and a capital |
+| 5 | alcoves | four dark triangles apex down: side cols 31-49 rows 81-102 (left), cols 271-287 (right); back cols 108-123 / 194-209 rows 91-105 | solid dark (#271311); in BK anims 1-4 flames burn in them |
+| 6 | pale stone rim | back strip rows 146-163, side strips 2.2 m wide along both walls | beige (#7c564c left / #886155 right at rows 188-199) |
+| 7 | lava grate | cols 12-308 at the bottom, far edge row 162, edges parallel to the walls (|x| < 6.2 m) | near-black mesh (#3a0909) with staggered glowing dots, red far, orange mid, yellow in the last rows; dot rows ~5 px apart near the camera |
+| 8 | animated parts | BK anim 0 (4 sprites 6x5..16x14, `Z3-mx+152my+160mp-1m15...`, hazard damage 1, prob 150): small expanding rings; anims 1-4 (15 sprites each at (32,42), (266,42), (104,59), (194,59), prob 1): alcove flames and falling stone fragments; anims 15/16/17/18: a red 25x20 object, a 23x82 fire column (hazard 50) and a 6-frame fireball; anim 5 (three 240-320 px strips) | all are 2D sprites drawn over the backdrop when triggered: they stay 2D (hazard sprites, listed); none was visible in the 3 compared frames |
+
+### 3D implementation (`scenes/arenas/arena_3_3d.gd`)
+
+- Camera: same frustum rig as arenas 0, 1 and 4, eye at the vanishing row 111 (the parallel wall-floor lines of the default frame meet there). Guides: 7 / 7 at 0.00 px, default frame.
+- Depth layers: side walls x = +-8.43 m from z = -28.7 to +39.5 (the lines of the original give x = -8.43 / -8.42 at both ends); back wall folds into a V from the wall ends to the apex z = -41; flat ceiling at y 12.4; floor at 0.5 m with the lava grate |x| < 6.2, z > -21.9 and the pale rim around it; three cylinders (r 0.6 / 0.8 / 0.6, base ring, capital) at (+-7.7, -28.7) and (0, -40.9); a dark ground outside the walls fills the lowest corners of wide frames.
+- Colour: each surface reads a row table (hex numbers sampled from the in-game frame, `data/arenas/arena3_region_colours.json`) at the row the point has on the default frame, times procedural marble streaks, seams at the measured columns / heights, alcoves, and the dot lattice. The tables were corrected in a closed loop (3D frame vs 2D frame, same masks) so the rendered row means equal the measured ones; the horizontal ledges of the back wall live in the table only.
+- No original pixel is stored: shapes, shaders and hex numbers only.
+
+### Arena 3 measured colours (default frame 1280x800 unzoomed, no HUD, hex = region mean, fighters and shadows masked in both frames)
+
+| region (logical rows) | 2D original | 3D | delta R/G/B |
+|---|---|---|---|
+| ceiling (0-26, cols 100-220) | #3e1616 | #3e1515 | +0.0 -0.2 -0.2 |
+| wall left top (0-100, cols 0-55) | #714941 | #714941 | -0.0 -0.0 -0.1 |
+| wall left low (101-150) | #643a35 | #643a35 | -0.0 +0.1 -0.0 |
+| wall right top (0-100, cols 265-319) | #754d44 | #754d44 | -0.0 -0.0 -0.0 |
+| wall right low (101-150) | #663c37 | #663c37 | -0.0 -0.1 -0.0 |
+| back wall left (0-140, cols 80-148) | #633a34 | #633a34 | +0.6 +0.2 +0.2 |
+| back wall right (0-140, cols 168-238) | #623933 | #623933 | +0.3 +0.0 +0.0 |
+| pillar left (25-150) | #6c0f00 | #6d0f00 | +0.3 -0.0 +0.0 |
+| pillar centre (45-145) | #741300 | #741300 | +0.1 -0.2 +0.0 |
+| pillar right (25-150) | #630b00 | #630b00 | +0.1 -0.1 +0.0 |
+| back rim (146-158) | #69473f | #6d4941 | +3.4 +1.8 +1.7 |
+| lava far (163-172) | #381010 | #370e0d | -0.2 -2.4 -2.6 |
+| lava (173-182) | #3c0909 | #3b1211 | -0.9 **+8.5 +8.5** (exception) |
+| lava near (183-199) | #39160b | #3a1107 | +1.1 -4.7 -3.6 |
+| side rim left (188-199, cols 2-30) | #7c564c | #7b554a | -0.3 -1.1 -2.0 |
+| side rim right (188-199, cols 290-317) | #886155 | #8b6356 | +3.3 +2.2 +0.8 |
+
+15 of 16 regions are within 6/255 per channel (worst 4.9 apart from the exception). The exception is the lava band rows 173-182: our dots carry some G/B (+8.5) that the original's pure red dots do not, the dot lattice is procedural and its rows only roughly line up, and the table base cannot go lower without losing the grate tone. (The back-rim band measured +9 in an earlier run: only about a fifth of its columns are free of fighters, so it moves with the fighters' positions between runs; in the last run it is +3.4.)
+
+Per-row luminance mean |3D - 2D|/255 (fighter pixels masked, all rows of the region): ceiling 0.7, left wall 2.1, right wall 1.9, back left 1.9, back right 2.6, pillars 1.0 / 1.1 / 0.7 (all under 5). Exceptions: floor columns 7.9 (the dot rows of the lava differ by 1-3 rows, max 42 at row 197), and single rows where a ledge is 1-2 rows off (wall max 22 at row 112, back max 17 at row 114).
+
+Animation check (frames 300 / 306 / 312, masked fighters): walls, back wall and pillars 0.00 in both the 2D and the 3D frames, floor 0.05-0.10 (2D) / 0.01-0.10 (3D, fighter shadows). None of the BK sprite anims (flames, rings, fireball) fires in these frames, so there is nothing to compare; they stay 2D sprites.
+Wide frames (`--arena3d-zoom=0.72` and `0.6`, `--no-hud`, viewed after the last change): walls, V back wall, ceiling, rim and grate continue; no black void, no seam, no tiling at x < 0 or x > 320; the lowest corners show a dark ground outside the walls.
+
+Still different from the original (honest list):
+- The marble is procedural noise (streaks, running seams at the measured columns), not the painted blocks; per-block lighting differs.
+- The ceiling is a flat dark slab with soft noise, the original is a scalloped dome rising from the wall tops (rows 0-36).
+- The alcove flames, rings and the fire column / fireball hazards (BK anims 0-4, 15-18, hazard damage 1 and 50) are 2D sprites over the 3D backdrop and were not re-modelled.
+- The lava dot lattice is regular (1.5 x 2.6 m, staggered); the original's dots vary in size and have a dark mesh pattern in between; near rows 195-199 our yellow dots are a row off.
+- Pillars are plain cylinders with a ring base and capital, the original has a flared foot and a rounder capital; their highlight is a measured horizontal profile, not a painted one.
+- Left and right walls share the geometry; the measured colours differ slightly per side (right wall +4 R on the top band, tables are separate), no other asymmetry was found (checked left / right separately).
+- Lateral extension is an invention (owner brief): the side walls, rim, ceiling and ground continue towards the camera.
