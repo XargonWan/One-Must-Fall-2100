@@ -19,10 +19,44 @@ uniform float glow_speed = 1.6; // crystal/eye inner glow pulse
 // pilot's paint scheme still recolours it). Black default = no decal (every other HAR, and UVs outside the atlas).
 uniform sampler2D decal_mask : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 
+// ---- MATERIAL CLASSES (docs/design/HAR_MATERIALS.md), behind material_quality (0 = the look above, bit for bit) ----
+// Class id rides in the vertex colour ALPHA (id/10, 0 or 1.0 = unclassified), written at load time by HarMaterials;
+// CUSTOM0.xyz = rest-pose position (swim-free detail), CUSTOM0.w = AO proxy. Lighting stays unshaded: the terms below
+// are a cheap analytic spec/env/clear-coat on top of the banded ramp colour, so GL Compatibility and mobile are fine.
+uniform float material_quality : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 mat_paint = vec4(0.45, 0.38, 0.55, 0.30);  // metallic, roughness, clearcoat, edge wear strength
+uniform vec4 mat_steel = vec4(0.90, 0.30, 0.00, 0.20);
+uniform vec4 mat_rubber = vec4(0.00, 0.85, 0.00, 0.10);
+uniform vec4 mat_emissive = vec4(0.00, 0.40, 0.00, 0.00); // w unused; boost in emissive_gain
+uniform float emissive_gain = 1.35;
+uniform float detail_scale = 0.55;     // world-ish units of the rest-pose noise (higher = finer)
+uniform float detail_strength = 1.0;   // scratches + panel lines
+uniform vec3 env_sky = vec3(0.78, 0.82, 0.92);
+uniform vec3 env_ground = vec3(0.30, 0.28, 0.32); // floor keeps metals from going black in dark arenas
+
 varying vec3 paint;
+varying float cls;
+varying vec4 rest;
+
+float h31(vec3 p) {
+	p = fract(p * 0.1031);
+	p += dot(p, p.zyx + 31.32);
+	return fract((p.x + p.y) * p.z);
+}
+
+float vnoise(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
 
 void vertex() {
 	paint = COLOR.rgb;
+	cls = floor(COLOR.a * 10.0 + 0.5);
+	if (cls > 6.5) { cls = 0.0; } // glTF default alpha 1.0 = unclassified
+	rest = CUSTOM0;
 }
 
 void fragment() {
@@ -65,6 +99,41 @@ void fragment() {
 		c = texture(ramps, vec2((si + 0.5) / 16.0, 3.5 / 4.0)).rgb;
 		float fr = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
 		c = mix(c * 1.12, vec3(0.9), 0.25 * fr);
+	}
+	if (material_quality > 0.5 && cls > 1.5) {
+		vec3 n = normalize(NORMAL);
+		vec3 v = normalize(VIEW);
+		vec3 l = normalize(light_dir);
+		vec3 hv = normalize(l + v);
+		float ndh = max(dot(n, hv), 0.0);
+		float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+		vec3 rp = rest.xyz * detail_scale;
+		float grain = vnoise(rp * 9.0);
+		float blot = vnoise(rp * 2.3);
+		float scr = (1.0 - smoothstep(0.0, 0.03, abs(vnoise(rp * vec3(34.0, 3.0, 34.0)) - 0.5))) * smoothstep(0.58, 0.72, vnoise(rp * 4.0 + 7.0)); // sparse short scratches
+		float panel = 1.0 - smoothstep(0.0, 0.03, abs(fract(rest.y * detail_scale * 0.5 + 0.5) - 0.5));
+		vec4 mp = mat_paint;
+		if (cls > 2.5 && cls < 3.5) { mp = mat_steel; }
+		if (cls > 3.5 && cls < 4.5) { mp = mat_rubber; }
+		if (cls > 4.5) { mp = mat_emissive; }
+		float ao = mix(1.0, rest.w, 0.8);
+		vec3 rf = reflect(-v, n);
+		vec3 env = mix(env_ground, env_sky, clamp(rf.y * 0.5 + 0.5, 0.0, 1.0));
+		float rough = clamp(mp.y + (grain - 0.5) * 0.25 * detail_strength, 0.05, 1.0);
+		float sp = pow(ndh, mix(6.0, 90.0, 1.0 - rough)) * (1.0 - rough);
+		vec3 base = c;
+		vec3 tint = mix(vec3(1.0), base, mp.x);
+		vec3 m = base * mix(1.0, 0.82, mp.x) + (env - 0.5) * tint * (0.34 * mp.x) + sp * tint * 0.55;
+		m += vec3(1.0) * (pow(ndh, 140.0) * 0.55 + fres * 0.18) * mp.z;      // clear-coat sheen
+		// edge wear: bare metal showing through the paint on silhouettes/edges, broken up by noise
+		float wear = smoothstep(0.62, 0.9, blot + fres * 0.7 - 0.2) * mp.w * 1.4;
+		if (cls < 2.5) { m = mix(m, vec3(0.62, 0.63, 0.66) * (0.55 + 0.45 * k), clamp(wear, 0.0, 0.45) * detail_strength); }
+				m *= 1.0 - 0.10 * panel * detail_strength * (cls < 2.5 ? 1.0 : 0.0);
+		m = mix(m, vec3(0.78, 0.79, 0.82), 0.45 * scr * detail_strength * step(cls, 3.5));          // lighter scratch core
+		m *= ao;
+		if (cls > 4.5) { m = c * emissive_gain + fres * 0.25; } // eyes/lights: lifted, never shaded dark
+		m = min(m, vec3(0.96));       // no blown highlights
+		c = mix(c, m, material_quality);
 	}
 	ALBEDO = mix(c, vec3(1.0), flash);
 }

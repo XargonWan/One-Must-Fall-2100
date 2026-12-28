@@ -101,6 +101,7 @@ func set_har(id: int, colors: Array, face_left: bool = false, ramp: PackedColorA
 	_model = (load(path) as PackedScene).instantiate()
 	_pivot.add_child(_model)
 	var mat: ShaderMaterial = HarView3D.make_material(sc.base_palette, 0, name)
+	HarMaterials.prepare(_model, name)
 	for mi: Node in _model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_override = mat
 	var ap: AnimationPlayer = _model.find_child("AnimationPlayer", true, false) as AnimationPlayer

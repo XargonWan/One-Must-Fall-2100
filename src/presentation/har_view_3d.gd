@@ -168,6 +168,8 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 		var mat: ShaderMaterial = ShaderMaterial.new()
 		mat.shader = SHADER
 		mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, i)))
+		HarMaterials.configure(mat)
+		HarMaterials.prepare(m, har_names[i])
 		var decal: Texture2D = decal_for(har_names[i])
 		if decal != null:
 			mat.set_shader_parameter("decal_mask", decal)
@@ -317,6 +319,7 @@ static func make_material(palette: PackedColorArray, player: int, har_name: Stri
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = SHADER
 	mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, player)))
+	HarMaterials.configure(mat)
 	var decal: Texture2D = decal_for(har_name) if har_name != "" else null
 	if decal != null:
 		mat.set_shader_parameter("decal_mask", decal)

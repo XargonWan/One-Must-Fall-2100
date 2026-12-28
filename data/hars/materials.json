@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "classes": {"PAINT": 2, "JOINT_STEEL": 3, "RUBBER_DARK": 4, "EMISSIVE": 5},
+  "channel_defaults": {"P": "PAINT", "S": "PAINT", "T": "PAINT", "W": "EMISSIVE", "STEEL": "JOINT_STEEL", "BORE": "RUBBER_DARK", "BLACK": "RUBBER_DARK"},
+  "hars": {
+    "jaguar": {
+      "rules": [
+        {"channel": "P", "bones": ["neck", "upperarm_l", "upperarm_r", "forearm_l", "forearm_r", "hand_l", "hand_r", "shin_l", "shin_r", "foot_l", "foot_r", "spine", "pelvis"], "class": "JOINT_STEEL", "note": "joint colour channel P on limb/waist bones = ball/drum joints; armour on those bones is T/S"}
+      ]
+    }
+  }
+}
