@@ -84,15 +84,10 @@ func _ready() -> void:
 		_updater = up
 		_upd_startup = true # visible CHECKING screen once the menu is idle (see _poll_update_prompt)
 		add_child(up)
-	if IntroOverlay.should_show():
-		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
-		intro.logo_struck.connect(_play_music) # owner: the theme starts with the first lightning on the logo
-		intro.finished.connect(_play_music) # skipped intro: start it with the menu (no restart if playing)
-		intro.finished.connect(_start_har_pose) # the HAR strikes its victory pose once the menu is visible
-		add_child(intro)
+	if _upd_startup:
+		_intro_pending = true # owner: the update check runs BEFORE the intro screens (see _poll_update_prompt)
 	else:
-		_play_music()
-		_start_har_pose()
+		_start_intro()
 	CodexEvents.apply_dev_flags(OS.get_cmdline_user_args())
 	CodexToast.show_pending(self) # discoveries made during the last match
 	for a: String in OS.get_cmdline_user_args():
@@ -117,6 +112,22 @@ var _upd_screen: UpdateScreen
 var _upd_later: bool = false ## LATER pressed: no more auto-prompts this session
 var _upd_pending: bool = false
 var _upd_startup: bool = false
+var _intro_pending: bool = false ## intro waits for the startup update screen to close
+
+
+## Credits + lightning logo (or straight to the menu when the intro is off). Called from _ready, or after
+## the startup update check when one runs (owner: updater BEFORE the intro screens).
+func _start_intro() -> void:
+	_intro_pending = false
+	if IntroOverlay.should_show():
+		var intro: IntroOverlay = IntroOverlay.new() # own credits + lightning logo
+		intro.logo_struck.connect(_play_music) # owner: the theme starts with the first lightning on the logo
+		intro.finished.connect(_play_music) # skipped intro: start it with the menu (no restart if playing)
+		intro.finished.connect(_start_har_pose) # the HAR strikes its victory pose once the menu is visible
+		add_child(intro)
+	else:
+		_play_music()
+		_start_har_pose()
 
 
 ## Opens the update screen. `fake` = dev preview with fake data (--update-screen=); otherwise it shows the
@@ -140,6 +151,8 @@ func open_update_screen(fake: bool = false, manual: bool = false) -> void:
 func _on_update_closed(later: bool) -> void:
 	_upd_screen = null
 	_upd_later = _upd_later or later
+	if _intro_pending:
+		_start_intro()
 
 
 ## Auto-prompt: a found update opens the screen once the menu is idle (never over the intro); LATER or
@@ -152,11 +165,15 @@ func _on_update_progress(p: UpdateProgress) -> void:
 func _poll_update_prompt() -> void:
 	if _upd_startup and _upd_screen == null and _menu_idle():
 		_upd_startup = false
-		if _updater != null and _updater.state != Updater.St.IDLE or (_updater != null and _updater.prog.state in [UpdateProgress.S.UP_TO_DATE, UpdateProgress.S.ERROR]):
+		var up_ok: bool = is_instance_valid(_updater)
+		if up_ok and (_updater.state != Updater.St.IDLE or _updater.prog.state in [UpdateProgress.S.UP_TO_DATE, UpdateProgress.S.ERROR]):
 			open_update_screen()
 			if _upd_screen != null:
 				_upd_screen.startup = true
-			return
+				return
+		if _intro_pending: # no startup check (updates OFF / check at start disabled): intro right away
+			_start_intro()
+		return
 	if _upd_pending and _upd_screen == null and _menu_idle():
 		_upd_pending = false
 		open_update_screen()
