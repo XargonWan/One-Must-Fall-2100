@@ -345,3 +345,17 @@ Fit: `fit_pose_library_3d.py --roll` adds a regularised search (chest 3-axis, sp
 Audit (`har_connectivity.py --hars flail`, core moves 11/10/41/42/48 + T-pose + repair): before the roll 23 bad posed states (worst 4.86 px), after 633fa08 26 (worst 4.86). EVERY bad state was a `pelvis>thigh_l/r` gap (pelvis-bone hip block vs thigh): the fit places each bone independently (global quaternion + offset), so a thigh solved to the sprite leg can sit up to ~5 px from the pelvis hip block. It is leg-vs-hip fit slack, not stem/chain stretch. The 3 new states were m10/f1 (0.98), m11/f6 (2.84), m11/f8 (0.75); m10/f0 also grew 1.90 -> 4.86 and m11/f1, f3 to 4.3-4.5. m41/m42/m48 are identical before and after the roll.
 
 Fix: the `pelvis` bone offset (poses.json b.pelvis[4:7]) of the 26 bad frames is moved by a per-frame vector (Nelder-Mead on min |d| + gap penalty over all pelvis>X pairs, 0.67-5.6 px; the chest/spine/thigh pairs are part of the objective) so every pelvis pair gap is <= 0.15 px in the solver and 0.38 px in the full audit. Only the pelvis island moves; legs, chest and stem keep their fitted places, so the silhouette changes only inside the hip block (hidden under the slab in the strips). Result: 0 floating, 0 rest gaps, 0 bad posed states, worst posed gap 0.38 px. Model, GLB and rest renders untouched. Silhouette IoU was not re-measured (the `iou` fields in poses.json are fit-time values); in the strips (11, 10, 44, 23, 41, colours 2) before/after are indistinguishable by eye at the hip. Remaining: none in the audited states; moves outside the core set (`--all`: 248 states at 633fa08^, same pelvis>thigh cause) are not fixed.
+
+## Hip snap (step B2): thigh and stem starts in poses
+
+Per frame, the thigh bone (l/r) is translated toward the pelvis hip block by the minimal vector that closes the
+pelvis>thigh gap plus 0.5 px (nearest-sample vector from the connectivity audit, gaps 0.3..6.5 px), consecutive-frame
+change of the correction limited to 1.9 px. The lower leg (shin/foot) follows by the smallest fraction lambda of that
+vector (bisection) that keeps thigh>shin <= 0.25 px, so the fitted foot/knee positions barely move (IoU unchanged, +-0.004
+on the nine tracked moves). Stem (`x_flail_stem`) with its subtree takes the full vector.
+Audit: core 20 -> 0 bad states (worst 0.25 px); --all 228 -> 12 bad. Remaining (listed, not fixed): m1 and m40 f0-3 and
+m9 f15/f17 pelvis>x_flail_stem (stem fitted ~21 px from the axle block, correction would exceed the 6.5 px cap), m9/f15
+pelvis>thigh_l 3.41 and m2/f1 pelvis>thigh_l 2.70 (neighbouring-frame targets point in different directions, guard blocks it).
+Rejected: moving thigh only (opens thigh>shin gaps, 13 bad core states) and moving the whole leg by the full vector
+(closes everything but costs 0.013-0.027 IoU on moves 44/25/41/48 and lifts the foot by ~4 px).
+Tool: `flail_hip_snap_l.py` (scratch).
