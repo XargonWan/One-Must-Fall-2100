@@ -366,4 +366,32 @@ for _k, _tip in enumerate(((0, YC(0.0), FT(12.0) + _AD), (0, YC(0.5), FB(24.0) +
                            (-4.6, YC(8.0), FR(17.5) + _AD))):
     add(f"hspike{_k}", "hand", cone(_hc, _tip, 1.15 if _k < 3 else 0.9, 6, T, sink=0.0), both=True)
 
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+from sculpt_clean import loft  # noqa: E402,F811
+
+
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_pelvis_belt': ('spine', 'z', 10.961, 16.011, (0.35, 0.0), 1.6, P, False),
+    'conn_belt_chest': ('spine', 'z', 14.212, 19.062, (0.35, 0.0), 1.6, P, False),
+    'conn_cuff_forearm': ('forearm', 'y', -43.42, -36.4, (38.616, 0.0), 1.6, S, True),
+    'conn_ankle_shin_core': ('shin', 'z', -23.917, -18.517, (0.9, -4.5), 1.6, S, True),
+    'conn_hand_forearm': ('forearm', 'y', -56.93, -51.53, (38.305, 0.0), 1.1, S, True),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
+
 CARRIER = {}
