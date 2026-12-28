@@ -875,11 +875,22 @@ func _draw_fight() -> void:
 	_draw_overlay()
 
 
+## HARs drawn as 3D models cast the projected 3D silhouette (HarView3D HAR SHADOWS) instead of the squashed
+## sprite shadow, and effect objects drawn as 3D presets (Shadow's images) have no sprite shadow either.
+func _shadow_is_3d(o: SimObject) -> bool:
+	if view_mode != VIEW_3D or view3d == null:
+		return false
+	if o is Har:
+		var hp: int = (o as Har).player_id
+		return drawn_3d[hp] and hp < view3d.floor_sh.size() and view3d.floor_sh[hp] != null
+	return har_fx != null and har_fx.covers(o, _owner_player(o))
+
+
 ## Fight world (BK-space): shadows, 3D fighters, sprites, effects. Draws on `_ci` so the
 ## offscreen screencap viewport can replay it without touching the on-screen frame.
 func _draw_world() -> void:
 	for o: SimObject in sim.objects:
-		if o.cast_shadow:
+		if o.cast_shadow and not _shadow_is_3d(o):
 			_draw_object(o, true)
 	# HARs in list order, projectiles/effects on top
 	if view_mode != VIEW_SPRITES and view3d != null:

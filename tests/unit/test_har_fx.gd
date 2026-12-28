@@ -157,3 +157,27 @@ func test_electra_chronos_fx_pass_mapping_and_bones() -> void:
 				if cand in bones:
 					found += 1
 		assert_eq(found >= 2, true, "%s bone_arcs bones resolve in the GLB (found %d)" % [pair[1], found])
+
+
+## Incandescence (effects.json "heat") and the projected floor shadow (HarView3D).
+func test_pyros_heat_data_and_floor_shadow() -> void:
+	var d: Dictionary = HarFx.load_data()
+	var heat: Dictionary = (d.get("heat", {}) as Dictionary).get("pyros", {})
+	assert_eq(heat.is_empty(), false, "Pyros heat config")
+	var parts: Dictionary = HarMaterials.part_names("pyros")
+	for id: Variant in heat.get("parts", []):
+		var nm: String = str(parts.get(int(id), ""))
+		assert_eq(nm.begins_with("nozzle_"), true, "heat part %s is a nozzle (%s)" % [str(id), nm])
+	assert_eq(float(heat.get("peak", 0.0)) > float(((heat.idle) as Dictionary).base), true, "attack glow above idle")
+	assert_eq(((d.body as Dictionary).pyros as Dictionary).has("25"), true, "fire move 25 drives the glow")
+	var b: Basis = HarView3D.floor_shadow_basis(Basis.IDENTITY)
+	assert_eq(is_equal_approx(b.y.y, HarView3D.FLOOR_SH_FLAT), true, "floor shadow is flattened")
+	assert_eq(b.y.x > 0.0, true, "floor shadow leans away from the key light")
+	HarView3D.floor_override = 0
+	assert_eq(HarView3D.har_shadows_on(), false, "override off")
+	HarView3D.floor_override = 1
+	assert_eq(HarView3D.har_shadows_on(), true, "override on")
+	HarView3D.floor_override = -1
+	var S: GDScript = load("res://src/core/settings.gd")
+	assert_eq(S.defaults(false).get("graphics/har_shadows"), true, "HAR SHADOWS default ON")
+	assert_eq(S.defaults(true).get("graphics/har_shadows"), false, "HAR SHADOWS off on low-end")

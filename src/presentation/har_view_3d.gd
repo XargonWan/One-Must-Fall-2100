@@ -8,6 +8,10 @@ class_name HarView3D
 extends RefCounted
 
 const PX: float = 0.05
+const FLOOR_SHADOW_SHADER: Shader = preload("res://src/presentation/har_floor_shadow.gdshader")
+const FLOOR_SH_FLAT: float = 0.14 # height squash of the projected silhouette on the floor plane
+const FLOOR_SH_SHEAR: float = 0.55 # horizontal lean away from the key light (upper left)
+const FLOOR_SH_ARGS: String = "--har-shadows="
 const BLOB_W: float = 64.0 # contact shadow size in sprite px
 const BLOB_H: float = 12.0
 const SHADER: Shader = preload("res://src/presentation/har_recolor.gdshader")
@@ -24,6 +28,11 @@ var skeletons: Array[Skeleton3D] = []
 var materials: Array[ShaderMaterial] = []
 var poses: Array[Dictionary] = []
 var yaws: Array[float] = []
+var floor_sh: Array = [] # per fighter projected silhouette Node3D or null (HAR SHADOWS off)
+var floor_sh_sk: Array = []
+var floor_sh_mat: Array = []
+var _floor_sh_g: Array = [null, null]
+static var floor_override: int = -1 # tests/dev: 0 off, 1 on
 var blobs: Array = [] # per fighter MeshInstance3D or null (shadows OFF)
 var blob_hide: Array[float] = [0.0, 0.0] # 0..1: ground shadow lifted off (HarFx: Shadow's shadow images)
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
@@ -34,6 +43,10 @@ var _last_key: Array[String] = ["", ""]
 const BLEND_S: float = 0.05
 var blend_enabled: bool = true
 var _anim: Array[int] = [-1, -1]
+var _heat: Array = [0.0, 0.0] # smoothed incandescence per fighter
+var _heat_t: int = 0
+var har_names_: Array = []
+var _fx_data: Dictionary = {}
 var _from_g: Array = [[], []]
 var _to_g: Array = [[], []]
 var _cur_g: Array = [[], []]
@@ -55,6 +68,22 @@ void fragment() {
 }
 """
 static var _blob_shader: Shader
+
+
+## Projected silhouette shadows on the floor: `--har-shadows=on|off`, else Settings graphics/har_shadows (default ON).
+static func har_shadows_on() -> bool:
+	if floor_override >= 0:
+		return floor_override == 1
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with(FLOOR_SH_ARGS):
+			return a.substr(FLOOR_SH_ARGS.length()).to_lower() in ["on", "1", "true"]
+	var st: Node = SettingsRef.node()
+	return bool(st.get_value("graphics/har_shadows")) if st != null and st.has_method("get_value") else true
+
+
+## Basis of the flattened, sheared silhouette for a model basis (floor plane seen from the side camera).
+static func floor_shadow_basis(model_basis: Basis) -> Basis:
+	return Basis(Vector3(1, 0, 0), Vector3(FLOOR_SH_SHEAR, FLOOR_SH_FLAT, 0), Vector3(0, 0, 0.02)) * model_basis
 
 
 static func shadow_quality() -> int:
@@ -136,6 +165,7 @@ static func ramp_image(palette: PackedColorArray, player: int) -> Image:
 
 
 func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_scene: String) -> void:
+	har_names_ = har_names
 	viewport = SubViewport.new()
 	viewport.size = Vector2i(320 * 4, 200 * 4)
 	viewport.transparent_bg = true
@@ -187,6 +217,20 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 		var lib: Dictionary = load_library(har_names[i])
 		poses.append(lib.get("poses", {}))
 		yaws.append(library_yaw(lib))
+		var fs: Node3D = null
+		var fm: ShaderMaterial = null
+		if har_shadows_on():
+			fm = ShaderMaterial.new()
+			fm.shader = FLOOR_SHADOW_SHADER
+			fs = m.duplicate() as Node3D
+			for mi: Node in fs.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = fm
+				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			fs.visible = false
+			viewport.add_child(fs)
+		floor_sh.append(fs)
+		floor_sh_mat.append(fm)
+		floor_sh_sk.append(fs.find_child("Skeleton3D", true, false) if fs != null else null)
 		# contact shadow on the floor line, behind both fighters (ortho side camera: an upright ellipse)
 		var blob: MeshInstance3D = make_blob(BLOB_W * PX, BLOB_H * PX)
 		if blob != null:
@@ -228,8 +272,11 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		flip_v: bool = false, y_scale: float = 1.0, top_y: float = 0.0) -> bool:
 	var m: Node3D = models[i]
 	var blob: MeshInstance3D = blobs[i] if i < blobs.size() else null
+	var fsh: Node3D = floor_sh[i] if i < floor_sh.size() else null
 	if not visible or not has_pose(i, anim_id, sprite_id):
 		m.visible = false
+		if fsh != null:
+			fsh.visible = false
 		if blob != null:
 			blob.visible = false
 		return false
@@ -253,6 +300,14 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		m.position.y = ty + (m.position.y - ty) * y_scale
 		m.basis = Basis.from_scale(Vector3(1, y_scale, 1)) * m.basis
 	materials[i].set_shader_parameter("flash", flash)
+	_update_heat(i, anim_id)
+	if fsh != null:
+		# on the floor line under the fighter, fading with height
+		var h: float = clampf((ArenaConst.FLOOR - y) / 140.0, 0.0, 1.0)
+		fsh.visible = h < 0.98
+		fsh.basis = floor_shadow_basis(view_basis(yaws[i], face_right))
+		fsh.position = Vector3(m.position.x, (200.0 - ArenaConst.FLOOR) * PX, -5.0)
+		(floor_sh_mat[i] as ShaderMaterial).set_shader_parameter("alpha", 0.42 * (1.0 - h * 0.8) * (1.0 - blob_hide[i]))
 	var key: String = "%d:%d" % [anim_id, sprite_id]
 	if key != _last_key[i]:
 		_last_key[i] = key
@@ -263,7 +318,41 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		_anim[i] = anim_id
 		_blend_t0[i] = Time.get_ticks_usec()
 	_step_blend(i)
+	var fk: Skeleton3D = floor_sh_sk[i] if i < floor_sh_sk.size() else null
+	if fk != null and fsh.visible and _floor_sh_g[i] != _cur_g[i]:
+		_floor_sh_g[i] = _cur_g[i]
+		set_globals(fk, _cur_g[i])
 	return true
+
+
+## Incandescence of fighter i (effects.json "heat"): idle pulse, ramp up while a fire move plays, cool down after.
+## Only HARs listed there get glow_ids set, so every other robot is untouched.
+func _update_heat(i: int, anim_id: int) -> void:
+	if _fx_data.is_empty():
+		_fx_data = (load("res://src/presentation/har_fx.gd") as GDScript).call("load_data")
+	var cfg: Dictionary = (_fx_data.get("heat", {}) as Dictionary).get(har_names_[i], {})
+	if cfg.is_empty() or "--har-heat=off" in OS.get_cmdline_user_args():
+		return
+	var now: int = Time.get_ticks_usec()
+	var dt: float = clampf(float(now - _heat_t) / 1e6, 0.0, 0.1) if i == 0 else 0.0
+	if i == 0:
+		_heat_t = now
+	var fire: bool = ((_fx_data.get("body", {}) as Dictionary).get(har_names_[i], {}) as Dictionary).has(str(anim_id))
+	var idle: Dictionary = cfg.get("idle", {})
+	var tgt: float = float(cfg.get("peak", 1.0)) if fire else 0.0
+	var cur: float = _heat[i]
+	var rate: float = float(cfg.get("up", 6.0)) if tgt > cur else float(cfg.get("down", 1.2))
+	cur = move_toward(cur, tgt, rate * (dt if dt > 0.0 else 0.016))
+	_heat[i] = cur
+	var t: float = float(now) / 1e6
+	var pulse: float = float(idle.get("base", 0.0)) + float(idle.get("pulse", 0.0)) * (0.5 + 0.5 * sin(t * float(idle.get("rate", 1.0)) * TAU * 0.5))
+	var g: float = clampf(maxf(cur, pulse * (1.0 - cur)), 0.0, 1.0)
+	var ids: Array = cfg.get("parts", [])
+	var v4: Vector4 = Vector4(-1, -1, -1, -1)
+	for k: int in mini(ids.size(), 4):
+		v4[k] = float(ids[k])
+	materials[i].set_shader_parameter("glow_ids", v4)
+	materials[i].set_shader_parameter("glow", g)
 
 
 func _step_blend(i: int) -> void:
