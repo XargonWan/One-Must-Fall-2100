@@ -381,6 +381,10 @@ add("col_neck", "x_flail_stem", loft("z", [(FZ(60.0, BODY_X), ell(-1.5, 0.0, 2.2
 # hip beam (pelvis bone, buried inside the slab): the chains hang from the slab and the skeleton parents them to the
 # pelvis, which only owned the column far below; the beam ties the two together without changing the silhouette
 add("hip_beam", "pelvis", box((BODY_X - 3.0, Y_CHAIN - 0.7, 9.6), (BODY_X + 3.0, -Y_CHAIN + 0.7, 17.6), T, chamfer=0.3))
+# hip reach (pelvis bone, buried inside the slab): a posed thigh can sit up to ~6 px from the hip beam because the fit
+# places each bone independently; a ball at each hip pivot (slab mid-height) is the pelvis part every posed thigh start touches
+HIP_R, HIP_Z = 6.6, 15.5
+add("hip_reach", "pelvis", ball((BODY_X, Y_CHAIN, HIP_Z), HIP_R, T, 12, 6), both=True)
 # axle: 5 px thick (R 2.5), rows 63-67, x 49-67 (19 long) between the wheels, ends buried 1.6 px in the barrels
 _ya0, _ya1 = FY(46.0), FY(69.0)
 add("axle", "pelvis", loft("y", [(_ya0, ell(Z_AXLE, -2.0, 2.5, 2.5, 8)), (_ya1, ell(Z_AXLE, -2.0, 2.5, 2.5, 8))], T))

@@ -241,7 +241,7 @@
    ],
    "faces_per_channel": {
     "primary": 100,
-    "tertiary": 254,
+    "tertiary": 402,
     "fixed": 20
    },
    "material": "flail_pelvis_paint",
