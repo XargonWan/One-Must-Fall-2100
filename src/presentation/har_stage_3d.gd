@@ -401,10 +401,15 @@ const REPAIR_PART_ADJ: Dictionary = {
 		# the sprite drums hang ~4 px lower than the turntable's
 		"foot_r": {"offset": [0.0, -0.07, 0.0]}, "foot_l": {"offset": [0.0, -0.07, 0.0]},
 	},
-	# Shredder (docs/comparison/SHREDDER_DETAILS.md R2): the sprite arms are slimmer than the turntable tubes
+	# Shredder (docs/comparison/SHREDDER_DETAILS.md R2, step 2): the sprite arms are slimmer than the turntable tubes,
+	# the claws smaller (cross-section only: the wrist end stays put, offset along the arm keeps it on the wrist pin),
+	# the legs spread (right leg 4 px out, the turntable agrees with the combat-pose legs) and the feet wider
 	6: {
 		"upperarm_r": {"scale": [0.8, 1.0, 0.8]}, "upperarm_l": {"scale": [0.8, 1.0, 0.8]},
 		"forearm_r": {"scale": [0.8, 1.0, 0.8]}, "forearm_l": {"scale": [0.8, 1.0, 0.8]},
+		"hand_r": {"offset": [0.0, 0.20, 0.0], "scale": [0.7, 1.0, 0.7]}, "hand_l": {"offset": [0.0, 0.20, 0.0], "scale": [0.7, 1.0, 0.7]},
+		"thigh_r": {"offset": [0.0, 0.0, 0.13]}, "shin_r": {"offset": [0.0, 0.0, 0.13]},
+		"foot_r": {"offset": [0.0, 0.0, 0.09], "scale": [1.0, 1.0, 1.28]}, "foot_l": {"offset": [0.0, 0.0, -0.05], "scale": [1.0, 1.0, 1.28]},
 	},
 	5: {
 		"x_katana_blade_l": {"offset": [0.0, 0.02, -0.2], "scale": [0.6, 1.05, 0.6]},
