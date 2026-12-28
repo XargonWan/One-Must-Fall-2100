@@ -62,3 +62,140 @@ Dev renderer: `tools/dev/materials_shot.gd` (off/on, dark/light backdrop, close-
 ## Next
 Other robots by channel defaults first, then per-robot rules (Pyros nozzles = steel/bore, Chronos crystal stays GLOW), part tags
 for bolts/pistons, GLASS_VISOR, Settings row, baked AO, then owner approval to flip the default.
+
+## Step B: stronger look, part tags, rules for all 11 robots, Settings row
+
+### Look (shader, `material_quality` 1)
+Broader specular lobe (core + wide), clear-coat fresnel rim `rim_strength` 0.55 on paint, edge wear up to 0.7 coverage, AO proxy
+down to 0.45 (`ao_strength` 0.8), joint steel = desaturated bright steel with at most `steel_tint` 0.18 of the palette colour. New classes:
+6 BRIGHT_STEEL (blades/claws/spikes, tint 4%), 7 TINTED_METAL (gold nozzles keep 55% of their colour, metallic highlights).
+
+### Part tags (model pipeline, geometry untouched)
+`sculpt_clean.writer` numbers every authored part 1..N (order of `PARTS` in `<har>_parts.py`) and passes the id to
+`sculpt_trace.append_part`, which writes it into the vertex colour **alpha = id/255** of the `paint` attribute (RGB, i.e. the paint channel, is unchanged;
+the recolour shader ignores the alpha when materials are off, so the OFF look is bit for bit the old one). `build_har.py` writes the table into
+`data/hars/<har>/components.json` under `parts` (`{id: {name, bone, component, faces}}`). `HarMaterials.part_names(har)` reads it, and
+`data/hars/materials.json` `hars.<har>.part_rules` = `[{class, parts:[globs]}]` (`String.matchn`, first match wins; `conn_*` connectors are ignored;
+part rules beat bone rules beat channel defaults; GLOW-channel vertices keep the shader glow branch). The 11 GLBs were rebuilt with
+`blender -b -P tools/blender/build_har.py -- <har> build/<har> --nofit` and installed (GLB + components.json); per mesh vertex count and
+POSITION min/max are identical to the previous GLBs for all 11 (checked with a GLB accessor diff), skeleton and animations untouched, so the connectivity/clip audits see the same geometry.
+Alpha 1.0 = untagged (a future HAR without tags works through bones/channels only). Max 250 parts per HAR (Gargoyle has 238).
+
+### Settings
+`graphics/har_materials` (HAR MATERIALS: OFF/ON, default OFF, in the settings file `user://settings.cfg`, not in pilot saves, not part of the quality presets).
+`--har-materials=on|off` on the command line wins over the setting. The model is rebuilt per scene, so a change shows on the next HAR load.
+
+### Part inventory (authoring part names per robot, `_l/_r` pairs merged, `conn_*` omitted) and rule set
+
+**Chronos** (46 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| JOINT_STEEL | `*_ring_*`, `end_cap_*`, `strut_*` |
+| EMISSIVE | `eye*` |
+
+Parts: eyer, eyel, head, head_cap, neck, yoke, strut, crystal, abdomen, sho_ring, upper_tube, elb_ring, fore_tube, end_cap, hip_ring, thigh, knee_ring, shin, ankle_ring, foot
+
+**Electra** (37 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| JOINT_STEEL | `arm_rod_*`, `fore_rod_*`, `bolt_*`, `wrist_*`, `elbow_*`, `knee_*`, `shoulder_cap_*` |
+| BRIGHT_STEEL | `toe*`, `fin_*` |
+| EMISSIVE | `crown_*`, `shield_dot` |
+
+Parts: crown, skull, face, nape, chest_t, body, pelvis_v, shield_dot, fin, shoulder_cap, arm_rod, elbow, fore_rod, wrist, bolt, thigh, knee, shin, toe0, toe1, toe2
+
+**Flail** (148 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| RUBBER_DARK | `drum_*` |
+| BRIGHT_STEEL | `spike*`, `fang*`, `slab_tip_*`, `wing_tip_*` |
+| JOINT_STEEL | `rp_strut*`, `pil_*`, `arm_rod_*`, `arm_ball_*`, `fore_rod_*`, `fist_band*`, `piston*`, `axle`, `link*`, `clamp_*`, `col_*`, `stem`, `hub_*`, `hip_reach_*`, `hip_beam` |
+
+Parts: slab, slab_tip, rp_strut0, rp_strutj0, rp_strut1, rp_strutj1, rp_strut2, rp_strutj2, head, splitter, hood_swell0, hood_swell1, hood_swell2, hood_swell3, hood_swell4, hood_swell5, root_swell0, root_swell1, root_swell2, visor, emblem, muzzle, fang0, fang1, fang_l0, fang_l1, pil_rod, spallina, wing_plate, wing_tip, pil_ball, pil_collar, pil_link0, pil_link1, pil_link2, pil_link3, pil_link4, pil_link5, pil_link6, pil_link7, pil_link8, arm_rod, arm_ball, fore_rod, fist, fist_band0, fist_band1, stem, col_collar, col_ring0, col_ring1, col_ring2, piston, piston_collar, col_neck, hip_beam, hip_reach, axle, link0, link1, link2, link3, clamp, drum, hub_ring, hub_dish, spike0_0, spike0_1, spike0_2, spike0_3, spike0_4, spike0_5, spike0_6, spike0_7, spike0_8, spike0_9, spike1_0, spike1_1, spike1_2, spike1_3, spike1_4, spike1_5, spike1_6, spike1_7, spike1_8, spike1_9
+
+**Gargoyle** (238 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| BRIGHT_STEEL | `pincer*`, `talon*`, `spur_*`, `beak` |
+| JOINT_STEEL | `elbow_*`, `wrist_*`, `hock_*`, `ankle_*`, `knee_*`, `sho_disc_*`, `hip_*`, `grille_*`, `slat*` |
+
+Parts: head, beak, cheek, crest, neck, chest, rib0, rib1, rib2, rib3, abdomen, grille, slat0, slat1, slat2, slat3, slat4, slat5, upperarm, forearm, elbow, sho_disc, wrist, pincer0_0, pincer0_1, pincer0_2, pincer1_0, pincer1_1, pincer1_2, hip, thigh, knee, knee_out, knee_in, shin, hock, ankle, talon0_0, talon0_1, talon0_2, talon1_0, talon1_1, talon1_2, talon2_0, talon2_1, talon2_2, foot_web, spur_0, spur_1, spur_2, strip0a, strip0ax, strip0b, strip0bx, panel0a, panel0b, strip1a, strip1ax, strip1b, strip1bx, panel1a, panel1b, strip2a, strip2ax, strip2b, strip2bx, panel2a, panel2b, strip3a, strip3ax, strip3b, strip3bx, panel3a, panel3b, strip4a, strip4ax, strip4b, strip4bx, panel4a, panel4b, strip5a, strip5ax, strip5b, strip5bx, panel5a, panel5b, strip6a, strip6ax, strip6b, strip6bx, panel6a, panel6b, strip_root, rib4, rib5, rib6, rib7, spar0, spar1, edge, edge2, spike0_0, spike0_1, spike1_0, spike1_1, spike_tip_0, spike_tip_1, joint_w1, top_claw0, top_claw1, top_claw2, thumb0, thumb1, thumb2
+
+**Jaguar** (64 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| BRIGHT_STEEL | `claw_*` |
+| JOINT_STEEL | `*_ball_*`, `neck_joint`, `neck_pin`, `wrist_*`, `elbow_*`, `knee_*`, `ankle_*`, `heel_spur_*`, `reach_*` |
+| EMISSIVE | `eye_*`, `emblem_eye_*` |
+
+Parts: helmet, eye, neck_joint, chest, emblem, emblem_eye, chest_back, helmet_back, spike, waist_ball, abdomen, hip_ball, thigh, knee, shin, ankle, heel_spur, foot, upperarm, shoulder_ball, elbow, forearm, wrist, claw_v, claw_h, reach_hip_abdomen, reach_shoulder_chest, neck_pin
+
+**Katana** (76 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| BRIGHT_STEEL | `blade_*`, `horn*` |
+| JOINT_STEEL | `hilt_*`, `*_pin_*`, `sho_ball_*`, `belt` |
+| EMISSIVE | `visor` |
+
+Parts: helmet, cheek, visor, horn0, horn1, rp_wing, rp_vee, chest_up, collar, chevron, torso_core, waist_core, core, yoke, chest_plate, sternum, abdomen_seg0, abdomen_seg1, abdomen_seg2, abdomen_seg3, abdomen_seg4, belt, fin, pelvis, hip, hip_plate, hip_groove, thigh, shin, foot, rp_cspike, sho_ball, spike, upperarm, forearm, elbow_pin, wrist_pin, hand, hilt, blade
+
+**Nova** (75 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| JOINT_STEEL | `elbow_*`, `wrist_*`, `knee_*`, `*_ribs_*`, `cuff_*` |
+| BRIGHT_STEEL | `horn_*`, `spike_*` |
+| EMISSIVE | `eye*` |
+
+Parts: head, crest, horn, eye0, eye1, eye2, eye3, eye4, eye5, eye6, eye7, eye8, ear, jaw, neck, torso, sho_plate, sho_lip, abdomen, skirt, spike, fin, chest_plate, codpiece, waist_ribs, shin_ribs, toe, back_plate, upper, elbow, forearm, wrist, fa_ribs, fist, thigh, knee, kneepad, shin, cuff, wing_o, wing_i, boot
+
+**Pyros** (29 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| JOINT_STEEL | `rod_*`, `lower_rod_*` |
+| TINTED_METAL | `nozzle_*`, `cuff_*` |
+| BRIGHT_STEEL | `blade*` |
+| EMISSIVE | `eye_*` |
+
+Parts: head, ear, chest, waist, robe, rod, lower_rod, nozzle, cuff, blade0, blade1, blade2, eye
+
+**Shadow** (117 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| BRIGHT_STEEL | `toe_spike*`, `heel_spike*`, `hspike*` |
+| JOINT_STEEL | `stud*`, `*stud*`, `knee_*`, `ankle_*`, `elbow_*`, `cuff_*` |
+| EMISSIVE | `eye_*` |
+
+Parts: head, hood_gap, eye, neck, chest, studf0, studf1, studf2, studf3, studf4, studf5, stud_belly, studb0, studb1, studb2, studb3, studb4, studb5, stud_back, studs0, studs1, studs2, studs3, studs4, sho_stud, crescent, band0, band1, band2, band3, belt, pelvis, flap, studh0, studh1, thigh_core, thigh_shell_o, thigh_shell_i, knee, shin_core, greave, ankle, toe_spike, toe_spike2, heel_spike, upperarm, cuff, elbow, forearm, fin_up, fin_dn, hand, hspike0, hspike1, hspike2, hspike3, hspike4, hspike5, hspike6
+
+**Shredder** (99 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| BRIGHT_STEEL | `claw*`, `sho_spike_*`, `spur_*` |
+| JOINT_STEEL | `*rod*`, `*_bar_*`, `hip_bar`, `elbow_*`, `wrist_brk_*`, `knee_*`, `sho_collar_*` |
+| EMISSIVE | `eye_*` |
+
+Parts: head, eye, crest, crest_fin, crest_lobe, crest_base, neck, chest_core, shirt, v_tail, jacket_f, jacket_b, jacket_sf, jacket_sb, flank_tri, sho_cap, sho_spike, waist_lug, abdomen, abd_tri, abd_tri_b, hip_bar, thigh, thigh_vf, thigh_vi, thigh_vb, thigh_vo, knee, shin, shin_vf, shin_vi, shin_vb, shin_vo, foot, toe0, toe1, toe2, spur, upper_rod0, upper_rod1, upper_bar, fore_rod0, fore_rod1, fore_bar, elbow, wrist_brk, sho_collar, hand, claw0, claw1, claw2, claw3
+
+**Thorn** (63 parts incl. connectors)
+
+| class | patterns |
+|---|---|
+| BRIGHT_STEEL | `claw*`, `spur_*`, `kspike*`, `horn_*`, `finger*`, `thumb_*` |
+| JOINT_STEEL | `sho_ball_*`, `knee_*`, `knee_t_*`, `strut_*`, `arm_band_*` |
+| EMISSIVE | `eye_*` |
+
+Parts: head, mouth, eye, yoke, yoke_tip, chest_shell, chest_v, chest_core, strut, rib0, rib1, rib2, rib3, waist, thigh, knee, knee_t, kspike_f, kspike_b, shin, foot, claw0, claw1, claw2, spur, sho_ball, upperarm, arm_band, forearm, fore_stripe, hand, finger0, finger1, thumb, horn
+
+Decisions from names (the GLB has no semantic tags beyond the names): Flail wheels are the `drum_*` parts (rubber, matte); Pyros has no
+glowing geometry besides the eyes (its fire is a decal + particles), so its "glow" is the emissive eyes and bright-lit gold nozzles; Chronos' crystal is the
+GLOW channel (shader glow branch) and the eyes are emissive; Electra's coils are not named in the model, `crown_*`/`shield_dot` are lifted as emissive (a guess: confirm with the owner).
