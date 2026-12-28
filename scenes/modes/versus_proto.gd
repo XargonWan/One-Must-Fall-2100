@@ -46,7 +46,7 @@ const VIEW_NAMES: PackedStringArray = ["SPRITES", "3D", "OVERLAY"]
 var view_mode: int = VIEW_3D # owner: 3D fighters by default (sprite fallback per frame); F2 cycles
 var view_banner: float = 0.0
 var view3d: HarView3D
-var arena3d: ArenaView3D # --arena3d=on: 3D arena backdrop instead of the BK picture (default OFF)
+var arena3d: ArenaView3D # 3D arena backdrop instead of the BK picture (default ON, --arena3d=off / Settings ARENA 3D)
 var _arena3d_on: bool = false
 var _no_hud: bool = false # dev --no-hud: skip the fight HUD (arena colour measurements)
 var _guides: bool = false # dev --arena-guides: 1 px magenta playfield guides (walls 20/300, floor 190, corners) for overlay checks

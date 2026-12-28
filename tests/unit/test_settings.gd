@@ -121,3 +121,24 @@ func test_apply_buses_and_environment() -> void:
 	vp.free()
 	l.free()
 	s.free()
+
+
+func test_arena3d_default_on_and_migration() -> void:
+	assert_eq(SettingsScript.defaults(false)["graphics/arena3d"], true, "ARENA 3D default ON (desktop)")
+	assert_eq(SettingsScript.defaults(true)["graphics/arena3d"], true, "ARENA 3D default ON (low-end/Android)")
+	# an old settings file (no marker) that stored the former default OFF is switched ON once
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.set_value("graphics", "arena3d", false)
+	cfg.save(TEST_PATH)
+	var s: Node = _fresh()
+	assert_eq(s.load_from(TEST_PATH), true, "load old file")
+	assert_eq(s.get_value("graphics/arena3d"), true, "old OFF migrated to ON")
+	# once saved (marker written) the player's own OFF choice persists
+	s.set_value("graphics/arena3d", false)
+	assert_eq(s.save_to(), OK, "save")
+	var t: Node = _fresh()
+	assert_eq(t.load_from(TEST_PATH), true, "reload")
+	assert_eq(t.get_value("graphics/arena3d"), false, "own OFF choice kept after the migration")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PATH))
+	s.free()
+	t.free()

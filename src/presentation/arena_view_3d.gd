@@ -1,4 +1,4 @@
-## 3D arena backdrop (docs/design/ARENAS_3D.md). Opt-in via `--arena3d=on` (default OFF: the 2D BK path
+## 3D arena backdrop (docs/design/ARENAS_3D.md). On by default, `--arena3d=off` / Settings ARENA 3D = OFF (2D BK path
 ## is untouched). Renders `res://scenes/arenas/arena_<id>_3d.tscn` in its own SubViewport with a camera
 ## matched to the 2D framing: the play plane (z = 0) projects 1:1 onto the logical 320x200 view
 ## (1 logical px = PX m), so the playfield rect and the floor line (y 190) land on the same screen
@@ -22,11 +22,11 @@ var arena_id: int = -1
 var eye_y: float = 100.0 * PX
 
 
-## `--arena3d=on|off` (also `--arena3d` = on). Default OFF.
-## Without the flag the Settings row "ARENA 3D" (graphics/arena3d, default OFF) decides; `use_setting`
-## false = flag only (tests).
+## `--arena3d=on|off` (also `--arena3d` = on). Default ON (arenas without a 3D scene keep the 2D BK).
+## Without the flag the Settings row "ARENA 3D" (graphics/arena3d, default ON) decides; `use_setting`
+## false = flag only (tests; the flag-less value is then the default ON).
 static func flag_enabled(args: PackedStringArray = OS.get_cmdline_user_args(), use_setting: bool = true) -> bool:
-	var on: bool = false
+	var on: bool = true
 	var seen: bool = false
 	for a: String in args:
 		if a == "--arena3d" or a == "--arena3d=on":

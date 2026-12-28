@@ -28,8 +28,8 @@ func _project(p: Vector2, vis: Rect2) -> Vector2:
 	return Vector2(u, v)
 
 
-func test_flag_default_off() -> void:
-	assert_eq(View.flag_enabled(PackedStringArray(), false), false, "default OFF")
+func test_flag_default_on() -> void:
+	assert_eq(View.flag_enabled(PackedStringArray(), false), true, "default ON")
 	var found: bool = false
 	for o: Dictionary in Settings.OPTIONS:
 		if o["key"] == "graphics/arena3d":

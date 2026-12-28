@@ -9,6 +9,8 @@ extends Node
 signal changed
 
 const PATH: String = "user://settings.cfg"
+const ARENA3D_MARKER_SECTION: String = "meta"
+const ARENA3D_MARKER_KEY: String = "arena3d_default_on"
 const BUS_MUSIC: String = "Music"
 const BUS_SFX: String = "SFX"
 
@@ -128,7 +130,7 @@ static func defaults(low_end: bool = low_end_device()) -> Dictionary:
 		"audio/master": 100, "audio/music": 80, "audio/sfx": 100, "audio/stereo_reversed": false,
 		"audio/mute_unfocused": false,
 		"gameplay/speed": 5, "gameplay/fight_mode": 0, "gameplay/power1": 5, "gameplay/power2": 5,
-		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false, "graphics/arena3d": false,
+		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false, "graphics/arena3d": true,
 		"gameplay/updates": 1, "gameplay/update_at_start": true, "gameplay/update_channel": 0, "gameplay/update_check": 0, "gameplay/hazards": true, "gameplay/difficulty": 1, "gameplay/rounds": 1, "gameplay/dynamic_camera": true, "gameplay/camera_speed": 0, "gameplay/crowd_cheering": true,
 	}
 	if low_end:
@@ -270,6 +272,10 @@ func load_from(p: String) -> bool:
 		if typeof(v) != typeof(d[k]):
 			v = d[k]
 		values[k] = v
+	# one-shot migration: older files stored the former default ARENA 3D = OFF for every user (save_to writes all keys);
+	# files without the marker get the new default ON once, afterwards the user's own choice persists
+	if not cfg.has_section_key(ARENA3D_MARKER_SECTION, ARENA3D_MARKER_KEY):
+		values["graphics/arena3d"] = true
 	return true
 
 
@@ -278,6 +284,7 @@ func save_to(p: String = "") -> Error:
 	for k: String in values:
 		var parts: PackedStringArray = k.split("/")
 		cfg.set_value(parts[0], parts[1], values[k])
+	cfg.set_value(ARENA3D_MARKER_SECTION, ARENA3D_MARKER_KEY, true)
 	return cfg.save(path if p.is_empty() else p)
 
 

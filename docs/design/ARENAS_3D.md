@@ -48,7 +48,7 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
    arena script. Textures are generated at runtime (noise/gradients) or, when needed, baked at build time from
    the user's local data and kept git-ignored. Original screenshots used for comparison stay in
    `~/.hermes/cache/scratch` / `reference/local/`.
-6. Default **OFF** (`--arena3d=on|off`), 2D path untouched, 2D fallback for arenas without a 3D scene.
+6. Default **ON** (`--arena3d=on|off`, Settings row ARENA 3D; old settings files get ON once via the `meta/arena3d_default_on` marker), 2D path untouched, 2D fallback for arenas without a 3D scene.
 7. No Godot physics; presentation only.
 
 ## 3. Proposed approach

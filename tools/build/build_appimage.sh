@@ -9,6 +9,9 @@ VERSION="${OMF_SEMVER:-$(tools/dev/version.sh)}"
 REV="$(git rev-parse --short HEAD)"
 OUT="build/OMF2100-${VERSION}-${REV}-x86_64.AppImage"
 rm -rf build/linux build/AppDir && mkdir -p build/linux build/AppDir/usr/bin
+# build/ holds renders, old AppImages and scratch copies of models: keep it out of the import scan (UID clashes with
+# the real assets, thousands of pointless imports). Export already excludes build/*; this only protects the import.
+touch build/.gdignore
 # only CI (OMF_BUILD_KIND=rolling|official) enables the updater; local builds are kind=local
 tools/build/write_build_info.sh linux "${OMF_BUILD_KIND:-local}" >/dev/null
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
