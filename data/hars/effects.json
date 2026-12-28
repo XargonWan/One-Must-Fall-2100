@@ -2055,6 +2055,16 @@
    "64": "shadow_afterimage"
   }
  },
+ "heat": {
+  "_doc": "Incandescence (uniform `glow` 0..1 of har_recolor.gdshader) on tagged parts of a HAR. parts = authoring part ids (components.json parts; same tags as class TINTED_METAL when HAR MATERIALS is on). idle = slow pulse (base + pulse*sin(rate*t)); the glow rises to `peak` (rate `up`/s) while the HAR plays any anim listed in effects body[har] (its fire moves) and cools at `down`/s afterwards. No geometry change.",
+  "pyros": {
+   "parts": [11, 12],
+   "idle": {"base": 0.12, "pulse": 0.1, "rate": 1.4},
+   "peak": 1.0,
+   "up": 6.0,
+   "down": 1.2
+  }
+ },
  "stasis": "stasis_field",
  "ko": "ko_wreck",
  "victim": {

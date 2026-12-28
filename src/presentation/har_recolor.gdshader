@@ -12,6 +12,8 @@ uniform vec3 light_dir = vec3(-0.45, 0.6, 0.66); // view space, key light from t
 uniform float ambient = 0.28;
 uniform float shade_lo = 3.0;   // darkest ramp index used
 uniform float shade_hi = 14.0;  // brightest ramp index used
+uniform float glow = 0.0;       // incandescence 0..1 on the parts in glow_ids (HarView3D, data/hars/effects.json "heat")
+uniform vec4 glow_ids = vec4(-1.0); // authoring part ids (vertex alpha id/255 when materials are off)
 uniform float flash = 0.0;      // hit flash / stasis tint
 uniform float glow_speed = 1.6; // crystal/eye inner glow pulse
 // Optional painted decal (assets/hars/<har>/models/<har>_decal.png, loaded by HarView3D.decal_for): R = coverage,
@@ -39,6 +41,7 @@ uniform vec3 env_ground = vec3(0.30, 0.28, 0.32); // floor keeps metals from goi
 
 varying vec3 paint;
 varying float cls;
+varying float partid;
 varying vec4 rest;
 
 float h31(vec3 p) {
@@ -57,6 +60,7 @@ float vnoise(vec3 p) {
 
 void vertex() {
 	paint = COLOR.rgb;
+	partid = COLOR.a;
 	cls = floor(COLOR.a * 10.0 + 0.5);
 	if (cls > 7.5) { cls = 0.0; } // glTF default alpha 1.0 = unclassified (part-tag alphas are rewritten at load)
 	rest = CUSTOM0;
@@ -143,6 +147,14 @@ void fragment() {
 		if (cls > 4.5) { m = c * emissive_gain + fres * 0.25; } // eyes/lights: lifted, never shaded dark
 		m = min(m, vec3(0.96));       // no blown highlights
 		c = mix(c, m, material_quality);
+	}
+	if (glow > 0.001) {
+		float pid = floor(partid * 255.0 + 0.5);
+		bool tagged = material_quality > 0.5 ? cls > 6.5 && cls < 7.5 : (abs(pid - glow_ids.x) < 0.5 || abs(pid - glow_ids.y) < 0.5 || abs(pid - glow_ids.z) < 0.5 || abs(pid - glow_ids.w) < 0.5);
+		if (tagged && glow_ids.x >= 0.0) {
+			vec3 hot = mix(vec3(1.0, 0.32, 0.06), vec3(1.0, 0.86, 0.55), smoothstep(0.55, 1.0, glow));
+			c = mix(c, hot, clamp(glow * 0.9, 0.0, 0.92)) + hot * glow * 0.25;
+		}
 	}
 	ALBEDO = mix(c, vec3(1.0), flash);
 }

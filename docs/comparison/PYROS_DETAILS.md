@@ -101,3 +101,8 @@ It is NOT a cone with a fan of five blades (our v4 error: too thin in the middle
   Punch m42 and m44 now overlay the HD hand; victory L aligns.
 - Known gaps: barrel is round (HD is faceted/octagonal with a stepped slot); idle hands are foreshortened in the yawed
   camera (they point towards it), the original idle shows them flat; tube poses not re-solved.
+
+## FX pass step 2: incandescence (owner: "Pyros: idle wrong; fire should tint the opponent red (incandescence glow on the victim), maybe particles")
+- Reproduced: the model's only hot parts are the two gold nozzles (`nozzle_r/l`, part ids 11/12), and they stayed cold (dark) while the flame played. Victim burn tint (`burn_victim`) and flame jets already existed (0f0859f).
+- Fix: shader uniform `glow` (0..1) + `glow_ids` in `har_recolor.gdshader`, driven per frame by `HarView3D._update_heat` from `effects.json` `"heat"` (idle slow pulse 0.12 + 0.1 sin, rises to 1.0 at 6/s while a Pyros fire move (any anim in `body.pyros`) plays, cools at 1.2/s). Mask = part tags (class TINTED_METAL with `--har-materials=on`, vertex part ids otherwise). No geometry change; `--har-heat=off` for before/after shots.
+- Open: ramp is by anim id + time, not per AF frame range; idle "wrong" pose (arms/twist) is a pose issue, unchanged here; peak colour is a flat pale yellow (could use a gradient).
