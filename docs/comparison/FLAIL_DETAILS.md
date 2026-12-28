@@ -307,3 +307,18 @@ Owner feedback: the shell is a long, wide, solid nose thrusting forward, refined
 
 ## Clipping audit of e4d4a20: arm rod restored, buried pin, column neck taper
 e4d4a20 pushed the gold arm rod's end 2 px further (to the ball centre); the rod axis sits below the ball's centre, so the red rod end poked out under the round red ball (rod end 162 px at 8x in view 0, 3308 px over the 20 mechlab views vs the restored rod). The arm rod is back at its pre-e4d4a20 length (FY(7.0)); the joint is now a 0.4 px buried pin (`conn_arm_rod_ball`, upperarm bone, tilted from the rod axis up to the ball centre line, every vertex >= 0.6 px deep except the 1 px stretch across the thin rod/ball gap). `col_neck` (gold stub between the last collar ring and the axle) poked 0.25 px out of the axle: its lower end now tapers to r 1.4 and ends inside the axle. Pixel diff vs the restored shapes: 757 px (neck taper only). Audit: floating 0, rest gaps 0 (posed bad states 23 / worst 4.86 px are identical at e4d4a20 HEAD, not touched here). Fist rod, hip beam, top chain link, collar flange: checked, buried (min depth 1.1-4.2 px), unchanged.
+
+## Poses step 1: collapsed moves diagnosed (poses2)
+
+Looked at in-game strips (`pose_strip.gd --har=flail --moves=... --colors=2,5,8`) next to the AF sprite frames at the same scale.
+
+| move | cause | action |
+|---|---|---|
+| 7 (5 fr, 1-7 px), 8 (4 fr) | not a body anim: tiny dot/spark effect objects (category 9, move string `0`); the fitter put a full body on a 3 px sprite (IoU 0.013/0.038) | pose entries removed (sprite drawn as is) |
+| 12/13/14 (25 fr each, 9-17 px) | debris/shard effect objects (`!` moves), same spurious fit (IoU 0.065/0.023/0.016) | removed |
+| 55/57 (6 fr), 56 (6 fr) | fireball / flame-crescent effect sprites (19-45 px, round), not the lying body (IoU 0.434/0.155/0.434) | removed |
+| 23, 25, 31, 44 | real body frames, genuine fit limit (IoU 0.586/0.628/0.565/0.612): the sprite body is rolled 15-35 deg (44 f2/f3, idle, walk slab slanted) while the fitted slab stays near level; re-fit of 44,10,23,25,41,42,20 (new proxy, ~35 min) changed means by under 0.015 (10 +.005, 44 -.009, 41 -.014, 42 -.007) so the old library was kept | unchanged |
+
+Damper stem tilt: sprite idle f2-f9 and walk f1-f4 lean the stem ~10 deg (bottom back). Tried a 10 deg screen-plane roll on `pelvis` for those frames: strips show no visible change (the stem does not follow the pelvis global quaternion alone), reverted. Still open: needs a tilt of pelvis + stem skinning, or the fit allowed a body roll.
+
+After: connectivity `--hars flail` 0 floating / 0 rest gaps / 23 bad posed states / worst 4.86 px (unchanged); unit tests 218, 0 failures, 0 SCRIPT ERROR. Review image: review/flail_poses2.png.
