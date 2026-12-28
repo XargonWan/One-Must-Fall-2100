@@ -189,3 +189,35 @@ add("foot", "foot", ploft("z", [
     (FT(77.0), [(x * 0.7 - 0.6, -Y_LEG + y * 0.85) for x, y in _ft]),
 ], T), both=True)
 
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+from sculpt_clean import loft  # noqa: E402,F811
+
+
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_foot_shin': ('shin', 'z', -26.818, -21.418, (-0.4, -4.5), 1.6, S, True),
+    'conn_end_cap_fore_tube': ('forearm', 'y', -57.22, -51.82, (38.823, -0.6), 1.6, S, True),
+    'conn_elb_ring_fore_tube': ('forearm', 'y', -39.6, -34.2, (38.823, -0.6), 1.6, S, True),
+    'conn_sho_ring_upper_tube': ('upperarm', 'y', -18.6, -13.2, (38.823, -0.6), 1.6, S, True),
+    'conn_neck_yoke': ('neck', 'z', 41.091, 45.401, (-1.0, 0.0), 1.3, S, False),
+    'conn_abdomen_strut': ('chest', 'z', 19.757, 25.157, (-0.8, -4.586), 1.5, S, True),
+    'conn_knee_ring_thigh': ('thigh', 'z', -7.65, -2.25, (-0.4, -4.5), 1.6, S, True),
+    'conn_head_neck': ('neck', 'z', 44.132, 47.942, (-1.0, 0.0), 1.3, S, False),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
+
+# EOF_MARK

@@ -50,7 +50,8 @@
    ],
    "faces_per_channel": {
     "glow": 36,
-    "tertiary": 596
+    "tertiary": 596,
+    "secondary": 76
    },
    "material": "chronos_head_paint",
    "stats": {}
@@ -73,7 +74,8 @@
    "faces_per_channel": {
     "tertiary": 1544,
     "glow": 34,
-    "primary": 292
+    "primary": 292,
+    "secondary": 76
    },
    "material": "chronos_torso_paint",
    "stats": {}
@@ -115,7 +117,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 700,
-    "primary": 424
+    "primary": 424,
+    "secondary": 114
    },
    "material": "chronos_arm_r_paint",
    "stats": {}
@@ -138,7 +141,8 @@
    ],
    "faces_per_channel": {
     "primary": 570,
-    "tertiary": 778
+    "tertiary": 778,
+    "secondary": 76
    },
    "material": "chronos_leg_r_paint",
    "stats": {}
@@ -162,7 +166,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 700,
-    "primary": 424
+    "primary": 424,
+    "secondary": 114
    },
    "material": "chronos_arm_l_paint",
    "stats": {}
@@ -185,7 +190,8 @@
    ],
    "faces_per_channel": {
     "primary": 570,
-    "tertiary": 778
+    "tertiary": 778,
+    "secondary": 76
    },
    "material": "chronos_leg_l_paint",
    "stats": {}
