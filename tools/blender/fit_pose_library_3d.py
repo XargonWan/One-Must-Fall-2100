@@ -51,6 +51,9 @@ DEPTH_PENALTY_BONE = {"thigh_r": 0.012, "thigh_l": 0.012, "shin_r": 0.008, "shin
 # regularised (roll beyond ROLL_LIM deg, stem beyond STEM_LIM deg, stem depth axes) so the search cannot twist freely.
 ROLL = False
 ROLL_LIM, STEM_LIM = 40.0, 25.0
+# --tumble: airborne tumble frames (jump/knockdown) face any way: multi-start over the pelvis in-plane roll, the roll about the
+# model front axis (face-up/down, on the back) and the root yaw (0/90/180/270), then refine the best 5 starts
+TUMBLE = False
 G = None  # per-process state
 GUARD = None  # optional callable(M, ang, off) -> penalty subtracted from every score (limb-assignment guard)
 
@@ -217,7 +220,7 @@ def fit_frame(M, ch, starts):
         cands.append((score(a, off), a, off))
     cands.sort(key=lambda c: -c[0])
     best_all = None
-    for best, ang, off in cands[:3]:
+    for best, ang, off in cands[:(5 if TUMBLE else 3)]:
         ang = {b: list(v) for b, v in ang.items()}
         for b1, b2 in CHAINS:  # coarse in-plane chain search (kicks/punches)
             if b1 not in ang or b2 not in ang:
@@ -352,6 +355,13 @@ def starts_for(M, warm, old2d):
                 if f"thigh_{leg}" in a:
                     a[f"thigh_{leg}"][0] = sg * math.radians(kick)
                     st.append((a, "align"))
+    if TUMBLE:
+        for yw in (0, 90, 180, 270):
+            for rx in (0, 90, 180, 270):
+                for k in range(12):
+                    a = {b: list(v) for b, v in base.items()}
+                    a["pelvis"] = [math.radians(30 * k), math.radians(rx), math.radians(yw)]
+                    st.append((a, "align"))
     if warm:
         st.append(({b: list(v) for b, v in warm[0].items()}, list(warm[1])))
     return st
@@ -415,7 +425,7 @@ def quat(R):
 
 def main(argv):
     har = argv[0]
-    opt = {"--moves": None, "--jobs": str(max(1, (os.cpu_count() or 2) - 2)), "--yaw": None,
+    opt = {"--moves": None, "--frames": None, "--jobs": str(max(1, (os.cpu_count() or 2) - 2)), "--yaw": None,
            "--proxy": f"build/{har}/proxy.json"}
     for i, a in enumerate(argv):
         if a in opt and i + 1 < len(argv):
@@ -437,8 +447,15 @@ def main(argv):
     old = lib.get("poses", {}) if lib.get("format", 1) == 1 else {}
     proxy = str(ROOT / opt["--proxy"])
     jobs = int(opt["--jobs"])
-    global ROLL
+    global ROLL, TUMBLE
     ROLL = "--roll" in argv
+    TUMBLE = "--tumble" in argv
+    only = None
+    if "--frames" in argv:  # "1:4,1:5,9:9": refit just these frames, keep the rest of the library
+        only = {}
+        for t in argv[argv.index("--frames") + 1].split(","):
+            only.setdefault(int(t.split(":")[0]), set()).add(int(t.split(":")[1]))
+        picks = [(m, f) for m, f in picks if m in only and f in only[m]]
     if "--yaw-search" in argv:
         res = {}
         idle = [(11, f) for f in range(len(af["moves"][11]["animation"].sprites))]
@@ -460,7 +477,10 @@ def main(argv):
     poses = {} if lib.get("format", 1) == 1 or lib.get("yaw_deg") != yaw else lib.get("poses", {})
     with Pool(jobs, initializer=_init, initargs=(har, proxy, yaw, old)) as pool:
         for move, res in pool.imap_unordered(_fit, work, chunksize=1):
-            poses[str(move)] = {str(f): r for f, r in res}
+            if only:
+                poses.setdefault(str(move), {}).update({str(f): r for f, r in res})
+            else:
+                poses[str(move)] = {str(f): r for f, r in res}
     lib = {"har": har, "id": spec["id"], "px": hm.PX, "format": 2, "yaw_deg": yaw,
            "elev_deg": float(view.get("elev_deg", 0)), "bones": G["M"].bones if G else None,
            "poses": {k: dict(sorted(v.items(), key=lambda kv: int(kv[0])))

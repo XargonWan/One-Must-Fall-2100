@@ -206,3 +206,14 @@ The kicking leg reaches slightly shorter than the sprite target (hip no longer s
 - "jump animation wrong": the jump is AF move 1 (ANIM_JUMPING; AF move 9 is the damage anim). The original jump sprites carry a cyan star-burst on each hand in all 8 frames (~70 cyan px); the 3D jump had none. Fixed (FX): body preset `electra_hand_sparks` on anim 1. NOT fixed: the 3D tumble poses (m1 f4-f7 and the airborne m9 damage frames f9-f11/f15) deviate from the sprite orientation (body trace issue, needs a pose re-trace). Candidate readings of "wrong": missing sparks (fixed), tumble orientation (open).
 - "victory pose lacks the electric discharge": victory = anim 48; original frames 3-6 grow branching lightning (200-440 cyan px) over the raised arm. Fixed: body preset `electra_discharge` (bone arcs hand/forearm/upperarm/head/chest + hand particles) on anim 48. Not a frame-exact reproduction of the growing branches.
 - Found, not requested: the original also shows hand sparks in idle (m11), walk (m10) and more moves; not added.
+
+## Tumble poses re-traced (m1 f4-f7, m9 f9-f11/f15)
+Owner bug: "jump animation wrong". Strips (`pose_strip.gd --har=electra --moves=1,9`) vs the sprites showed the airborne tumble frames
+rotated about the wrong axes (chest facing a different way than the sprite, body lying the wrong way up). Move numbers = AF anim ids (m1 jump, m9 damage).
+Fix: `fit_pose_library_3d.py` gained `--tumble` (multi-start over pelvis in-plane roll x roll about the front axis 0/90/180/270 x root yaw 0/90/180/270,
+best 5 starts refined) and `--frames m:f,...` (refit only those frames, keep the rest of the library). Run:
+`fit_pose_library_3d.py electra --moves 1,9 --frames 1:4,1:5,1:6,1:7,9:9,9:10,9:11,9:15 --tumble --jobs 2`. Only those 8 frames changed.
+Silhouette IoU before -> after: 1:4 .587->.665, 1:5 .556->.685, 1:6 .510->.689, 1:7 .608->.643, 9:9 .517->.584, 9:10 .477->.577, 9:11 .557->.699, 9:15 .581->.703.
+Visually: m9 f10/f11 now lie like the sprite; m1 f4-f7 and m9 f9 are closer but still not exact (IoU is only a guide; limbs are not re-solved
+beyond the fitter's chain search, no hand IK). Not fixed: pose_strip frames the jump low, so m1 tumble tiles are cropped at the top.
+Connectivity (--all): floating 0, rest gaps 0; 14 posed states over 0.5 px remain in m12/m55 etc. (not touched here, worst pelvis>thigh_r 0.93 px m12 f21).
