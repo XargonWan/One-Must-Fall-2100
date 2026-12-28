@@ -38,7 +38,19 @@ static func shared() -> MenuCity3D:
 	if _shared == null:
 		_shared = MenuCity3D.new()
 		_shared.pref_key = str(pref)
+		# Regression note: the shared node is detached from the menu on _exit_tree and the static
+		# var kept it alive at quit, so its meshes/shaders leaked and the exported (release) engine
+		# aborted with 'double free or corruption' while tearing down the GLES3 renderer.
+		var root: Window = (Engine.get_main_loop() as SceneTree).root
+		if not root.tree_exiting.is_connected(_free_shared):
+			root.tree_exiting.connect(_free_shared)
 	return _shared
+
+
+static func _free_shared() -> void:
+	if _shared != null and is_instance_valid(_shared):
+		_shared.free()
+	_shared = null
 
 
 var pref_key: String = ""
