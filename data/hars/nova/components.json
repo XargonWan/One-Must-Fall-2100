@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4248,
-    "secondary": 1052,
-    "primary": 1667
+    "tertiary": 4282,
+    "secondary": 1027,
+    "primary": 1658
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -142,8 +142,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "secondary": 854,
-    "tertiary": 2161,
+    "secondary": 853,
+    "tertiary": 2162,
     "primary": 99
    },
    "material": "nova_leg_r_paint",

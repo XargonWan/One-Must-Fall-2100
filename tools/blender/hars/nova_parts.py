@@ -150,9 +150,9 @@ add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), 
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
 # abdomen widening to hw 20 at rows 37-42; side x 7..-6. Red chest, gold centre plate, gold codpiece = paint.
 add("torso", "chest", zl([
-    (FB(31.4), 6.8, -6.4, 12.8, 3.0),
-    (FB(28.0), 7.4, -6.6, 12.0, 3.0),
-    (FB(23.0), 7.8, -6.8, 11.0, 3.0),
+    (FB(31.4), 6.8, -5.0, 12.8, 3.0),
+    (FB(28.0), 6.6, -5.0, 12.0, 3.0),
+    (FB(23.0), 6.8, -5.0, 11.0, 3.0),
     (FT(15.0), 7.6, -8.0, 12.0, 3.0),
     (FT(12.6), 4.6, -5.6, 9.0, 3.0),
 ], T, n=20))
@@ -188,8 +188,8 @@ def _ring(y, z, r, n=8):
     return [(y + r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
-add("spike", "chest", ploft("x", [(-5.5, _ring(-6.0, FR(26.0), 2.2)), (-7.4, _ring(-6.0, FR(25.2), 1.4)),
-                                   (-9.0, _ring(-6.0, FR(24.4), 0.3))], S), both=True)
+add("spike", "chest", ploft("x", [(-4.5, _ring(-6.0, FR(26.0), 2.2)), (-5.9, _ring(-6.0, FR(25.2), 1.4)),
+                                   (-7.0, _ring(-6.0, FR(24.4), 0.3))], S), both=True)
 
 # ---------------------------------------------------------------- fins: wide flat swept blades (sprite view 0, rows
 # 3-12, channel P): tip at the outer top (col 24-26, rows 3-6), lower edge slanting down-in to col 39 (row 12),
@@ -242,7 +242,7 @@ add("toe", "foot", ploft("z", [(Z_SOLE, rect(XL + 10.0, XL + 13.1, -Y_LEG - 3.8,
                               (Z_SOLE + 3.4, rect(XL + 9.4, XL + 12.2, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2))], T), both=True)
 # back glyph as a thin gold plate on the red back (sprite back view: small plate, not a painted blob)
 _bq = [(-4.0, FT(25.0)), (4.0, FT(25.0)), (2.4, FB(30.0)), (-2.4, FB(30.0))]
-add("back_plate", "chest", ploft("x", [(-5.8, _bq), (-8.0, _bq), (-8.4, [(y * 0.85, z) for y, z in _bq])], P))
+add("back_plate", "chest", ploft("x", [(-4.6, _bq), (-6.1, _bq), (-6.5, [(y * 0.85, z) for y, z in _bq])], P))
 # ---------------------------------------------------------------- arms (Z_SHO): red upper arm cols 37-48 rows
 # 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
 # far end), gold fist cols 0-7 rows 15-22
