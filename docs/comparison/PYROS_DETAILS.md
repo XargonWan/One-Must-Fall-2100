@@ -106,3 +106,15 @@ It is NOT a cone with a fan of five blades (our v4 error: too thin in the middle
 - Reproduced: the model's only hot parts are the two gold nozzles (`nozzle_r/l`, part ids 11/12), and they stayed cold (dark) while the flame played. Victim burn tint (`burn_victim`) and flame jets already existed (0f0859f).
 - Fix: shader uniform `glow` (0..1) + `glow_ids` in `har_recolor.gdshader`, driven per frame by `HarView3D._update_heat` from `effects.json` `"heat"` (idle slow pulse 0.12 + 0.1 sin, rises to 1.0 at 6/s while a Pyros fire move (any anim in `body.pyros`) plays, cools at 1.2/s). Mask = part tags (class TINTED_METAL with `--har-materials=on`, vertex part ids otherwise). No geometry change; `--har-heat=off` for before/after shots.
 - Open: ramp is by anim id + time, not per AF frame range; idle "wrong" pose (arms/twist) is a pose issue, unchanged here; peak colour is a flat pale yellow (could use a gradient).
+
+## Idle pose fix (ROADMAP: "Pyros: idle wrong")
+Diagnosis (m11 = anim `A4-B3-C3-D3-E4-D3-C3-B3`, 5 sprites A-E, loop seam B->A): the old library carried a hand-set torso twist ramp
+(`pose_overrides.json` `prerot` spine/chest z 0 -> -6 deg per frame, i.e. ~10-12 deg yaw about the vertical axis by frame E)
+and neck/head yaw up to ~27 deg (neck quat y -0.23). The sprites show no such twist: yoke and head stay square, only the arms move.
+The arms were then solved against that twisted body, so they followed it. Silhouette IoU cannot see the twist (0.732 mean with, 0.734 without).
+Fix (poses.json only, model and bones unchanged): spine/chest/neck/head of frames B-E set to frame A's rotation (closed form),
+then `fit_pyros_arms.py --moves 11` and `fit_pyros_tubes.py --moves 11` re-solved on the untwisted body.
+Per-frame silhouette IoU A-E before -> after: 0.707/0.735/0.745/0.732/0.743 -> 0.744/0.760/0.770/0.761/0.757 (mean 0.732 -> 0.758).
+Connectivity (`har_connectivity.py --hars pyros`): floating 0, rest gaps 0, bad posed states 0, worst gap 0.21 px, unchanged.
+Left: sprite arms are two red rods held horizontally across the belly, the model's rods still go up-and-out from the shoulders before the
+gauntlet (red/green in the diff at the arm ends); the loop seam B->A is smooth (frame deltas are as small as inside the loop).
