@@ -20,6 +20,11 @@
   "r": -6
  },
  "extra_bones": {
+  "x_flail_stem": [
+   "pelvis",
+   "spine",
+   "pelvis"
+  ],
   "x_flail_strut_l": [
    "strut_la",
    "strut_lb",

@@ -33,6 +33,7 @@
   "thigh_r": "pelvis",
   "shin_r": "thigh_r",
   "foot_r": "shin_r",
+  "x_flail_stem": "pelvis",
   "x_flail_strut_l": "chest",
   "x_flail_chain_l": "chest",
   "x_flail_chain_r": "hand_r",
@@ -232,7 +233,8 @@
    "bones": [
     "pelvis",
     "shin_l",
-    "thigh_l"
+    "thigh_l",
+    "x_flail_stem"
    ],
    "parts": [
     "gearbox"

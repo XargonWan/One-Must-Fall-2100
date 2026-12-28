@@ -35,7 +35,7 @@ import har_model as hm  # noqa: E402
 
 ROOT = hm.ROOT
 FIT = ["pelvis", "spine", "chest", "neck", "head", "upperarm_r", "forearm_r", "hand_r", "upperarm_l", "forearm_l",
-       "hand_l", "thigh_r", "shin_r", "foot_r", "thigh_l", "shin_l", "foot_l"]
+       "hand_l", "thigh_r", "shin_r", "foot_r", "thigh_l", "shin_l", "foot_l", "x_flail_stem"]
 CHAINS = (("thigh_r", "shin_r"), ("thigh_l", "shin_l"), ("upperarm_r", "forearm_r"), ("upperarm_l", "forearm_l"))
 DEPTH_PENALTY = 0.002  # IoU per rad of out-of-plane rotation (silhouettes barely constrain depth)
 # legs kick in the screen plane in a 2D fighter: out-of-plane leg rotation is penalised harder, otherwise
@@ -46,6 +46,11 @@ DEPTH_PENALTY = 0.002  # IoU per rad of out-of-plane rotation (silhouettes barel
 # on the front-most (z-buffered) model points, masks dilated 1 px.
 W_CH = {1: 0.35, 2: 0.2}
 DEPTH_PENALTY_BONE = {"thigh_r": 0.012, "thigh_l": 0.012, "shin_r": 0.008, "shin_l": 0.008}
+# --roll: body-roll search. The sprite body of some HARs (Flail) is rolled 15-35 deg while the legs stay level, and the
+# stem (x_flail_stem, pivot at the axle) leans separately: grid over the chest/spine roll axes + a stem lean search,
+# regularised (roll beyond ROLL_LIM deg, stem beyond STEM_LIM deg, stem depth axes) so the search cannot twist freely.
+ROLL = False
+ROLL_LIM, STEM_LIM = 40.0, 25.0
 G = None  # per-process state
 GUARD = None  # optional callable(M, ang, off) -> penalty subtracted from every score (limb-assignment guard)
 
@@ -169,6 +174,13 @@ def fit_frame(M, ch, starts):
         uni = (m | Tp).sum()
         pen = sum((abs(a[1]) + abs(a[2])) * DEPTH_PENALTY_BONE.get(b, DEPTH_PENALTY) for b, a in ang.items())
         sc = inter / max(uni, 1) - pen
+        if ROLL:
+            for b in ("pelvis", "spine", "chest"):
+                if b in ang:
+                    sc -= 0.01 * max(0.0, abs(math.degrees(ang[b][0])) - ROLL_LIM)
+            if "x_flail_stem" in ang:
+                a = ang["x_flail_stem"]
+                sc -= 0.02 * max(0.0, abs(math.degrees(a[0])) - STEM_LIM) + 0.05 * (abs(a[1]) + abs(a[2]))
         if GUARD is not None:
             sc -= GUARD(M, ang, off)
         if True:
@@ -228,6 +240,24 @@ def fit_frame(M, ch, starts):
                 for g in range(-6, 7):
                     old = ang[b]
                     ang[b] = [base[0], base[1], base[2] + math.radians(30 * g)]
+                    sc = score(ang, off)
+                    if sc > best + 1e-6:
+                        best = sc
+                    else:
+                        ang[b] = old
+        if ROLL:
+            for b, grid in (("chest", [(i, j, k) for i in range(-4, 5) for j in range(-2, 3) for k in range(-2, 3)]),
+                            ("spine", [(i, j, 0) for i in range(-4, 5) for j in range(-2, 3)]),
+                            ("pelvis", [(i, j, 0) for i in range(-4, 5) for j in range(-2, 3)]),
+                            ("x_flail_stem", [(i, 0, 0) for i in range(-6, 7)])):
+                if b not in ang:
+                    continue
+                base = list(ang[b])
+                st = 5 if b == "x_flail_stem" else 10
+                for g in grid:
+                    old = ang[b]
+                    ang[b] = [base[0] + math.radians(st * g[0]), base[1] + math.radians(st * g[1]),
+                              base[2] + math.radians(st * g[2])]
                     sc = score(ang, off)
                     if sc > best + 1e-6:
                         best = sc
@@ -407,6 +437,8 @@ def main(argv):
     old = lib.get("poses", {}) if lib.get("format", 1) == 1 else {}
     proxy = str(ROOT / opt["--proxy"])
     jobs = int(opt["--jobs"])
+    global ROLL
+    ROLL = "--roll" in argv
     if "--yaw-search" in argv:
         res = {}
         idle = [(11, f) for f in range(len(af["moves"][11]["animation"].sprites))]

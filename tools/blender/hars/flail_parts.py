@@ -121,6 +121,8 @@ for _s, _g in (("r", -1), ("l", 1)):
     })
 
 # slab end tips: head = inner end (the repair pose scales the bone along y about its head)
+# damper stem: own bone (pivot = axle centre, tail = slab underside) so the pose library can lean it
+BONES["x_flail_stem"] = ((-1.5, 0, Z_ANKLE - 1.0 - 1.0 / C15), (BODY_X, 0, FZ(44.0, BODY_X)))
 BONES["x_flail_tip_r"] = ((BODY_X, FY(17.5), Z_ARM), (BODY_X, FY(7.5), Z_ARM))
 BONES["x_flail_tip_l"] = ((BODY_X, FY(97.5), Z_ARM), (BODY_X, FY(107.5), Z_ARM))
 BORE = 7  # dark mid-grey (har_recolor.gdshader)
@@ -354,31 +356,31 @@ for _k, (_r0, _r1) in enumerate(((50.0, 51.6), (54.0, 55.6))):  # red bands roun
 SX0 = 0.6                                              # stem centre depth (side cols 13-29)
 _RX, _RY = 7.2, 4.4                                    # body half depth / half width (16 x 8.8)
 _CX, _CY = 8.0, 5.0                                    # collar half depth / half width (16 x 10)
-add("stem", "pelvis", loft("z", [(FZ(44.0, BODY_X), ell(SX0, 0.0, _RX, _RY, 12, 0.0)),
+add("stem", "x_flail_stem", loft("z", [(FZ(44.0, BODY_X), ell(SX0, 0.0, _RX, _RY, 12, 0.0)),
                                  (FZ(54.0, BODY_X), ell(SX0, 0.0, _RX, _RY, 12, 0.0)),
                                  (FZ(63.2, BODY_X), ell(SX0, 0.0, _RX - 0.5, _RY - 0.4, 12, 0.0))], P))
 # top collar (row 48, P) with a flange buried in the slab above it (slab underside row 42)
-add("col_collar", "pelvis", loft("z", [(FZ(48.9, BODY_X), ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
+add("col_collar", "x_flail_stem", loft("z", [(FZ(48.9, BODY_X), ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
                                        (FZ(48.3, BODY_X), ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
                                        (FZ(45.8, BODY_X), ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
                                        (FZ(38.0, BODY_X), ell(SX0, 0.0, _CX, _CY, 12, 0.0))], P))
 for _k, _r in enumerate((53.0, 58.0, 62.0)):          # blue (T) rib collars, 5 px pitch (rows 53, 58, 62; the c-map has blue ribs at rows 48/53/58)
     _z = FZ(_r, BODY_X)
-    add(f"col_ring{_k}", "pelvis", loft("z", [(_z + 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
+    add(f"col_ring{_k}", "x_flail_stem", loft("z", [(_z + 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
                                               (_z + 0.8, ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
                                               (_z - 0.8, ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
                                               (_z - 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0))], T))
 # bright piston bar in front of the stem (4 px wide, rows 52-59, 2 px proud of the body) with its own steel collar
 _PX = SX0 + _RX - 0.6
-add("piston", "pelvis", loft("z", [(FZ(51.4, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8)), (FZ(59.6, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8))], STEEL))
-add("piston_collar", "pelvis", loft("z", [(FZ(52.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8)), (FZ(51.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8))], STEEL))
+add("piston", "x_flail_stem", loft("z", [(FZ(51.4, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8)), (FZ(59.6, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8))], STEEL))
+add("piston_collar", "x_flail_stem", loft("z", [(FZ(52.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8)), (FZ(51.6, BODY_X), ell(_PX, 0.0, 2.7, 2.7, 8))], STEEL))
 # neck: gold stub from the last collar into the axle (axle top ~ Z_AXLE + 2.5)
 Z_AXLE = Z_ANKLE - 1.0 - 1.0 / C15                    # axle centre: sprite rows 63-67 = 1 row below the old rows 62-66
-add("col_neck", "pelvis", loft("z", [(FZ(60.0, BODY_X), ell(-1.5, 0.0, 2.2, 2.2, 8)), (Z_AXLE + 2.8, ell(-1.5, 0.0, 2.2, 2.2, 8)),
+add("col_neck", "x_flail_stem", loft("z", [(FZ(60.0, BODY_X), ell(-1.5, 0.0, 2.2, 2.2, 8)), (Z_AXLE + 2.8, ell(-1.5, 0.0, 2.2, 2.2, 8)),
                                       (Z_AXLE + 2.3, ell(-1.5, 0.0, 1.4, 1.4, 8)), (Z_AXLE, ell(-1.5, 0.0, 1.4, 1.4, 8))], P))  # tapers inside the axle: nothing pokes out
 # hip beam (pelvis bone, buried inside the slab): the chains hang from the slab and the skeleton parents them to the
 # pelvis, which only owned the column far below; the beam ties the two together without changing the silhouette
-add("hip_beam", "pelvis", box((BODY_X - 3.0, Y_CHAIN - 0.7, 9.6), (BODY_X + 3.0, -Y_CHAIN + 0.7, 14.6), T, chamfer=0.3))
+add("hip_beam", "pelvis", box((BODY_X - 3.0, Y_CHAIN - 0.7, 9.6), (BODY_X + 3.0, -Y_CHAIN + 0.7, 17.6), T, chamfer=0.3))
 # axle: 5 px thick (R 2.5), rows 63-67, x 49-67 (19 long) between the wheels, ends buried 1.6 px in the barrels
 _ya0, _ya1 = FY(46.0), FY(69.0)
 add("axle", "pelvis", loft("y", [(_ya0, ell(Z_AXLE, -2.0, 2.5, 2.5, 8)), (_ya1, ell(Z_AXLE, -2.0, 2.5, 2.5, 8))], T))

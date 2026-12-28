@@ -322,3 +322,20 @@ Looked at in-game strips (`pose_strip.gd --har=flail --moves=... --colors=2,5,8`
 Damper stem tilt: sprite idle f2-f9 and walk f1-f4 lean the stem ~10 deg (bottom back). Tried a 10 deg screen-plane roll on `pelvis` for those frames: strips show no visible change (the stem does not follow the pelvis global quaternion alone), reverted. Still open: needs a tilt of pelvis + stem skinning, or the fit allowed a body roll.
 
 After: connectivity `--hars flail` 0 floating / 0 rest gaps / 23 bad posed states / worst 4.86 px (unchanged); unit tests 218, 0 failures, 0 SCRIPT ERROR. Review image: review/flail_poses2.png.
+
+## Poses step 2: body roll + damper stem lean (roll)
+
+Rig: new bone `x_flail_stem` (child of `pelvis`, pivot = axle centre, tail = slab underside; declared in `tools/blender/hars/flail.json` extra_bones, placed in `flail_parts.py` BONES). The stem parts (`stem`, `col_collar`, `col_ring*`, `piston*`, `col_neck`) moved from `pelvis` to it; axle and hip beam stay on `pelvis`. Rest model identical: 20 MECHLAB views re-rendered before/after, 0 differing pixels. `hip_beam` top raised 14.6 -> 17.6 (buried in the slab) because the stem used to be the only pelvis part touching the chest at rest (rest gap 1.1 px otherwise); still 0 pixels different. The sprite stem lean measured from P pixels below the slab (rough, by eye-checked fit of column pixels): about -7..-9 deg in idle, -3..-6 in walk (bottom back).
+
+Fit: `fit_pose_library_3d.py --roll` adds a regularised search (chest 3-axis, spine/pelvis roll, stem lean +-30 deg in 5 deg steps), roll penalty beyond 40 deg, stem beyond 25 deg, stem depth axes 0.05/rad. Re-fitted moves 11, 10, 44, 23, 25, 31 only, 4 jobs.
+
+| move | mean IoU before | after |
+|---|---|---|
+| 11 idle | .652 | .676 |
+| 10 walk | .734 | .766 |
+| 44 | .621 | .670 |
+| 23 | .580 | .599 |
+| 25 | .630 | .629 (unchanged) |
+| 31 | .565 | .572 |
+
+(41/42/20 not re-fitted.) The stem now leans in 44 poses (idle/walk/44/23/25/31). Not better: idle f4 alone is .618 -> .610; 25 does not improve; the slab/chain roll is limited because the chains (thigh bones) hang from `pelvis`, so rolling the chest relative to the pelvis can pull the chain tops off the slab. Connectivity `--hars flail`: 0 floating / 0 rest gaps / 26 bad posed states (was 23) / worst 4.86 px: three more posed bad states from the roll, the one regression of this step. Review image: review/flail_roll.png.
