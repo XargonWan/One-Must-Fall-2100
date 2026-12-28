@@ -117,7 +117,7 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 | 4  | **prototype polished: measured colours, awaiting owner approval.** Colours measured against a 1280x800 frame of the 2D original (default frame, no HUD): every region mean within 6/255 per channel (table below, `data/arenas/arena4_region_colours.json`, checked by `test_arena_3d.gd`). Camera match re-verified: 7 guides 0.00 px at the default frame. |
 | 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
 | 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
-| 2  | not started |
+| 2  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_2_3d.tscn/.gd`; 12 of 13 region means within 6/255 per channel (worst 5.9), one listed exception (right edge, worst 7.4), table `data/arenas/arena2_region_colours.json`, element list + differences in "Arena 2" below. 7 guides 0.00 px. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
@@ -274,6 +274,67 @@ Still different from the original (honest list):
 - The floor's horizontal joints are at the measured rows only up to row ~132; beyond that the pattern is black anyway.
 - Floor corner shimmer amplitude (+-2%) is estimated, the BK sprites are the same mean colour as the floor. Hazard anims 1-5 remain 2D sprites.
 - Lateral extension is an invention (owner brief): the wall planes simply continue, the ribs repeat every 5.4 m.
+
+## Arena 2 (blue scaffolding)
+
+### Elements of the 2D original (ARENA2.BK: one 320x200 background layer, 1 palette, extracted locally with dump_arenas.py / a2_list.py / a2_spr.py)
+
+All rows/columns are logical px of the UNZOOMED default frame (`--arena3d-zoom=1.0 --no-hud`). Colour tables are sampled from the 1280x800 in-game frame, not from the BK. The fighters of this arena are blue/silver on a blue scene, so the fighter mask is two rectangles (cols 78-146 / 170-246) in both frames, not a colour test.
+
+| # | element | position (default frame) | notes |
+|---|---------|--------------------------|-------|
+| 1 | night sky | rows 0-123, all columns | near-black navy (#000024) with wavy lighter blue streaks (up to #00044c), darker towards the top centre |
+| 2 | horizon rocks | rows 85-123 behind the end wall | blue rocky ground, lighter flecks (cyan-white sparkles at cols 105-115 / 160 / 285 rows 70-120 are painted highlights), mean #0e1d4d |
+| 3 | blue poles, side rows | left feet (22,190) (44,178) (59,168) (73,160) (81,154) (89,150) (95,148); right (295,190) (273,178) (258,167) (245,160) ... | slender poles with a bright core (#002c86) and dark edge (#000c4e), flared foot; they converge on the eye row 111; derived: x = +-6.9 m, equal steps of 8.25 m in depth (z = 0, -8.25 ... -41.25), tops beyond the frame |
+| 4 | end wall posts | cols 121 / 146 / 171 / 197 at row 150, tops at row ~42 | four posts between the two corner poles (x = -3.95 / -1.42 / +1.11 / +3.65 m at z = -41.25) |
+| 5 | rope swags | between neighbouring poles of every row, several levels | dark blue (#00135c) catenary ropes, the lowest visible swags at rows 130-165 near the camera, stacked swags between the end wall posts (rows ~55-100) |
+| 6 | grey cross beam | cols 97-220, rows 38-41 | grey steel (#414d65) across the end wall posts (y 11.6 m) |
+| 7 | grey rail | cols 28-290, row 116 (3 rows thick) | thin horizontal rail behind the fighters (derived z ~ -2, y 4.2 m) |
+| 8 | grey A-frame ladders | three small ones behind the end wall (apex rows ~42, cols ~164 +- ...), 2-3 larger ones each side (left apex col ~55 row 42, right col ~275) | grey ladders with rungs, drawn behind the poles; the left and right groups are not mirror images (checked separately) |
+| 9 | heavy diagonal beams | top left cols 62-120, rows 0-45 | long grey sloped beams from the top towards the end wall (NOT modelled, see differences) |
+| 10 | floor | rows 124-199 | grey-blue tiles (#41516c) with dark joint lines (#242c38) converging on the eye row; left part darker (#213056) than the right (#2b3650); wall-to-wall |
+| 11 | animated parts | BK anims 1-5 (3 frames each, cyan lightning, prob 1000), 12 (95x71 blue glow at x 109, y 0), 20 / 21 (3 frames 55x192, electric strips along the left / right edge, hazard), 22 (6 frames, 47-99 px, electric arc), 24-27 sparks, 6-11 announcer | all are 2D sprites drawn over the backdrop when triggered: they stay 2D (hazard sprites, listed); none was visible in the compared frames (anims 20-22 need a hazard trigger, 1-5 / 12 fire randomly) |
+
+### 3D implementation (`scenes/arenas/arena_2_3d.gd`)
+
+- Camera: same frustum rig as the other arenas, eye at the vanishing row 111 (the pole feet lines meet there). Guides: 7 / 7 at 0.00 px, default frame.
+- Depth layers: floor plane y 0.5 m from z = +39.5 to -203 (the visible floor edge is row 124); two pole rows at x = +-6.9 m (r 0.09 + flared foot, 12 sides) every 8.25 m from z = +33 to the end wall z = -41.25, six end-wall posts up to the cross beam (y 11.6); two more pole rows at x = +-24 / +-36 m (outside the default frame, they appear when the camera zooms out); 5 rope levels of catenary swags (y 1.9-11.4, sag 0.75 m) between all neighbouring poles; grey boxes: cross beam, rail (z -2, y 4.2), A-frames (3 behind the end wall at z -47.25, 3 per side at x = +-9.4, z = -16 / -30 / -44); night sky plane at z = -210.
+- Colour: sky and floor read hex row tables (3 column bands each: left / centre / right, plus the right edge cols 295-319 for the sky) at the row the point has on the default frame (`data/arenas/arena2_region_colours.json`), times procedural streaks (sky) and joint lines (floor, 3 m spacing parallel to the corridor); props use a dark-edge / bright-core shading with the measured pole, rope and steel colours. The tables were corrected in a closed loop (3D frame vs 2D frame, same masks) so the rendered band means equal the measured ones.
+- No original pixel is stored: shapes, shaders and hex numbers only.
+
+### Arena 2 measured colours (default frame 1280x800 unzoomed, no HUD, hex = region mean, fighters masked by rectangles in both frames)
+
+| region (logical rows, columns) | 2D original | 3D | delta R/G/B |
+|---|---|---|---|
+| scaffold left edge (0-100, cols 0-25) | #000d48 | #061149 | +5.9 +4.1 +1.6 |
+| left mid (0-100, cols 40-95) | #091646 | #061149 | -3.3 -4.2 +2.2 |
+| centre top (0-34, cols 100-220) | #04092c | #00072d | -3.6 -2.1 +1.0 |
+| centre mid (42-104, cols 100-220) | #0b133d | #070e3d | -4.4 -4.8 +0.0 |
+| right mid (0-100, cols 225-280) | #08143b | #06103e | -2.2 -4.0 +2.6 |
+| scaffold right edge (0-100, cols 295-319) | #000728 | #060d2f | +5.8 +5.9 **+7.4 (exception)** |
+| horizon (106-124, cols 150-170) | #0e1d4d | #121c4e | +3.9 -0.8 +0.8 |
+| floor far (126-150, cols 146-172) | #35405a | #35405a | +0.4 +0.4 +0.3 |
+| floor (152-170, cols 146-172) | #3c495e | #3c485d | -0.5 -0.5 -0.7 |
+| floor left (140-170, cols 0-70) | #213056 | #223157 | +1.0 +1.3 +0.7 |
+| floor right (140-170, cols 250-319) | #2b3650 | #2b3753 | +0.4 +1.0 +2.9 |
+| floor near left (176-199, cols 24-76) | #39475f | #3a4760 | +0.5 +0.6 +0.8 |
+| floor near right (176-199, cols 258-296) | #394561 | #394560 | -0.3 -0.2 -0.5 |
+
+12 of 13 regions are within 6/255 per channel. Exception: the right edge (cols 295-319), B +7.4: the original has thinner, darker poles there than our regular pole rows, and the sky table cannot go below the measured dark navy. First render (before the tables were calibrated, pole r 0.17): up to +22 B on that edge and -12 on the top centre.
+
+Per-row luminance mean |3D - 2D|/255 (all rows, fighters masked): floor left 4.7, centre floor 5.1, left mid 5.8, centre 6.2, right mid 6.4, floor right 6.2, left edge 7.3, right edge 9.5. **The target of < 5 is NOT met** for the scaffold columns: the rows depend on where individual poles, ropes and A-frame legs fall, which is procedural here (max 56 at row 38 on the cross beam row, 40-50 at rows 106-115 where the grey rail / horizon highlights are). Floor rows are near 5.
+
+Animation check (frames 300 / 306 / 312, masked fighters, mean |diff| between frames): 2D sky / left / right 0.00, floor centre 0.42-0.47; 3D sky / left / right 0.00, floor centre 0.15-0.37 (fighter shadows). None of the BK anims (lightning, glow, electric strips) fires in these frames and they were not forced, so there is nothing to compare: they stay 2D sprites, to be checked once a hazard trigger is exercised. The 3D scene has no own animation yet (the original's sky is static in the BK picture).
+Wide frames (`--arena3d-zoom=0.72` and `0.6`, `--no-hud`, viewed after the last change): the pole rows, ropes, end wall, A-frames and floor continue; no black void, no seam at x < 0 or x > 320.
+
+Still different from the original (honest list):
+- The heavy blue horizontal rails / ladder lattice at the far left and right (cols 0-35 and 285-320, rows 0-100) and the thick near poles at cols 2-8 are not modelled; our edges show only the regular pole rows (this is the right-edge exception).
+- The sky streaks are noise bands, not the painted wavy clouds; the horizon rocks and their cyan highlights are only a colour band (the table); no painted sparkles.
+- The heavy diagonal grey beams at the top left (cols 62-120, rows 0-45) are missing; A-frame count, size and positions are estimates (3 behind the end wall, 3 per side), the original's are irregular, partly mirrored differently left and right.
+- Rope levels are regular (5 levels, equal sag); the original's swags differ in height and sag from bay to bay; our ropes also run at the upper levels near the camera where the original shows square rails.
+- Floor joints are only lines parallel to the corridor every 3 m (+ faint cross lines every 9 m); the original's tile pattern has a few extra diagonals near the poles.
+- Per-row luminance exceeds 5/255 on the scaffold columns (see above).
+- Lateral extension is an invention (owner brief): the corridor continues towards the camera (poles every 8.25 m up to z = +33), two further pole rows stand outside it, the floor and the sky continue.
 
 ## Arena 3 (red-brown hall)
 
