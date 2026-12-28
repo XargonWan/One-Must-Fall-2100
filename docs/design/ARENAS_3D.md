@@ -114,7 +114,7 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 
 | id | state |
 |----|-------|
-| 4  | prototype (this commit): sky/sun/clouds, dunes, haze, chains (all procedural). Matches framing; softer relief, no per-sprite chain shading. |
+| 4  | done (needs owner approval): polish pass - stepped flat-shaded dune bands, darker 3-layer ragged cloud band, toon chain spheres with highlight, 36-particle dust, Settings row ARENA 3D. Region-colour table against the original NOT yet measured (see ROADMAP note). |
 | 0-3 | not started |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest

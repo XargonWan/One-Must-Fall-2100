@@ -25,11 +25,16 @@ func _project(p: Vector2, vis: Rect2) -> Vector2:
 
 
 func test_flag_default_off() -> void:
-	assert_eq(View.flag_enabled(PackedStringArray()), false, "default OFF")
-	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d=off"])), false, "off")
-	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d=on"])), true, "on")
-	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d"])), true, "bare = on")
-	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d=on", "--arena3d=off"])), false, "last wins")
+	assert_eq(View.flag_enabled(PackedStringArray(), false), false, "default OFF")
+	var found: bool = false
+	for o: Dictionary in Settings.OPTIONS:
+		if o["key"] == "graphics/arena3d":
+			found = true
+	assert_true(found, "ARENA 3D settings row exists")
+	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d=off"]), false), false, "off")
+	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d=on"]), false), true, "on")
+	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d"]), false), true, "bare = on")
+	assert_eq(View.flag_enabled(PackedStringArray(["--arena3d=on", "--arena3d=off"]), false), false, "last wins")
 
 
 func test_default_frame_matches_2d_playfield() -> void:

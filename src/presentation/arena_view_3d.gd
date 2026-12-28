@@ -23,13 +23,22 @@ var eye_y: float = 100.0 * PX
 
 
 ## `--arena3d=on|off` (also `--arena3d` = on). Default OFF.
-static func flag_enabled(args: PackedStringArray = OS.get_cmdline_user_args()) -> bool:
+## Without the flag the Settings row "ARENA 3D" (graphics/arena3d, default OFF) decides; `use_setting`
+## false = flag only (tests).
+static func flag_enabled(args: PackedStringArray = OS.get_cmdline_user_args(), use_setting: bool = true) -> bool:
 	var on: bool = false
+	var seen: bool = false
 	for a: String in args:
 		if a == "--arena3d" or a == "--arena3d=on":
 			on = true
+			seen = true
 		elif a == "--arena3d=off":
 			on = false
+			seen = true
+	if not seen and use_setting:
+		var loop: SceneTree = Engine.get_main_loop() as SceneTree
+		if loop != null and loop.root.has_node("Settings"):
+			on = bool(loop.root.get_node("Settings").get_value("graphics/arena3d"))
 	return on
 
 

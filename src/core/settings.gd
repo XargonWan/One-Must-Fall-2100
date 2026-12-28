@@ -62,6 +62,7 @@ const OPTIONS: Array[Dictionary] = [
 	{"key": "graphics/screen_shake", "label": "SCREEN SHAKES", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "graphics/har_shadows", "label": "HAR SHADOWS", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "graphics/har_materials", "label": "HAR MATERIALS", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
+	{"key": "graphics/arena3d", "label": "ARENA 3D", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "graphics/anisotropic", "label": "ANISOTROPIC FILTER", "values": [0, 2, 4, 8, 16],
 		"labels": ["OFF", "2X", "4X", "8X", "16X"], "active": true},
 	{"key": "graphics/brightness", "label": "BRIGHTNESS", "values": [70, 80, 90, 100, 110, 120, 130],
@@ -126,7 +127,7 @@ static func defaults(low_end: bool = low_end_device()) -> Dictionary:
 		"audio/master": 100, "audio/music": 80, "audio/sfx": 100, "audio/stereo_reversed": false,
 		"audio/mute_unfocused": false,
 		"gameplay/speed": 5, "gameplay/fight_mode": 0, "gameplay/power1": 5, "gameplay/power2": 5,
-		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false,
+		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false, "graphics/arena3d": false,
 		"gameplay/updates": 0, "gameplay/update_channel": 0, "gameplay/update_check": 0, "gameplay/hazards": true, "gameplay/difficulty": 1, "gameplay/rounds": 1, "gameplay/dynamic_camera": true, "gameplay/camera_speed": 0, "gameplay/crowd_cheering": true,
 	}
 	if low_end:

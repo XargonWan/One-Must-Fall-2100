@@ -54,8 +54,13 @@ void fragment() {
 	vec3 c = sky(row);
 	// long dark cloud streaks across rows 40-60, stronger to the right (original)
 	float nb = fbm(vec2(col * 0.012 + TIME * 0.004, row * 0.35));
-	float band = exp(-pow((row - 49.0) / 7.0, 2.0)) * (0.35 + 0.65 * smoothstep(60.0, 330.0, col)) * (0.5 + nb);
-	c = mix(c, vec3(0.62, 0.15, 0.04), clamp(band * 1.7, 0.0, 0.9));
+	float band = exp(-pow((row - 50.0) / 6.0, 2.0)) * (0.45 + 0.55 * smoothstep(60.0, 330.0, col)) * (0.55 + nb);
+	// ragged lower edge + 3 flat tone layers
+	float edge = 55.0 + 4.0 * vnoise(vec2(col * 0.09, 1.0)) + 2.0 * vnoise(vec2(col * 0.4, 5.0));
+	float lay = step(row, edge) * clamp(band * 2.2, 0.0, 1.0);
+	c = mix(c, vec3(0.62, 0.15, 0.04), step(0.25, lay) * 0.8);
+	c = mix(c, vec3(0.45, 0.10, 0.03), step(0.55, lay) * 0.8);
+	c = mix(c, vec3(0.32, 0.07, 0.02), step(0.85, lay) * 0.8);
 	float thin = exp(-pow((row - 78.0) / 1.4, 2.0)) * smoothstep(0.55, 0.8, vnoise(vec2(col * 0.02, 3.0)));
 	c = mix(c, vec3(0.80, 0.25, 0.10), thin * 0.5);
 	// sun glow just above the horizon
@@ -63,6 +68,21 @@ void fragment() {
 	float g2 = exp(-pow((col - 162.0) / 26.0, 2.0) - pow((row - 91.0) / 6.0, 2.0));
 	c += glow_col * (g1 * 0.55 + g2 * 0.7);
 	ALBEDO = clamp(c, 0.0, 1.0);
+}
+"""
+
+const CHAIN_SHADER: String = """
+shader_type spatial;
+render_mode unshaded;
+uniform vec3 body;
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float d = dot(n, normalize(vec3(-0.45, 0.6, 0.66)));
+	vec3 c = body * mix(0.55, 1.0, step(0.15, d));
+	c = mix(c, body * 1.5, step(0.6, d));
+	c = mix(c, vec3(1.0), step(0.93, d)); // white specular dot
+	c = mix(c, vec3(0.07, 0.07, 0.09), step(n.z, 0.3)); // dark rim
+	ALBEDO = c;
 }
 """
 
@@ -93,10 +113,12 @@ void fragment() {
 	vec3 L = normalize(vec3(0.05, 0.28, -1.0)); // low sun behind the dunes
 	float lit = clamp(dot(n, L) * 2.4 + 0.3, 0.0, 1.0);
 	float rip = vnoise(vec2(p.x * 0.35, p.y * 2.2)) * 0.5 + vnoise(vec2(p.x * 0.9, p.y * 6.0)) * 0.5;
-	float v = clamp(lit + (rip - 0.5) * 0.18, 0.0, 1.0);
-	vec3 c = mix(c_shadow, c_dark, smoothstep(0.0, 0.3, v));
-	c = mix(c, c_mid, smoothstep(0.3, 0.6, v));
-	c = mix(c, c_light, smoothstep(0.6, 1.0, v));
+	float v = clamp(lit + (rip - 0.5) * 0.06, 0.0, 1.0);
+	// flat bands with hard terminators (like the original's stepped dune faces)
+	vec3 c = c_shadow;
+	c = mix(c, c_dark, step(0.28, v));
+	c = mix(c, c_mid, step(0.52, v));
+	c = mix(c, c_light, step(0.78, v));
 	float dist = max(0.0, -wpos.z);
 	c = mix(c, c_haze, 1.0 - exp(-dist * 0.0038));
 	ALBEDO = c;
@@ -113,6 +135,7 @@ func _ready() -> void:
 	_sky()
 	_ground()
 	_chains()
+	_dust()
 	if "--arena3d-markers" in OS.get_cmdline_user_args():
 		_markers()
 
@@ -179,6 +202,37 @@ func _ground() -> void:
 	add_child(m)
 
 
+## Cheap dust: 36 CPU particles drifting just above the floor across the field and beyond (sand tone).
+func _dust() -> void:
+	var p: CPUParticles3D = CPUParticles3D.new()
+	p.amount = 36
+	p.lifetime = 9.0
+	p.preprocess = 9.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(30.0, 0.4, 3.0)
+	p.position = Vector3(0.0, FLOOR_Y + 0.5, 1.0)
+	p.direction = Vector3(-1, 0.05, 0)
+	p.spread = 12.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.0
+	p.gravity = Vector3.ZERO
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.2
+	var qm: QuadMesh = QuadMesh.new()
+	qm.size = Vector2(0.12, 0.05)
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var dc: Color = col(SAND_LIGHT)
+	dc.a = 0.45
+	mat.albedo_color = dc
+	qm.material = mat
+	p.mesh = qm
+	p.custom_aabb = AABB(Vector3(-60, -2, -5), Vector3(120, 6, 10))
+	add_child(p)
+
+
 ## World point on the floor that the 2D picture shows at (px, row): the play-plane scale s = DIST/(DIST - z).
 static func floor_point(px: float, row: float) -> Array:
 	var eye: float = (200.0 - EYE_ROW) * PX
@@ -191,10 +245,12 @@ static func floor_point(px: float, row: float) -> Array:
 ## The two spiked-chain ropes in the bottom corners (screen (47,158)->(0,200) and mirrored); they keep
 ## running outwards past the field so the lateral extension shows the same chain going on.
 func _chains() -> void:
-	var mat: StandardMaterial3D = StandardMaterial3D.new()
-	mat.albedo_color = col(CHAIN_DARK)
-	mat.metallic = 0.6
-	mat.roughness = 0.28
+	var cd: Color = col(CHAIN_DARK)
+	var sh: Shader = Shader.new() # toon sprite look: dark rim, 2 body tones, white highlight dot
+	sh.code = CHAIN_SHADER
+	var smat: ShaderMaterial = ShaderMaterial.new()
+	smat.shader = sh
+	smat.set_shader_parameter("body", Vector3(cd.r, cd.g, cd.b))
 	var mesh: SphereMesh = SphereMesh.new()
 	mesh.radial_segments = 14
 	mesh.rings = 8
@@ -211,7 +267,7 @@ func _chains() -> void:
 			var r: float = rad_px * PX / s
 			var mi: MeshInstance3D = MeshInstance3D.new()
 			mi.mesh = mesh
-			mi.material_override = mat
+			mi.material_override = smat
 			var pos: Vector3 = fp[0]
 			mi.position = Vector3(pos.x, FLOOR_Y + r * 0.45, pos.z)
 			mi.scale = Vector3.ONE * r * 2.0
