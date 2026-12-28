@@ -177,10 +177,28 @@ jobs:
       - name: Refresh the rolling prerelease
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release delete rolling --cleanup-tag --yes || true
-          gh release create rolling dist/* --prerelease --target "$GITHUB_SHA" \
-            --title "Rolling build ${{ needs.version.outputs.semver }} (develop ${GITHUB_SHA::7})" \
-            --notes "Version ${{ needs.version.outputs.semver }}. Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data files are bundled in this unstable build and will be replaced by own assets."
+          set -euo pipefail
+          TITLE="Rolling build ${{ needs.version.outputs.semver }} (develop ${GITHUB_SHA::7})"
+          NOTES="Version ${{ needs.version.outputs.semver }}. Automatic build of the develop branch at ${GITHUB_SHA}. Unstable: for testing. The original OMF 2097 data files are bundled in this unstable build and will be replaced by own assets."
+          # The rolling release is ALWAYS a published PRE-RELEASE, never a draft, and is
+          # never deleted: deleting it (or `gh release create` with many assets, which
+          # creates a draft while uploading) left a window with a draft or no release,
+          # and the in-game updater got a 404 or saw nothing.
+          if gh release view rolling >/dev/null 2>&1; then
+            git tag -f rolling "$GITHUB_SHA"
+            git push -f origin refs/tags/rolling
+            gh release upload rolling dist/* --clobber
+            # drop assets of older builds only after the new ones are uploaded
+            for a in $(gh release view rolling --json assets --jq '.assets[].name'); do
+              if [ ! -e "dist/$a" ]; then gh release delete-asset rolling "$a" --yes; fi
+            done
+            gh release edit rolling --prerelease --draft=false --latest=false \
+              --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create rolling dist/* --prerelease --latest=false --target "$GITHUB_SHA" \
+              --title "$TITLE" --notes "$NOTES"
+            gh release edit rolling --prerelease --draft=false --latest=false
+          fi
 
   official:
     # manual only, from main
