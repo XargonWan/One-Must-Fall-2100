@@ -48,6 +48,9 @@ Robots must not look like plain plastic: per-part materials inside the recolour 
 
 Owner, 2026-12-27: when ALL robots are finished, the next job is the robots' MATERIALS and SPECIAL EFFECTS (materials above, plus the per-robot FX: Chronos head/grip, Electra jump/discharge, Pyros idle/incandescence, Shadow real shadow), before anything else.
 
+## Next after materials: 3D ARENAS (owner, 2026-12-27)
+Once robot materials and FX are finished, REDRAW THE ARENAS IN 3D keeping the SAME MOOD, COLOURS and DETAILS as the 2D originals, but EXTENDING them LATERALLY beyond the playfield. The playable field stays EXACTLY the same size (same width, floor line, bounds, camera framing of the 2097 replica). Work one arena at a time, compare with the original backgrounds (local reference only), and keep dynamic camera/parallax working.
+
 ## Later: location-based HAR damage (owner, after materials)
 Show damage on the 3D HAR where it was hit: dents, scratches, scorch marks, cracked/chipped paint exposing bare metal, sparks/smoke from heavily damaged parts. Hit location from the sim hit point mapped to the nearest bone/part; per-part damage accumulates during the match (presentation only, sim untouched) via shader damage masks (dent normal + scorch/scratch decals) per part. In tournament mode it can persist between fights and be cleared by the Mechlab repair (links with the HAR damage value).
 
