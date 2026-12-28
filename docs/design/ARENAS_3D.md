@@ -115,7 +115,8 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 | id | state |
 |----|-------|
 | 4  | **prototype polished: measured colours, awaiting owner approval.** Colours measured against a 1280x800 frame of the 2D original (default frame, no HUD): every region mean within 6/255 per channel (table below, `data/arenas/arena4_region_colours.json`, checked by `test_arena_3d.gd`). Camera match re-verified: 7 guides 0.00 px at the default frame. |
-| 0-3 | not started |
+| 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
+| 1-3 | not started |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
 geometry, big textured walls), arena 1 ~ 1.5 days (tunnel, pipes, light), arena 3 ~ 1.5 days (hall, columns,
@@ -153,3 +154,66 @@ no sweeping highlights), cloud streak detail is smoother, chains are separate to
 spiral sprite), chain dark-pixel area is 15% smaller, the sand ripple pattern near the chains is missing, dust
 is new (36 CPUParticles3D, ~0 cost; visible but faint). Wide frame 0.72: no seams or tiling at x < 0 or x > 320;
 the chains continue outward; the sky edge falloff is held constant beyond the field.
+
+## Arena 0 (stone room)
+
+### Elements of the 2D original (ARENA0.BK: one 320x200 background layer, 1 palette, extracted locally with dump_arenas.py)
+
+All rows/columns are logical px of the default frame. The original is a painted box seen from slightly below; its
+corner lines are slanted (the back-wall corners run from x 50 at row 72 to x 36 at row 180), which a true
+perspective box cannot reproduce, so the 3D room uses vertical corners at x 43 / 277.
+
+| # | element | position (default frame) | notes |
+|---|---------|--------------------------|-------|
+| 1 | ceiling | rows 0-29 (centre), narrowing over the side walls | teal (#135667 mean) square grid with horizontal lighter water-caustic streaks and a few thin reddish lines |
+| 2 | gallery / crowd band | rows 30-72 between the walls, slanted wedges at x 0-50 and 270-320 | dark grey fine grid (#272728 mean) with sparse red / yellow / purple / blue spectator dots |
+| 3 | lamp banks | left x 40-91, rows 34-55; right x 232-285, rows 34-54 | 18 white oval lights per bank (3x2 px, larger ones 4x3) in two diagonal clusters, converging towards the centre; static in the BK picture |
+| 4 | back wall | x 43-277, rows 72-180 | light marble blocks: 5 courses of ~22 rows, vertical joints every ~38 px offset by half a block on alternate courses, fine diagonal grain, dark vein/star stains, small rivet dots at the joints; lit brighter towards the floor (#4c565f at row 80 to #8595a1 at row 160) |
+| 5 | side walls | x 0-43 / 277-320, rows 48-198 | same marble in perspective, two vertical joints each, slightly darker (#454e57) |
+| 6 | floor | rows 181-199 | flat saturated blue (#000078), no tiles, only the fighters' shadows |
+| 7 | pillars / windows / pipes | none | the arena has no pillars, windows or pipes; the "pool/ceiling grid" of the first inventory is the teal ceiling |
+| 8 | animated parts | BK anim 0 only: 2 sprites (70x23 at x 250, y 0; 83x18 at x 0, y 0), string `A1-B1-A1-B1`, prob 1, no hazard | the shimmer of the ceiling's water pattern in the two top corners; anims 6-11 and 24-27 are the announcer / round sprites, replaced by the HD announcements |
+
+### 3D implementation (`scenes/arenas/arena_0_3d.gd`)
+
+- Camera: same frustum rig as arena 4 with the eye at the room's vanishing row 151.4 (derived from the back wall rows 72 / 180 at depth
+  -14 m, plane scale 0.741). Guides: 7 / 7 at 0.00 px, default frame.
+- Depth layers: back wall + gallery plane z = -14 m; side-wall fins at x = +-8 m (and +-24, +-40: the hall repeats every 16 m) from
+  the back wall to z = +30 m with a top edge sloping towards the camera (the side cove); flat ceiling grid at y 10.7 m;
+  floor plane at 0.5 m from z = -14 to +38 m; 36 lamp ovals on the gallery wall (just in front of it, z = -13.95).
+- Colour: each surface reads a hex table (row means of the original, every 2-3 rows) at the row the point has on the default frame, times
+  procedural zero-mean stone detail (courses, running-bond joints, grain, veins, stains), grid lines and crowd cells; per-surface
+  gains tuned against the measurement (wall gain drifts 0.99 -> 1.07 over the rows, ceiling 1.06, gallery 1.07, side 1.03).
+- Animation: ceiling water streaks drift slowly, the two corner patches flip A/B 3 times a second (BK anim 0), lamps flicker +-3%.
+- No original pixel is stored: shapes, shaders and hex numbers only.
+
+### Arena 0 measured colours (default frame 1280x800, no HUD, hex = region mean)
+
+| region (logical rows / columns) | 2D original | 3D | delta R/G/B |
+|---|---|---|---|
+| ceiling (0-27, all) | #135667 | #105566 | -2.7 -0.6 -1.0 |
+| gallery (31-70, all) | #272728 | #292527 | +1.9 -2.2 -1.4 |
+| wall top (76-105, clean) | #4c565f | #4b555e | -1.0 -0.9 -1.1 |
+| wall mid (106-140, clean) | #6e7c88 | #6f7d89 | +0.5 +0.7 +0.7 |
+| wall low (141-176, clean) | #8595a1 | #8494a0 | -0.8 -1.0 -1.0 |
+| floor (184-199, clean) | #000078 | #000079 | +0.0 +0.0 +0.4 |
+| side wall left (60-175, x 0-24) | #454e57 | #464e57 | +0.1 +0.2 +0.5 |
+| side wall right (60-175, x 295-319) | #474f58 | #474f59 | -0.1 -0.0 +0.3 |
+| lamps (bright pixels, rows 30-60) | #f8f8f8 | #f6f5f5 | -2.4 -2.4 -2.4 |
+
+Clean columns = 56-79 and 242-267 (no fighters at the start positions). Per-row luminance profile (all rows, clean columns): mean
+|3D - 2D| 5.8/255 (rows 75-125 within 2.6, the gallery/lamp rows 25-75 and the courses 150-175 are 7-10 because
+detail positions differ), max 46 at row 179 (wall foot). First measurement before the colour tables/gains: wall low -15/-17,
+ceiling -5, lamps -9 (worse than 6/255), after: all < 3.
+
+Animation check (frames 300 / 306 / 312, mean |diff|): ceiling corner patches 5.4 / 3.6 between the A and B state (0.03 between equal states),
+lamps 0.4, centre ceiling 0.2, wall 0.00. Wide frame 0.72 (`--arena3d-zoom=0.72 --no-hud`): no black or void at x < 0 / x > 320, the wall courses,
+gallery, ceiling and floor continue; the fin faces fill the lateral view.
+
+Still different from the original (honest list):
+- Corner lines are vertical, the original's slant outwards; the side walls' top (cove) edge reaches row 15 at x = 0, the original's row ~48 at the gallery edge.
+- Marble grain, veins and stains are procedural noise, not the painted blocks: block-by-block luminance differs (row profile 5.8/255 on clean columns).
+- Gallery spectators are random 0.12 m cells, not the painted pattern; the lamps' sizes are within 15% of the original's bright area (2957 vs 2880 px).
+- The wall foot (row 179-180) is about 1 row off (max row error 46/255 on that single row); no rivet dots; floor tile joints are an invention (faint 4 m grid).
+- Corner-patch shimmer is a hard A/B flip of the noise phase (3 Hz) like the BK anim; in the wide frame the patch rectangles are visible as steps in the ceiling streaks.
+- Lateral extension is an invention (owner brief): fins every 16 m, the room continues; the original has nothing outside x 0-320.
