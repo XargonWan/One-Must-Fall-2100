@@ -109,3 +109,14 @@ Worst frames and what is wrong:
 Proposed fix (re-fit with tumble starts, then re-run IoU + strip; check the head by eye on the blend, since IoU cannot see it):
 `uv run -q --no-project --with numpy python tools/blender/fit_pose_library_3d.py chronos --moves 9 --frames 9:11,9:13,9:23,9:20,9:10,9:12,9:22,9:0,9:1 --tumble`
 (use only `--moves 22` untouched: no fix needed). Head tuck/hide frames (11,13,20,23) may also need a head-bone `lock`/`prerot` override as for Pyros if the fit still hides it.
+
+## Damage anim 9 re-fit (step 2)
+Command: `fit_pose_library_3d.py chronos --moves 9 --frames 9:11,9:13,9:23,9:20,9:10,9:12,9:22,9:0,9:1,9:17,9:19 --tumble --yaw 45`
+(`--yaw 45` is required: view.json says 65 but the library is stored at 45, and without it the tool drops every other pose; only the 11 listed frames changed, checked against the backup).
+Silhouette IoU before -> after: f11 .505 -> .758, f13 .511 -> .755, f23 .522 -> .668, f20 .563 -> .786, f10 .641 -> .691, f12 .619 -> .758,
+f22 .614 -> .843, f0 .604 -> .715, f1 .621 -> .726, f17 .634 -> .747, f19 .607 -> .730. All 11 improved by > 0.01 and were kept; m9 mean .662 -> .734.
+Connectivity (`har_connectivity.py --hars chronos --all`): floating 0, rest gaps 0, posed bad 0.
+Viewed in strips (colours 2,2,2): f11/f13/f20 now read as the sprite poses (diagonal fall, lying on the back, striding) and the head is a distinct sphere.
+Still weak: f23 (.668; lying, the head sits against the arm and the model is shorter than the sprite), f10 (.691), and lying frames f14/f21
+where the head is small and close to the arms; silhouette IoU cannot judge head pitch. No head-bone override was added.
+Review image: `~/.hermes/cache/scratch/review/chronos_head.png`.
