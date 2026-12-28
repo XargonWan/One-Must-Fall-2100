@@ -8,6 +8,8 @@
 extends Node3D
 
 const PX: float = 0.05
+## Logical px per side beyond x 0..320 that carry arena content (checked 48:9, zoom 0.6 = +-890 px, ARENAS_3D.md); >= 400 required.
+const LATERAL_PX: float = 880.0
 const DIST: float = 40.0
 const EYE_ROW: float = 151.4 # vanishing row of this room (fits wall top/bottom rows 72 / 180 at BACK_Z)
 const FLOOR_Y: float = 0.5 # row 190 at z = 0
@@ -15,7 +17,7 @@ const BACK_Z: float = -14.0 # back wall depth: plane scale 40/54 = 0.741, corner
 const FIN_X: float = 8.0
 const WALL_TOP_ROW: float = 72.0 # back wall / gallery edge, as seen on the default frame
 const CEIL_ROW: float = 29.0 # gallery / ceiling edge at the back wall
-const FIN_NEAR_Z: float = 30.0
+const FIN_NEAR_Z: float = 39.0
 const FIN_NEAR_ROW: float = 15.0 # side-wall top edge at z = 0 (the slope towards the camera lowers the cove)
 
 # TABLES-BEGIN
@@ -266,7 +268,7 @@ func _fins() -> void:
 	var y_near: float = y_zero - slope * FIN_NEAR_Z
 	var ml: ShaderMaterial = _material(SIDEL_ROWS, SIDEL_COLS, 3, "side", -1.0)
 	var mr: ShaderMaterial = _material(SIDER_ROWS, SIDER_COLS, 3, "side", 1.0)
-	for k: int in 3:
+	for k: int in 6:
 		var x: float = FIN_X * float(2 * k + 1)
 		# left fin: face towards +x (the room); right fin mirrored
 		_quad(Vector3(-x, FLOOR_Y, BACK_Z), Vector3(-x, FLOOR_Y, FIN_NEAR_Z), Vector3(-x, y_near, FIN_NEAR_Z), Vector3(-x, y_back, BACK_Z), ml)

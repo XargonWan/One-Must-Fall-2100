@@ -8,6 +8,8 @@
 extends Node3D
 
 const PX: float = 0.05
+## Logical px per side beyond x 0..320 that carry arena content (checked 48:9, zoom 0.6 = +-890 px, ARENAS_3D.md); >= 400 required.
+const LATERAL_PX: float = 880.0
 const DIST: float = 40.0
 const EYE_ROW: float = 100.0 # vanishing row (floor joints / wall-floor lines converge on it)
 const FLOOR_Y: float = 0.5 # row 190 at z = 0
@@ -238,15 +240,15 @@ func _quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, mat: Material) -> Mes
 
 func _floor() -> void:
 	var mat: ShaderMaterial = _material(FLOOR_ROWS, FLOOR_COLS, FLOOR_ROWS, FLOOR_COLS, 0, "floor")
-	_quad(Vector3(-WALL_X - 1.0, FLOOR_Y, 38.0), Vector3(WALL_X + 1.0, FLOOR_Y, 38.0), Vector3(WALL_X + 1.0, FLOOR_Y, BACK_Z), Vector3(-WALL_X - 1.0, FLOOR_Y, BACK_Z), mat)
+	_quad(Vector3(-WALL_X - 1.0, FLOOR_Y, 39.0), Vector3(WALL_X + 1.0, FLOOR_Y, 39.0), Vector3(WALL_X + 1.0, FLOOR_Y, BACK_Z), Vector3(-WALL_X - 1.0, FLOOR_Y, BACK_Z), mat)
 
 
 ## Side walls at x = +-WALL_X from the far end to z = +30, FLOOR_Y .. TOP_Y.
 func _walls() -> void:
 	var ml: ShaderMaterial = _material(WL_ROWS, WL_COLS, TOPL_ROWS, TOPL_COLS, 1, "wl")
 	var mr: ShaderMaterial = _material(WR_ROWS, WR_COLS, WR_ROWS, WR_COLS, 2, "wr")
-	_quad(Vector3(-WALL_X, FLOOR_Y, BACK_Z), Vector3(-WALL_X, FLOOR_Y, 30.0), Vector3(-WALL_X, TOP_Y, 30.0), Vector3(-WALL_X, TOP_Y, BACK_Z), ml)
-	_quad(Vector3(WALL_X, FLOOR_Y, 30.0), Vector3(WALL_X, FLOOR_Y, BACK_Z), Vector3(WALL_X, TOP_Y, BACK_Z), Vector3(WALL_X, TOP_Y, 30.0), mr)
+	_quad(Vector3(-WALL_X, FLOOR_Y, BACK_Z), Vector3(-WALL_X, FLOOR_Y, 39.0), Vector3(-WALL_X, TOP_Y, 39.0), Vector3(-WALL_X, TOP_Y, BACK_Z), ml)
+	_quad(Vector3(WALL_X, FLOOR_Y, 39.0), Vector3(WALL_X, FLOOR_Y, BACK_Z), Vector3(WALL_X, TOP_Y, BACK_Z), Vector3(WALL_X, TOP_Y, 39.0), mr)
 
 
 ## Far end: sky (blue, streaked) above the black rim whose five spikes point up.

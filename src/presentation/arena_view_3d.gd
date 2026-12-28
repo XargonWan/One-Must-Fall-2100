@@ -80,7 +80,58 @@ static func draw_guides(ci: CanvasItem) -> void:
 		ci.draw_rect(r, GUIDE_COLOR)
 
 
-func setup(parent: Node, id: int) -> bool:
+## Letterbox scale of the 320x200 logical frame in a window of `win` px: min(w/320, h/200). The
+## playfield keeps this scale (height-defined whenever the window is wider than 1.6:1).
+static func fit_scale(win: Vector2) -> float:
+	return minf(win.x / 320.0, win.y / 200.0)
+
+
+## The whole WINDOW in logical px (320x200 centred by `fit_scale`; wider windows add lateral logical
+## space, 4:3 adds vertical), mapped back through the dynamic camera's world transform `xf`
+## (logical -> logical) into the camera's pre-transform space. The 3D layers are drawn over this rect.
+static func window_rect(win: Vector2, xf: Transform2D = Transform2D.IDENTITY) -> Rect2:
+	var s: float = fit_scale(win)
+	var w: Rect2 = Rect2(-(win - Vector2(320, 200) * s) * 0.5 / s, win / s)
+	return xf.affine_inverse() * w
+
+
+## Pixel budget: phones keep (at most) 1.2x the old 1280x800 pixel count once the window has more
+## than 1.5x that count; `render_scale` (Settings video/render_scale, 0.25..1) applies on top.
+const BASE_PIXELS: float = 1280.0 * 800.0
+const BUDGET_TRIGGER: float = 1.5
+const BUDGET_MAX: float = 1.2
+
+
+## SubViewport size for a window: the window itself, shrunk (aspect kept) under the phone budget.
+static func viewport_size(win: Vector2, render_scale: float = 1.0, budget: bool = false) -> Vector2i:
+	var f: float = 1.0
+	var px: float = win.x * win.y
+	if budget and px > BASE_PIXELS * BUDGET_TRIGGER:
+		var eff: float = px * render_scale * render_scale
+		if eff > BASE_PIXELS * BUDGET_MAX:
+			f = sqrt(BASE_PIXELS * BUDGET_MAX / eff)
+	return Vector2i(maxi(2, roundi(win.x * f)), maxi(2, roundi(win.y * f)))
+
+
+## True on phones (or `--arena3d-budget` for desktop tests).
+static func budget_active(args: PackedStringArray = OS.get_cmdline_user_args()) -> bool:
+	return OS.has_feature("mobile") or args.has("--arena3d-budget")
+
+
+## Resizes the viewport (window changes; no-op when equal).
+func resize(win: Vector2) -> void:
+	if viewport == null:
+		return
+	var rs: float = 1.0
+	var st: Node = SettingsRef.node()
+	if st != null:
+		rs = clampf(int(st.get_value("video/render_scale")) / 100.0, 0.25, 1.0)
+	var px: Vector2i = viewport_size(win, rs, budget_active())
+	if viewport.size != px:
+		viewport.size = px
+
+
+func setup(parent: Node, id: int, win: Vector2 = Vector2(320 * SCALE, 200 * SCALE)) -> bool:
 	if not has_scene(id):
 		return false
 	arena_id = id
@@ -104,6 +155,7 @@ func setup(parent: Node, id: int) -> bool:
 	camera.near = NEAR
 	camera.far = FAR
 	viewport.add_child(camera)
+	resize(win)
 	set_view(Rect2(0, 0, 320, 200))
 	return true
 

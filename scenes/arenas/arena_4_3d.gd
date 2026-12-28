@@ -5,6 +5,8 @@
 extends Node3D
 
 const PX: float = 0.05
+## Logical px per side beyond x 0..320 that carry arena content (checked 48:9, zoom 0.6 = +-890 px, ARENAS_3D.md); >= 400 required.
+const LATERAL_PX: float = 880.0
 const DIST: float = 40.0
 const EYE_ROW: float = 92.0 # horizon row of the 2D original
 const FLOOR_Y: float = 0.5 # row 190

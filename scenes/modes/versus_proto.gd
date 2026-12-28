@@ -317,6 +317,8 @@ func _process(delta: float) -> void:
 			crowd.st.on_health(float(sim.hars[0].health) / maxf(1.0, sim.hars[0].health_max),
 				float(sim.hars[1].health) / maxf(1.0, sim.hars[1].health_max))
 		var won: int = sim.winner if sim.over and sim.winner >= 0 and sim.winner < 2 else -1
+		if arena3d != null:
+			DynCamera.win_half_x = size.x / (2.0 * ArenaView3D.fit_scale(size))
 		dyncam.step(delta, Vector2(sim.hars[0].px(), sim.hars[0].py()), Vector2(sim.hars[1].px(), sim.hars[1].py()),
 			won, bool(Settings.get_value("gameplay/dynamic_camera")), int(Settings.get_value("gameplay/camera_speed")))
 		if _arena3d_zoom > 0.0: # dev: fixed frame (wide when < 1)
@@ -596,11 +598,33 @@ func _ensure_arena3d() -> void:
 	if arena3d != null or not _arena3d_on or not ArenaView3D.has_scene(arena):
 		return
 	arena3d = ArenaView3D.new()
-	if not arena3d.setup(self, arena):
+	if not arena3d.setup(self, arena, size):
 		arena3d = null
 		return
-	DynCamera.extra_x = 80.0 # lateral extension is only visible with 3D arenas
+	DynCamera.extra_x = ARENA3D_EXTRA_X # the 3D arena has content beyond the 320 px BK (docs/design/ARENAS_3D.md)
 	DynCamera.min_zoom = minf(0.6, _arena3d_zoom) if _arena3d_zoom > 0.0 else 1.0
+
+
+## Lateral content of every 3D arena beyond x 0..320 (logical px, each side): the camera window may
+## travel until its edge reaches -400 / 720.
+const ARENA3D_EXTRA_X: float = 400.0
+
+
+## Rect (pre-transform logical px) the 3D layers are drawn over: the WHOLE window for a 3D arena
+## (any aspect), the dynamic camera's 320x200 frame for the 2D BK.
+func _view_rect() -> Rect2:
+	if arena3d != null and phase == PHASE_FIGHT and not _cap_hide:
+		return ArenaView3D.window_rect(size, dyncam.transform())
+	return _world_rect()
+
+
+## Window-sized 3D layers (arena + HAR viewport) when the 3D arena is active.
+func _fit_3d_viewports() -> void:
+	if arena3d == null:
+		return
+	arena3d.resize(size)
+	if view3d != null:
+		view3d.resize(arena3d.viewport.size)
 
 
 func _update_3d() -> void:
@@ -749,7 +773,8 @@ func _draw() -> void:
 		announce_hd.begin(Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale()))
 		announce_hd.queue_redraw()
 	if arena3d != null and phase == PHASE_FIGHT:
-		var avis: Rect2 = _world_rect()
+		var avis: Rect2 = _view_rect()
+		_fit_3d_viewports()
 		arena3d.set_view(avis)
 		draw_texture_rect(arena3d.viewport.get_texture(), avis, false)
 	elif bg_tex != null:
@@ -927,7 +952,7 @@ func _draw_world() -> void:
 			_draw_object(o, true)
 	# HARs in list order, projectiles/effects on top
 	if view_mode != VIEW_SPRITES and view3d != null:
-		var vis: Rect2 = _world_rect()
+		var vis: Rect2 = _view_rect()
 		if _ci == self: # capture replays the frame's 3D texture at its world rect
 			view3d.set_view(vis)
 		_ci.draw_texture_rect(view3d.viewport.get_texture(), vis, false)
@@ -956,7 +981,7 @@ func _draw_world() -> void:
 ## Screen-fixed layer: pillarbox, announcements, HUD, debug.
 func _draw_overlay() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if _world_xf() != Transform2D.IDENTITY: # zoomed world spills past the 320x200 box: keep the pillarbox clean
+	if arena3d == null and _world_xf() != Transform2D.IDENTITY: # zoomed world spills past the 320x200 box: keep the pillarbox clean
 		var o: Vector2 = _origin()
 		var e: Vector2 = o + BASE * _scale()
 		draw_rect(Rect2(0, 0, o.x, size.y), Color.BLACK)

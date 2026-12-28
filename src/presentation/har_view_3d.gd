@@ -249,6 +249,13 @@ func set_view(vis: Rect2) -> void:
 	camera.position = Vector3((c.x - 160.0) * PX, (200.0 - c.y) * PX, 40)
 
 
+## Window-sized viewport for the full-window 3D arena (ArenaView3D.viewport_size); the ortho camera
+## keeps its HEIGHT (KEEP_HEIGHT), so a wider viewport only reveals more lateral world.
+func resize(px: Vector2i) -> void:
+	if viewport != null and viewport.size != px:
+		viewport.size = px
+
+
 func free_view() -> void:
 	if viewport != null:
 		viewport.get_parent().remove_child(viewport)

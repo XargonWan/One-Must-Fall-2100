@@ -91,6 +91,57 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 - Second 3D viewport costs one extra full-res pass; for low-end devices render it at 1/2 scale
   (it is a soft background) and upsample.
 
+## 4b. Viewport model: the 3D arena fills the whole window (owner request)
+
+Before: the arena SubViewport was 1280x800 (4 px per logical px) drawn into the centred 320x200 box, so any
+window wider than 1.6:1 showed black pillarbars (20:9 phone: arena only in x 336..2064 of 2400). Now:
+
+- Scale = `ArenaView3D.fit_scale(win) = min(W/320, H/200)`: **height-defined for every window at or wider than
+  1.6:1**, so the playfield (floor row 190 = 95 % of the height, walls x 20/300, fighter size) has the same size
+  and position relative to the screen height at every aspect. Narrower windows (4:3, square, portrait) scale
+  by width so the 320 columns always fit; they gain rows above/below (arena content continues, centred).
+- `ArenaView3D.window_rect(win, world_xf)` = the whole window expressed in logical px (320x200 centred), mapped back
+  through the dynamic camera transform. Both 3D layers (arena frustum camera and the HAR ortho camera, both
+  KEEP_HEIGHT with `size = rect.height`) render exactly that rect into SubViewports of **window size**, and
+  `versus_proto` draws the textures over it. Width follows the aspect; nothing else changes, so HARs and arena share
+  one mapping (unit test: arena vs HAR screen position < 0.01 px at 16:10..32:9, zoom 0.72/1/1.25).
+- Dynamic camera: with a 3D arena `DynCamera.extra_x = 400` and `DynCamera.win_half_x` (half the visible width at
+  zoom 1) let the *window* travel until its edge reaches x = -400 / 720; the centre follows the fighters (who stay
+  inside walls 20..300), so the camera can reach the walls at any aspect. 2D arenas keep the BK-only clamp and the
+  320x200 letterbox exactly as before (the pillarbox is only drawn on that path).
+- HUD (fight + training INPUT / HIT INFO) is unchanged and draws over the lateral arena; the two training panels got
+  a darker backing (alpha 0.82) so they read over bright walls.
+
+| window | aspect | visible logical width at zoom 1 | lateral extension per side | overlay worst offset (arena 0 / 1) |
+|--------|--------|---------------------------------|----------------------------|------------------------------------|
+| 1280x800 | 16:10 | 320 | 0 | 0.00 px |
+| 1024x768 | 4:3 | 320 (visible height 240 rows) | 0 (+20 rows above/below) | 0.16 px |
+| 1920x1080 | 16:9 | 355 | 17 | (unit test only) |
+| 2400x1080 | 20:9 | 444 | 62 | 0.09 px |
+| 2560x1080 | 21:9 | 473 | 76 | 0.09 px |
+| 3840x1080 | 32:9 | 711 | 195 | 0.09 px (arenas 0-4 all PASS) |
+
+(0.09 px = the 1 px rounding of the 3D marker on the cyan mask; all numbers PASS <= 1 px.) Overlay at other
+sizes: `arena_overlay.py ref.png shot.png out.png WxH`.
+
+### Required lateral content (every arena, per side, logical px beyond x 0..320)
+Widest game view: 32:9 (+195 px) at zoom 1.0; zoom-out dev flag 0.72 -> +195 / 0.72 + 80 camera travel (~+350).
+Rule: **>= 400 px per side** (window may travel to -400 / 720). Each `arena_N_3d.gd` declares `LATERAL_PX` (880) and a
+unit test checks it. Verified by eye at 48:9 (5760x1080) zoom 0.6 = +-890 px: arenas 2, 3, 4 continue to the frame
+edge; arena 0 got 6 fins per side with the near end at z = 39 (was 3 fins ending at z 30, a step at ~+480 px) and arena 1
+walls/floor now run to z = 39 (they ended at z 30/38, black beyond ~+530 px). Arena 1 stays a dark tunnel by design:
+its black is the original's wall tone, not a void. Looked at: 5 arenas at 21:9 and 32:9 with HUD (zoom 1.0), at 32:9 without HUD at zoom 1.0 and 0.72,
+at 48:9 zoom 0.6 (arena 0 + 1 re-checked after the fix); 20:9 only arena 0 (training, phone size) and 4:3 only arena 0.
+No seams or repeats noticed beyond the original's own tiling.
+
+### Pixel budget (phones)
+The old viewport was 1280x800 = 1.02 Mpx. Now both 3D viewports are window-sized (2400x1080 = 2.6 Mpx; two of them:
+arena + fighters). On mobile (`OS.has_feature("mobile")`, or `--arena3d-budget` for desktop tests) a window above
+1.5x the old pixel count shrinks the viewports (aspect kept) so `pixels * render_scale^2 <= 1.2 x 1280x800`
+(`ArenaView3D.viewport_size`). Android LOW keeps render scale 75 % and MSAA off: 2400x1080 -> 2204x992 viewports
+(2.19 Mpx) -> 1.23 Mpx rendered per layer (= 1.2x the old frame). Desktop renders the native window size (1920x1080 = 2x the old pixels; the scene is
+unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (no device here).
+
 ## 5. Overlay / verification tooling
 
 - `--arena-guides` (2D magenta 1 px guides at wall x 20/300, floor row 190, corner squares) and

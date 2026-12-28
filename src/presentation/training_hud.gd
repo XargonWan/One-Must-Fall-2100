@@ -5,6 +5,8 @@ class_name TrainingHud
 extends RefCounted
 
 const A = preload("res://src/simulation/arena_const.gd")
+## Darker backing for the side panels: they now sit over the lateral 3D arena (any wall brightness) instead of black bars.
+const BACKING: Color = Color(0.02, 0.07, 0.05, 0.82)
 
 
 ## numpad direction (1-9, 5 = none) of a held bitmask.
@@ -78,7 +80,7 @@ static func _draw_inputs(ci: CanvasItem, r: Rect2, s: float, t: TrainingSession,
 	var head_h: float = 72.0 * s
 	var rows: int = mini(t.history.size(), max_rows)
 	r.size.y = head_h + row_h * rows + 10.0 * s
-	HoloUi.panel(ci, r, s, "INPUT")
+	HoloUi.panel(ci, r, s, "INPUT", HoloUi.GREEN, BACKING)
 	# live pad: arrow + P/K chips
 	var c: Vector2 = Vector2(r.position.x + 44.0 * s, r.position.y + 50.0 * s)
 	var held: int = t.held_now
@@ -116,7 +118,7 @@ static func _draw_info(ci: CanvasItem, pos: Vector2, s: float, t: TrainingSessio
 	]
 	var row_h: float = 24.0 * s
 	var r: Rect2 = Rect2(pos, Vector2(232.0 * s, 56.0 * s + row_h * lines.size()))
-	HoloUi.panel(ci, r, s, "HIT INFO", HoloUi.P2)
+	HoloUi.panel(ci, r, s, "HIT INFO", HoloUi.P2, BACKING)
 	for i: int in lines.size():
 		var y: float = r.position.y + 52.0 * s + row_h * i
 		var big: bool = i == 0

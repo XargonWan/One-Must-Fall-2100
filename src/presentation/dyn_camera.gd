@@ -65,12 +65,17 @@ static func win_frame(pw: Vector2) -> Array:
 ## `min_zoom` < 1 allows a wide frame. Defaults (0 / 1) keep the 2D behaviour exactly.
 static var extra_x: float = 0.0
 static var min_zoom: float = 1.0
+## Half the visible width in logical px at zoom 1 once the 3D arena fills the whole window
+## (160 = the 320 frame; 355 at 32:9). Only used while extra_x > 0.
+static var win_half_x: float = 160.0
 
 
-## Keeps the visible rect (BASE / z around c) inside the BK (plus `extra_x` laterally).
+## Keeps the visible rect (BASE / z around c; the whole window with a 3D arena) inside the BK
+## (plus `extra_x` laterally: the 3D arena's lateral content).
 static func clamp_center(c: Vector2, z: float) -> Vector2:
 	var half: Vector2 = BASE * 0.5 / maxf(z, min_zoom)
-	return Vector2(_clamp_axis(c.x, half.x - extra_x, BASE.x - half.x + extra_x), _clamp_axis(c.y, half.y, BASE.y - half.y))
+	var hx: float = (maxf(win_half_x, BASE.x * 0.5) if extra_x > 0.0 else BASE.x * 0.5) / maxf(z, min_zoom)
+	return Vector2(_clamp_axis(c.x, hx - extra_x, BASE.x - hx + extra_x), _clamp_axis(c.y, half.y, BASE.y - half.y))
 
 
 static func _clamp_axis(v: float, lo: float, hi: float) -> float:
