@@ -9,16 +9,22 @@ const DIST: float = 40.0
 const EYE_ROW: float = 92.0 # horizon row of the 2D original
 const FLOOR_Y: float = 0.5 # row 190
 
-## Sampled colours (sRGB hex of the original, row averages): sky rows, sand lights/darks.
-const SKY_ROWS: Array = [0, 24, 40, 48, 56, 64, 80, 88, 92]
-const SKY_COLS: Array[String] = ["#fc8f36", "#f87d33", "#e45f25", "#d7491b", "#c8370e", "#f89451", "#f7a269", "#f39860", "#f6c685"]
-const SAND_LIGHT: String = "#efc755"
-const SAND_MID: String = "#c8a449"
-const SAND_DARK: String = "#ac8d3d"
-const SAND_SHADOW: String = "#82611c"
-const HAZE: String = "#eacd84"
-const SUN_GLOW: String = "#fff1c0"
-const CHAIN_DARK: String = "#4a4b52"
+## Colour tables: hex NUMBERS measured on the original frame (tools: measure script M, region table in
+## docs/design/ARENAS_3D.md); no original pixel is stored. Sky: row means (all columns above the cloud
+## band's lower edge, outer columns below it so the central sun glow is added by the shader). Ground: row
+## means of the sand columns free of fighters, every 3rd row from the horizon down.
+const SKY_ROWS: Array = [0.0, 3.0, 6.0, 9.0, 12.0, 15.0, 18.0, 21.0, 24.0, 27.0, 30.0, 33.0, 36.0, 39.0, 42.0, 45.0, 48.0, 51.0, 54.0, 57.0, 60.0, 63.0, 66.0, 69.0, 72.0, 75.0, 78.0, 81.0, 84.0, 87.0, 90.0, 91.4, 91.6, 94.0, 97.0, 100.0, 103.0]
+const SKY_COLS: Array[String] = ["#fc8e35", "#fc8c35", "#fb8a34", "#fb8834", "#fb8734", "#fb8634", "#fa8434", "#f98034", "#f97d34", "#f87834", "#f57032", "#f16a30", "#ea6529", "#e06020", "#e05a21", "#d84e1a", "#d44919", "#cc3c13", "#c7370d", "#d54319", "#f46f31", "#f97e34", "#fa8435", "#fc8c38", "#fc923c", "#fd9541", "#fd903a", "#fc8e3c", "#fc8b39", "#fa8436", "#ee883a", "#ee883a", "#f8cf6e", "#f5cf70", "#caa750", "#d6b255", "#d3af54"]
+const GROUND_ROWS: Array = [93, 96, 99, 102, 105, 108, 111, 114, 117, 120, 123, 126, 129, 132, 135, 138, 141, 144, 147, 150, 153, 156, 159, 162, 165, 168, 171, 174, 177, 180, 183, 186, 189, 192, 195, 198]
+const GROUND_COLS: Array[String] = ["#f8cf6e", "#e1bd64", "#bd9c45", "#e3bd5a", "#be9c48", "#d6b35d", "#e2b951", "#d9b14b", "#e6c268", "#c7a243", "#d9b24b", "#c5a040", "#b18e35", "#c19d3e", "#bf9b3e", "#927125", "#be993f", "#e9c052", "#e3ba4f", "#e0b74e", "#d5ae49", "#caa443", "#c49f40", "#bf9a3e", "#bd993d", "#c19c3f", "#c49e41", "#c19c3f", "#c59f41", "#be9a3f", "#c29d40", "#d9b14a", "#cfa846", "#d8af49", "#d5ac48", "#d6ad48"]
+const HAZE: String = "#f8cf6e"
+const SUN_GLOW: String = "#fff9de"
+## Horizontal sky falloff: colour ratio edge/centre measured at the outer 30 px of the left / right edge,
+## per row zone (rows are zone centres); 1.0 at x 52..268.
+const EDGE_ROWS: Array = [12.0, 32.5, 49.5, 64.5, 80.5]
+const EDGE_L: Array = [[1.0, 0.98, 1.0], [1.025, 1.013, 1.111], [1.076, 1.179, 1.563], [0.95, 0.696, 0.867], [0.903, 0.573, 0.663]]
+const EDGE_R: Array = [[0.99, 0.94, 0.99], [0.891, 0.629, 0.583], [0.853, 0.593, 0.039], [0.913, 0.605, 0.738], [0.853, 0.471, 0.463]]
+const CHAIN_DARK: String = "#383838"
 
 const COMMON: String = """
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -29,19 +35,21 @@ float vnoise(vec2 p) {
 float fbm(vec2 p) { float a = 0.5; float s = 0.0; for (int k = 0; k < 4; k++) { s += a * vnoise(p); p *= 2.03; a *= 0.5; } return s; }
 """
 
+const GLOW_W: String = "42.0"
+const GLOW_A: String = "0.2"
 const SKY_SHADER: String = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never;
 uniform float eye_y = 5.4;
-uniform vec3 stops[9];
-uniform float rows[9];
+uniform vec3 stops[SKY_N];
+uniform float rows[SKY_N];
 uniform vec3 glow_col;
 varying vec3 wpos;
 """ + COMMON + """
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 sky(float row) {
 	vec3 c = stops[0];
-	for (int k = 1; k < 9; k++) {
+	for (int k = 1; k < SKY_N; k++) {
 		float t = clamp((row - rows[k - 1]) / (rows[k] - rows[k - 1]), 0.0, 1.0);
 		c = mix(c, stops[k], t * step(rows[k - 1], row));
 	}
@@ -52,21 +60,26 @@ void fragment() {
 	float row = 200.0 - (eye_y + (wpos.y - eye_y) * s) / 0.05;
 	float col = 160.0 + wpos.x * s / 0.05;
 	vec3 c = sky(row);
+	vec3 el = EDGE_L_V[0]; vec3 er = EDGE_R_V[0];
+	for (int k = 1; k < 5; k++) {
+		float t = clamp((row - EDGE_ROWS_V[k - 1]) / (EDGE_ROWS_V[k] - EDGE_ROWS_V[k - 1]), 0.0, 1.0);
+		el = mix(el, EDGE_L_V[k], t);
+		er = mix(er, EDGE_R_V[k], t);
+	}
+	c *= mix(vec3(1.0), el, smoothstep(56.0, 0.0, col)) * mix(vec3(1.0), er, smoothstep(264.0, 320.0, col));
 	// long dark cloud streaks across rows 40-60, stronger to the right (original)
 	float nb = fbm(vec2(col * 0.012 + TIME * 0.004, row * 0.35));
 	float band = exp(-pow((row - 50.0) / 6.0, 2.0)) * (0.45 + 0.55 * smoothstep(60.0, 330.0, col)) * (0.55 + nb);
 	// ragged lower edge + 3 flat tone layers
 	float edge = 55.0 + 4.0 * vnoise(vec2(col * 0.09, 1.0)) + 2.0 * vnoise(vec2(col * 0.4, 5.0));
 	float lay = step(row, edge) * clamp(band * 2.2, 0.0, 1.0);
-	c = mix(c, vec3(0.62, 0.15, 0.04), step(0.25, lay) * 0.8);
-	c = mix(c, vec3(0.45, 0.10, 0.03), step(0.55, lay) * 0.8);
-	c = mix(c, vec3(0.32, 0.07, 0.02), step(0.85, lay) * 0.8);
+	c *= 1.0 + 0.05 * (step(0.25, lay) + step(0.55, lay) - 2.0 * step(0.85, lay)); // 3 flat tone layers
 	float thin = exp(-pow((row - 78.0) / 1.4, 2.0)) * smoothstep(0.55, 0.8, vnoise(vec2(col * 0.02, 3.0)));
-	c = mix(c, vec3(0.80, 0.25, 0.10), thin * 0.5);
+	c = mix(c, c * 0.93, thin);
 	// sun glow just above the horizon
-	float g1 = exp(-pow((col - 162.0) / 80.0, 2.0) - pow((row - 92.0) / 20.0, 2.0));
-	float g2 = exp(-pow((col - 162.0) / 26.0, 2.0) - pow((row - 91.0) / 6.0, 2.0));
-	c += glow_col * (g1 * 0.55 + g2 * 0.7);
+	float g1 = exp(-pow((col - 162.0) / GLOW_W, 2.0) - pow((row - 92.0) / 20.0, 2.0));
+	float g2 = exp(-pow((col - 162.0) / 40.0, 2.0) - pow((row - 91.0) / 9.0, 2.0));
+	c = mix(c, glow_col, clamp(g1 * GLOW_A + g2 * 1.25, 0.0, 1.0));
 	ALBEDO = clamp(c, 0.0, 1.0);
 }
 """
@@ -86,18 +99,21 @@ void fragment() {
 }
 """
 
+const RELIEF: String = "0.6"
+const WARP: String = "0.8"
 const GROUND_SHADER: String = """
 shader_type spatial;
 render_mode unshaded;
-uniform vec3 c_light; uniform vec3 c_mid; uniform vec3 c_dark; uniform vec3 c_shadow; uniform vec3 c_haze;
+uniform vec3 g_cols[GN];
+uniform float g_rows[GN];
+uniform float eye_y = 5.4;
 varying vec3 wpos;
 """ + COMMON + """
 float height(vec2 p) {
-	// dunes: long ridges along x, flat on the play plane (z > -9)
+	// low dune relief along x, flat on the play plane (z > -9); the tone bands carry the look
 	float ramp = smoothstep(-9.0, -60.0, p.y);
 	float d = fbm(vec2(p.x * 0.010, p.y * 0.045)) * 2.0 - 1.0;
-	float d2 = fbm(vec2(p.x * 0.030 + 7.0, p.y * 0.12)) * 2.0 - 1.0;
-	return ramp * (d * 7.0 + d2 * 1.6) * clamp(-p.y * 0.012, 0.15, 1.6);
+	return ramp * d * RELIEF * clamp(-p.y * 0.012, 0.15, 1.6);
 }
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -105,25 +121,44 @@ void vertex() {
 	wpos = w;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 }
+vec3 tone(float row) {
+	vec3 c = g_cols[0];
+	for (int k = 1; k < GN; k++) {
+		float t = clamp((row - g_rows[k - 1]) / (g_rows[k] - g_rows[k - 1]), 0.0, 1.0);
+		c = mix(c, g_cols[k], t * step(g_rows[k - 1], row));
+	}
+	return c;
+}
 void fragment() {
 	vec2 p = wpos.xz;
-	float e = 0.6;
-	float h0 = height(p);
-	vec3 n = normalize(vec3(height(p - vec2(e, 0.0)) - height(p + vec2(e, 0.0)), 2.0 * e, height(p - vec2(0.0, e)) - height(p + vec2(0.0, e)) ));
-	vec3 L = normalize(vec3(0.05, 0.28, -1.0)); // low sun behind the dunes
-	float lit = clamp(dot(n, L) * 2.4 + 0.3, 0.0, 1.0);
+	// dune faces are bands of constant depth (the original's stepped dune faces): the tone table is read
+	// at the row this point has on the default frame, with the band edges warped along x.
+	float s = 40.0 / (40.0 - wpos.z);
+	float row = 200.0 - (eye_y + (wpos.y - eye_y) * s) / 0.05;
+	row += (vnoise(vec2(p.x * 0.02, p.y * 0.05)) - 0.5) * WARP * clamp(-p.y * 0.05, 0.0, 1.0);
+	vec3 c = tone(clamp(row, g_rows[0], g_rows[GN - 1]));
+	float gcol = 160.0 + wpos.x * s / 0.05;
+	float sun = exp(-pow((gcol - 162.0) / 34.0, 2.0) - pow((row - 93.0) / 6.0, 2.0));
+	c = mix(c, GLOW_RGB, clamp(sun * 1.0, 0.0, 1.0));
 	float rip = vnoise(vec2(p.x * 0.35, p.y * 2.2)) * 0.5 + vnoise(vec2(p.x * 0.9, p.y * 6.0)) * 0.5;
-	float v = clamp(lit + (rip - 0.5) * 0.06, 0.0, 1.0);
-	// flat bands with hard terminators (like the original's stepped dune faces)
-	vec3 c = c_shadow;
-	c = mix(c, c_dark, step(0.28, v));
-	c = mix(c, c_mid, step(0.52, v));
-	c = mix(c, c_light, step(0.78, v));
-	float dist = max(0.0, -wpos.z);
-	c = mix(c, c_haze, 1.0 - exp(-dist * 0.0038));
+	c *= 1.0 + (rip - 0.5) * 0.05;
 	ALBEDO = c;
 }
 """
+
+
+static func _vec3_arr(a: Array) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for v: Array in a:
+		parts.append("vec3(%f, %f, %f)" % [v[0], v[1], v[2]])
+	return "vec3[%d](%s)" % [a.size(), ", ".join(parts)]
+
+
+static func _float_arr(a: Array) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for v: float in a:
+		parts.append("%f" % v)
+	return "float[%d](%s)" % [a.size(), ", ".join(parts)]
 
 
 static func col(hex: String) -> Color:
@@ -165,7 +200,7 @@ func _sky() -> void:
 	m.position = Vector3(0, 0, -600)
 	var sm: ShaderMaterial = ShaderMaterial.new()
 	var sh: Shader = Shader.new()
-	sh.code = SKY_SHADER
+	sh.code = SKY_SHADER.replace("SKY_N", str(SKY_ROWS.size())).replace("EDGE_L_V", _vec3_arr(EDGE_L)).replace("EDGE_R_V", _vec3_arr(EDGE_R)).replace("EDGE_ROWS_V", _float_arr(EDGE_ROWS)).replace("GLOW_W", GLOW_W).replace("GLOW_A", GLOW_A)
 	sm.shader = sh
 	var stops: PackedVector3Array = PackedVector3Array()
 	var rows: PackedFloat32Array = PackedFloat32Array()
@@ -177,7 +212,7 @@ func _sky() -> void:
 	sm.set_shader_parameter("rows", rows)
 	sm.set_shader_parameter("eye_y", (200.0 - EYE_ROW) * PX)
 	var g: Color = col(SUN_GLOW)
-	sm.set_shader_parameter("glow_col", Vector3(g.r, g.g, g.b) * 0.6)
+	sm.set_shader_parameter("glow_col", Vector3(g.r, g.g, g.b))
 	m.material_override = sm
 	add_child(m)
 
@@ -192,11 +227,18 @@ func _ground() -> void:
 	m.position = Vector3(0, FLOOR_Y, -330) # spans z -680 .. +20, x +-700
 	var sm: ShaderMaterial = ShaderMaterial.new()
 	var sh: Shader = Shader.new()
-	sh.code = GROUND_SHADER
+	var gl: Color = col(SUN_GLOW)
+	sh.code = GROUND_SHADER.replace("GLOW_RGB", "vec3(%f, %f, %f)" % [gl.r, gl.g, gl.b]).replace("GN", str(GROUND_ROWS.size())).replace("RELIEF", RELIEF).replace("WARP", WARP)
 	sm.shader = sh
-	for k: Array in [["c_light", SAND_LIGHT], ["c_mid", SAND_MID], ["c_dark", SAND_DARK], ["c_shadow", SAND_SHADOW], ["c_haze", HAZE]]:
-		var c: Color = col(k[1])
-		sm.set_shader_parameter(k[0], Vector3(c.r, c.g, c.b))
+	var gc: PackedVector3Array = PackedVector3Array()
+	var gr: PackedFloat32Array = PackedFloat32Array()
+	for i: int in GROUND_ROWS.size():
+		var c: Color = col(GROUND_COLS[i])
+		gc.append(Vector3(c.r, c.g, c.b))
+		gr.append(float(GROUND_ROWS[i]))
+	sm.set_shader_parameter("g_cols", gc)
+	sm.set_shader_parameter("g_rows", gr)
+	sm.set_shader_parameter("eye_y", (200.0 - EYE_ROW) * PX)
 	m.material_override = sm
 	m.custom_aabb = AABB(Vector3(-700, -20, -350), Vector3(1400, 60, 700))
 	add_child(m)
@@ -219,12 +261,12 @@ func _dust() -> void:
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.2
 	var qm: QuadMesh = QuadMesh.new()
-	qm.size = Vector2(0.12, 0.05)
+	qm.size = Vector2(0.3, 0.09)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var dc: Color = col(SAND_LIGHT)
+	var dc: Color = col(GROUND_COLS[GROUND_COLS.size() - 1]).lightened(0.25)
 	dc.a = 0.45
 	mat.albedo_color = dc
 	qm.material = mat
@@ -255,7 +297,7 @@ func _chains() -> void:
 	mesh.radial_segments = 14
 	mesh.rings = 8
 	for side: int in 2:
-		for i: int in 15:
+		for i: int in 22:
 			var t: float = float(i) / 9.0 # 0..1 = visible part, beyond = outside the 320 frame
 			var px: float = 47.0 - 47.0 * t * 1.0
 			var row: float = 158.0 + 42.0 * t
@@ -263,7 +305,7 @@ func _chains() -> void:
 				px = 320.0 - px
 			var fp: Array = floor_point(px, row)
 			var s: float = fp[1]
-			var rad_px: float = 3.4 + 2.4 * t
+			var rad_px: float = 4.0 + 2.8 * t
 			var r: float = rad_px * PX / s
 			var mi: MeshInstance3D = MeshInstance3D.new()
 			mi.mesh = mesh

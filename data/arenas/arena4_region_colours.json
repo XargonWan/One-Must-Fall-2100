@@ -1,0 +1,132 @@
+{
+ "_note": "Arena 4 region mean colours (hex numbers only, no pixels): hex2d = 1280x800 frame of the 2D original, hex3d = the 3D arena at the same default frame, measured by the dev measure script M (docs/design/ARENAS_3D.md). Rows are logical rows; sand/dune rows use the fighter-free columns 52-78 and 242-268.",
+ "limit": 6.0,
+ "regions": {
+  "sky_top": {
+   "rows": [
+    0,
+    24
+   ],
+   "hex2d": "#fb8734",
+   "hex3d": "#fa8533",
+   "delta": [
+    -0.6,
+    -2.1,
+    -1.4
+   ]
+  },
+  "cloud_band": {
+   "rows": [
+    36,
+    60
+   ],
+   "hex2d": "#db511e",
+   "hex3d": "#dd4f19",
+   "delta": [
+    2.4,
+    -2.0,
+    -5.1
+   ]
+  },
+  "sky_horizon": {
+   "rows": [
+    72,
+    88
+   ],
+   "hex2d": "#f17636",
+   "hex3d": "#f37b34",
+   "delta": [
+    1.3,
+    5.0,
+    -2.4
+   ]
+  },
+  "sun": {
+   "rows": [
+    84,
+    96
+   ],
+   "hex2d": "#fff7da",
+   "hex3d": "#fef5d8",
+   "delta": [
+    -0.3,
+    -2.3,
+    -2.5
+   ]
+  },
+  "dune1": {
+   "rows": [
+    93,
+    108
+   ],
+   "hex2d": "#d4b057",
+   "hex3d": "#d3b056",
+   "delta": [
+    -0.8,
+    -0.8,
+    -0.8
+   ]
+  },
+  "dune2": {
+   "rows": [
+    109,
+    122
+   ],
+   "hex2d": "#dbb553",
+   "hex3d": "#d9b352",
+   "delta": [
+    -2.4,
+    -2.4,
+    -1.4
+   ]
+  },
+  "dune3": {
+   "rows": [
+    123,
+    139
+   ],
+   "hex2d": "#ba963a",
+   "hex3d": "#b89539",
+   "delta": [
+    -1.5,
+    -0.9,
+    -1.0
+   ]
+  },
+  "dune4": {
+   "rows": [
+    140,
+    149
+   ],
+   "hex2d": "#d9b24b",
+   "hex3d": "#dbb34c",
+   "delta": [
+    1.8,
+    1.4,
+    0.8
+   ]
+  },
+  "sand_floor": {
+   "rows": [
+    150,
+    199
+   ],
+   "hex2d": "#caa443",
+   "hex3d": "#c8a243",
+   "delta": [
+    -1.7,
+    -1.4,
+    -0.7
+   ]
+  },
+  "chains": {
+   "hex2d": "#333433",
+   "hex3d": "#373736",
+   "delta": [
+    4.1,
+    3.1,
+    3.6
+   ]
+  }
+ }
+}

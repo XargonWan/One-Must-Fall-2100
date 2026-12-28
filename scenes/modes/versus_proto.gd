@@ -48,6 +48,7 @@ var view_banner: float = 0.0
 var view3d: HarView3D
 var arena3d: ArenaView3D # --arena3d=on: 3D arena backdrop instead of the BK picture (default OFF)
 var _arena3d_on: bool = false
+var _no_hud: bool = false # dev --no-hud: skip the fight HUD (arena colour measurements)
 var _guides: bool = false # dev --arena-guides: 1 px magenta playfield guides (walls 20/300, floor 190, corners) for overlay checks
 var _arena3d_zoom: float = 0.0 # dev --arena3d-zoom=Z: fixed wide/zoom frame to show the lateral extension
 var har_fx: HarFx # 3D particle effects of special moves/projectiles (data/hars/effects.json)
@@ -123,6 +124,8 @@ func _ready() -> void:
 			autostart = true
 		elif a == "--arena3d-zoom" or a.begins_with("--arena3d-zoom="):
 			_arena3d_zoom = a.get_slice("=", 1).to_float() if "=" in a else 0.8
+		elif a == "--no-hud":
+			_no_hud = true
 		elif a == "--arena-guides":
 			_guides = true
 		elif a == "--versus-3d":
@@ -964,7 +967,8 @@ func _draw_overlay() -> void:
 	for o: SimObject in sim.objects:
 		if o is Announcement:
 			_draw_object(o, false) # RENDER_LAYER_TOP
-	_draw_hud()
+	if not _no_hud:
+		_draw_hud()
 	if debug:
 		_draw_debug()
 	if view_banner > 0.0:

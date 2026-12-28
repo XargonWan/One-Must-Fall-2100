@@ -114,10 +114,42 @@ Row/pixel numbers for each arena are measured when that arena is built (checklis
 
 | id | state |
 |----|-------|
-| 4  | done (needs owner approval): polish pass - stepped flat-shaded dune bands, darker 3-layer ragged cloud band, toon chain spheres with highlight, 36-particle dust, Settings row ARENA 3D. Region-colour table against the original NOT yet measured (see ROADMAP note). |
+| 4  | **prototype polished: measured colours, awaiting owner approval.** Colours measured against a 1280x800 frame of the 2D original (default frame, no HUD): every region mean within 6/255 per channel (table below, `data/arenas/arena4_region_colours.json`, checked by `test_arena_3d.gd`). Camera match re-verified: 7 guides 0.00 px at the default frame. |
 | 0-3 | not started |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
 geometry, big textured walls), arena 1 ~ 1.5 days (tunnel, pipes, light), arena 3 ~ 1.5 days (hall, columns,
 dotted floor, 3 palettes), arena 2 ~ 2 days (scaffolding, ladders, rails, many thin props, night sky).
 Arena 4 polish (dune relief, cloud streaks, chain shading, dust animation) ~ 0.5 day.
+
+### Arena 4 measured colours (default frame, 1280x800, fighter-free columns, hex = region mean)
+
+Measured with the dev measure script M (not committed: it reads the original frame; the committed result is the
+hex table in `data/arenas/arena4_region_colours.json`). Frames: `--arena3d=off|on --arena3d-zoom=1.0 --no-hud`
+(`--no-hud` hides the fight HUD for measurement and for inspecting the cloud band).
+
+| region (logical rows) | 2D original | 3D | delta R/G/B |
+|---|---|---|---|
+| sky top (0-24) | #fb8734 | #fa8533 | -0.6 -2.1 -1.4 |
+| cloud band (36-60) | #db511e | #dd4f19 | +2.4 -2.0 -5.1 |
+| sky horizon (72-88, outer columns) | #f17636 | #f37b34 | +1.3 +5.0 -2.4 |
+| sun (84-96, x 135-185) | #fff7da | #fef5d8 | -0.3 -2.3 -2.5 |
+| dune 1 (93-108) | #d4b057 | #d3b056 | -0.8 -0.8 -0.8 |
+| dune 2 (109-122) | #dbb553 | #d9b352 | -2.4 -2.4 -1.4 |
+| dune 3 (123-139) | #ba963a | #b89539 | -1.5 -0.9 -1.0 |
+| dune 4 (140-149) | #d9b24b | #dbb34c | +1.8 +1.4 +0.8 |
+| sand floor (150-199) | #caa443 | #c8a243 | -1.7 -1.4 -0.7 |
+| chains (dark pixels) | #333433 | #373736 | +4.1 +3.1 +3.6 |
+
+First measurement (before the fix) was off by up to 139/255 (sun), 57 (cloud band), 38 (sand floor: the guessed
+sand tones were ~35 too bright, the cloud band ~57 too dark, horizon rows ~20 off). Fix: the scene now reads
+colour tables of hex numbers sampled from the original (sky rows 0-103, ground rows 93-198, every 3rd row)
+instead of guessed constants; the dune bands are depth bands read from the ground table, edge falloff ratios
+for the sky sides, sun glow tuned, relief reduced so the skyline sits at the original row 91-92.
+
+Still different (honest list): per-row luminance mean |3D - 2D| 4.3/255 (hard dune/cloud edges 1-3 rows off,
+max 40 at row 140 where the original's darkest band is only ~2 rows tall); dunes have no ridge shading (flat bands,
+no sweeping highlights), cloud streak detail is smoother, chains are separate toon spheres (the original is a
+spiral sprite), chain dark-pixel area is 15% smaller, the sand ripple pattern near the chains is missing, dust
+is new (36 CPUParticles3D, ~0 cost; visible but faint). Wide frame 0.72: no seams or tiling at x < 0 or x > 320;
+the chains continue outward; the sky edge falloff is held constant beyond the field.

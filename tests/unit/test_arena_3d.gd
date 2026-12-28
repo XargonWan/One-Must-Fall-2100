@@ -87,9 +87,57 @@ func test_extension_pan_limits() -> void:
 	Cam.extra_x = 0.0
 	Cam.min_zoom = 1.0
 
-
 func test_scene_exists_and_palette_numbers() -> void:
 	assert_eq(View.has_scene(4), true, "arena 4 scene")
 	assert_eq(View.has_scene(0), false, "other arenas not built yet -> 2D fallback")
 	assert_eq(Arena4.SKY_ROWS.size(), Arena4.SKY_COLS.size(), "sky stops")
-	assert_eq(Arena4.SKY_ROWS.size(), 9, "shader expects 9 stops")
+	assert_eq(Arena4.GROUND_ROWS.size(), Arena4.GROUND_COLS.size(), "ground stops")
+	assert_eq(Arena4.SKY_ROWS.size() >= 24, true, "measured sky table")
+
+
+## Mean of a colour table (rows ascending, linear between stops) over logical rows r0..r1.
+func _table_mean(rows: Array, cols: Array, r0: int, r1: int) -> Color:
+	var acc: Color = Color(0, 0, 0)
+	var n: int = 0
+	for r: int in range(r0, r1 + 1):
+		var fr: float = clampf(float(r), float(rows[0]), float(rows[rows.size() - 1]))
+		var c: Color = Color(cols[0])
+		for k: int in range(1, rows.size()):
+			if fr >= float(rows[k - 1]) and fr <= float(rows[k]):
+				c = Color(cols[k - 1]).lerp(Color(cols[k]), (fr - float(rows[k - 1])) / maxf(0.001, float(rows[k]) - float(rows[k - 1])))
+				break
+		acc += c
+		n += 1
+	return acc / float(n)
+
+
+func test_region_colours_match_the_committed_table() -> void:
+	# data/arenas/arena4_region_colours.json: hex means of the 2D original per region (numbers only) and
+	# the measured 3D result. (a) every recorded 3D delta is below 6/255 per channel, (b) the scene's colour
+	# tables, averaged over each region's rows, reproduce the 2D hex (no render needed).
+	var f: FileAccess = FileAccess.open("res://data/arenas/arena4_region_colours.json", FileAccess.READ)
+	assert_eq(f != null, true, "region colour table exists")
+	if f == null:
+		return
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	var limit: float = float(d["limit"]) / 255.0
+	var regions: Dictionary = d["regions"]
+	assert_eq(regions.size() >= 10, true, "all regions present: %d" % regions.size())
+	for name: String in regions:
+		var r: Dictionary = regions[name]
+		for v: float in r["delta"]:
+			assert_eq(absf(v) < 6.0, true, "%s recorded delta %s" % [name, r["delta"]])
+		var a: Color = Color(r["hex2d"])
+		var b: Color = Color(r["hex3d"])
+		assert_eq(maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))) < limit + 0.002, true, "%s hex2d vs hex3d" % name)
+	for name: String in ["sky_top", "dune1", "dune2", "dune3", "dune4", "sand_floor"]:
+		var r: Dictionary = regions[name]
+		var rows: Array = r["rows"]
+		var want: Color = Color(r["hex2d"])
+		var got: Color
+		if name == "sky_top":
+			got = _table_mean(Arena4.SKY_ROWS, Arena4.SKY_COLS, int(rows[0]), int(rows[1]))
+		else:
+			got = _table_mean(Arena4.GROUND_ROWS, Arena4.GROUND_COLS, int(rows[0]), int(rows[1]))
+		var err: float = maxf(absf(want.r - got.r), maxf(absf(want.g - got.g), absf(want.b - got.b)))
+		assert_eq(err < limit, true, "%s: scene table mean %s vs original %s" % [name, got.to_html(false), want.to_html(false)])
