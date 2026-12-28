@@ -473,6 +473,10 @@ def main() -> None:
             "bones": {k: v[2] for k, v in SPEC["bones"].items()},
             "components": info,
             "reference_poses": {k: {"frame": v["frame"], "iou_2d": v["iou_2d"]} for k, v in results.items()}}
+    _sc = sys.modules.get("sculpt_clean")
+    if _sc is not None and getattr(_sc, "PART_TABLE", None):
+        comp["parts"] = {str(k): v for k, v in _sc.PART_TABLE.items()}
+        comp["parts_note"] = "vertex colour alpha = part id / 255 (COLOR_0.a); alpha 1.0 = untagged"
     (OUT / "components.json").write_text(json.dumps(comp, indent=1))
     print("HAR_BUILD_OK", HAR, {k: v["iou_2d"] for k, v in results.items()})
 

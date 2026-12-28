@@ -316,7 +316,7 @@ def finish_part(ob, V, bevel=0.0, refine=3, min_area=0.3):
     return [p.material_index or 3 for p in ob.data.polygons]
 
 
-def append_part(rig, info, comp, bone, ob, chs, s, off, sharp_deg=35, smooth=False):
+def append_part(rig, info, comp, bone, ob, chs, s, off, sharp_deg=35, smooth=False, pid=0):
     """Move a finished hull-frame part into the model frame and append it to its component mesh."""
     import bmesh
     import bpy
@@ -343,7 +343,8 @@ def append_part(rig, info, comp, bone, ob, chs, s, off, sharp_deg=35, smooth=Fal
         f.smooth = bool(smooth)  # smooth=True: smooth shading, edges folding > sharp_deg stay crisp
         f[chl] = c
         for lp in f.loops:
-            lp[col] = CH_RGBA[c]
+            r_, g_, b_, _a = CH_RGBA[c]
+            lp[col] = (r_, g_, b_, pid / 255.0 if pid else _a)  # alpha = part id / 255 (docs/design/HAR_MATERIALS.md)
         new_faces.append(f)
     bm.normal_update()
     for f in new_faces:

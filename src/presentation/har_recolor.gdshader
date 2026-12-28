@@ -20,12 +20,15 @@ uniform float glow_speed = 1.6; // crystal/eye inner glow pulse
 uniform sampler2D decal_mask : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 
 // ---- MATERIAL CLASSES (docs/design/HAR_MATERIALS.md), behind material_quality (0 = the look above, bit for bit) ----
-// Class id rides in the vertex colour ALPHA (id/10, 0 or 1.0 = unclassified), written at load time by HarMaterials;
+// Class id rides in the vertex colour ALPHA (id/10, 0 = unclassified; ids: 2 paint, 3 joint steel, 4 rubber, 5 emissive, 6 bright steel/blades, 7 tinted metal), written at load time by HarMaterials;
 // CUSTOM0.xyz = rest-pose position (swim-free detail), CUSTOM0.w = AO proxy. Lighting stays unshaded: the terms below
 // are a cheap analytic spec/env/clear-coat on top of the banded ramp colour, so GL Compatibility and mobile are fine.
 uniform float material_quality : hint_range(0.0, 1.0) = 0.0;
-uniform vec4 mat_paint = vec4(0.45, 0.38, 0.55, 0.30);  // metallic, roughness, clearcoat, edge wear strength
-uniform vec4 mat_steel = vec4(0.90, 0.30, 0.00, 0.20);
+uniform vec4 mat_paint = vec4(0.55, 0.42, 0.85, 0.50);  // metallic, roughness, clearcoat, edge wear strength
+uniform vec4 mat_steel = vec4(0.95, 0.26, 0.00, 0.20);
+uniform float steel_tint = 0.18;      // joint/steel keeps at most ~20% of the palette colour
+uniform float rim_strength = 0.55;    // clear-coat fresnel rim on paint
+uniform float ao_strength = 0.8;
 uniform vec4 mat_rubber = vec4(0.00, 0.85, 0.00, 0.10);
 uniform vec4 mat_emissive = vec4(0.00, 0.40, 0.00, 0.00); // w unused; boost in emissive_gain
 uniform float emissive_gain = 1.35;
@@ -55,7 +58,7 @@ float vnoise(vec3 p) {
 void vertex() {
 	paint = COLOR.rgb;
 	cls = floor(COLOR.a * 10.0 + 0.5);
-	if (cls > 6.5) { cls = 0.0; } // glTF default alpha 1.0 = unclassified
+	if (cls > 7.5) { cls = 0.0; } // glTF default alpha 1.0 = unclassified (part-tag alphas are rewritten at load)
 	rest = CUSTOM0;
 }
 
@@ -113,21 +116,27 @@ void fragment() {
 		float scr = (1.0 - smoothstep(0.0, 0.03, abs(vnoise(rp * vec3(34.0, 3.0, 34.0)) - 0.5))) * smoothstep(0.58, 0.72, vnoise(rp * 4.0 + 7.0)); // sparse short scratches
 		float panel = 1.0 - smoothstep(0.0, 0.03, abs(fract(rest.y * detail_scale * 0.5 + 0.5) - 0.5));
 		vec4 mp = mat_paint;
-		if (cls > 2.5 && cls < 3.5) { mp = mat_steel; }
+		if ((cls > 2.5 && cls < 3.5) || cls > 5.5) { mp = mat_steel; }
 		if (cls > 3.5 && cls < 4.5) { mp = mat_rubber; }
 		if (cls > 4.5) { mp = mat_emissive; }
-		float ao = mix(1.0, rest.w, 0.8);
+		float ao = mix(1.0, rest.w, ao_strength);
 		vec3 rf = reflect(-v, n);
 		vec3 env = mix(env_ground, env_sky, clamp(rf.y * 0.5 + 0.5, 0.0, 1.0));
 		float rough = clamp(mp.y + (grain - 0.5) * 0.25 * detail_strength, 0.05, 1.0);
-		float sp = pow(ndh, mix(6.0, 90.0, 1.0 - rough)) * (1.0 - rough);
+		float sp = (pow(ndh, mix(4.0, 70.0, 1.0 - rough)) * (1.0 - rough) * 1.15 + pow(ndh, 10.0) * 0.18 * mp.x);  // broad lobe + core
 		vec3 base = c;
+		if (cls > 2.5 && cls < 3.5 || cls > 5.5) {
+			// steel: desaturated bright metal, palette colour only as a tint (<= steel_tint)
+			float lum = dot(c, vec3(0.30, 0.59, 0.11));
+			float ts = cls > 6.5 ? 0.55 : (cls > 5.5 ? 0.04 : steel_tint);  // 7 = tinted metal (gold nozzles), 6 = blades
+			base = mix(vec3(lum * 0.55 + 0.52), c, ts) * (cls > 5.5 ? 1.12 : 1.0);
+		}
 		vec3 tint = mix(vec3(1.0), base, mp.x);
-		vec3 m = base * mix(1.0, 0.82, mp.x) + (env - 0.5) * tint * (0.34 * mp.x) + sp * tint * 0.55;
-		m += vec3(1.0) * (pow(ndh, 140.0) * 0.55 + fres * 0.18) * mp.z;      // clear-coat sheen
+		vec3 m = base * mix(1.0, 0.9, mp.x) + (env - 0.5) * tint * (0.5 * mp.x) + sp * tint * 0.8;
+		m += mix(vec3(1.0), env_sky, 0.5) * (pow(ndh, 140.0) * 0.6 + fres * rim_strength) * mp.z;      // clear-coat sheen + visible rim
 		// edge wear: bare metal showing through the paint on silhouettes/edges, broken up by noise
-		float wear = smoothstep(0.62, 0.9, blot + fres * 0.7 - 0.2) * mp.w * 1.4;
-		if (cls < 2.5) { m = mix(m, vec3(0.62, 0.63, 0.66) * (0.55 + 0.45 * k), clamp(wear, 0.0, 0.45) * detail_strength); }
+		float wear = smoothstep(0.5, 0.82, blot + fres * 1.0 - 0.2) * mp.w * 1.6;
+		if (cls < 2.5) { m = mix(m, vec3(0.62, 0.63, 0.66) * (0.55 + 0.45 * k), clamp(wear, 0.0, 0.7) * detail_strength); }
 				m *= 1.0 - 0.10 * panel * detail_strength * (cls < 2.5 ? 1.0 : 0.0);
 		m = mix(m, vec3(0.78, 0.79, 0.82), 0.45 * scr * detail_strength * step(cls, 3.5));          // lighter scratch core
 		m *= ao;

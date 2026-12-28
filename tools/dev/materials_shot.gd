@@ -8,6 +8,7 @@ const BG: Dictionary = {"dark": Color(0.07, 0.07, 0.09), "light": Color(0.58, 0.
 var har: String = "jaguar"
 var pilots: PackedStringArray = ["2"]
 var out_dir: String = ""
+var close_rect: Rect2i = Rect2i(132, 70, 56, 30)  # logical 320x200 units; --close=x,y,w,h
 var view: HarView3D
 
 
@@ -17,6 +18,9 @@ func _initialize() -> void:
 			har = a.substr(6)
 		elif a.begins_with("--pilots="):
 			pilots = a.substr(9).split(",")
+		elif a.begins_with("--close="):
+			var c: PackedStringArray = a.substr(8).split(",")
+			close_rect = Rect2i(int(c[0]), int(c[1]), int(c[2]), int(c[3]))
 		elif a.begins_with("--out="):
 			out_dir = a.substr(6)
 	_run.call_deferred()
@@ -60,7 +64,7 @@ func _run() -> void:
 				var s: int = img.get_width() / 320
 				var tag: String = "%s_p%s_%s_%s" % [har, p, bg, "on" if on == 1 else "off"]
 				img.get_region(Rect2i(int(160 - 55) * s, 50 * s, 110 * s, 120 * s)).save_png("%s/mat_%s.png" % [out_dir, tag])
-				var cl: Image = img.get_region(Rect2i(int(160 - 28) * s, 70 * s, 56 * s, 30 * s))
+				var cl: Image = img.get_region(Rect2i(close_rect.position * s, close_rect.size * s))
 				cl.resize(cl.get_width() * 2, cl.get_height() * 2, Image.INTERPOLATE_NEAREST)
 				cl.save_png("%s/mat_close_%s.png" % [out_dir, tag])
 	quit()

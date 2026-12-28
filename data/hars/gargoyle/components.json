@@ -262,5 +262,1436 @@
    ],
    "iou_2d": 0.558
   }
- }
+ },
+ "parts": {
+  "1": {
+   "name": "head",
+   "bone": "head",
+   "component": "head",
+   "faces": 42
+  },
+  "2": {
+   "name": "beak",
+   "bone": "head",
+   "component": "head",
+   "faces": 10
+  },
+  "3": {
+   "name": "cheek_r",
+   "bone": "head",
+   "component": "head",
+   "faces": 6
+  },
+  "4": {
+   "name": "cheek_l",
+   "bone": "head",
+   "component": "head",
+   "faces": 6
+  },
+  "5": {
+   "name": "crest",
+   "bone": "head",
+   "component": "head",
+   "faces": 10
+  },
+  "6": {
+   "name": "neck",
+   "bone": "neck",
+   "component": "head",
+   "faces": 10
+  },
+  "7": {
+   "name": "chest",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 42
+  },
+  "8": {
+   "name": "rib0",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 26
+  },
+  "9": {
+   "name": "rib1",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 26
+  },
+  "10": {
+   "name": "rib2",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 26
+  },
+  "11": {
+   "name": "rib3",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 26
+  },
+  "12": {
+   "name": "abdomen",
+   "bone": "spine",
+   "component": "torso",
+   "faces": 18
+  },
+  "13": {
+   "name": "grille_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "14": {
+   "name": "grille_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "15": {
+   "name": "slat0_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "16": {
+   "name": "slat0_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "17": {
+   "name": "slat1_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "18": {
+   "name": "slat1_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "19": {
+   "name": "slat2_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "20": {
+   "name": "slat2_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "21": {
+   "name": "slat3_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "22": {
+   "name": "slat3_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "23": {
+   "name": "slat4_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "24": {
+   "name": "slat4_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "25": {
+   "name": "slat5_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "26": {
+   "name": "slat5_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 6
+  },
+  "27": {
+   "name": "upperarm_r",
+   "bone": "upperarm_r",
+   "component": "arm_r",
+   "faces": 8
+  },
+  "28": {
+   "name": "upperarm_l",
+   "bone": "upperarm_l",
+   "component": "arm_l",
+   "faces": 8
+  },
+  "29": {
+   "name": "forearm_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 8
+  },
+  "30": {
+   "name": "forearm_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 8
+  },
+  "31": {
+   "name": "elbow_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 50
+  },
+  "32": {
+   "name": "elbow_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 50
+  },
+  "33": {
+   "name": "sho_disc_r",
+   "bone": "upperarm_r",
+   "component": "arm_r",
+   "faces": 50
+  },
+  "34": {
+   "name": "sho_disc_l",
+   "bone": "upperarm_l",
+   "component": "arm_l",
+   "faces": 50
+  },
+  "35": {
+   "name": "wrist_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 26
+  },
+  "36": {
+   "name": "wrist_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 26
+  },
+  "37": {
+   "name": "pincer0_0_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "38": {
+   "name": "pincer0_0_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 10
+  },
+  "39": {
+   "name": "pincer0_1_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "40": {
+   "name": "pincer0_1_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 10
+  },
+  "41": {
+   "name": "pincer0_2_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "42": {
+   "name": "pincer0_2_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 10
+  },
+  "43": {
+   "name": "pincer1_0_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "44": {
+   "name": "pincer1_0_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 10
+  },
+  "45": {
+   "name": "pincer1_1_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "46": {
+   "name": "pincer1_1_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 10
+  },
+  "47": {
+   "name": "pincer1_2_r",
+   "bone": "hand_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "48": {
+   "name": "pincer1_2_l",
+   "bone": "hand_l",
+   "component": "arm_l",
+   "faces": 10
+  },
+  "49": {
+   "name": "hip_r",
+   "bone": "pelvis",
+   "component": "pelvis",
+   "faces": 50
+  },
+  "50": {
+   "name": "hip_l",
+   "bone": "pelvis",
+   "component": "pelvis",
+   "faces": 50
+  },
+  "51": {
+   "name": "thigh_r",
+   "bone": "thigh_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "52": {
+   "name": "thigh_l",
+   "bone": "thigh_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "53": {
+   "name": "knee_r",
+   "bone": "shin_r",
+   "component": "leg_r",
+   "faces": 50
+  },
+  "54": {
+   "name": "knee_l",
+   "bone": "shin_l",
+   "component": "leg_l",
+   "faces": 50
+  },
+  "55": {
+   "name": "knee_out_r",
+   "bone": "shin_r",
+   "component": "leg_r",
+   "faces": 50
+  },
+  "56": {
+   "name": "knee_out_l",
+   "bone": "shin_l",
+   "component": "leg_l",
+   "faces": 50
+  },
+  "57": {
+   "name": "knee_in_r",
+   "bone": "shin_r",
+   "component": "leg_r",
+   "faces": 50
+  },
+  "58": {
+   "name": "knee_in_l",
+   "bone": "shin_l",
+   "component": "leg_l",
+   "faces": 50
+  },
+  "59": {
+   "name": "shin_r",
+   "bone": "shin_r",
+   "component": "leg_r",
+   "faces": 18
+  },
+  "60": {
+   "name": "shin_l",
+   "bone": "shin_l",
+   "component": "leg_l",
+   "faces": 18
+  },
+  "61": {
+   "name": "hock_r",
+   "bone": "shin_r",
+   "component": "leg_r",
+   "faces": 50
+  },
+  "62": {
+   "name": "hock_l",
+   "bone": "shin_l",
+   "component": "leg_l",
+   "faces": 50
+  },
+  "63": {
+   "name": "ankle_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 50
+  },
+  "64": {
+   "name": "ankle_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 50
+  },
+  "65": {
+   "name": "talon0_0_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "66": {
+   "name": "talon0_0_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "67": {
+   "name": "talon0_1_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "68": {
+   "name": "talon0_1_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "69": {
+   "name": "talon0_2_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "70": {
+   "name": "talon0_2_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "71": {
+   "name": "talon1_0_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "72": {
+   "name": "talon1_0_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "73": {
+   "name": "talon1_1_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "74": {
+   "name": "talon1_1_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "75": {
+   "name": "talon1_2_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "76": {
+   "name": "talon1_2_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "77": {
+   "name": "talon2_0_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "78": {
+   "name": "talon2_0_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "79": {
+   "name": "talon2_1_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "80": {
+   "name": "talon2_1_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "81": {
+   "name": "talon2_2_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "82": {
+   "name": "talon2_2_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "83": {
+   "name": "foot_web_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 22
+  },
+  "84": {
+   "name": "foot_web_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 22
+  },
+  "85": {
+   "name": "spur_0_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "86": {
+   "name": "spur_0_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "87": {
+   "name": "spur_1_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "88": {
+   "name": "spur_1_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "89": {
+   "name": "spur_2_r",
+   "bone": "foot_r",
+   "component": "leg_r",
+   "faces": 10
+  },
+  "90": {
+   "name": "spur_2_l",
+   "bone": "foot_l",
+   "component": "leg_l",
+   "faces": 10
+  },
+  "91": {
+   "name": "conn_neck_head",
+   "bone": "head",
+   "component": "head",
+   "faces": 38
+  },
+  "92": {
+   "name": "conn_abdomen_chest",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 38
+  },
+  "93": {
+   "name": "conn_hip_thigh_r",
+   "bone": "thigh_r",
+   "component": "leg_r",
+   "faces": 38
+  },
+  "94": {
+   "name": "conn_hip_thigh_l",
+   "bone": "thigh_l",
+   "component": "leg_l",
+   "faces": 38
+  },
+  "95": {
+   "name": "conn_ankle_shin_r",
+   "bone": "shin_r",
+   "component": "leg_r",
+   "faces": 38
+  },
+  "96": {
+   "name": "conn_ankle_shin_l",
+   "bone": "shin_l",
+   "component": "leg_l",
+   "faces": 38
+  },
+  "97": {
+   "name": "conn_wrist_forearm_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 38
+  },
+  "98": {
+   "name": "conn_wrist_forearm_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 38
+  },
+  "99": {
+   "name": "strip0a_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "100": {
+   "name": "strip0a_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "101": {
+   "name": "strip0ax_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "102": {
+   "name": "strip0ax_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "103": {
+   "name": "strip0b_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "104": {
+   "name": "strip0b_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "105": {
+   "name": "strip0bx_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "106": {
+   "name": "strip0bx_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "107": {
+   "name": "panel0a_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "108": {
+   "name": "panel0a_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "109": {
+   "name": "panel0b_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "110": {
+   "name": "panel0b_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "111": {
+   "name": "strip1a_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "112": {
+   "name": "strip1a_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "113": {
+   "name": "strip1ax_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "114": {
+   "name": "strip1ax_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "115": {
+   "name": "strip1b_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "116": {
+   "name": "strip1b_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "117": {
+   "name": "strip1bx_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "118": {
+   "name": "strip1bx_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "119": {
+   "name": "panel1a_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "120": {
+   "name": "panel1a_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "121": {
+   "name": "panel1b_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "122": {
+   "name": "panel1b_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "123": {
+   "name": "strip2a_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "124": {
+   "name": "strip2a_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "125": {
+   "name": "strip2ax_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "126": {
+   "name": "strip2ax_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "127": {
+   "name": "strip2b_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "128": {
+   "name": "strip2b_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "129": {
+   "name": "strip2bx_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "130": {
+   "name": "strip2bx_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "131": {
+   "name": "panel2a_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "132": {
+   "name": "panel2a_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "133": {
+   "name": "panel2b_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "134": {
+   "name": "panel2b_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "135": {
+   "name": "strip3a_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "136": {
+   "name": "strip3a_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "137": {
+   "name": "strip3ax_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "138": {
+   "name": "strip3ax_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "139": {
+   "name": "strip3b_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "140": {
+   "name": "strip3b_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "141": {
+   "name": "strip3bx_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "142": {
+   "name": "strip3bx_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "143": {
+   "name": "panel3a_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "144": {
+   "name": "panel3a_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "145": {
+   "name": "panel3b_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "146": {
+   "name": "panel3b_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "147": {
+   "name": "strip4a_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "148": {
+   "name": "strip4a_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "149": {
+   "name": "strip4ax_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "150": {
+   "name": "strip4ax_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "151": {
+   "name": "strip4b_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "152": {
+   "name": "strip4b_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "153": {
+   "name": "strip4bx_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "154": {
+   "name": "strip4bx_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "155": {
+   "name": "panel4a_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "156": {
+   "name": "panel4a_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "157": {
+   "name": "panel4b_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "158": {
+   "name": "panel4b_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "159": {
+   "name": "strip5a_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "160": {
+   "name": "strip5a_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "161": {
+   "name": "strip5ax_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "162": {
+   "name": "strip5ax_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "163": {
+   "name": "strip5b_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "164": {
+   "name": "strip5b_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "165": {
+   "name": "strip5bx_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "166": {
+   "name": "strip5bx_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "167": {
+   "name": "panel5a_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "168": {
+   "name": "panel5a_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "169": {
+   "name": "panel5b_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "170": {
+   "name": "panel5b_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "171": {
+   "name": "strip6a_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "172": {
+   "name": "strip6a_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "173": {
+   "name": "strip6ax_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "174": {
+   "name": "strip6ax_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "175": {
+   "name": "strip6b_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "176": {
+   "name": "strip6b_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "177": {
+   "name": "strip6bx_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "178": {
+   "name": "strip6bx_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "179": {
+   "name": "panel6a_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "180": {
+   "name": "panel6a_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "181": {
+   "name": "panel6b_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "182": {
+   "name": "panel6b_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "183": {
+   "name": "strip_root_r",
+   "bone": "wing_root_r",
+   "component": "equipment_wing_r",
+   "faces": 5
+  },
+  "184": {
+   "name": "strip_root_l",
+   "bone": "wing_root_l",
+   "component": "equipment_wing_l",
+   "faces": 5
+  },
+  "185": {
+   "name": "rib0_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "186": {
+   "name": "rib0_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "187": {
+   "name": "rib1_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "188": {
+   "name": "rib1_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "189": {
+   "name": "rib2_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "190": {
+   "name": "rib2_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "191": {
+   "name": "rib3_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "192": {
+   "name": "rib3_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "193": {
+   "name": "rib4_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "194": {
+   "name": "rib4_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "195": {
+   "name": "rib5_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "196": {
+   "name": "rib5_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "197": {
+   "name": "rib6_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "198": {
+   "name": "rib6_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "199": {
+   "name": "rib7_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "200": {
+   "name": "rib7_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "201": {
+   "name": "spar0_r",
+   "bone": "wing_root_r",
+   "component": "equipment_wing_r",
+   "faces": 10
+  },
+  "202": {
+   "name": "spar0_l",
+   "bone": "wing_root_l",
+   "component": "equipment_wing_l",
+   "faces": 10
+  },
+  "203": {
+   "name": "spar1_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 10
+  },
+  "204": {
+   "name": "spar1_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 10
+  },
+  "205": {
+   "name": "edge_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 10
+  },
+  "206": {
+   "name": "edge_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 10
+  },
+  "207": {
+   "name": "edge2_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 10
+  },
+  "208": {
+   "name": "edge2_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 10
+  },
+  "209": {
+   "name": "spike0_0_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "210": {
+   "name": "spike0_0_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "211": {
+   "name": "spike0_1_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "212": {
+   "name": "spike0_1_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "213": {
+   "name": "spike1_0_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "214": {
+   "name": "spike1_0_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "215": {
+   "name": "spike1_1_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "216": {
+   "name": "spike1_1_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "217": {
+   "name": "spike_tip_0_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "218": {
+   "name": "spike_tip_0_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "219": {
+   "name": "spike_tip_1_r",
+   "bone": "wing_tip_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "220": {
+   "name": "spike_tip_1_l",
+   "bone": "wing_tip_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "221": {
+   "name": "joint_w1_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 50
+  },
+  "222": {
+   "name": "joint_w1_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 50
+  },
+  "223": {
+   "name": "top_claw0_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "224": {
+   "name": "top_claw0_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "225": {
+   "name": "top_claw1_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "226": {
+   "name": "top_claw1_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "227": {
+   "name": "top_claw2_r",
+   "bone": "wing_mid_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "228": {
+   "name": "top_claw2_l",
+   "bone": "wing_mid_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "229": {
+   "name": "thumb0_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "230": {
+   "name": "thumb0_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "231": {
+   "name": "thumb1_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "232": {
+   "name": "thumb1_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "233": {
+   "name": "thumb2_r",
+   "bone": "x_gargoyle_wing_r",
+   "component": "equipment_wing_r",
+   "faces": 8
+  },
+  "234": {
+   "name": "thumb2_l",
+   "bone": "x_gargoyle_wing_l",
+   "component": "equipment_wing_l",
+   "faces": 8
+  },
+  "235": {
+   "name": "conn_wingroot_chest_r",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 10
+  },
+  "236": {
+   "name": "conn_wingroot_chest_l",
+   "bone": "chest",
+   "component": "torso",
+   "faces": 10
+  },
+  "237": {
+   "name": "conn_thumb_upperarm_r",
+   "bone": "upperarm_r",
+   "component": "arm_r",
+   "faces": 10
+  },
+  "238": {
+   "name": "conn_thumb_upperarm_l",
+   "bone": "upperarm_l",
+   "component": "arm_l",
+   "faces": 10
+  }
+ },
+ "parts_note": "vertex colour alpha = part id / 255 (COLOR_0.a); alpha 1.0 = untagged"
 }

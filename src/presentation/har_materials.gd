@@ -7,12 +7,13 @@ extends RefCounted
 ## Default OFF: `--har-materials=on|off`; material_quality 0 leaves the old look bit for bit.
 
 const DATA: String = "res://data/hars/materials.json"
-const CLASS_IDS: Dictionary = {"PAINT": 2, "JOINT_STEEL": 3, "RUBBER_DARK": 4, "EMISSIVE": 5}
+const CLASS_IDS: Dictionary = {"PAINT": 2, "JOINT_STEEL": 3, "RUBBER_DARK": 4, "EMISSIVE": 5, "BRIGHT_STEEL": 6, "TINTED_METAL": 7}
 const ARGS_FLAG: String = "--har-materials="
 
 static var _override: int = -1  # -1 = read the command line, 0 off, 1 on (tests, dev)
 static var _cfg: Dictionary = {}
 static var _cache: Dictionary = {}  # "har/mesh" -> ArrayMesh
+static var _part_names: Dictionary = {}  # har -> {part id (int) -> authoring part name}
 
 
 ## Parses `--har-materials=on|off` from an argument list: 1 on, 0 off, -1 not given/unknown.
@@ -32,11 +33,17 @@ static func set_override(v: int) -> void:
 	_override = v
 
 
-## 1 = materials on, 0 = off. Default 0 until the owner approves.
+## 1 = materials on, 0 = off. Order: dev override, `--har-materials=` flag, Settings row (graphics/har_materials, default OFF).
 static func quality() -> int:
 	if _override >= 0:
 		return _override
-	return maxi(parse_flag(OS.get_cmdline_user_args()), 0)
+	var f: int = parse_flag(OS.get_cmdline_user_args())
+	if f >= 0:
+		return f  # explicit --har-materials=on|off beats the setting
+	var st: Node = SettingsRef.node()
+	if st != null and st.has_method("get_value") and bool(st.call("get_value", "graphics/har_materials")):
+		return 1
+	return 0
 
 
 static func config() -> Dictionary:
@@ -68,10 +75,51 @@ static func channel_of(c: Color) -> String:
 	return "BLACK"
 
 
-## Class id (0 = leave unclassified) for a channel on a bone of a HAR.
-static func class_for(har: String, bone: String, channel: String) -> int:
+## Authoring part names of a HAR: {id -> name}. The build pipeline (tools/blender/sculpt_clean.py) writes the part id
+## into the vertex colour alpha (id/255) and the table into data/hars/<har>/components.json "parts".
+static func part_names(har: String) -> Dictionary:
+	if not _part_names.has(har):
+		var out: Dictionary = {}
+		var path: String = "res://data/hars/%s/components.json" % har
+		if FileAccess.file_exists(path):
+			var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+			if v is Dictionary and (v as Dictionary).get("parts") is Dictionary:
+				var pd: Dictionary = (v as Dictionary)["parts"]
+				for k: Variant in pd.keys():
+					out[int(k)] = String((pd[k] as Dictionary).get("name", ""))
+		_part_names[har] = out
+	return _part_names[har]
+
+
+## Part id stored in a vertex colour alpha (0 = untagged: alpha 1.0 or none).
+static func part_id_of(a: float) -> int:
+	return 0 if a >= 0.999 or a <= 0.0 else roundi(a * 255.0)
+
+
+## Class from the per-HAR part rules (glob patterns on the authoring name; `conn_*` connectors are ignored), 0 = none.
+static func part_class(har: String, part: String, channel: String) -> int:
+	if part.is_empty() or part.begins_with("conn_"):
+		return 0
+	var cfg: Dictionary = config()
+	var ids: Dictionary = cfg.get("classes", CLASS_IDS)
+	var har_cfg: Dictionary = (cfg.get("hars", {}) as Dictionary).get(har, {})
+	for r: Variant in har_cfg.get("part_rules", []):
+		var rd: Dictionary = r
+		if rd.has("channel") and rd["channel"] != channel:
+			continue
+		for pat: Variant in rd.get("parts", []):
+			if part.matchn(String(pat)):
+				return int(ids.get(rd.get("class", ""), 0))
+	return 0
+
+
+## Class id (0 = leave unclassified) for a channel on a bone / authoring part of a HAR.
+static func class_for(har: String, bone: String, channel: String, part: String = "") -> int:
 	if channel == "GLOW":
 		return 0
+	var pc: int = part_class(har, part, channel)
+	if pc > 0:
+		return pc
 	var cfg: Dictionary = config()
 	var ids: Dictionary = cfg.get("classes", CLASS_IDS)
 	var har_cfg: Dictionary = (cfg.get("hars", {}) as Dictionary).get(har, {})
@@ -114,6 +162,7 @@ static func _classified(mi: MeshInstance3D, har: String) -> ArrayMesh:
 		var cc: PackedColorArray = cols
 		var custom: PackedFloat32Array = PackedFloat32Array()
 		custom.resize(vs.size() * 4)
+		var names: Dictionary = part_names(har)
 		var ao: PackedFloat32Array = _ao_proxy(vs, arr[Mesh.ARRAY_NORMAL])
 		for i: int in vs.size():
 			var bone: String = ""
@@ -125,9 +174,9 @@ static func _classified(mi: MeshInstance3D, har: String) -> ArrayMesh:
 						bw = (weights as PackedFloat32Array)[i * stride + k]
 						bi = (bones as PackedInt32Array)[i * stride + k]
 				bone = skin.get_bind_name(bi) if bi < skin.get_bind_count() else ""
-			var id: int = class_for(har, bone, channel_of(cc[i]))
-			if id > 0:
-				cc[i] = Color(cc[i].r, cc[i].g, cc[i].b, float(id) / 10.0)
+			var pname: String = String(names.get(part_id_of(cc[i].a), ""))
+			var id: int = class_for(har, bone, channel_of(cc[i]), pname)
+			cc[i] = Color(cc[i].r, cc[i].g, cc[i].b, float(id) / 10.0)  # also clears the part-id alpha
 			custom[i * 4] = vs[i].x
 			custom[i * 4 + 1] = vs[i].y
 			custom[i * 4 + 2] = vs[i].z
@@ -153,5 +202,5 @@ static func _ao_proxy(vs: PackedVector3Array, ns: PackedVector3Array) -> PackedF
 	for i: int in vs.size():
 		var outward: float = ns[i].dot((vs[i] - centre).normalized()) if ns.size() == vs.size() else 0.0
 		var down: float = clampf(-ns[i].y, 0.0, 1.0) if ns.size() == vs.size() else 0.0
-		out[i] = clampf(1.0 - 0.18 * down - 0.12 * clampf(-outward, 0.0, 1.0), 0.6, 1.0)
+		out[i] = clampf(1.0 - 0.30 * down - 0.22 * clampf(-outward, 0.0, 1.0), 0.45, 1.0)
 	return out

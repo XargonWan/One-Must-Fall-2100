@@ -1,12 +1,363 @@
 {
-  "version": 1,
-  "classes": {"PAINT": 2, "JOINT_STEEL": 3, "RUBBER_DARK": 4, "EMISSIVE": 5},
-  "channel_defaults": {"P": "PAINT", "S": "PAINT", "T": "PAINT", "W": "EMISSIVE", "STEEL": "JOINT_STEEL", "BORE": "RUBBER_DARK", "BLACK": "RUBBER_DARK"},
-  "hars": {
-    "jaguar": {
-      "rules": [
-        {"channel": "P", "bones": ["neck", "upperarm_l", "upperarm_r", "forearm_l", "forearm_r", "hand_l", "hand_r", "shin_l", "shin_r", "foot_l", "foot_r", "spine", "pelvis"], "class": "JOINT_STEEL", "note": "joint colour channel P on limb/waist bones = ball/drum joints; armour on those bones is T/S"}
-      ]
+ "version": 2,
+ "classes": {
+  "PAINT": 2,
+  "JOINT_STEEL": 3,
+  "RUBBER_DARK": 4,
+  "EMISSIVE": 5,
+  "BRIGHT_STEEL": 6,
+  "TINTED_METAL": 7
+ },
+ "channel_defaults": {
+  "P": "PAINT",
+  "S": "PAINT",
+  "T": "PAINT",
+  "W": "EMISSIVE",
+  "STEEL": "JOINT_STEEL",
+  "BORE": "RUBBER_DARK",
+  "BLACK": "RUBBER_DARK"
+ },
+ "hars": {
+  "jaguar": {
+   "rules": [
+    {
+     "channel": "P",
+     "bones": [
+      "neck",
+      "upperarm_l",
+      "upperarm_r",
+      "forearm_l",
+      "forearm_r",
+      "hand_l",
+      "hand_r",
+      "shin_l",
+      "shin_r",
+      "foot_l",
+      "foot_r",
+      "spine",
+      "pelvis"
+     ],
+     "class": "JOINT_STEEL",
+     "note": "joint colour channel P on limb/waist bones = ball/drum joints; armour on those bones is T/S"
     }
+   ],
+   "part_rules": [
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "claw_*"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "*_ball_*",
+      "neck_joint",
+      "neck_pin",
+      "wrist_*",
+      "elbow_*",
+      "knee_*",
+      "ankle_*",
+      "heel_spur_*",
+      "reach_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye_*",
+      "emblem_eye_*"
+     ]
+    }
+   ]
+  },
+  "chronos": {
+   "part_rules": [
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "*_ring_*",
+      "end_cap_*",
+      "strut_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye*"
+     ]
+    }
+   ]
+  },
+  "electra": {
+   "part_rules": [
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "arm_rod_*",
+      "fore_rod_*",
+      "bolt_*",
+      "wrist_*",
+      "elbow_*",
+      "knee_*",
+      "shoulder_cap_*"
+     ]
+    },
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "toe*",
+      "fin_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "crown_*",
+      "shield_dot"
+     ]
+    }
+   ]
+  },
+  "flail": {
+   "part_rules": [
+    {
+     "class": "RUBBER_DARK",
+     "parts": [
+      "drum_*"
+     ]
+    },
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "spike*",
+      "fang*",
+      "slab_tip_*",
+      "wing_tip_*"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "rp_strut*",
+      "pil_*",
+      "arm_rod_*",
+      "arm_ball_*",
+      "fore_rod_*",
+      "fist_band*",
+      "piston*",
+      "axle",
+      "link*",
+      "clamp_*",
+      "col_*",
+      "stem",
+      "hub_*",
+      "hip_reach_*",
+      "hip_beam"
+     ]
+    }
+   ]
+  },
+  "gargoyle": {
+   "part_rules": [
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "pincer*",
+      "talon*",
+      "spur_*",
+      "beak"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "elbow_*",
+      "wrist_*",
+      "hock_*",
+      "ankle_*",
+      "knee_*",
+      "sho_disc_*",
+      "hip_*",
+      "grille_*",
+      "slat*"
+     ]
+    }
+   ]
+  },
+  "katana": {
+   "part_rules": [
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "blade_*",
+      "horn*"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "hilt_*",
+      "*_pin_*",
+      "sho_ball_*",
+      "belt"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "visor"
+     ]
+    }
+   ]
+  },
+  "nova": {
+   "part_rules": [
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "elbow_*",
+      "wrist_*",
+      "knee_*",
+      "*_ribs_*",
+      "cuff_*"
+     ]
+    },
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "horn_*",
+      "spike_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye*"
+     ]
+    }
+   ]
+  },
+  "pyros": {
+   "part_rules": [
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "rod_*",
+      "lower_rod_*"
+     ]
+    },
+    {
+     "class": "TINTED_METAL",
+     "parts": [
+      "nozzle_*",
+      "cuff_*"
+     ]
+    },
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "blade*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye_*"
+     ]
+    }
+   ]
+  },
+  "shadow": {
+   "part_rules": [
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "toe_spike*",
+      "heel_spike*",
+      "hspike*"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "stud*",
+      "*stud*",
+      "knee_*",
+      "ankle_*",
+      "elbow_*",
+      "cuff_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye_*"
+     ]
+    }
+   ]
+  },
+  "shredder": {
+   "part_rules": [
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "claw*",
+      "sho_spike_*",
+      "spur_*"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "*rod*",
+      "*_bar_*",
+      "hip_bar",
+      "elbow_*",
+      "wrist_brk_*",
+      "knee_*",
+      "sho_collar_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye_*"
+     ]
+    }
+   ]
+  },
+  "thorn": {
+   "part_rules": [
+    {
+     "class": "BRIGHT_STEEL",
+     "parts": [
+      "claw*",
+      "spur_*",
+      "kspike*",
+      "horn_*",
+      "finger*",
+      "thumb_*"
+     ]
+    },
+    {
+     "class": "JOINT_STEEL",
+     "parts": [
+      "sho_ball_*",
+      "knee_*",
+      "knee_t_*",
+      "strut_*",
+      "arm_band_*"
+     ]
+    },
+    {
+     "class": "EMISSIVE",
+     "parts": [
+      "eye_*"
+     ]
+    }
+   ]
   }
+ },
+ "note": "part_rules: glob patterns (String.matchn) on the authoring part name from data/hars/<har>/components.json 'parts' (id in the GLB vertex colour alpha = id/255). Part rules win over bone rules, then channel defaults. conn_* connector parts are ignored. JOINT_STEEL = desaturated steel (<=20% palette tint), BRIGHT_STEEL = polished blade/claw steel, RUBBER_DARK = matte, EMISSIVE = lifted glow; GLOW-channel vertices (Chronos crystal) keep the shader's glow branch."
 }

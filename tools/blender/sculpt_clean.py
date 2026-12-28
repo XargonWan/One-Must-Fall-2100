@@ -178,6 +178,11 @@ def load_tune(har):
 
 
 # ---------------------------------------------------------------- Blender side
+# part id (1-based, written to the vertex colour alpha as id/255) -> name/bone/component; build_har.py puts it in
+# components.json ("parts"). <= 250 parts per HAR.
+PART_TABLE = {}
+
+
 def writer(har):
     """hull_build_tpose writer: re-place the skeleton on the authored joints, then build the authored parts."""
     def run(rig, info, ctx):
@@ -207,7 +212,8 @@ def writer(har):
         bpy.context.view_layer.update()
         b2c = {b: comp for comp, ci in info.items() for b in ci["bones"]}
         total = 0
-        for name, bone, (V, Fc, C) in D["PARTS"]:
+        PART_TABLE.clear()
+        for pidx, (name, bone, (V, Fc, C)) in enumerate(D["PARTS"]):
             me = bpy.data.meshes.new(name)
             me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in Fc])
             me.update()
@@ -221,7 +227,8 @@ def writer(har):
                 pb = pb.parent                                                # for this bone: use the parent's
                 comp = b2c.get(pb.name)
             assert comp is not None, f"part {name}: bone {bone} has no component ({sorted(b2c)})"
-            sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=SHARP_DEG, smooth=True)
+            sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=SHARP_DEG, smooth=True, pid=pidx + 1)
+            PART_TABLE[pidx + 1] = {"name": name, "bone": bone, "component": comp, "faces": len(Fc)}
             total += len(Fc)
         for comp, ci in info.items():
             ob = bpy.data.objects[ci["mesh"]]
