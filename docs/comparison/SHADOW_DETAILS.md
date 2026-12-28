@@ -62,11 +62,11 @@ Scripts (local): `~/.hermes/cache/scratch/sh/` (run.sh, ev.py, sheet.py, tsheet.
 
 | # | Part | Sprite vs model | Sev | px | Status |
 |---|---|---|---|---|---|
-| R1 | arms | pose angle: model arms 48 deg were too flat/wide (model bbox 28..190 vs sprite 48..171) | H | ~19 each side | FIXED: `REPAIR_ARM_DEG[4] = 62` (IoU 0.575 -> 0.628; 55-66 deg scan, 62 best, forearm-down variants worse) |
-| R2 | hand star | sprite hands are small and merge with the cage; model star spikes read ~12 px wider | M | 12 | not fixed (turntable shows the star, turntable wins) |
-| R3 | head | sprite head is a small dark egg ~19 px (scale artefact included); model dome is pale and larger in the repair crop | L | 3 | not fixed (turntable shape wins) |
-| R4 | legs | sprite legs are wider, right leg shifted ~2 px; model legs slim and parallel | M | 2-3 | not fixed (no repair-only adj; turntable legs fit) |
-| R5 | torso studs/detail | sprite chest is dark and cluttered (VS art lighting); model reads cleaner | L | - | accepted |
+| R1 | arms | pose angle: model arms 48 deg were too flat/wide (model bbox 28..190 vs sprite 48..171) | H | ~19 each side | **STILL OPEN (old claim half right).** Clean bay: filled-mask IoU is flat over arm 40-62 deg x arm_len 0.8-1.0 (0.50-0.55, scan `rs/scan.sh`; 62/1.0 = 0.533, 55/0.9 = 0.552: within noise), so the 62 deg choice is neither confirmed nor refuted by IoU. The real mismatch is the arm SHAPE: sprite outer edge x 22 at bay rows 45-57, hands at rows 62-72 (x 10-22 / 116-126), model hands at rows 75-90 (x 1-20): ~15 bay px too low and ~8 px too wide. Needs an elbow-bent repair pose (`fore_down`/per-bone), > 2 px, not a part fix |
+| R2 | hand star | sprite hands are small and merge with the cage; model star spikes read ~12 px wider | M | 8 | **CONFIRMED, smaller than claimed.** Clean bay star spans ~12 px (x 10-22), model ~20 px (x 1-20): 8 px wider, and 15 px lower (see R1). The turntable shows the star (spikes), so shape kept; pose is the open part |
+| R3 | head | sprite head is a small dark egg ~19 px (scale artefact included); model dome is pale and larger in the repair crop | L | 2-3 | **CONFIRMED, within noise.** Bay rows 9-21: sprite 14-15 wide (59-76 incl. spikes at rows 3-6), model 21; bay scale is 1.4x the turntable (126 vs 90 rows): turntable sprite head 13 px (rows 4-6, cols 60-72) vs ours 14.4 (ry 7.2) = 1.4 px. Also back views want it ~1.5 px bigger (T4), so no change |
+| R4 | legs | sprite legs are wider, right leg shifted ~2 px; model legs slim and parallel | M | 0-1 | **WRONG.** Clean bay thigh rows 75-84: sprite x 56-80 (25 wide), model 53-77 (25 wide); shin rows 105-121 sprite 58-79 (22), model 55-77 (21-25). The 3 px offset is my bbox alignment (head centres: sprite 67.5, model 65); after re-centring the residual is <= 1 px. Sprite palette read: thighs T (blue) with two small P (red) windows, shins P (red) upper + T cone-shaped foot: matches the turntable (model shin mismatch 55 % in the whole-bay metric comes from the bars/fill, not the legs) |
+| R5 | torso studs/detail | sprite chest is dark and cluttered (VS art lighting); model reads cleaner | L | - | **WRONG (as 'accepted/lighting').** Chest/abdomen are not readable in the bay (gantry bars); redone from turntable luminance: the front silhouette is within 1-2 px, but the **hip skirt rows 42-47 was too small** (sprite 22-24 wide / 15-16 deep, ours 18 / 11): FIXED, see 'R table redo'. Still open: the gold crescent (sprite rows 28-35 is a bold smile; ours is thinner/broken) and chest paint mismatch 34-47 % in the 24-45 band (`har_chan_metric.py`) |
 
 ### Turntable (T), perspective, 20 views
 
@@ -84,3 +84,12 @@ Scripts (local): `~/.hermes/cache/scratch/sh/` (run.sh, ev.py, sheet.py, tsheet.
 Turntable IoU (perspective, calibrated) before -> after: mean unchanged (0 .817 -> .817, 5 .757 -> .764, 10 .832 -> .831, 15 .764 -> .763,
 others within 0.01-0.03 noise except 17 .654 -> .638). Repair IoU 0.575 -> 0.628. Channel mismatch unchanged (no channel changes).
 Unit tests: 187, 0 failures, 0 SCRIPT ERROR.
+
+## R table redo with the clean repair bay
+Method: `reference/local/vs_front/shadow.png` (01413ac clean extraction; palette P=red S=tan T=blue) for head/arms/legs; MECHLAB turntable luminance/channel rows for torso, abdomen and hips (the bay hides them behind the gantry bars). Tools: `hangar_views.gd` + `hangar_overlay.py` (bay IoU, region mismatch), a filled-mask row-profile script, new `tools/comparison/shadow_torso_sheet.py` (sprite lum | channel | ours | diff at 8x + per-row runs, views 0/5), `har_chan_metric.py shadow 0,3,5,10`.
+Verdict: R1 STILL OPEN (angle claim not provable, hand/arm shape mismatch real), R2 CONFIRMED (8 px, not 12), R3 CONFIRMED (<= 1.5 px turntable-equivalent), R4 WRONG, R5 WRONG. 2 of 5 claims wrong, 1 half-wrong.
+
+Fix (`shadow_parts.py`, pelvis only, buried: the ring grows around the existing belt/flap/thigh cores): front rows 42-47 hw 8.4 -> 9.6/10.8/9.8, rf 5.0-5.4 -> 7.6/8.4/7.6, rb 4.9-5.2 -> 6.6/7.0/6.2. Turntable row runs (cols): view 0 row 44 sprite 144-167, ours 146-164 -> 145-166; view 5 row 44 sprite 146-162, ours 150-160 -> 147-161.
+Numbers before -> after: turntable IoU views 0/3/5/10 0.817/0.703/0.764/0.831 -> 0.821/0.708/0.791/0.837 (har_chan_metric 0.822/0.815/0.791/0.816 -> 0.826/0.824/0.816/0.820); channel mismatch 21.6/28.2/31.3/24.0 -> 21.2/27.5/29.7/23.6 %; bay waist-region mismatch 23.8 -> 16.3 %, bay overall 32.6 -> 31.4 %. Connectivity: floating 0, rest gaps 0, weak 0. Unit tests 218, 0 failures, 0 SCRIPT ERROR. In-game strips m11, m41, m42 viewed: no gaps, popping or hip interpenetration.
+Open (> 2 px or needs pose work): bay arm/hand pose (R1/R2), gold crescent shape, chest paint mismatch 34-47 %, view-3/10 band 45-73 mismatch 22-34 %.
+Not checked: forearm/hand shape beyond the star, other colour schemes of the new hip skirt in the melee page, bay overlay after a repair-pose change.

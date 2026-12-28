@@ -297,8 +297,8 @@ add("belt", "spine", solid([sel_ring(0.3, 0, FT(z), rf, rb, hw, 20, 2.6) for z, 
                             ((38.9, 5.1, 5.0, 8.6), (39.4, 5.6, 5.5, 9.2), (41.4, 5.6, 5.5, 9.2),
                              (41.9, 5.1, 5.0, 8.6))], S))
 add("pelvis", "pelvis", solid([sel_ring(0.3, 0, FT(z), rf, rb, hw, 20, 2.6) for z, rf, rb, hw in
-                               ((41.5, 5.0, 4.9, 8.4), (44.0, 5.4, 5.2, 8.4), (46.6, 5.1, 4.6, 7.8),
-                                (47.6, 4.6, 3.6, 6.8))], T))
+                               ((41.5, 7.6, 6.6, 9.6), (44.0, 8.4, 7.0, 10.8), (46.6, 7.6, 6.2, 9.8),
+                                (47.6, 5.0, 4.2, 7.6))], T))  # R-table redo: sprite hip skirt hw 11-12 / depth 15-16 at rows 42-47
 # front flap: pelvis plate dropping to a V crotch in front of the thighs (f00 rows 45-52 T; back is gold from 46)
 _fl = [(-7.6, FT(46.0)), (7.6, FT(46.0)), (6.2, FT(50.5)), (2.0, FB(52.4)), (-2.0, FB(52.4)), (-6.2, FT(50.5))]
 add("flap", "pelvis", solid([[(1.0, y, z) for y, z in _fl], [(5.4, y, z) for y, z in _fl]], T))
