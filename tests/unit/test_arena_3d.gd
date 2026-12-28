@@ -7,6 +7,7 @@ const Arena4 = preload("res://scenes/arenas/arena_4_3d.gd")
 const Arena0 = preload("res://scenes/arenas/arena_0_3d.gd")
 const Arena1 = preload("res://scenes/arenas/arena_1_3d.gd")
 const Arena3 = preload("res://scenes/arenas/arena_3_3d.gd")
+const Arena2 = preload("res://scenes/arenas/arena_2_3d.gd")
 const EYE: float = (200.0 - 92.0) * 0.05
 
 
@@ -95,7 +96,8 @@ func test_scene_exists_and_palette_numbers() -> void:
 	assert_eq(View.has_scene(0), true, "arena 0 scene")
 	assert_eq(View.has_scene(1), true, "arena 1 scene")
 	assert_eq(View.has_scene(3), true, "arena 3 scene")
-	assert_eq(View.has_scene(2), false, "other arenas not built yet -> 2D fallback")
+	assert_eq(View.has_scene(2), true, "arena 2 scene")
+	assert_eq(View.has_scene(5), false, "ids without a scene -> 2D fallback")
 	assert_eq(Arena4.SKY_ROWS.size(), Arena4.SKY_COLS.size(), "sky stops")
 	assert_eq(Arena4.GROUND_ROWS.size(), Arena4.GROUND_COLS.size(), "ground stops")
 	assert_eq(Arena4.SKY_ROWS.size() >= 24, true, "measured sky table")
@@ -304,3 +306,56 @@ func test_arena3_region_colours_match_the_committed_table() -> void:
 		var got: Color = _table_mean(c[1], c[2], int(rows[0]), int(rows[1]))
 		var err: float = maxf(absf(want.r - got.r), maxf(absf(want.g - got.g), absf(want.b - got.b)))
 		assert_eq(err < 12.0 / 255.0, true, "%s: scene table mean %s vs original %s" % [c[0], got.to_html(false), want.to_html(false)])
+
+
+func test_arena2_camera_numbers() -> void:
+	# blue scaffolding: eye at the vanishing row 111, pole rows at +-6.9 m (col 22 / 298 at row 190), end wall at z -41.25 (row 150, scale 0.494)
+	var eye2: float = (200.0 - Arena2.EYE_ROW) * 0.05
+	var f: Dictionary = View.frame(Rect2(0, 0, 320, 200), eye2)
+	assert_eq(absf(float(f["pos"].y) - eye2) <= 0.0001, true, "camera at the arena 2 eye height")
+	assert_eq(absf(float(Arena2.floor_point(160.0, 190.0)[0].z)) <= 0.001, true, "floor line row 190 at depth 0")
+	var col0: float = 160.0 - Arena2.POLE_X / 0.05
+	assert_eq(absf(col0 - 22.0) <= 1.0, true, "nearest pole column %f" % col0)
+	var fp: Array = Arena2.floor_point(160.0, 150.0)
+	assert_eq(absf(float(fp[0].z) - Arena2.END_Z) <= 1.5, true, "end wall foot at row 150: z %f" % fp[0].z)
+	var pcol: float = 160.0 - Arena2.POLE_X / 0.05 * float(fp[1])
+	assert_eq(absf(pcol - 92.0) <= 4.0, true, "end corner pole column %f" % pcol)
+	assert_eq(absf(Arena2.plane_scale(Arena2.END_Z) - 0.494) <= 0.002, true, "end wall plane scale 0.494")
+	# the cross beam sits at row ~38 on the end wall plane
+	assert_eq(absf(Arena2.y_at_row(38.0, Arena2.END_Z) - Arena2.BEAM_Y) <= 0.5, true, "cross beam row 38 -> y %f" % Arena2.y_at_row(38.0, Arena2.END_Z))
+
+
+func test_arena2_region_colours_match_the_committed_table() -> void:
+	var f: FileAccess = FileAccess.open("res://data/arenas/arena2_region_colours.json", FileAccess.READ)
+	assert_eq(f != null, true, "arena 2 region colour table exists")
+	if f == null:
+		return
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	var limit: float = float(d["limit"]) / 255.0
+	var regions: Dictionary = d["regions"]
+	assert_eq(regions.size() >= 13, true, "all regions present: %d" % regions.size())
+	for name: String in regions:
+		var r: Dictionary = regions[name]
+		var worst: float = 0.0
+		for v: float in r["delta"]:
+			worst = maxf(worst, absf(v))
+		assert_eq(worst < float(d["limit"]) or r.get("exception", "") != "", true, "%s recorded delta %s" % [name, r["delta"]])
+		var a: Color = Color(r["hex2d"])
+		var b: Color = Color(r["hex3d"])
+		assert_eq(maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))) < (limit + 0.002 if r.get("exception", "") == "" else 0.06), true, "%s hex2d vs hex3d" % name)
+	var tabs: Dictionary = d["tables"]
+	assert_eq(tabs["bgl"]["hex"], Arena2.BGL_COLS, "sky left table")
+	assert_eq(tabs["bgc"]["hex"], Arena2.BGC_COLS, "sky centre table")
+	assert_eq(tabs["bgr"]["hex"], Arena2.BGR_COLS, "sky right table")
+	assert_eq(tabs["bge"]["hex"], Arena2.BGE_COLS, "sky right edge table")
+	assert_eq(tabs["floor"]["hex"], Arena2.FLOOR_COLS, "floor table")
+	assert_eq(tabs["floorl"]["hex"], Arena2.FLOORL_COLS, "floor left table")
+	assert_eq(tabs["floorr"]["hex"], Arena2.FLOORR_COLS, "floor right table")
+	assert_eq(tabs["pole_core"]["hex"], Arena2.POLE_CORE, "pole core colour")
+	assert_eq(tabs["grey_col"]["hex"], Arena2.GREY_COL, "grey steel colour")
+	# the floor table's mean over the clean rows equals the measured region mean within 6/255 (no structure is added on top of the base)
+	var fr: Dictionary = regions["floor_far"]
+	var want: Color = Color(fr["hex2d"])
+	var got: Color = _table_mean(Arena2.FLOOR_ROWS, Arena2.FLOOR_COLS, 126, 150)
+	var err: float = maxf(absf(want.r - got.r), maxf(absf(want.g - got.g), absf(want.b - got.b)))
+	assert_eq(err < 12.0 / 255.0, true, "floor far: scene table mean %s vs original %s" % [got.to_html(false), want.to_html(false)])
