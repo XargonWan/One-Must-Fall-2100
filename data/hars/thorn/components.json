@@ -74,7 +74,7 @@
     "spike"
    ],
    "faces_per_channel": {
-    "tertiary": 172,
+    "tertiary": 210,
     "primary": 26,
     "secondary": 40
    },
@@ -144,7 +144,7 @@
    "faces_per_channel": {
     "tertiary": 50,
     "primary": 44,
-    "secondary": 36
+    "secondary": 40
    },
    "material": "thorn_leg_r_paint",
    "stats": {}
@@ -193,7 +193,7 @@
    "faces_per_channel": {
     "tertiary": 50,
     "primary": 44,
-    "secondary": 36
+    "secondary": 40
    },
    "material": "thorn_leg_l_paint",
    "stats": {}

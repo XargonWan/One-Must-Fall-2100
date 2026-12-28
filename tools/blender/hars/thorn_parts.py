@@ -268,8 +268,9 @@ add("knee_t", "shin", prism("x", XF(9) - 0.6, XF(7.5) + 0.5, [(YL(61), FT(53)), 
 # knee spikes (S): the side view f05 shows cream points out of the knee block to the front (cols 4-5) and back
 # (cols 20-22) at rows 52-54
 _ky, _kz = (YL(59) + YR(66)) / 2, FR(53)
+# the back spike base used to sit 0.7 px outside the knee block (floating island, audit): its hidden base now runs 2.5 px inside
 for _nm, _x0, _x1 in (("kspike_f", XF(8), XF(3.5)), ("kspike_b", XB(16), XB(21.5))):
-    add(_nm, "shin", loft("x", [
+    add(_nm, "shin", loft("x", ([] if _nm == "kspike_f" else [(XB(13.5), [(_ky - 1.2, _kz - 1.2), (_ky + 1.2, _kz - 1.2), (_ky + 1.2, _kz + 1.2), (_ky - 1.2, _kz + 1.2)])]) + [
         (_x0, [(_ky - 1.2, _kz - 1.2), (_ky + 1.2, _kz - 1.2), (_ky + 1.2, _kz + 1.2), (_ky - 1.2, _kz + 1.2)]),
         (_x1, [(_ky - 0.25, _kz - 0.25), (_ky + 0.25, _kz - 0.25), (_ky + 0.25, _kz + 0.25), (_ky - 0.25, _kz + 0.25)]),
     ], S), both=True)
@@ -337,5 +338,29 @@ add("horn", "upperarm", loft("y", [
     S), both=True)
 
 # ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
+# ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
+from sculpt_clean import loft  # noqa: E402,F811
+
+
+def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
+    """Short plain cylinder (centre c, radius r, half-length hl along axis) on the HOST bone: from inside the host into the joint
+    piece, radius <= half-width - 0.6, every vertex >= 0.6 px below the surface; the visible joint shapes are untouched."""
+    i = "xyz".index(axis)
+    a, b = c[(i + 1) % 3], c[(i + 2) % 3]
+    return loft(axis, [(c[i] + t, [(a + rr * math.cos(2 * math.pi * (k + 0.5) / sides), b + rr * math.sin(2 * math.pi * (k + 0.5) / sides))
+                                   for k in range(sides)]) for t, rr in ((-hl, r - e), (-hl + e, r), (hl - e, r), (hl, r - e))], ch)
+
+
+# right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
+CONNECTORS = {
+    'conn_mouth_yoke': ('chest', 'z', 39.541, 44.941, (-0.8, 0.0), 1.6, T, False),
+}
+for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
+    _c = [0.0, 0.0, 0.0]
+    _i = 'xyz'.index(_ax)
+    _c[_i] = (_t0 + _t1) / 2
+    _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
+    add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
+
 CARRIER = {'sho_ball': 'upperarm', 'eye': 'head', 'mouth': 'head', 'rib0': 'strut', 'rib1': 'strut', 'rib2': 'strut', 'rib3': 'strut', 'ribb0': 'strut', 'ribb1': 'strut', 'ribb2': 'strut', 'ribb3': 'strut', 'knee_t': 'knee', 'fore_stripe': 'forearm', 'finger0': 'hand', 'finger1': 'hand', 'thumb': 'hand', 'claw0': 'foot', 'claw1': 'foot', 'claw2': 'foot', 'spur': 'foot'}
 PARTS = apply_tune(PARTS, load_tune("thorn"), CARRIER)
