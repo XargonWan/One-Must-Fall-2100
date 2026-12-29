@@ -72,20 +72,56 @@ func can_install() -> bool:
 	return ok != null and bool(ok)
 
 
-## Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES for this package.
-func open_settings() -> String:
-	var ctx: Object = _ctx()
-	if ctx == null:
+## Activity when the engine exposes one (settings screens start more reliably from it), else the app context.
+func _launcher() -> Object:
+	if Engine.has_singleton("AndroidRuntime"):
+		var rt: Object = Engine.get_singleton("AndroidRuntime")
+		if rt != null and rt.has_method("getActivity"):
+			var act: Object = rt.getActivity()
+			if act != null:
+				return act
+	return _ctx()
+
+
+## One settings intent: no-arg constructor + setAction (the String constructor is ambiguous in the JNI wrapper),
+## optional package: data. Returns "" when startActivity did not raise.
+func _try_intent(action: String, pkg: String) -> String:
+	var who: Object = _launcher()
+	if who == null:
 		return last_error
-	var uri: Object = JavaClassWrapper.wrap("android.net.Uri").parse("package:" + str(ctx.getPackageName()))
-	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new("android.settings.MANAGE_UNKNOWN_APP_SOURCES")
-	if uri == null or intent == null:
-		return "cannot build the settings intent " + _exc()
-	intent.setData(uri)
+	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new()
+	if intent == null:
+		return "cannot build the intent " + _exc()
+	intent.setAction(action)
+	if pkg != "":
+		var uri: Object = JavaClassWrapper.wrap("android.net.Uri").parse("package:" + pkg)
+		if uri == null:
+			return "cannot parse the package uri " + _exc()
+		intent.setData(uri)
 	intent.addFlags(FLAG_NEW_TASK)
-	ctx.startActivity(intent)
-	print("[updater] android: opened install-unknown-apps settings")
+	who.startActivity(intent)
 	return _exc()
+
+
+## Opens "Install unknown apps" for this app; falls back to the global list, then to the app info page.
+func open_settings() -> String:
+	var pkg: String = package_id()
+	if pkg == "":
+		return last_error if last_error != "" else "no package id"
+	var tries: Array = [
+		["android.settings.MANAGE_UNKNOWN_APP_SOURCES", pkg],
+		["android.settings.MANAGE_UNKNOWN_APP_SOURCES", ""],
+		["android.settings.APPLICATION_DETAILS_SETTINGS", pkg],
+		["android.settings.SECURITY_SETTINGS", ""],
+	]
+	var errs: PackedStringArray = []
+	for t in tries:
+		var err: String = _try_intent(str(t[0]), str(t[1]))
+		print("[updater] android: settings intent %s (%s) -> %s" % [t[0], t[1], "ok" if err == "" else err])
+		if err == "":
+			return ""
+		errs.append(err)
+	return " | ".join(errs)
 
 
 ## Copies the APK into Downloads/OMF2100 through MediaStore and fires ACTION_VIEW with the content URI.
