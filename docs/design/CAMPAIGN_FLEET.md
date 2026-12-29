@@ -1,0 +1,16 @@
+# Campaign fleet
+
+`CampaignFleet.init(s)` starts a new fleet, not a save migration. On load and after clock changes call `tick(s)`; job deadlines are absolute campaign minutes. The caller owns saving. Refresh `options` after each `apply`; use the returned action verbatim. Disabled informational rows have no action. Offers are reconstructed at confirmation, not serialized. `hangar` lists all units; `workshop` and `hangar` work in flight. Local services require docking; Ganymede has none.
+
+## Combat contract
+
+Find `h` by `h.id == s.active` and check `CampaignFleet.ready(h)` before fighting. If none are ready, active still references an onboard unit: allow waiting for jobs or emergency recovery before combat. `h.upgrades` always contains `arm_power`, `arm_speed`, `leg_power`, `leg_speed`, `armor`, `stun_resistance` (integer Tournament levels starting at zero). Copy these fields as integers to the existing pilot dictionary; `h.har_id` is the model, `h.colors` the three palette indices in MatchSetup photo order. No combat formulas here. Apply persistent damage in navigation. Call `loot(s, faction)` once on a rewarded victory before clearing the encounter. The encounter marker prevents repeated drops while resolving; the bridge must not replay a cleared encounter. Loot uses OmfRandom with the campaign seed.
+
+## Economy and provisional tuning
+
+- `data/campaign/fleet.json` contains provisional stock, not lore. Port stock entries are `[model, integrity, optional upgrades]`. A listing ID combines port, refresh period and row, then becomes the owned ID. Only sold IDs and kit sales counts persist per period. Stock order and refresh periods must stay stable within a save version. Local storage is keyed by port, value = purchased capacity; exchange swaps two units atomically even at full capacity. One operational unit must remain aboard after sale or deposit.
+- `s.kits["arm_power-1"]` is a quantity, not an installed level. Rewards may increment this inventory directly. Catalog metadata derives from HarEconomy.UPGRADES, level caps and current_level_price on a common reference model (Jaguar). Universal kits avoid model-dependent fees; `kit_exclusions` maps kit ID to incompatible model IDs. The default 25% labor share is fixed; only hardware varies by market. Port categories are Tournament enum indices. Removal returns only the top level, once, at completion. No cancellation or automatic liquidation.
+- Each onboard HAR has one independent job. Fees and kits are consumed at start. Repairs use Tournament damage pricing scaled by 30 and model-specific time multipliers. Equipment scales both to 80/60%. A stranded crew unable to afford repairs can patch one wreck to 5%; an interception also permits this last resort. `patched` retains wreck pricing and full repair cost until a paid repair. A busy unit cannot be traded, deployed or moved.
+- Ship purchases fit immediately. `ship` stores zero-based levels, `bays + 1` capped at three. Ports may list `unavailable` ship keys. Navigation owns actual tank, power and efficiency effects. Future missions, transport services, timed ship fitting and reputation gates are not implemented here.
+
+Run `godot --headless -s tests/unit/test_runner.gd -- --only=test_campaign_fleet` after import.
