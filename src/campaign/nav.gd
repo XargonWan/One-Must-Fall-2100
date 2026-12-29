@@ -76,7 +76,7 @@ static func _quote(s: Dictionary, id: String, dest: String) -> Dictionary:
 	var reserve := _reserve(s, dest)
 	return {"route": id, "destination": dest, "minutes": duration, "fuel": fuel,
 		"required": fuel + reserve, "elapsed": 0, "seen": [],
-		"detail": "%d min | %d fuel + %d reserve | %s security" % [duration, fuel, reserve, r.security]}
+		"detail": "%d LY | %d fuel + %d reserve | %s security" % [int(r.distance), fuel, reserve, r.security]}
 
 
 static func _row(label: String, action: String, detail: String, enabled := true) -> Dictionary:
@@ -370,7 +370,8 @@ static func map_data(s: Dictionary) -> Dictionary:
 		var direction := 1 if cfg.routes[t.route].to == t.destination else -1
 		result.orion = path.sample_baked(offset)
 		result.angle = (path.sample_baked(offset + direction * 0.001) - result.orion).angle()
-		result.status = "%s > %s | %d min" % [cfg.routes[t.route].name, cfg.locations[t.destination].name, int(t.minutes) - int(t.elapsed)]
+		var remaining := float(cfg.routes[t.route].distance) * (1.0 - float(t.elapsed) / float(t.minutes))
+		result.status = "%s > %s | %.1f LY remaining" % [cfg.routes[t.route].name, cfg.locations[t.destination].name, remaining]
 	elif not s.route.is_empty():
 		result.status = "%s > %s | %s" % [origin.name, cfg.locations[s.destination].name, cfg.routes[s.route].name]
 	return result

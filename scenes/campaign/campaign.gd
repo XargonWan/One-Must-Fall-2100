@@ -96,6 +96,9 @@ func _refresh() -> void:
 	elif PAGES[page] in ["market", "ship"]:
 		var actions := ["credit", "fuel", "work"] if PAGES[page] == "market" else ["wait"]
 		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in actions)
+		if PAGES[page] == "market" and int(state.fuel) >= CampaignNav.capacity(state):
+			rows.push_front({"label": "Fuel  /  Tank full", "action": "", "enabled": false,
+				"detail": "Tank full. Local fuel price: $%d/unit" % CampaignNav.cfg.locations[state.location].price})
 		rows.append_array(CampaignFleet.options(state, PAGES[page]))
 	elif PAGES[page] == "hangar":
 		rows = CampaignFleet.options(state, "hangar")
@@ -515,7 +518,7 @@ func _transit(x: float, y: float, w: float) -> void:
 	var u := unit
 	H.text(self, Vector2(x, y + 22 * u), "IN TRANSIT", int(22 * u), H.GREEN)
 	H.bar(self, Rect2(x, y + 42 * u, w, 18 * u), t.elapsed, t.minutes)
-	H.paragraph(self, Rect2(x, y + 80 * u, w, 125 * u), "%s\n%d / %d min   |   %d fuel paid" % [chart.data.status, t.elapsed, t.minutes, t.fuel], int(18 * u), H.AMBER)
+	H.paragraph(self, Rect2(x, y + 80 * u, w, 125 * u), "%s\n%d LY total   |   %d fuel paid" % [chart.data.status, int(CampaignNav.cfg.routes[t.route].distance), t.fuel], int(18 * u), H.AMBER)
 	H.paragraph(self, Rect2(x, y + 210 * u, w, 105 * u), "Open another panel to pause flight. Return to Navigation to resume.", int(16 * u), H.GREEN)
 	_button(Rect2(x, y + 330 * u, w, 43 * u), "TRAVEL SPEED:  %dx" % speed, false, true, "accelerate")
 

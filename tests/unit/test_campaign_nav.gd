@@ -15,6 +15,17 @@ func _select(s: Dictionary, dest: String, route: String) -> void:
 	Nav.apply(s, "route:" + route)
 
 
+func test_route_display_uses_distance_not_duration() -> void:
+	var s := _new()
+	s.location = "iolo"
+	s.npcs = []
+	var route: Dictionary = Nav.flights(s).filter(func(r): return r.action == "fly:orbit")[0]
+	assert_true(route.detail.begins_with("54 LY"))
+	Nav.depart(s, route.action)
+	Nav.advance(s, 160)
+	assert_true(Nav.map_data(s).status.contains("27.0 LY remaining"))
+
+
 func test_reserve_and_departure() -> void:
 	var s := _new()
 	s.fuel = 86
