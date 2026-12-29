@@ -521,3 +521,8 @@ Horn tips (top row,col) s / m: v0 L (0,142)/(0,142), R (0,168)/(0,167); v3 L (3,
 
 Verdict: red blades are NOT longer than the sprite's (view 0: 34.2 vs 36.4/36.1 px; view 10: 30.7 vs 36) and not wider on average in view 0 (area 148 vs 150, thickness 6-8 vs 5-7), but at view 10 area is 136 vs 107 (+27%) and the model root sits 6-8 px further out at row 14 (col 139 vs 145) with a flatter angle (69 vs 74 deg).
 Side views (3, 5): model blades are not matched in direction (view 3 R: 53 px vs 7, L: 74 vs 147), so the problem is blade azimuth/foreshortening, not length or width.
+
+## Head fix step 2 (2026-12-29)
+
+- Helmet widened (head rings hw 8.0/9.8/11.0/8.0 + depth, view 0 rows 4-7 S/T width 22/20/20/19 vs sprite 23/22/20/19, was 20/18/16/14); view 10 rows 4-6 only 20/18/17 vs 24/23/22 (not solved, the view-10 width is not driven by the y radius). Ears moved outward 2 px. Head-band (rows 0-13) channel mismatch view 0/3/5/10: 24/37/44/20 % before, 24/38/43/20 % after; turntable IoU 0.801/0.779/0.789/0.802 before, 0.798/0.778/0.789/0.803 after: head IoU did not rise measurably.
+- Fin roots/angle: moving the inner fin end 6 and 23 px inward changed neither the row-14 root (col 139) nor the angle (the measured root is where the lower edge crosses row 14), only thickened the blade. Reverted; NOT done. Fin fan yaw (views 3/5) and horn tips: NOT done.
