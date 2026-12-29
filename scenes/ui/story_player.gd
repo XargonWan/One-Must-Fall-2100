@@ -59,10 +59,10 @@ static func load_story(story_id: String) -> Dictionary:
 	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 	if not d is Dictionary:
 		return {"id": story_id, "title": "", "pages": []}
-	return {"id": story_id, "title": str(d.get("title", "")), "pages": resolve_pages(d.get("pages", []))}
+	return {"id": story_id, "title": str(d.get("title", "")), "pages": resolve_pages(d.get("pages", []), d.get("portraits", {}))}
 
 
-static func resolve_pages(raw: Array) -> Array:
+static func resolve_pages(raw: Array, portraits: Dictionary = {}) -> Array:
 	var out: Array = []
 	var last: String = ""
 	for r: Variant in raw:
@@ -71,7 +71,8 @@ static func resolve_pages(raw: Array) -> Array:
 		var img: String = str(r.get("image", ""))
 		if img != "" and ResourceLoader.exists(img):
 			last = img
-		out.append({"text": str(r.text), "image": last, "chapter": str(r.get("chapter", "")),
+		var speaker: String = str(r.get("speaker", ""))
+		out.append({"speaker": speaker, "portrait": str(portraits.get(speaker, "")), "text": str(r.text), "image": last, "chapter": str(r.get("chapter", "")),
 				"title": str(r.get("title", "")), "scene": int(r.get("scene", 0))})
 	return out
 
@@ -192,6 +193,8 @@ func _draw_cover(tex: Texture2D, size: Vector2, alpha: float, drift: float) -> v
 
 func _draw_view() -> void:
 	var size: Vector2 = _view.size
+	if size.x < 160 or size.y < 120: # minimized or headless viewport
+		return
 	var s: float = maxf(size.y / 720.0, 0.5)
 	_view.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.03, 0.015))
 	# dark holo backdrop grid (shows when a page has no art yet)
@@ -227,6 +230,12 @@ func _draw_view() -> void:
 	var f: Font = _hud.font
 	var p: Dictionary = pages[page]
 	var head: String = (p.chapter + "  //  " + p.title).to_upper() if p.title != "" else p.chapter.to_upper()
+	if p.speaker != "":
+		var side: float = box.size.y - 16 * s
+		var face: Rect2 = Rect2(box.position + Vector2.ONE * 8 * s, Vector2(side * 8 / 7, side))
+		HoloUi.portrait(_view, PilotPortraits.by_slug(p.portrait, "vs"), face, s, false)
+		box = box.grow_side(SIDE_LEFT, -face.size.x - 8 * s)
+		head = str(p.speaker).to_upper() + "    //    " + head
 	TextFit.draw(_view, f, box.position + Vector2(20.0 * s, 26.0 * s), head, int(15 * s), MenuHud.GREEN, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 40.0 * s)
 	var txt: String = str(p.text)
 	var shown: String = txt.substr(0, int(reveal))

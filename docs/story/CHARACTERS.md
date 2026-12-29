@@ -1,7 +1,7 @@
 # OMF:2100 characters (owner notes, story details to come)
 
 - Synths **Rekku**, **Rei**, **Zero**: part of the story; playable characters.
-- The 6 Tournament Mode player pilots (photo choices for a new Tournament pilot, names provisional P1-P6): selectable ONLY in Tournament mode (owner; not in the melee/versus roster), they become full characters ("persone a tutti gli effetti") in the story.
+- The 6 Tournament Mode player pilots (photo choices for a new Tournament pilot, names provisional P1-P6): selectable in Tournament and Campaign modes (owner; not in the melee/versus roster), they become full characters ("persone a tutti gli effetti") in the story.
   - **P1**: blond man with a scar on the cheek, coat collar (P1.png).
   - **P2**: Asian girl with purple hair (P2.png).
   - **P3**: man with a red bandana (P3.png).
@@ -14,6 +14,7 @@
   - **Marcus** (Old-P3, long brown hair): "Attore cinematografico e pilota di HAR."
   - **Maya** (Old-P4, green sweater): "La più anziana dei quattro, veterana degli HAR e nostalgica della meccanica tradizionale."
 
+- **Campaign introduction** (N01–N05): Jean-Paul contacts Raven about Hydra. Retired Plug McEllis puts Raven in touch with Lynn, who coordinates the investigation with Crystal and Christian. The independent pilot starts aboard the Orion with a standard Jaguar, not their tournament machines.
 - **Dr. Lynn Yarr**: replaces the original game's repair professor as the player's chief technician (not a rival, not a pilot). In game she replaces Plug McEllis everywhere in the UI (plug report after Tournament fights, name 'DR. LYNN YARR'), with three expressions (art_source/new_plug_lynn: happy = enhancement / clean win, neutral = narrow win, unimpressed = loss / forfeit / debt). She still speaks Plug's original ENGLISH.DAT lines: **her dialogue is to be rewritten**. Story handover TBD: earlier owner notes had Plug as the mechanic of the first tournament who then retires and introduces Lynn; for now Lynn simply replaces Plug.
 - **Imani**: Emirati woman HAR pilot (Imani.png), takes the old 'Dr. Lynn Yarr' opponent slot of the original TRNs (Las Vegas Royale, World Championship) and is the champion of the Desert Storm Championship (UAE); playable in melee (id 24). Bio provisional.
 - **Rekku** bio (owner, verbatim): "The first SyntH to pilot a HAR, Rekku fights out of curiosity rather than ambition. Energetic and unpredictable, she explores the sensation of inhabiting a mechanical body, discovering her limits through combat."

@@ -1,0 +1,240 @@
+{
+  "title": "Campaign",
+  "portraits": {
+    "Raven": "raven",
+    "Jean-Paul": "jean_paul",
+    "Crystal": "crystal",
+    "Lynn": "lynn_neutral",
+    "Plug": "plug_mcellis"
+  },
+  "pages": [
+    {
+      "scene": 1,
+      "chapter": "N01",
+      "title": "A Discreet Contact",
+      "text": "The destruction of Hydra left more questions than answers. While WAR faced growing public scrutiny, Jean-Paul found himself under investigation, unable to act through the corporation.",
+      "image": "res://assets/ui/story/N01.webp"
+    },
+    {
+      "scene": 1,
+      "chapter": "N01",
+      "title": "A Discreet Contact",
+      "text": "Convinced that the truth had yet to emerge, he decided to contact someone outside the corporate hierarchy."
+    },
+    {
+      "scene": 1,
+      "chapter": "N01",
+      "title": "A Discreet Contact",
+      "text": "Someone who knew more than most about WAR's darkest secrets."
+    },
+    {
+      "scene": 1,
+      "chapter": "N01",
+      "title": "A Discreet Contact",
+      "text": "\"Raven... I never thought I'd be the one asking you for a favor.\"",
+      "speaker": "Jean-Paul"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Jean-Paul contacted me. He believes WAR is hiding something about the Hydra incident.",
+      "image": "res://assets/ui/story/N02.webp",
+      "speaker": "Raven"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Knowing WAR, I wouldn't be surprised. What does he want you to do?",
+      "speaker": "Plug"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Investigate. But I'm still under surveillance, and I'm not allowed to leave Earth. I need someone I can trust.",
+      "speaker": "Raven"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Raven, I'm retired. My days of running around hangars and getting involved in corporate affairs are over.",
+      "speaker": "Plug"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "I know. That's why I'm asking for your advice.",
+      "speaker": "Raven"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Well... there's someone who might be able to help you. Dr. Lynn Yarr. She's a brilliant engineer, and unlike me, she still has the energy to get herself into trouble.",
+      "speaker": "Plug"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Can she be trusted?",
+      "speaker": "Raven"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "I trust her with my life. I'll contact her and explain the situation.",
+      "speaker": "Plug"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Thank you, old friend.",
+      "speaker": "Raven"
+    },
+    {
+      "scene": 2,
+      "chapter": "N02",
+      "title": "An Old Friend",
+      "text": "Heh... less of the old, would you?",
+      "speaker": "Plug"
+    },
+    {
+      "scene": 3,
+      "chapter": "N03",
+      "title": "The Investigation",
+      "text": "Following Plug's recommendation, Lynn meets with Crystal and Christian to discuss the investigation.",
+      "image": "res://assets/ui/story/N03.webp"
+    },
+    {
+      "scene": 3,
+      "chapter": "N03",
+      "title": "The Investigation",
+      "text": "For years, the siblings have suspected WAR's involvement in the shuttle explosion that killed their parents. However, they have never obtained enough evidence to prove it."
+    },
+    {
+      "scene": 3,
+      "chapter": "N03",
+      "title": "The Investigation",
+      "text": "The Hydra incident and the information provided by Jean-Paul may finally offer an opportunity to uncover the truth."
+    },
+    {
+      "scene": 3,
+      "chapter": "N03",
+      "title": "The Investigation",
+      "text": "With Jean-Paul under investigation and Raven under constant surveillance, they need an independent pilot to carry out their investigation without attracting WAR's attention."
+    },
+    {
+      "scene": 3,
+      "chapter": "N03",
+      "title": "The Investigation",
+      "text": "Lynn agrees to coordinate the operation."
+    },
+    {
+      "scene": 4,
+      "chapter": "N04",
+      "title": "The Pilot",
+      "text": "We've worked together throughout the tournament, and I've seen what you're capable of. You didn't become World Champion by chance.",
+      "image": "res://assets/ui/story/N04.webp",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 4,
+      "chapter": "N04",
+      "title": "The Pilot",
+      "text": "The destruction of Hydra has raised more questions than answers. Jean-Paul suspects WAR is hiding something, but neither he nor Raven is in a position to investigate directly.",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 4,
+      "chapter": "N04",
+      "title": "The Pilot",
+      "text": "Crystal and Christian have agreed to support our investigation. They're still searching for the truth behind their parents' deaths.",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 4,
+      "chapter": "N04",
+      "title": "The Pilot",
+      "text": "We need someone outside corporate control, an experienced HAR pilot we can trust. And I couldn't think of anyone better than you.",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 4,
+      "chapter": "N04",
+      "title": "The Pilot",
+      "text": "Besides, we'll need some extra funds for the next tournament anyway. Consider this an opportunity to earn some money while putting your skills to good use.",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"Meet the Orion. An Atlas-class transport equipped with everything you'll need for this investigation, including a hangar capable of accommodating three HARs.\"",
+      "image": "res://assets/ui/story/N05.webp",
+      "speaker": "Crystal"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"She'll be our mobile base of operations. I'll coordinate your assignments from the operations room.\"",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"There's one thing you should know. You won't be able to use any of your tournament HARs during this operation.\"",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"Your machines are registered and easily traceable. We can't afford to draw attention to ourselves, especially from WAR.\"",
+      "speaker": "Crystal"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"We've prepared a Jaguar for you. Standard configuration, nothing fancy, but reliable. You'll have to build up your arsenal from scratch.\"",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"The Orion can carry up to three HARs. What you fill those remaining bays with is up to you.\"",
+      "speaker": "Crystal"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"I'll handle mission coordination, intelligence and technical support. We'll use the money we earn along the way to upgrade our equipment and keep the Orion operational.\"",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"Besides, we'll need some funds for the next tournament anyway.\"",
+      "speaker": "Lynn"
+    },
+    {
+      "scene": 5,
+      "chapter": "N05",
+      "title": "Ready for Departure",
+      "text": "\"Let's find out what WAR has been hiding.\"",
+      "speaker": "Crystal"
+    }
+  ]
+}
