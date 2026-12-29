@@ -195,7 +195,7 @@ func _start_fight() -> void:
 		sim.speed = int(Settings.get_value("gameplay/speed")) + 5 # game_state_create: settings speed + 5
 		sim.speed_slowdown_previous = sim.speed
 	dyncam.reset()
-	if crowd == null and bool(Settings.get_value("gameplay/crowd_cheering")):
+	if crowd == null: # always created; it follows gameplay/crowd_cheering live
 		crowd = Crowd.new()
 		crowd.verbose = verbose_sound
 		add_child(crowd)

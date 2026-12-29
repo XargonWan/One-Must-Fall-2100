@@ -62,6 +62,7 @@ Sfx autoload channels and the plug-report welder → SFX.
 | Option | Values | Status |
 |---|---|---|
 | Master / Music / Effects volume | 0–100 (steps of 10; 0 = mute) | active (bus volume, linear → dB) |
+| Crowd cheer volume | 0–100 (default 30 ≈ −10.5 dB; old files without the key get the default) | active: `Crowd` bus (child of Master), applied live; with the 12 dB player trim the cheer sits ~12 dB under the music |
 | Stereo reversed | OFF / ON | active: Sfx panning mirrored (original option) |
 | Mute when unfocused | OFF / ON | active: Master muted on application focus loss |
 
@@ -86,7 +87,7 @@ Original OMF:2097 options (OpenOMF `menu_gameplay.c`, defaults from `settings.c`
 | CPU | PUNCHING BAG … ULTIMATE (default ROOKIE) | active: `MatchSetup.ai_difficulty` |
 | Rounds | ONE ROUND / BEST 2 OF 3 / 3 OF 5 / 4 OF 7 (default 2 of 3) | active: `match_settings.rounds` |
 | Dynamic camera | OFF / ON (default ON) | active: `src/presentation/dyn_camera.gd` |
-| Crowd cheering | OFF / ON (default ON) | active: `src/audio/crowd.gd` + `crowd_state.gd` (SFX bus) |
+| Crowd cheering | OFF / ON (default ON) | active: `src/audio/crowd.gd` + `crowd_state.gd` (own `Crowd` bus; toggle is live: OFF stops the players and mutes the bus, ON restarts them) |
 | Camera speed | CALM / NORMAL / LIVELY (default CALM) | active: smoothing time 2.0 / 1.5 / 1.0 s; greyed when the camera is OFF |
 
 Dynamic camera (presentation only): one logical transform over the world layer (BK, 3D view,

@@ -13,6 +13,7 @@ const ARENA3D_MARKER_SECTION: String = "meta"
 const ARENA3D_MARKER_KEY: String = "arena3d_default_on"
 const BUS_MUSIC: String = "Music"
 const BUS_SFX: String = "SFX"
+const BUS_CROWD: String = "Crowd" # child of Master: crowd cheer (own volume row + gameplay/crowd_cheering toggle)
 
 const RESOLUTIONS: Array[Vector2i] = [
 	Vector2i(1280, 720), Vector2i(1280, 800), Vector2i(1366, 768), Vector2i(1440, 900),
@@ -72,6 +73,7 @@ const OPTIONS: Array[Dictionary] = [
 	{"key": "audio/master", "label": "MASTER VOLUME", "values": [], "labels": [], "active": true},
 	{"key": "audio/music", "label": "MUSIC VOLUME", "values": [], "labels": [], "active": true},
 	{"key": "audio/sfx", "label": "EFFECTS VOLUME", "values": [], "labels": [], "active": true},
+	{"key": "audio/crowd", "label": "CROWD CHEER VOLUME", "values": [], "labels": [], "active": true},
 	{"key": "audio/stereo_reversed", "label": "STEREO REVERSED", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	{"key": "audio/mute_unfocused", "label": "MUTE WHEN UNFOCUSED", "values": [false, true], "labels": ["OFF", "ON"], "active": true},
 	# GAMEPLAY (menu_gameplay.c + settings.c defaults; names from common_defines.c)
@@ -127,7 +129,7 @@ static func defaults(low_end: bool = low_end_device()) -> Dictionary:
 		"graphics/preset": 0 if low_end else 2, "graphics/ssao": false, "graphics/screen_shake": true,
 		"graphics/fighters_3d": true, "graphics/brightness": 100, "graphics/har_materials": false,
 		"graphics/har_shadows": not low_end,
-		"audio/master": 100, "audio/music": 80, "audio/sfx": 100, "audio/stereo_reversed": false,
+		"audio/master": 100, "audio/music": 80, "audio/sfx": 100, "audio/crowd": 30, "audio/stereo_reversed": false,
 		"audio/mute_unfocused": false,
 		"gameplay/speed": 5, "gameplay/fight_mode": 0, "gameplay/power1": 5, "gameplay/power2": 5,
 		"touch/mode": 0, "touch/opacity": 45, "touch/size": 100, "touch/left_handed": false, "graphics/arena3d": true,
@@ -354,9 +356,14 @@ func configure_light(l: DirectionalLight3D) -> void:
 func _apply_audio() -> void:
 	_ensure_bus(BUS_MUSIC)
 	_ensure_bus(BUS_SFX)
+	_ensure_bus(BUS_CROWD)
 	_set_bus_volume("Master", int(get_value("audio/master")))
 	_set_bus_volume(BUS_MUSIC, int(get_value("audio/music")))
 	_set_bus_volume(BUS_SFX, int(get_value("audio/sfx")))
+	_set_bus_volume(BUS_CROWD, int(get_value("audio/crowd")))
+	var ci: int = AudioServer.get_bus_index(BUS_CROWD)
+	if ci >= 0 and not bool(get_value("gameplay/crowd_cheering")):
+		AudioServer.set_bus_mute(ci, true) # toggle OFF: bus muted (crowd.gd also stops its players)
 	AudioServer.set_bus_mute(0, bool(get_value("audio/mute_unfocused")) and not _focused)
 
 
