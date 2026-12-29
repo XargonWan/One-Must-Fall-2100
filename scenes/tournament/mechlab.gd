@@ -683,11 +683,15 @@ func _leave_name(step: int) -> void:
 		_open_difficulty()
 
 
+func _use_hd_controls() -> bool:
+	return HoloUi.hd
+
+
 func _open_photo_select() -> void:
 	dash = DASH_SELECT_PIC
 	hint = ""
 	photo_sel = 0
-	var owner_n: int = PilotPortraits.player_photo_count(HoloUi.hd)
+	var owner_n: int = PilotPortraits.player_photo_count(_use_hd_controls())
 	var n: int = owner_n if owner_n > 0 else maxi(1, TournamentRun.players_pic().size())
 	var set_photo: Callable = func(d: int) -> void:
 		photo_sel = (photo_sel + d + n) % n
@@ -799,7 +803,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			menu = stack.pop_back() # rebuild TUNING: PAINT JOB (HD) <-> colour wheels (2D)
 			_open_customize(selling, true)
 		return
-	if HoloUi.hd and popup.is_empty() and dash != DASH_NEW_PLAYER and _hd_mouse(event):
+	if _use_hd_controls() and popup.is_empty() and dash != DASH_NEW_PLAYER and _hd_mouse(event):
 		return
 	if not popup.is_empty():
 		if event.is_pressed() and not event.is_echo():
@@ -872,8 +876,12 @@ func _name_key(key: String) -> void:
 	if r.confirm:
 		new_pilot.name = name_input.strip_edges()
 		_osk_close()
-		_open_difficulty()
+		_name_confirmed()
 	queue_redraw()
+
+
+func _name_confirmed() -> void:
+	_open_difficulty()
 
 
 # ---- on-screen keyboard (HoloOsk) -------------------------------------------------------

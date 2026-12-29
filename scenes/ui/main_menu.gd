@@ -5,7 +5,7 @@
 extends Control
 
 const BASE: Vector2 = Vector2(320, 200)
-const FRAME: Rect2 = Rect2(165, 5, 151, 119)
+const FRAME: Rect2 = Rect2(165, 5, 151, 144)
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
 const MUSIC_ORIGINAL: String = "res://assets/audio/unlicensed/menu_theme.ogg" # owner-chosen remix (unlicensed placeholder)
 const MUSIC_FALLBACK: String = "res://assets/audio/unlicensed/original/menu.ogg"
@@ -27,6 +27,7 @@ var items: Array[Array] = [
 	["VERSUS MODE", true, "two_players"],
 	["TRAINING MODE", true, "training"],
 	["TOURNAMENT PLAY", true, "tournament"],
+	["CAMPAIGN MODE", true, "campaign"],
 	["NETWORK PLAY", false, ""],
 	["CONFIGURATION", true, "config"],
 	["THE STORY SO FAR", true, "story"],
@@ -296,7 +297,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion and use_3d:
 		var h: int = hud.item_at(event.position)
-		if h >= 0 and items[h][1] and h != selected:
+		if h >= 0 and h < items.size() and items[h][1] and h != selected:
 			selected = h
 			Sfx.play_simple(19)
 		return
@@ -310,12 +311,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_close_submenu()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var i: int = _item_at(event.position)
-		if i >= 0 and items[i][1]:
+		if i >= 0 and i < items.size() and items[i][1]:
 			selected = i
 			_activate()
 	elif event is InputEventScreenTouch and event.pressed:
 		var i: int = _item_at(event.position)
-		if i >= 0 and items[i][1]:
+		if i >= 0 and i < items.size() and items[i][1]:
 			selected = i
 			_activate()
 
@@ -333,6 +334,11 @@ func _move(dir: int) -> void:
 
 ## VERSUS submenu (OMF:2100 test mode entry): replaces the item list in place, ESC/BACK returns.
 var main_items: Array[Array] = []
+const CAMPAIGN_ITEMS: Array[Array] = [
+	["NEW CAMPAIGN", true, "campaign_new"],
+	["LOAD CAMPAIGN", true, "campaign_load"],
+	["BACK", true, "back"],
+]
 const VERSUS_ITEMS: Array[Array] = [
 	["1 PLAYER VS CPU", true, "vs_cpu"],
 	["2 PLAYERS", true, "vs_2p"],
@@ -363,6 +369,9 @@ func _activate() -> void:
 		return
 	if action == "gameplay": # original GAMEPLAY entry opens the same panel on its GAMEPLAY tab
 		_open_config("gameplay")
+		return
+	if action == "campaign":
+		_open_submenu(CAMPAIGN_ITEMS)
 		return
 	if action == "versus":
 		_open_submenu(VERSUS_ITEMS)
@@ -409,6 +418,9 @@ func _activate() -> void:
 		"training":
 			MatchSetup.mode = MatchSetup.MODE_TRAINING
 			get_tree().change_scene_to_file(MELEE_SCENE)
+		"campaign_new", "campaign_load":
+			CampaignRun.loading = action == "campaign_load"
+			get_tree().change_scene_to_file.call_deferred("res://scenes/campaign/entry.tscn")
 		"tournament":
 			get_tree().change_scene_to_file(MECHLAB_SCENE)
 		"quit":
@@ -447,7 +459,8 @@ func _draw() -> void:
 	if (_config != null or _codex != null) and use_3d:
 		return # the CONFIGURATION panel replaces the menu HUD over the 3D city
 	if use_3d:
-		hud.draw(self, size, "MAIN MENU", items, selected, _t, main_items.is_empty())
+		var title: String = "CAMPAIGN MODE" if items == CAMPAIGN_ITEMS else "MAIN MENU"
+		hud.draw(self, size, title, items, selected, _t, main_items.is_empty())
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
 	draw_set_transform(_origin(), 0.0, Vector2(_scale(), _scale()))
