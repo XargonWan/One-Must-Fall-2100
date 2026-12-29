@@ -1,0 +1,307 @@
+class_name CampaignNav
+extends RefCounted
+
+const DATA = preload("res://data/campaign/nav.json")
+const SCALE := 1000
+static var cfg: Dictionary = DATA.data
+static var _paths := {}
+
+
+static func init(s: Dictionary) -> void:
+	s.merge({"money": int(cfg.start_money), "time": 0, "location": "earth",
+		"seed": int(cfg.seed), "fuel": capacity(s), "rep": {}, "travel": {},
+		"encounter": {}, "npcs": [], "destination": "", "route": "", "credit": false})
+	for key in cfg.factions.keys() + cfg.locations.keys():
+		s.rep[key] = 0
+	var rng := OmfRandom.new(int(s.seed))
+	for id in cfg.routes:
+		var route: Dictionary = cfg.routes[id]
+		for faction in route.activity:
+			for i in int(route.activity[faction]):
+				s.npcs.append({"route": id, "faction": faction, "cooldown": 0,
+					"offset": rng.next_int(2 * int(route.minutes) * SCALE)})
+	s.seed = rng.seed
+
+
+static func capacity(s: Dictionary) -> int:
+	return int(cfg.tank) + int(cfg.tank_step) * int(s.get("ship", {}).get("tank", 0))
+
+
+static func _fuel(s: Dictionary, route: Dictionary) -> int:
+	var percent := maxi(1, 100 - int(s.ship.efficiency) * int(cfg.efficiency_step))
+	return (int(route.fuel) * percent + 99) / 100
+
+
+static func _allowed(s: Dictionary, item: Dictionary) -> bool:
+	for key in item.get("requires", {}):
+		if int(s.rep.get(key, 0)) < int(item.requires[key]):
+			return false
+	return true
+
+
+static func _links(s: Dictionary, origin: String) -> Dictionary:
+	var links := {}
+	for id in cfg.routes:
+		var r: Dictionary = cfg.routes[id]
+		if origin != r.from and origin != r.to:
+			continue
+		var dest: String = r.to if origin == r.from else r.from
+		if _allowed(s, r) and _allowed(s, cfg.locations[dest]):
+			links[id] = dest
+	return links
+
+
+# Cheapest path to a pump. Reserve only unconditional exits: combat can change rep.
+static func _reserve(s: Dictionary, origin: String, visited: Array = []) -> int:
+	if int(cfg.locations[origin].price) > 0:
+		return 0
+	var best := capacity(s) + 1
+	var links := _links(s, origin)
+	for id in links:
+		var dest: String = links[id]
+		var r: Dictionary = cfg.routes[id]
+		if dest in visited or r.has("requires") or cfg.locations[dest].has("requires"):
+			continue
+		best = mini(best, _fuel(s, r) + _reserve(s, dest, visited + [origin]))
+	return best
+
+
+static func _quote(s: Dictionary, id: String, dest: String) -> Dictionary:
+	var r: Dictionary = cfg.routes[id]
+	var speed := 100 + int(s.ship.power) * int(cfg.power_step)
+	var duration := (int(r.minutes) * 100 + speed - 1) / speed
+	var fuel := _fuel(s, r)
+	var reserve := _reserve(s, dest)
+	return {"route": id, "destination": dest, "minutes": duration, "fuel": fuel,
+		"required": fuel + reserve, "elapsed": 0, "seen": [],
+		"detail": "%d min | %d fuel + %d reserve | %s security" % [duration, fuel, reserve, r.security]}
+
+
+static func _row(label: String, action: String, detail: String, enabled := true) -> Dictionary:
+	return {"label": label, "action": action, "enabled": enabled, "detail": detail}
+
+
+static func options(s: Dictionary, page: String) -> Array:
+	var rows := []
+	if page == "reputation":
+		for key in s.rep:
+			var info: Dictionary = cfg.factions.get(key, cfg.locations.get(key, {}))
+			var stance := "Hostile" if _hostile(s, key) else "Standing"
+			rows.append(_row("%s %+d" % [info.name, int(s.rep[key])], "", stance, false))
+		return rows
+	if page != "navigation" or not s.travel.is_empty() or not s.encounter.is_empty():
+		return rows
+	var links := _links(s, s.location)
+	var listed := []
+	var minimum := capacity(s) + 1
+	var selected := {}
+	for id in links:
+		var dest: String = links[id]
+		var q := _quote(s, id, dest)
+		if int(cfg.locations[dest].price) > 0:
+			minimum = mini(minimum, int(q.required))
+		if dest not in listed:
+			listed.append(dest)
+			var marker := "> " if dest == s.destination else ""
+			rows.append(_row(marker + cfg.locations[dest].name, "destination:" + dest, "Select destination"))
+		if dest == s.destination and id == s.route:
+			selected = q
+	for id in links:
+		if links[id] == s.destination:
+			var marker := "> " if id == s.route else ""
+			rows.append(_row(marker + cfg.routes[id].name, "route:" + id, _quote(s, id, links[id]).detail))
+	var ready := not selected.is_empty() and int(s.fuel) >= int(selected.required)
+	var warning := "Select a route" if selected.is_empty() else "Insufficient fuel including reserve"
+	rows.append(_row("Depart", "depart", selected.detail if ready else warning, ready))
+	var price := int(cfg.locations[s.location].price)
+	if price > 0:
+		var space := capacity(s) - int(s.fuel)
+		var quantities := [1, space]
+		if not selected.is_empty():
+			quantities.append(int(selected.required) - int(s.fuel))
+		var offered := {}
+		for n in quantities:
+			if n > 0 and n <= space and not offered.has(n):
+				offered[n] = true
+				rows.append(_row("Fuel +%d" % n, "fuel:%d" % n, "$%d at $%d/unit" % [n * price, price], int(s.money) >= n * price))
+		var need := minimum - int(s.fuel)
+		if need > 0 and need <= space and int(s.money) < need * price:
+			var locked := bool(s.credit) and int(s.money) < 0
+			rows.append(_row("Emergency fuel +%d" % need, "credit:%d" % need,
+				"Repay outstanding credit first" if locked else "$%d | Minimum recovery flight" % (need * price), not locked))
+		if int(s.money) < int(cfg.recovery_limit):
+			rows.append(_row("Dock work", "work", "+$%d | %d min" % [int(cfg.shift_pay), int(cfg.shift_minutes)]))
+	for minutes in cfg.wait:
+		rows.append(_row("Wait %d min" % int(minutes), "wait:%d" % int(minutes), "Advance ship time"))
+	return rows
+
+
+static func apply(s: Dictionary, action: String) -> String:
+	# Requote against live state; never accept arbitrary quantities from the UI.
+	for row in options(s, "navigation"):
+		if row.action != action or not row.enabled:
+			continue
+		var arg := action.get_slice(":", 1)
+		match action.get_slice(":", 0):
+			"destination":
+				s.destination = arg
+				s.route = ""
+			"route": s.route = arg
+			"depart":
+				s.travel = _quote(s, s.route, s.destination)
+				s.travel.erase("detail")
+				s.fuel = int(s.fuel) - int(s.travel.fuel)
+			"fuel", "credit":
+				s.money = int(s.money) - int(arg) * int(cfg.locations[s.location].price)
+				s.fuel = int(s.fuel) + int(arg)
+				s.credit = int(s.money) < 0
+			"wait": advance(s, int(arg))
+			"work":
+				advance(s, int(cfg.shift_minutes))
+				s.money = int(s.money) + int(cfg.shift_pay)
+				if int(s.money) >= 0:
+					s.credit = false
+		return row.detail
+	return "Unavailable: check route, fuel and balance."
+
+
+static func _hostile(s: Dictionary, key: String) -> bool:
+	var f: Dictionary = cfg.factions.get(key, {})
+	return f.get("hostile", false) or (f.has("below") and int(s.rep[key]) < int(f.below))
+
+
+# Integer along-track coordinates. NPCs shuttle between endpoints, even while docked.
+static func _position(s: Dictionary, ship: Dictionary) -> int:
+	var r: Dictionary = cfg.routes[ship.route]
+	if ship.has("elapsed"):
+		var progress := int(ship.elapsed) * SCALE / int(ship.minutes)
+		return progress if ship.destination == r.to else SCALE - progress
+	var leg := int(r.minutes) * SCALE
+	var speed := int(cfg.factions[ship.faction].speed) * SCALE / 100
+	var phase := (int(ship.offset) + int(s.time) * speed) % (2 * leg)
+	return (leg - absi(phase - leg)) * SCALE / leg
+
+
+static func _ready_har(h: Dictionary) -> bool:
+	return h.location == "ship" and h.job.is_empty() and int(h.integrity) > 0
+
+
+static func _intercept(s: Dictionary) -> void:
+	var t: Dictionary = s.travel
+	for i in s.npcs.size():
+		var npc: Dictionary = s.npcs[i]
+		var key: String = npc.faction
+		if npc.route != t.route or int(npc.cooldown) > int(s.time) or not _hostile(s, key):
+			continue
+		var f: Dictionary = cfg.factions[key]
+		if str(i) in t.seen or absi(_position(s, npc) - _position(s, t)) > int(f.range):
+			continue
+		t.seen.append(str(i))
+		var rng := OmfRandom.new(int(s.seed))
+		var roll := rng.next_int(100)
+		s.seed = rng.seed
+		if roll >= int(f.chance):
+			continue
+		npc.cooldown = int(s.time) + int(f.cooldown)
+		var ready: Array = s.hars.filter(_ready_har)
+		if not ready.is_empty():
+			if not ready.any(func(h: Dictionary) -> bool: return h.id == s.active):
+				s.active = ready[0].id
+			s.encounter = {"faction": key, "name": f.name, "npc": i,
+				"portrait": f.portraits[rng.next_int(f.portraits.size())],
+				"har_id": int(f.hars[rng.next_int(f.hars.size())])}
+			s.seed = rng.seed
+			return
+		# No deployable HAR: automatic retreat, never open an unwinnable selector.
+		_settle(s, key, false)
+
+
+static func advance(s: Dictionary, minutes: int) -> void:
+	if minutes <= 0 or not s.encounter.is_empty():
+		return
+	if s.travel.is_empty():
+		s.time = int(s.time) + minutes
+		CampaignFleet.tick(s)
+		return
+	for minute in minutes:
+		s.time = int(s.time) + 1
+		s.travel.elapsed = int(s.travel.elapsed) + 1
+		CampaignFleet.tick(s)
+		if int(s.travel.elapsed) >= int(s.travel.minutes):
+			s.location = s.travel.destination
+			s.travel = {}
+			s.destination = ""
+			s.route = ""
+			return
+		_intercept(s)
+		if not s.encounter.is_empty():
+			return
+
+
+static func resolve(s: Dictionary, won: bool, damage: int) -> void:
+	if s.encounter.is_empty():
+		return
+	var key: String = s.encounter.faction
+	for h in s.hars:
+		if h.id != s.active or not _ready_har(h):
+			continue
+		h.integrity = maxi(0, int(h.integrity) - maxi(0, damage))
+		s.encounter = {}
+		_settle(s, key, won)
+		return
+
+
+static func _settle(s: Dictionary, key: String, won: bool) -> void:
+	var f: Dictionary = cfg.factions[key]
+	var changes: Dictionary = f.win if won else f.loss
+	for faction in changes:
+		s.rep[faction] = clampi(int(s.rep[faction]) + int(changes[faction]), -100, 100)
+	if won:
+		s.money = int(s.money) + int(f.reward)
+		var rng := OmfRandom.new(int(s.seed))
+		var drop := rng.next_int(100) < int(f.loot)
+		s.seed = rng.seed
+		if drop:
+			CampaignFleet.loot(s, key)
+		if int(s.money) >= 0:
+			s.credit = false
+	else:
+		s.money = int(s.money) - mini(maxi(0, int(s.money) / 10), int(f.get("theft", 0)))
+
+
+
+static func _point(pair: Array) -> Vector2:
+	return Vector2(pair[0], pair[1])
+
+
+static func map_data(s: Dictionary) -> Dictionary:
+	var origin: Dictionary = cfg.locations[s.location]
+	var result := {"locations": [], "routes": [], "orion": _point(origin.pos), "angle": 0.0,
+		"npcs": [], "status": "Docked at " + str(origin.name)}
+	for id in cfg.locations:
+		var loc: Dictionary = cfg.locations[id]
+		result.locations.append({"id": id, "name": loc.name, "pos": _point(loc.pos)})
+	for id in cfg.routes:
+		var r: Dictionary = cfg.routes[id]
+		if not _paths.has(id):
+			var curve := Curve2D.new()
+			curve.bake_interval = 0.005
+			for pair in [cfg.locations[r.from].pos] + r.via + [cfg.locations[r.to].pos]:
+				curve.add_point(_point(pair))
+			_paths[id] = curve
+		result.routes.append({"points": _paths[id].get_baked_points(), "selected": id == s.route})
+	for npc in s.npcs:
+		var path: Curve2D = _paths[npc.route]
+		result.npcs.append({"pos": path.sample_baked(path.get_baked_length() * _position(s, npc) / SCALE),
+			"faction": npc.faction, "hostile": _hostile(s, npc.faction)})
+	if not s.travel.is_empty():
+		var t: Dictionary = s.travel
+		var path: Curve2D = _paths[t.route]
+		var offset := path.get_baked_length() * _position(s, t) / SCALE
+		var direction := 1 if cfg.routes[t.route].to == t.destination else -1
+		result.orion = path.sample_baked(offset)
+		result.angle = (path.sample_baked(offset + direction * 0.001) - result.orion).angle()
+		result.status = "%s > %s | %d min" % [cfg.routes[t.route].name, cfg.locations[t.destination].name, int(t.minutes) - int(t.elapsed)]
+	elif not s.route.is_empty():
+		result.status = "%s > %s | %s" % [origin.name, cfg.locations[s.destination].name, cfg.routes[s.route].name]
+	return result

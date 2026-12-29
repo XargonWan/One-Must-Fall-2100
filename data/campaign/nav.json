@@ -1,0 +1,29 @@
+{
+  "start_money": 2500, "seed": 2100, "tank": 100, "tank_step": 30,
+  "efficiency_step": 10, "power_step": 12, "wait": [60, 360, 1440],
+  "shift_minutes": 360, "shift_pay": 150, "recovery_limit": 500,
+  "locations": {
+    "earth": {"name":"Earth", "type":"planet", "pos":[0.12,0.64], "price":4, "faction":"war", "economy":"trade"},
+    "luna": {"name":"Luna", "type":"moon", "parent":"earth", "pos":[0.26,0.31], "price":6, "faction":"colonial", "economy":"imports"},
+    "jupiter": {"name":"Jupiter", "type":"planet", "pos":[0.76,0.72], "price":0},
+    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.76,0.29], "price":0},
+    "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"ganymede", "pos":[0.89,0.19], "price":3, "faction":"colonial", "economy":"production"}
+  },
+  "routes": {
+    "shuttle":{"from":"earth","to":"luna","name":"Shuttle lane","via":[[0.11,0.39]],"distance":38,"minutes":90,"fuel":18,"security":"High","activity":{"civilian":2,"war":1}},
+    "cut":{"from":"earth","to":"luna","name":"Lunar cut","via":[],"distance":35,"minutes":55,"fuel":14,"security":"Low","activity":{"pirate":1}},
+    "convoy":{"from":"earth","to":"iolo","name":"Convoy","via":[[0.45,0.77],[0.93,0.52]],"distance":128,"minutes":680,"fuel":95,"security":"High","activity":{"civilian":2,"war":2}},
+    "rift":{"from":"earth","to":"iolo","name":"Rift","via":[[0.48,0.49]],"distance":92,"minutes":390,"fuel":70,"security":"Low","activity":{"pirate":1,"hydra":1}},
+    "transfer":{"from":"luna","to":"ganymede","name":"Transfer","via":[[0.51,0.19]],"distance":55,"minutes":300,"fuel":53,"security":"Medium","activity":{"war":1,"pirate":1}},
+    "orbit":{"from":"ganymede","to":"iolo","name":"Orbital ferry","via":[],"distance":16,"minutes":35,"fuel":9,"security":"High","activity":{"civilian":1}},
+    "express":{"from":"earth","to":"ganymede","name":"Deep express","via":[[0.42,0.36]],"distance":79,"minutes":340,"fuel":78,"security":"Low","activity":{"hydra":1,"pirate":1}},
+    "bypass":{"from":"luna","to":"iolo","name":"Outer bypass","via":[[0.49,0.07]],"distance":72,"minutes":400,"fuel":72,"security":"High","activity":{"civilian":1,"war":1},"requires":{"war":0}}
+  },
+  "factions": {
+    "civilian":{"name":"Civilian","speed":80},
+    "colonial":{"name":"Colonial authorities"}, "synth":{"name":"SyntH"},
+    "pirate":{"name":"Pirate","speed":120,"below":30,"range":40,"chance":75,"cooldown":120,"portraits":["pirate_m","pirate_f"],"hars":[0,1,2,4,6],"reward":420,"loot":40,"theft":90,"win":{"pirate":-5,"war":2,"colonial":3},"loss":{"colonial":-1}},
+    "war":{"name":"WAR","speed":100,"below":-10,"range":50,"chance":65,"cooldown":180,"portraits":["WAR_pilot"],"hars":[3,5,7,10],"reward":650,"loot":50,"win":{"war":-6,"pirate":4},"loss":{"war":-1}},
+    "hydra":{"name":"HYDRA","speed":110,"hostile":true,"range":32,"chance":60,"cooldown":240,"portraits":["gltiched"],"hars":[2,8,9,10],"reward":800,"loot":60,"win":{"synth":4,"colonial":1},"loss":{}}
+  }
+}

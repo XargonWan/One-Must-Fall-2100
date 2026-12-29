@@ -1,0 +1,156 @@
+extends TestBase
+
+const Nav = preload("res://src/campaign/nav.gd")
+
+
+func _new() -> Dictionary:
+	var s := {"name": "TEST NAV", "photo": 0, "seed": 1, "time": 0, "location": "earth"}
+	CampaignFleet.init(s)
+	Nav.init(s)
+	return s
+
+
+func _select(s: Dictionary, dest: String, route: String) -> void:
+	Nav.apply(s, "destination:" + dest)
+	Nav.apply(s, "route:" + route)
+
+
+func test_reserve_and_departure() -> void:
+	var s := _new()
+	s.fuel = 86
+	_select(s, "ganymede", "express")
+	Nav.apply(s, "depart")
+	assert_true(s.travel.is_empty())
+	s.fuel = 87
+	Nav.apply(s, "depart")
+	assert_eq(s.fuel, 9)
+	s.npcs = []
+	Nav.advance(s, 1000)
+	assert_eq(s.location, "ganymede")
+	assert_eq(s.time, 340)
+	_select(s, "iolo", "orbit")
+	Nav.apply(s, "depart")
+	Nav.advance(s, 1000)
+	assert_eq(s.location, "iolo")
+	assert_eq(s.fuel, 0)
+
+
+func test_credit_and_recovery() -> void:
+	var s := _new()
+	s.money = 0
+	s.fuel = 0
+	s.hars[0].integrity = 0
+	Nav.apply(s, "credit:100")
+	assert_eq(s.fuel, 0)
+	Nav.apply(s, "credit:14")
+	assert_eq(s.money, -56)
+	Nav.apply(s, "fuel:1")
+	assert_eq(s.fuel, 14)
+	_select(s, "luna", "cut")
+	Nav.apply(s, "depart")
+	Nav.advance(s, 500)
+	assert_eq(s.location, "luna")
+	Nav.apply(s, "credit:14")
+	assert_eq(s.fuel, 0)
+	Nav.apply(s, "work")
+	assert_true(s.money > 0)
+	assert_eq(s.time, 415)
+
+
+func test_map_speed_and_save() -> void:
+	var s := _new()
+	var start := Nav.map_data(s)
+	assert_eq(start.locations.size(), 5)
+	_select(s, "luna", "shuttle")
+	s.ship.power = 1
+	s.ship.efficiency = 1
+	s.ship.tank = 1
+	assert_true(Nav.capacity(s) > 100)
+	Nav.apply(s, "depart")
+	assert_true(s.travel.minutes < 90 and s.travel.fuel < 18)
+	Nav.advance(s, 20)
+	var snapshot := Nav.map_data(s)
+	assert_true(snapshot.orion != start.orion and snapshot.npcs != start.npcs)
+	var loaded: Dictionary = JSON.parse_string(JSON.stringify(s))
+	for i in 10:
+		Nav.advance(loaded, 1)
+	Nav.advance(s, 10)
+	assert_eq(Nav.map_data(s), Nav.map_data(loaded))
+
+
+func _pirate() -> Dictionary:
+	var s := _new()
+	_select(s, "luna", "cut")
+	Nav.apply(s, "depart")
+	s.npcs = [{"route":"cut", "faction":"pirate", "cooldown":0, "offset":0}]
+	s.seed = 1
+	Nav.advance(s, 55)
+	assert_eq(s.encounter.get("faction"), "pirate")
+	assert_true(s.encounter.get("portrait") in ["pirate_m", "pirate_f"])
+	return JSON.parse_string(JSON.stringify(s))
+
+
+func test_combat_pause_and_loss() -> void:
+	for balance in [-10, 0, 40, 10000]:
+		var s := _pirate()
+		s.money = balance
+		var upgrades: Dictionary = s.hars[0].upgrades.duplicate(true)
+		Nav.advance(s, 1000)
+		assert_eq(int(s.time), 1)
+		Nav.resolve(s, false, 120)
+		assert_eq(s.money, balance - mini(90, maxi(0, balance / 10)))
+		assert_eq(s.hars[0].integrity, 0)
+		assert_eq(s.hars[0].upgrades, upgrades)
+		Nav.advance(s, 1000)
+		assert_eq(s.location, "luna")
+		assert_eq(int(s.fuel), 86)
+
+
+func test_victory_once() -> void:
+	var s := _pirate()
+	s.seed = 0
+	var kits: Dictionary = s.kits.duplicate(true)
+	Nav.resolve(s, true, 12)
+	assert_true(s.kits != kits)
+	assert_eq(s.hars[0].integrity, 88)
+	assert_true(s.rep.pirate < 0)
+	var after := JSON.stringify(s)
+	Nav.resolve(s, true, 12)
+	assert_eq(JSON.stringify(s), after)
+	s.npcs[0].cooldown = 0
+	Nav.advance(s, 1000)
+	assert_eq(s.location, "luna")
+
+
+func test_reputation_and_route_access() -> void:
+	var s := _new()
+	s.location = "luna"
+	s.rep.war = -20
+	s.rep.hydra = 100
+	_select(s, "iolo", "bypass")
+	assert_eq(s.route, "")
+	var contacts: Array = Nav.map_data(s).npcs
+	for npc in contacts:
+		if npc.faction in ["hydra", "war"]:
+			assert_true(npc.hostile)
+	s.rep.war = 0
+	_select(s, "iolo", "bypass")
+	assert_eq(s.route, "bypass")
+	assert_true(not Nav.options(s, "reputation").is_empty())
+
+
+func test_paid_fuel_and_stale_actions() -> void:
+	var s := _new()
+	s.fuel = 1
+	s.money = 52
+	_select(s, "luna", "cut")
+	Nav.apply(s, "fuel:13")
+	assert_eq(s.money, 0)
+	Nav.apply(s, "fuel:13")
+	Nav.apply(s, "fuel:-1")
+	assert_eq(s.fuel, 14)
+	Nav.apply(s, "depart")
+	Nav.apply(s, "work")
+	Nav.apply(s, "depart")
+	assert_eq(s.time, 0)
+	assert_eq(s.fuel, 0)
