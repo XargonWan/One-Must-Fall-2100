@@ -483,3 +483,16 @@ Measured on the view-0 channel map (har_chan_metric projection, sprite f00.json 
 The HD chevron look is the close-up perspective and its higher camera; the sprite carries no such shape.
 
 Channels (majority under each part's projection, view 0): torso S (sprite S 75, P 50, T 47), sho_plate T, abdomen T, skirts T, thighs S, codpiece P all agree with the sprite; the pale chest/pelvis is the S (tan) channel and we already assign S there. Only parts over 60% mismatching: wrist_r/l (ours T, sprite P in view 0). Switching them to P lowers view 0/3/10 mismatch but raises view 5 (28.3% to 33.2%) and the mean (21.7% to 21.9%), so it was reverted (the wrist reads differently per view). chest_plate P vs sprite S is 51%, under the threshold. Head crests: small red crest slashes are sprite-faithful (sprite rows 4-13 show only narrow P bands at the head side); no change.
+
+## Step 5: near arm in the 3/4 view (measured, NOT fixed)
+
+`tools/comparison/nova_arm_fit.py table|grid` (same projection as har_chan_metric.py). Arm region = rows 14-40 of the sprite frame, extents are cols relative to the axis, silhouette of everything in the rows.
+
+| view | sprite R / L | model R / L (rest) | arm-region IoU (outside torso) |
+|---|---|---|---|
+| 0 | +68 / -69 | +68 / -70 | 0.872 |
+| 3 | +37 / -31 | +43 / -35 | 0.591 |
+| 5 | +5 / -15 | +5 / -14 | n/a (arms hidden in the body) |
+| 10 | +64 / -65 | +67 / -69 | 0.726 |
+
+The turntable T-pose arms are not a separate parameter: they are baked straight out along +-Y at Z_SHO in `nova_parts.py` and the bone rest (`BONES`, Y_SHO/Y_ELB/Y_WRI) is the same line, so poses.json rotations are relative to it. Grid + coordinate descent of a rigid arm rotation about the shoulder (yaw about Z, droop about X, per side, whole-silhouette IoU over views 0/3/5/10): best joint solution is yaw -5 deg (arms swept 5 deg back) both sides, pitch ~0. Full-silhouette IoU views 0/3/5/10 0.801/0.759/0.791/0.800 -> 0.803/0.782/0.786/0.805; view 3 R/L +43/-35 -> +39/-37 (sprite +37/-31), view 10 +67/-69 -> +66/-68. Residual is in view 3 forearm length/depth, not angle. Not applied: changing the rest arm line rotates the reference of every m11/m42 arm bone key, so it needs a re-fit of the arm bones in all poses (not cheap; +0.02 in one view). Candidate for a later step.
