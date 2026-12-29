@@ -328,6 +328,29 @@ for _cn, (_bone, _ax, _t0, _t1, _ab, _r, _ch, _both) in CONNECTORS.items():
     _c[(_i + 1) % 3], _c[(_i + 2) % 3] = _ab
     add(_cn, _bone, _conn(tuple(_c), _r, _ax, abs(_t1 - _t0) / 2, _ch), both=_both)
 
+# arms swept back ARM_YAW deg (turntable joint fit over views 0/3/5/10, nova_arm_fit.py): the whole arm chain (upper arm, elbow,
+# forearm, fist, connectors + the three arm bones) turns about the vertical axis through the shoulder joint; the shoulder ball and
+# plate stay. data/hars/nova/poses.json is compensated (nova_arm_yaw_comp.py), so combat poses are unchanged.
+ARM_YAW = -5.0
+_ARM = ("upperarm", "forearm", "hand")
+
+
+def _yaw_arm(p, sgn):
+    a = math.radians(ARM_YAW) * sgn   # mirrored per side; ARM_YAW<0 sweeps both fists back (view-3 IoU .759 -> .781; +5 swept them forward: .732)
+    c, s = math.cos(a), math.sin(a)
+    y0 = sgn * Y_SHO
+    dx, dy = p[0], p[1] - y0
+    return (dx * c - dy * s, y0 + dx * s + dy * c, p[2])
+
+
+def _arm_side(b):
+    return -1 if b.endswith("_r") else 1
+
+
+PARTS = [(n, b, ([list(_yaw_arm(v, _arm_side(b))) for v in V], F, C) if b.startswith(_ARM) else (V, F, C))
+         for n, b, (V, F, C) in PARTS]
+BONES = {b: (tuple(_yaw_arm(h, _arm_side(b)) for h in ht) if b.startswith(_ARM) else ht) for b, ht in BONES.items()}
+
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
 X_UP = 2.2
 _LOWER = ("thigh", "shin", "foot")

@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4770,
-    "secondary": 1100,
-    "primary": 1783
+    "tertiary": 4783,
+    "secondary": 1105,
+    "primary": 1765
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,9 +118,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1961,
-    "secondary": 238,
-    "primary": 417
+    "tertiary": 1971,
+    "secondary": 226,
+    "primary": 419
    },
    "material": "nova_arm_r_paint",
    "stats": {}
@@ -166,9 +166,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1956,
-    "secondary": 233,
-    "primary": 427
+    "tertiary": 1964,
+    "secondary": 234,
+    "primary": 418
    },
    "material": "nova_arm_l_paint",
    "stats": {}
