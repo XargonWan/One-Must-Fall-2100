@@ -17,7 +17,7 @@ static func start() -> void:
 
 
 static func prepare(state: Dictionary, difficulty: int) -> bool:
-	if active or state.encounter.is_empty():
+	if active or state.encounter.is_empty() or state.encounter.has("contact"):
 		return false
 	for har: Dictionary in state.hars:
 		if har.id != state.active:
@@ -50,6 +50,7 @@ static func prepare(state: Dictionary, difficulty: int) -> bool:
 
 
 static func portrait(slug: String) -> Texture2D:
+	if slug in ["bruce", "bethany"]: return PilotPortraits.by_slug(slug, "vs")
 	if slug not in ["pirate_m", "pirate_f", "WAR_pilot", "gltiched"]:
 		return null
 	return load("res://assets/campaign/%s.png" % slug) as Texture2D

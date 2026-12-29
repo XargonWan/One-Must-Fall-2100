@@ -193,6 +193,50 @@ func test_retreat_near_moon_ignores_stored_har() -> void:
 	assert_true(s.has("retreat"))
 
 
+func _passing_ship(standing: int) -> Dictionary:
+	var s := _new()
+	s.rep.civilian = standing
+	s.npcs = [{"route":"shuttle", "faction":"civilian", "cooldown":0, "offset":90000}]
+	Nav.depart(s, "fly:shuttle")
+	Nav.advance(s, 100)
+	return s
+
+
+func test_contact_trade_and_pass() -> void:
+	var s := _passing_ship(0)
+	assert_eq(s.encounter.get("contact"), "Neutral")
+	var before: Dictionary = s.rep.duplicate()
+	var offers := CampaignFleet.options(s, "trader")
+	assert_true(offers.size() > 1)
+	if offers.is_empty(): return
+	var old_fuel: int = s.fuel
+	CampaignFleet.apply(s, offers[0].action)
+	assert_true(s.fuel > old_fuel)
+	var paid: int = s.money
+	CampaignFleet.apply(s, offers[0].action)
+	assert_eq(s.money, paid)
+	s.encounter = {}
+	Nav.advance(s, 100)
+	assert_eq(s.location, "luna")
+	assert_eq(s.rep, before)
+
+
+func test_raid_changes_reputation_once_even_on_loss() -> void:
+	for won in [true, false]:
+		var s := _passing_ship(21)
+		assert_eq(s.encounter.contact, "Friendly")
+		assert_true(Nav.attack(s))
+		assert_true(not Nav.attack(s))
+		assert_eq(s.rep.luna, -10)
+		assert_eq(s.rep.colonial, -10)
+		assert_eq(s.rep.war, -5)
+		assert_eq(s.rep.iron_fist, 5)
+		assert_eq(s.rep.pirate, -95)
+		var snapshot: Dictionary = s.rep.duplicate()
+		Nav.resolve(s, won, 5)
+		assert_eq(s.rep, snapshot)
+
+
 func test_victory_once() -> void:
 	var s := _pirate()
 	s.seed = 0
@@ -209,17 +253,28 @@ func test_victory_once() -> void:
 	assert_eq(s.location, "luna")
 
 
+func test_pirate_standing_boundaries() -> void:
+	var s := _new()
+	assert_eq(s.rep.pirate, -100)
+	for score in [-100, -21, -20, 0, 20, 21, 100]:
+		s.rep.pirate = score
+		for npc in Nav.map_data(s).npcs:
+			if npc.faction == "pirate":
+				assert_eq(npc.hostile, score < -20)
+				assert_eq(npc.get("stance"), "Hostile" if score < -20 else ("Neutral" if score <= 20 else "Friendly"))
+
+
 func test_reputation_and_route_access() -> void:
 	var s := _new()
 	s.location = "luna"
-	s.rep.war = -20
+	s.rep.war = -21
 	s.rep.hydra = 100
 	_select(s, "iolo", "bypass")
 	assert_eq(s.route, "")
 	var contacts: Array = Nav.map_data(s).npcs
 	for npc in contacts:
-		if npc.faction in ["hydra", "war"]:
-			assert_true(npc.hostile)
+		if npc.faction == "war": assert_true(npc.hostile)
+		if npc.faction == "hydra": assert_true(not npc.hostile)
 	s.rep.war = 0
 	_select(s, "iolo", "bypass")
 	assert_eq(s.route, "bypass")

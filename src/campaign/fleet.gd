@@ -145,6 +145,23 @@ static func _offers(s: Dictionary, page: String) -> Array:
 	var space: bool = onboard.size() < 1 + mini(2, int(s.ship.bays))
 	var spare: bool = local.size() < int(s.storage.get(loc, 0))
 	var operational := onboard.filter(ready)
+	if page == "trader" and s.encounter.has("contact"):
+		var index := int(s.encounter.npc)
+		var trader: Dictionary = s.npcs[index]
+		var period := int(s.time) / 1440
+		if int(trader.get("stock", {}).get("period", -1)) != period:
+			trader.stock = {"period": period, "bought": {}, "fuel": 30}
+		var stock: Dictionary = trader.stock
+		var units := mini(int(stock.fuel), CampaignNav.capacity(s) - int(s.fuel))
+		var friendly: bool = s.encounter.contact == "Friendly"
+		if units > 0:
+			_row(rows, s, "trader:fuel:%d:%d" % [index, stock.fuel], "Fuel +%d" % units,
+				"Ship supply: %d units" % stock.fuel, true, units * (5 if friendly else 7), func():
+					s.fuel = int(s.fuel) + units
+					stock.fuel = int(stock.fuel) - units)
+		_kit_offers(rows, s, {"kit_percent": 95 if friendly else 115, "kit_stock":1,
+			"categories":[float(index % 6)]}, stock, "ship-%d-%d" % [index, period], "trader")
+		return rows
 	if page == "hangar":
 		for h: Dictionary in s.hars:
 			_row(rows, s, "hangar:select:" + h.id, ("* " if h.id == s.active else "") + _title(h),
@@ -242,6 +259,10 @@ static func _market(rows: Array, s: Dictionary, port: Dictionary, space: bool, s
 			space or spare, _value(h, port, false), func():
 				market.sold.append(id)
 				s.hars.append(h))
+	_kit_offers(rows, s, port, market, batch, "market")
+
+
+static func _kit_offers(rows: Array, s: Dictionary, port: Dictionary, market: Dictionary, batch: String, prefix: String) -> void:
 	for c in HarEconomy.UPGRADES.size():
 		var u: Array = HarEconomy.UPGRADES[c]
 		for level in range(1, int(u[1].max()) + 1):
@@ -252,11 +273,11 @@ static func _market(rows: Array, s: Dictionary, port: Dictionary, space: bool, s
 			var sold := int(market.bought.get(key, 0))
 			var left := int(port.kit_stock) - sold
 			if count > 0:
-				_row(rows, s, "market:cash:%s:%s" % [key, batch], "Sell " + key.capitalize(),
+				_row(rows, s, prefix + ":cash:%s:%s" % [key, batch], "Sell " + key.capitalize(),
 					"Owned: %d" % count, true, -int(ask * int(_rules.kit_resale_percent) / 100),
 					func(): _add(s, key, -1))
 			if float(c) in port.categories and left > 0:
-				_row(rows, s, "market:kit:%s:%s:%d" % [key, batch, sold], "Buy " + key.capitalize(),
+				_row(rows, s, prefix + ":kit:%s:%s:%d" % [key, batch, sold], "Buy " + key.capitalize(),
 					"Owned: %d | Stock: %d | Installation $%d" % [count, left, _fee(price)], true, ask, func():
 						market.bought[key] = sold + 1
 						_add(s, key))

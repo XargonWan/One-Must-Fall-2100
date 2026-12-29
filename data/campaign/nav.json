@@ -6,9 +6,9 @@
     "earth": {"name":"Earth", "type":"planet", "pos":[0.291,0.59], "price":4, "faction":"war", "economy":"trade"},
     "luna": {"name":"Moon", "type":"moon", "parent":"earth", "pos":[0.226,0.484], "price":6, "faction":"colonial", "economy":"imports"},
     "jupiter": {"name":"Jupiter", "type":"planet", "pos":[0.796,0.312], "price":0},
-    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.68,0.243], "price":7},
-    "relay": {"name":"Atlas Relay", "type":"space station", "pos":[0.414,0.232], "price":5},
-    "haven": {"name":"Haven Station", "type":"space station", "pos":[0.65,0.683], "price":6},
+    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.68,0.243], "faction":"war", "price":7},
+    "relay": {"name":"Atlas Relay", "type":"space station", "pos":[0.414,0.232], "faction":"civilian", "price":5},
+    "haven": {"name":"Haven Station", "type":"space station", "pos":[0.65,0.683], "faction":"colonial", "price":6},
     "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"luna", "pos":[0.204,0.442], "price":3, "faction":"colonial", "economy":"production"}
   },
   "background": {
@@ -34,11 +34,13 @@
     "express":{"from":"earth","to":"ganymede","name":"Deep express","via":[[0.365,0.424],[0.533,0.335]],"distance":79,"minutes":340,"fuel":160,"max_tank":true,"security":"Low","activity":{"hydra":1,"pirate":1}},
     "bypass":{"from":"luna","to":"iolo","name":"Outer bypass","via":[[0.18,0.498]],"distance":6,"minutes":15,"fuel":3,"security":"High","activity":{"civilian":1,"war":1},"requires":{"war":0}}
   },
+  "aggression":{"civilian":-5,"colonial":-5,"war":-5,"synth":-5,"iron_fist":5,"pirate":5},
   "factions": {
-    "civilian":{"name":"Civilian","speed":80},
+    "iron_fist":{"name":"Iron Fist"},
+    "civilian":{"name":"Civilian","speed":80,"range":30,"chance":60,"cooldown":120,"portraits":["bethany","bruce"],"hars":[0,1,3],"reward":180,"loot":20,"win":{},"loss":{}},
     "colonial":{"name":"Colonial authorities"}, "synth":{"name":"SyntH"},
-    "pirate":{"name":"Pirate","speed":120,"below":30,"range":40,"chance":75,"cooldown":120,"portraits":["pirate_m","pirate_f"],"hars":[0,1,2,4,6],"reward":420,"loot":40,"theft":90,"win":{"pirate":-5,"war":2,"colonial":3},"loss":{"colonial":-1}},
-    "war":{"name":"WAR","speed":100,"below":-10,"range":50,"chance":65,"cooldown":180,"portraits":["WAR_pilot"],"hars":[3,5,7,10],"reward":650,"loot":50,"win":{"war":-6,"pirate":4},"loss":{"war":-1}},
-    "hydra":{"name":"HYDRA","speed":110,"hostile":true,"range":32,"chance":60,"cooldown":240,"portraits":["gltiched"],"hars":[2,8,9,10],"reward":800,"loot":60,"win":{"synth":4,"colonial":1},"loss":{}}
+    "pirate":{"name":"Pirate","speed":120,"initial":-100,"range":40,"chance":75,"cooldown":120,"portraits":["pirate_m","pirate_f"],"hars":[0,1,2,4,6],"reward":420,"loot":40,"theft":90,"win":{"pirate":-5,"war":2,"colonial":3},"loss":{"colonial":-1}},
+    "war":{"name":"WAR","speed":100,"range":50,"chance":65,"cooldown":180,"portraits":["WAR_pilot"],"hars":[3,5,7,10],"reward":650,"loot":50,"win":{"war":-6,"pirate":4},"loss":{"war":-1}},
+    "hydra":{"name":"HYDRA","speed":110,"initial":-100,"range":32,"chance":60,"cooldown":240,"portraits":["gltiched"],"hars":[2,8,9,10],"reward":800,"loot":60,"win":{"synth":4,"colonial":1},"loss":{}}
   }
 }

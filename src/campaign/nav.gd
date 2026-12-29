@@ -14,7 +14,7 @@ static func init(s: Dictionary) -> void:
 		"seed": int(cfg.seed), "fuel": capacity(s), "rep": {}, "travel": {},
 		"encounter": {}, "npcs": [], "destination": "", "route": "", "credit": false})
 	for key in cfg.factions.keys() + cfg.locations.keys():
-		s.rep[key] = 0
+		s.rep[key] = int(cfg.factions.get(key, {}).get("initial", 0))
 	var rng := OmfRandom.new(int(s.seed))
 	for id in cfg.routes:
 		var route: Dictionary = cfg.routes[id]
@@ -118,10 +118,10 @@ static func depart(s: Dictionary, action: String) -> String:
 static func options(s: Dictionary, page: String) -> Array:
 	var rows := []
 	if page == "reputation":
-		for key in s.rep:
+		for key in cfg.factions.keys() + cfg.locations.keys():
 			var info: Dictionary = cfg.factions.get(key, cfg.locations.get(key, {}))
-			var stance := "Hostile" if _hostile(s, key) else "Standing"
-			rows.append(_row("%s %+d" % [info.name, int(s.rep[key])], "", stance, false))
+			var stance := standing(s, key)
+			rows.append(_row("%s %+d" % [info.name, int(s.rep.get(key, 0))], "", stance, false))
 		return rows
 	if page != "navigation" or not s.travel.is_empty() or not s.encounter.is_empty():
 		return rows
@@ -200,9 +200,11 @@ static func apply(s: Dictionary, action: String) -> String:
 	return "Unavailable: check route, fuel and balance."
 
 
-static func _hostile(s: Dictionary, key: String) -> bool:
-	var f: Dictionary = cfg.factions.get(key, {})
-	return f.get("hostile", false) or (f.has("below") and int(s.rep[key]) < int(f.below))
+static func standing(s: Dictionary, key: String) -> String:
+	var score := int(s.rep.get(key, 0))
+	if score < -20: return "Hostile"
+	if score > 20: return "Friendly"
+	return "Neutral"
 
 
 # Integer along-track coordinates. NPCs shuttle between endpoints, even while docked.
@@ -226,7 +228,7 @@ static func _intercept(s: Dictionary) -> void:
 	for i in s.npcs.size():
 		var npc: Dictionary = s.npcs[i]
 		var key: String = npc.faction
-		if npc.route != t.route or int(npc.cooldown) > int(s.time) or not _hostile(s, key):
+		if npc.route != t.route or int(npc.cooldown) > int(s.time):
 			continue
 		var f: Dictionary = cfg.factions[key]
 		if str(i) in t.seen: continue
@@ -235,6 +237,13 @@ static func _intercept(s: Dictionary) -> void:
 		var prev_leg := {"route": t.route, "destination": t.destination, "minutes": t.minutes, "elapsed": int(t.elapsed) - 1}
 		var previous := _position(prev_time, npc) - _position(prev_time, prev_leg)
 		var crossed := gap == 0 or previous * gap < 0
+		if standing(s, key) != "Hostile":
+			if not crossed and absi(gap) > 10: continue
+			t.seen.append(str(i))
+			s.encounter = {"contact": standing(s, key), "npc": i,
+				"name": f.name, "faction": key, "portrait": f.portraits[i % f.portraits.size()],
+				"har_id": int(f.hars[i % f.hars.size()])}
+			return
 		var check := "scan:%d" % i
 		if not crossed and (check in t.seen or absi(gap) > int(f.range)): continue
 		var rng := OmfRandom.new(int(s.seed))
@@ -282,7 +291,27 @@ static func advance(s: Dictionary, minutes: int) -> void:
 			return
 
 
+static func aggression(s: Dictionary) -> Dictionary:
+	var penalties: Dictionary = cfg.aggression.duplicate()
+	var dest: String = s.travel.destination
+	var authority: String = cfg.locations[dest].faction
+	penalties[dest] = -10
+	penalties[authority] = int(penalties.get(authority, 0)) - 5
+	return penalties
+
+
+static func attack(s: Dictionary) -> bool:
+	if not s.encounter.has("contact") or not s.hars.any(CampaignFleet.ready): return false
+	var changes := aggression(s)
+	for key in changes:
+		s.rep[key] = clampi(int(s.rep.get(key, 0)) + int(changes[key]), -100, 100)
+	s.encounter.erase("contact")
+	s.encounter.aggressor = true
+	return true
+
+
 static func resolve(s: Dictionary, won: bool, damage: int) -> void:
+	if s.encounter.has("contact"): return
 	if s.encounter.is_empty():
 		return
 	var key: String = s.encounter.faction
@@ -290,8 +319,9 @@ static func resolve(s: Dictionary, won: bool, damage: int) -> void:
 		if h.id != s.active or not _ready_har(h):
 			continue
 		h.integrity = maxi(0, int(h.integrity) - maxi(0, damage))
+		var initiated: bool = s.encounter.get("aggressor", false)
 		s.encounter = {}
-		_settle(s, key, won)
+		_settle(s, key, won, initiated)
 		CampaignFleet.tick(s)
 		if not s.hars.any(CampaignFleet.ready): rescue(s)
 		return
@@ -316,9 +346,9 @@ static func rescue(s: Dictionary) -> void:
 	s.retreat = s.location
 
 
-static func _settle(s: Dictionary, key: String, won: bool) -> void:
+static func _settle(s: Dictionary, key: String, won: bool, initiated := false) -> void:
 	var f: Dictionary = cfg.factions[key]
-	var changes: Dictionary = f.win if won else f.loss
+	var changes: Dictionary = {} if initiated else (f.win if won else f.loss)
 	for faction in changes:
 		s.rep[faction] = clampi(int(s.rep[faction]) + int(changes[faction]), -100, 100)
 	if won:
@@ -367,7 +397,7 @@ static func map_data(s: Dictionary) -> Dictionary:
 	for npc in s.npcs:
 		var path: Curve2D = _paths[npc.route]
 		result.npcs.append({"pos": path.sample_baked(path.get_baked_length() * _position(s, npc) / SCALE),
-			"faction": npc.faction, "hostile": _hostile(s, npc.faction)})
+			"faction": npc.faction, "stance": standing(s, npc.faction), "hostile": standing(s, npc.faction) == "Hostile"})
 	if not s.travel.is_empty():
 		var t: Dictionary = s.travel
 		var path: Curve2D = _paths[t.route]

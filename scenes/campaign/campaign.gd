@@ -18,6 +18,7 @@ var elapsed := 0.0
 var fraction := 0.0
 var checkpoint := 0.0
 var serviced := false
+var trading := false
 var speed := 1
 var unit := 1.0
 var notice := ""
@@ -81,7 +82,22 @@ func _refresh() -> void:
 		serviced = CampaignFleet.options(state, "storage").any(func(row: Dictionary) -> bool: return row.action != "")
 	chart.data = CampaignNav.map_data(state)
 	chart.queue_redraw()
-	if not state.encounter.is_empty():
+	if state.encounter.has("contact"):
+		opponent = CampaignFight.portrait(state.encounter.portrait)
+		if trading:
+			rows = CampaignFleet.options(state, "trader")
+			rows.append({"label":"Back", "action":"return", "detail":"Close market", "enabled":true})
+		else:
+			var effects := PackedStringArray()
+			var changes := CampaignNav.aggression(state)
+			for key in changes:
+				var faction: Dictionary = CampaignNav.cfg.factions.get(key, CampaignNav.cfg.locations.get(key, {}))
+				effects.append("%s %+d" % [faction.name, changes[key]])
+			rows = [
+				{"label":"Local Market", "action":"trade", "detail":"Buy fuel or trade upgrade kits.", "enabled":true},
+				{"label":"Continue", "action":"pass", "detail":"Resume flight without engaging.", "enabled":true},
+				{"label":"Attack", "action":"attack", "detail":", ".join(effects), "enabled":state.hars.any(CampaignFleet.ready)}]
+	elif not state.encounter.is_empty():
 		rows = []
 		opponent = CampaignFight.portrait(state.encounter.portrait)
 		for h: Dictionary in state.hars:
@@ -174,6 +190,23 @@ func _accept() -> void:
 	var row: Dictionary = rows[cursor]
 	if not row.enabled: return
 	var action: String = row.action
+	if state.encounter.has("contact"):
+		if action in ["trade", "return"]:
+			trading = action == "trade"
+		elif action == "pass":
+			state.encounter = {}
+		elif modal.is_empty():
+			modal = "confirm"
+			return
+		elif action == "attack":
+			CampaignNav.attack(state)
+		else:
+			notice = CampaignFleet.apply(state, action)
+		modal = ""
+		if not trading or action == "trade": cursor = 0
+		_save()
+		_refresh()
+		return
 	if not state.encounter.is_empty():
 		if action.begins_with("workshop:"):
 			notice = CampaignFleet.apply(state, action)
@@ -216,6 +249,10 @@ func _accept() -> void:
 func _back() -> void:
 	if modal == "retreat": return
 	if modal != "": modal = ""
+	elif trading:
+		trading = false
+		cursor = 0
+		_refresh()
 	elif page != 0 and state.encounter.is_empty(): _select(0)
 	else: modal = "exit"
 
@@ -346,7 +383,7 @@ func _objects() -> Array:
 	for i in chart.data.npcs.size():
 		var ship: Dictionary = chart.data.npcs[i]
 		var lane: String = CampaignNav.cfg.routes[state.npcs[i].route].name
-		result.append({"label": "%s / %02d" % [CampaignNav.cfg.factions[ship.faction].name, i+1], "action": "npc:%d" % i, "detail": lane + (" | Hostile" if ship.hostile else " | Non-hostile"), "enabled": false})
+		result.append({"label": "%s / %02d" % [CampaignNav.cfg.factions[ship.faction].name, i+1], "action": "npc:%d" % i, "detail": lane + " | " + ship.stance, "enabled": false})
 	return result
 
 
@@ -404,7 +441,9 @@ func _draw() -> void:
 		if modal != "": _dialog()
 		return
 	var left := Rect2(10 * u, area.position.y, side, h)
-	H.panel(self, left, u, TITLES[page] if state.encounter.is_empty() else "SELECT HAR", H.GREEN, INK)
+	var title: String = TITLES[page] if state.encounter.is_empty() else "SELECT HAR"
+	if state.encounter.has("contact"): title = "LOCAL MARKET" if trading else "SHIP CONTACT"
+	H.panel(self, left, u, title, H.GREEN, INK)
 	var x := 22 * u
 	var w := side - 24 * u
 	var y := left.position.y + 22 * u
@@ -555,11 +594,15 @@ func _telemetry(y: float) -> void:
 func _interception(area: Rect2) -> void:
 	var e: Dictionary = state.encounter
 	var u := unit
-	draw_rect(area, Color(0.06, 0, 0, 0.73))
+	var peaceful := e.has("contact")
+	var tint := (H.GREEN if e.get("contact") == "Friendly" else H.P2) if peaceful else RED
+	var heading: String = str(e.get("contact", "Interception")).to_upper()
+	if e.get("aggressor", false): heading = "ATTACK"
+	draw_rect(area, Color(0, 0.04, 0.06, 0.8) if peaceful else Color(0.06, 0, 0, 0.73))
 	var center := area.get_center()
 	var frame := Rect2(center - Vector2(115, 145) * u, Vector2(230, 219) * u)
-	H.portrait(self, opponent, frame, u, false, RED, elapsed)
-	H.text(self, Vector2(area.position.x, frame.position.y - 20 * u), "INTERCEPTION   //   " + e.faction.to_upper(), int(28 * u), RED, HORIZONTAL_ALIGNMENT_CENTER, area.size.x)
+	H.portrait(self, opponent, frame, u, false, tint, elapsed)
+	H.text(self, Vector2(area.position.x, frame.position.y - 20 * u), heading + "   //   " + e.faction.to_upper(), int(28 * u), tint, HORIZONTAL_ALIGNMENT_CENTER, area.size.x)
 	H.text(self, Vector2(area.position.x, frame.end.y + 32 * u), "%s   /   %s" % [e.name.to_upper(), MatchSetup.HAR_NAMES[int(e.har_id)]], int(20 * u), H.AMBER, HORIZONTAL_ALIGNMENT_CENTER, area.size.x)
 
 

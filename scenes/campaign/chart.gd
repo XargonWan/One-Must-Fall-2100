@@ -243,7 +243,7 @@ func _markers() -> void:
 		var npc: Dictionary = data.npcs[i]
 		var p := project(npc.pos)
 		if focus_id == "npc:%d" % i: _focus(p, 6 * unit)
-		var col := DANGER if npc.hostile else (H.P2 if npc.faction == "civilian" else H.GREEN)
+		var col := DANGER if npc.hostile else (H.P2 if npc.stance == "Neutral" else H.GREEN)
 		var marker := PackedVector2Array()
 		for dir in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
 			marker.append(p + dir * 6 * unit)
