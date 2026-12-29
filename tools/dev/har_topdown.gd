@@ -1,13 +1,19 @@
 ## Dev tool: HAR idle pose (frame 0) from above (640x400 newsroom-like shot) and from the front (220x150 px
 ## view, 4x). Same HarView3D/shader as the fight, only the camera differs. Needs a display (wayland):
-##   godot --path . -s tools/dev/har_topdown.gd -- --har=nova --move=11 --colors=2 --out=/abs/dir
+##   godot --path . -s tools/dev/har_topdown.gd -- --har=nova --move=11 --colors=0,1,2 --out=/abs/dir
 extends SceneTree
 
 var view: HarView3D
 var har: String = "nova"
 var move: String = "11"
 var out_dir: String = ""
-var colors: Array = []
+var colors: Array = [0, 1, 2]  # ALTPALS ids: blue body, red, teal trim
+var top_yaw: float = -90.0
+var front_yaw: float = -90.0
+var top_pitch: float = 55.0
+var front_y: float = 0.5
+var front_dist: float = 4.0
+var tag: String = ""
 
 
 func _initialize() -> void:
@@ -18,6 +24,18 @@ func _initialize() -> void:
 			move = a.substr(7)
 		elif a.begins_with("--out="):
 			out_dir = a.substr(6)
+		elif a.begins_with("--topyaw="):
+			top_yaw = float(a.substr(9))
+		elif a.begins_with("--frontyaw="):
+			front_yaw = float(a.substr(11))
+		elif a.begins_with("--toppitch="):
+			top_pitch = float(a.substr(11))
+		elif a.begins_with("--fronty="):
+			front_y = float(a.substr(9))
+		elif a.begins_with("--frontdist="):
+			front_dist = float(a.substr(12))
+		elif a.begins_with("--tag="):
+			tag = a.substr(6)
 		elif a.begins_with("--colors="):
 			for c: String in a.substr(9).split(","):
 				colors.append(int(c))
@@ -55,25 +73,25 @@ func _run() -> void:
 	view.models[0].position = Vector3.ZERO
 	var bg: Color = Color("#101840")
 	var cam: Camera3D = view.camera
-	# (a) top-down: perspective, pitch 78 deg, body faces right (as in the fight)
-	view.models[0].basis = HarView3D.view_basis(view.yaws[0], true)
+	# (a) top-down: perspective, pitch 78 deg, yaw via --topyaw
+	view.models[0].basis = Basis(Vector3.UP, deg_to_rad(top_yaw))
 	view.viewport.size = Vector2i(640, 400)
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 	cam.fov = 40.0
 	cam.near = 0.1
 	var look: Vector3 = Vector3(0, 3.0, 0)
-	var pitch: float = deg_to_rad(78.0)
+	var pitch: float = deg_to_rad(top_pitch)
 	var dist: float = 9.0
 	cam.position = look + Vector3(0, sin(pitch), cos(pitch)) * dist
 	cam.look_at(look, Vector3.UP)
-	(await _grab(bg)).save_png("%s/%s_top.png" % [out_dir, har])
-	# (b) front: ortho, yaw 0 pitch 0, 220x150 sprite px at 4x
-	view.models[0].basis = HarView3D.view_basis(view.yaws[0], true).rotated(Vector3.UP, deg_to_rad(-90.0))
-	view.viewport.size = Vector2i(880, 600)
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 150 * HarView3D.PX
-	cam.position = Vector3(0, 75 * HarView3D.PX, 40)
+	(await _grab(bg)).save_png("%s/%s%s_top.png" % [out_dir, har, tag])
+	# (b) front: perspective close-up of torso+head, 440x300
+	view.models[0].basis = Basis(Vector3.UP, deg_to_rad(front_yaw))
+	view.viewport.size = Vector2i(440, 300)
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 40.0
+	cam.position = Vector3(0, front_y, front_dist)
 	cam.rotation = Vector3.ZERO
-	(await _grab(Color.BLACK)).save_png("%s/%s_front.png" % [out_dir, har])
+	(await _grab(Color.BLACK)).save_png("%s/%s%s_front.png" % [out_dir, har, tag])
 	print("done move ", m, " frame ", fr[0])
 	quit()
