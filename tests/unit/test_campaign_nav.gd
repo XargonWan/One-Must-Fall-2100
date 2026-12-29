@@ -61,6 +61,7 @@ func test_map_speed_and_save() -> void:
 	var s := _new()
 	var start := Nav.map_data(s)
 	assert_eq(start.locations.size(), 12)
+	assert_eq(Nav.cfg.locations.iolo.parent, "luna")
 	_select(s, "luna", "shuttle")
 	s.ship.power = 1
 	s.ship.efficiency = 1

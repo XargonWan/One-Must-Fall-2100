@@ -1,5 +1,7 @@
 # OMF:2100 characters (owner notes, story details to come)
 
+- **Steffan Tommas**: the original OMF:2097 manual (MANUAL.DOC, Steffan, lines 191–200) identifies his family with Iolo Colony on Luna (Earth’s Moon), not Ganymede. It gives no royal title. At 17 in 2097, he sees the Ganymede post as a step toward the presidency of WAR.
+
 - Synths **Rekku**, **Rei**, **Zero**: part of the story; playable characters.
 - The 6 Tournament Mode player pilots (photo choices for a new Tournament pilot, names provisional P1-P6): selectable in Tournament and Campaign modes (owner; not in the melee/versus roster), they become full characters ("persone a tutti gli effetti") in the story.
   - **P1**: blond man with a scar on the cheek, coat collar (P1.png).
