@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] **Campaign — engine range per jump.** Engine tier limits the distance (light-years) covered in a single jump, independently of fuel capacity. Lower-tier engines must stop at intermediate POIs on longer journeys. Show reachable legs and required stops in the route preview.
+
 Phases follow the project brief (§23). Checked = done and verified.
 
 - [ ] **Phase 0** Research & architecture
