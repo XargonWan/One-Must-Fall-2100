@@ -330,7 +330,7 @@ func _button(box: Rect2, label: String, selected := false, enabled := true, key 
 
 
 func _draw() -> void:
-	if state.is_empty() or leaving: return
+	if state.is_empty() or leaving or size.x < 320 or size.y < 200: return
 	unit = H.scale(size)
 	var u := unit
 	var side := 400 * u
