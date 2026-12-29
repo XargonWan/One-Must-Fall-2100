@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4282,
+    "tertiary": 4286,
     "secondary": 1027,
-    "primary": 1658
+    "primary": 1786
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,9 +118,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1965,
+    "tertiary": 1966,
     "secondary": 232,
-    "primary": 419
+    "primary": 418
    },
    "material": "nova_arm_r_paint",
    "stats": {}
@@ -430,13 +430,13 @@
    "name": "fin_r",
    "bone": "x_nova_fin_r",
    "component": "torso",
-   "faces": 596
+   "faces": 662
   },
   "36": {
    "name": "fin_l",
    "bone": "x_nova_fin_l",
    "component": "torso",
-   "faces": 596
+   "faces": 662
   },
   "37": {
    "name": "chest_plate",

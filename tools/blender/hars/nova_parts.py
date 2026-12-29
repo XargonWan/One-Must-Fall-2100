@@ -124,8 +124,9 @@ def _head_x(y, z):
 
 # horns: flat swept blades (sprite view 0: tip row 0 col 56/84, base on the helmet sides rows 6-9), rooted in the helmet
 _hp = [(-14.4, FT(-0.6)), (-12.6, FT(0.6)), (-5.4, FT(9.6)), (-4.4, FT(8.4)), (-8.2, FT(3.4))]
-add("horn", "head", ploft("x", [(-2.6, [(y * 0.97, z) for y, z in _hp]), (-2.0, _hp), (-0.2, _hp),
-                                 (0.4, [(y * 0.97, z) for y, z in _hp])], T), both=True)
+# x thickness 3.0 -> 4.0 px (side view rows 0-6: sprite 27 horn px vs model 14)
+add("horn", "head", ploft("x", [(-3.1, [(y * 0.97, z) for y, z in _hp]), (-2.5, _hp), (-0.2, _hp),
+                                 (0.9, [(y * 0.97, z) for y, z in _hp])], T), both=True)
 
 # EYES: sprite view 0 shows two slanted RED (S) slits, outer top row 4 (cols 18-19 / 26-28) to inner bottom row 8-9
 # (cols 20-22 / 25-26), a V converging down on the T nose ridge; no glow/colour difference in the sprite, so plain S.
@@ -194,7 +195,10 @@ add("spike", "chest", ploft("x", [(-4.5, _ring(-6.0, FR(26.0), 2.2)), (-5.9, _ri
 # ---------------------------------------------------------------- fins: wide flat swept blades (sprite view 0, rows
 # 3-12, channel P): tip at the outer top (col 24-26, rows 3-6), lower edge slanting down-in to col 39 (row 12),
 # upper edge sweeping to col 57 at the helmet side (row 12). Thin plate (x +-1.0, bevelled rim), mirrored.
-_fp = [(YL(22.5), FT(2.4)), (YL(57.0), FT(11.4)), (YL(57.0), FB(12.8)), (YL(40.0), FB(8.4)), (YL(24.5), FB(4.4))]
+# thickened to the sprite's fuller fan (R2: sprite 992 px vs model 683 in the bay head region, turntable fin P area
+# 90 % view 0 / 48 % view 3): lower edge 0.3-0.6 px down, upper edge 0.3 px up at the inner end, plate 2.2 px thick in x
+_fp = [(YL(22.5), FT(2.4)), (YL(57.0), FT(11.4) + 0.3), (YL(57.0), FB(12.8) - 0.3), (YL(40.0), FB(8.4) - 0.6),
+       (YL(24.5), FB(4.4) - 0.3)]
 _fc = (sum(p[0] for p in _fp) / len(_fp), sum(p[1] for p in _fp) / len(_fp))
 
 
@@ -202,7 +206,7 @@ def _fs(k):
     return [(_fc[0] + (y - _fc[0]) * k, _fc[1] + (z - _fc[1]) * k) for y, z in _fp]
 
 
-add("fin", "x_nova_fin", ploft("x", [(-0.75, _fs(0.8)), (-0.4, _fp), (0.4, _fp), (0.75, _fs(0.8))], P), both=True)
+add("fin", "x_nova_fin", ploft("x", [(-1.6, _fs(0.8)), (-1.1, _fp), (1.1, _fp), (1.6, _fs(0.8))], P), both=True)
 
 
 def _plate(x0, x1, x2, quad, k=0.9):
