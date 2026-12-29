@@ -165,6 +165,7 @@ func _create(dir: int) -> void:
 		endurance_max = (endurance_max * (sr + 2)) / 3
 		stun_factor = (sr + 3) * 144 * (endl + 30) / 125
 		hp_adjust = 0x180
+		vitality_multiplier = _cdiv(Fixedpt.from_int(int(pilot.get("vitality_percent", 100))), 100)
 	var base_hp: int = Fixedpt.from_int(af.health * (endl + 25) / 35)
 	health_max = Fixedpt.to_int(Fixedpt.mul(Fixedpt.mul(Fixedpt.mul(base_hp, hp_adjust), power_multiplier), vitality_multiplier))
 	health = health_max

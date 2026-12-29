@@ -437,15 +437,20 @@ static func fight_pilot(player: int) -> Dictionary:
 static func prepare_fight(idx: int) -> void:
 	enemy_idx = idx
 	var e: Dictionary = enemies()[idx]
+	setup_duel(pilot(), e, AI_DIFFICULTY_FOR[clampi(int(pilot().difficulty), 0, 3)], rng.next_int(5))
+	fight = {}
+
+
+## Shared one-round combat setup, independent of Tournament progression.
+static func setup_duel(player: Dictionary, e: Dictionary, difficulty: int, arena: int) -> void:
 	MatchSetup.mode = MatchSetup.MODE_VS_CPU
 	MatchSetup.configured = true
 	MatchSetup.pilot_ids = [0, int(e.pilot_id)]
-	MatchSetup.har_ids = [int(pilot().har_id), int(e.har_id)]
-	MatchSetup.ai_difficulty = AI_DIFFICULTY_FOR[clampi(int(pilot().difficulty), 0, 3)]
-	MatchSetup.arena = rng.next_int(5) # vs.c: tournament picks a random arena
-	MatchSetup.override_pilots = [sim_pilot(pilot()), sim_pilot(e)]
+	MatchSetup.har_ids = [int(player.har_id), int(e.har_id)]
+	MatchSetup.ai_difficulty = difficulty
+	MatchSetup.arena = arena
+	MatchSetup.override_pilots = [sim_pilot(player), sim_pilot(e)]
 	MatchSetup.settings = {"tournament": true, "rounds": 0, "power1": 5, "power2": 5, "vitality": 100}
-	fight = {}
 
 
 ## Pilot dictionary as Har reads it (tournament fields + display colours).

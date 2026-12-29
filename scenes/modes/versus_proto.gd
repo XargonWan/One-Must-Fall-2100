@@ -422,8 +422,14 @@ func _crowd_fade_out() -> void:
 
 ## arena.c: back to the melee HAR page after a 1P/2P match, menu after the demo.
 func _leave_arena() -> void:
+	if not is_inside_tree():
+		return
 	Sfx.stop_all()
 	_crowd_fade_out()
+	if CampaignFight.active:
+		CampaignFight.finish(sim)
+		get_tree().change_scene_to_file(CampaignFight.COCKPIT)
+		return
 	if TournamentRun.active and TournamentRun.sim_fight:
 		TournamentRun.sim_fight = false
 		get_tree().change_scene_to_file("res://scenes/tournament/mechlab.tscn")
@@ -510,7 +516,7 @@ func is_paused() -> bool:
 func pause() -> void:
 	if phase != PHASE_FIGHT or sim == null or is_paused():
 		return
-	pause_menu.forfeit = TournamentRun.active and not TournamentRun.sim_fight
+	pause_menu.forfeit = CampaignFight.active or (TournamentRun.active and not TournamentRun.sim_fight)
 	pause_menu.har_name = HAR_NAMES[har_ids[0]]
 	pause_menu.font2d = font
 	pause_menu.training = training
@@ -545,10 +551,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if PauseMenu.is_toggle(event):
 		if phase == PHASE_FIGHT:
 			if sim.finished:
-				_leave_arena()
+				_leave_arena.call_deferred()
 			else:
 				pause() # demo too (OMF:2100: QUIT leaves, like upstream's ESC-quits demo)
 			get_viewport().set_input_as_handled()
+		elif CampaignFight.active:
+			_leave_arena.call_deferred()
 		else:
 			get_tree().change_scene_to_file(MENU_SCENE)
 		return
@@ -1121,7 +1129,9 @@ func _hud_portrait(i: int) -> Texture2D:
 		_hud_por_done[i] = true
 		var p: Dictionary = pilots[i] if pilots[i] is Dictionary else {}
 		var t: Texture2D = null
-		if MatchSetup.override_pilots.size() == 2:
+		if CampaignFight.active and i == 1:
+			t = CampaignFight.portrait(p.portrait)
+		elif MatchSetup.override_pilots.size() == 2:
 			# tournament: enemies carry trn_index (and a TRN photo_id!) -> portrait by name; the player by photo
 			var src: Dictionary = TournamentRun.fight_pilot(i) if TournamentRun.active else p
 			t = PilotPortraits.for_tournament(src, not src.has("trn_index"))
