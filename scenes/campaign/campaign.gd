@@ -3,7 +3,7 @@ extends Control
 const H = preload("res://src/presentation/holo_ui.gd")
 const A = preload("res://src/simulation/arena_const.gd")
 const PAGES = ["navigation", "map", "hangar", "ship", "market", "storage", "reputation", "missions"]
-const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SHIP UPGRADES", "LOCAL MARKET", "HAR STORAGE", "REPUTATION", "MISSIONS"]
+const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SHIP UPGRADES", "TRADE", "HAR STORAGE", "REPUTATION", "MISSIONS"]
 const MINUTES_PER_SECOND := 12.0
 const INK := Color("00150feb")
 const MUTED := Color("76928a")
@@ -89,7 +89,7 @@ func _refresh() -> void:
 		opponent = CampaignFight.portrait(state.encounter.portrait)
 		if trading:
 			rows = CampaignFleet.options(state, "trader")
-			rows.append({"label":"Back", "action":"return", "detail":"Close market", "enabled":true})
+			rows.append({"label":"Back", "action":"return", "detail":"Close trade", "enabled":true})
 		else:
 			var effects := PackedStringArray()
 			var changes := CampaignNav.aggression(state)
@@ -97,7 +97,7 @@ func _refresh() -> void:
 				var faction: Dictionary = CampaignNav.cfg.factions.get(key, CampaignNav.cfg.locations.get(key, {}))
 				effects.append("%s %+d" % [faction.name, changes[key]])
 			rows = [
-				{"label":"Local Market", "action":"trade", "detail":"Buy fuel or trade upgrade kits.", "enabled":true},
+				{"label":"Trade", "action":"trade", "detail":"Buy fuel or trade upgrade kits.", "enabled":true},
 				{"label":"Continue", "action":"pass", "detail":"Resume flight without engaging.", "enabled":true},
 				{"label":"Attack", "action":"attack", "detail":", ".join(effects), "enabled":state.hars.any(CampaignFleet.ready)}]
 	elif not state.encounter.is_empty():
@@ -416,7 +416,8 @@ func _objects() -> Array:
 		var detail: String = body.get("info", "")
 		if not loc.is_empty():
 			detail = str(loc.type).capitalize()
-			if loc.has("parent"): detail += " of " + CampaignNav.cfg.locations[loc.parent].name
+			if loc.has("parent"): detail += " of " + CampaignNav.cfg.locations.get(loc.parent, CampaignNav.cfg.background.get(loc.parent, {})).name
+			if loc.has("info"): detail += " | " + loc.info
 			if int(loc.price) > 0: detail += " | Fuel $%d/unit" % loc.price
 		var linked := flights.any(func(r): return r.destination == body.id)
 		detail += "\n" + ("Select to view routes" if linked else ("Docked here" if body.id == state.location and state.travel.is_empty() else "No available route"))
@@ -477,7 +478,7 @@ func _draw() -> void:
 		return
 	var left := Rect2(10 * u, area.position.y, side, h)
 	var title: String = TITLES[page] if state.encounter.is_empty() else "SELECT HAR"
-	if state.encounter.has("contact"): title = "LOCAL MARKET" if trading else "SHIP CONTACT"
+	if state.encounter.has("contact"): title = "TRADE" if trading else "SHIP CONTACT"
 	H.panel(self, left, u, title, H.GREEN, INK)
 	var x := 22 * u
 	var w := side - 24 * u

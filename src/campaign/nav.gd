@@ -15,8 +15,16 @@ static func init(s: Dictionary) -> void:
 		"encounter": {}, "npcs": [], "destination": "", "route": "", "credit": false})
 	for key in cfg.factions.keys() + cfg.locations.keys():
 		s.rep[key] = int(cfg.factions.get(key, {}).get("initial", 0))
+	populate_routes(s)
+
+
+# Append missing traffic without changing saved encounter indices or cooldowns.
+static func populate_routes(s: Dictionary) -> void:
+	var occupied := {}
+	for npc in s.npcs: occupied[npc.route] = true
 	var rng := OmfRandom.new(int(s.seed))
 	for id in cfg.routes:
+		if occupied.has(id): continue
 		var route: Dictionary = cfg.routes[id]
 		for faction in route.activity:
 			for i in int(route.activity[faction]):
@@ -34,6 +42,9 @@ static func _fuel(s: Dictionary, route: Dictionary) -> int:
 		return int(cfg.tank) + int(cfg.tank_step) * CampaignFleet.tank_levels()
 	if route.get("fixed_fuel", false): return int(route.fuel)
 	var percent := maxi(1, 100 - int(s.ship.efficiency) * int(cfg.efficiency_step))
+	# Deep-space burns use the weaker of the drive and efficiency upgrades.
+	if route.get("deep_space", false):
+		percent = 100 - mini(int(s.ship.power), int(s.ship.efficiency)) * int(cfg.efficiency_step)
 	return (int(route.fuel) * percent + 99) / 100
 
 
@@ -104,6 +115,8 @@ static func flights(s: Dictionary) -> Array:
 		var row := _row(label, "fly:" + id, q.detail if ready else "Insufficient fuel. " + q.detail, ready)
 		if cfg.routes[id].get("max_tank", false) and not ready:
 			row.detail = "Requires full Lv %d tank (%d fuel). Refuel via Atlas Relay or Haven Station." % [CampaignFleet.tank_levels(), q.required]
+		if cfg.routes[id].get("deep_space", false) and not ready and dest == "enceladus":
+			row.detail = "No fuel at Enceladus. Round trip: full tank, Power, Efficiency and Tank Lv 2."
 		if not pending.is_empty() and ready:
 			row.wait_minutes = maxi(0, int(pending.end) - int(s.time))
 			row.optional_wait = operational

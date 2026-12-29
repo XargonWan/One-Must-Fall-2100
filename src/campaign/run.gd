@@ -93,6 +93,9 @@ static func list_saves() -> Array:
 			continue
 		var profile: Dictionary = _restore(data.state)
 		if _valid(profile) and path_for(profile.name) == save_dir + file:
+			if not profile.rep.has("enceladus"):
+				profile.rep.enceladus = 0
+				CampaignNav.populate_routes(profile)
 			profiles.append(profile)
 	return profiles
 

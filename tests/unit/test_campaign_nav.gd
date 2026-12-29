@@ -119,10 +119,37 @@ func test_credit_and_recovery() -> void:
 	assert_eq(s.time, 415)
 
 
+func test_saturn_round_trip_and_traffic() -> void:
+	var s := _new()
+	for id in Nav.cfg.routes:
+		assert_true(s.npcs.any(func(ship): return ship.route == id), id)
+	s.location = "ganymede"
+	s.ship.tank = 2
+	s.ship.efficiency = 2
+	s.ship.power = 2
+	s.fuel = 160
+	for key in ["efficiency", "power", "tank"]:
+		s.ship[key] = 1
+		s.fuel = Nav.capacity(s)
+		Nav.depart(s, "fly:saturn_run")
+		assert_true(s.travel.is_empty())
+		s.ship[key] = 2
+	s.fuel = 159
+	Nav.depart(s, "fly:saturn_run")
+	assert_true(s.travel.is_empty())
+	s.npcs = []
+	s.fuel = 160
+	for dest in ["enceladus", "ganymede"]:
+		Nav.depart(s, "fly:saturn_run")
+		Nav.advance(s, 1000)
+		assert_eq(s.location, dest)
+	assert_eq(s.fuel, 0)
+
+
 func test_map_speed_and_save() -> void:
 	var s := _new()
 	var start := Nav.map_data(s)
-	assert_eq(start.locations.size(), 14)
+	assert_eq(start.locations.size(), 15)
 	var centres := {}
 	for body in start.locations: centres[body.id] = body.pos
 	var previous := 0.0

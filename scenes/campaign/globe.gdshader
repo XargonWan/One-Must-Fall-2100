@@ -10,6 +10,7 @@ uniform bool bands;
 uniform bool sun;
 uniform bool earth;
 uniform bool rings;
+uniform bool enceladus;
 
 void fragment() {
 	vec2 p = (UV * 2.0 - 1.0) * (rings ? 2.2 : 1.08);
@@ -29,6 +30,12 @@ void fragment() {
 		t = 0.48 + 0.23*sin(lat*27.0) + 0.13*sin(lat*49.0) + 0.32*(detail-0.5);
 	}
 	vec3 c = mix(low.rgb, high.rgb, earth ? smoothstep(0.53, 0.56, v) : t);
+	if (enceladus) {
+		// Parallel blue fractures across the southern ice cap.
+		float stripe = abs(fract((uv.x + 0.18 * uv.y + 0.018 * detail) * 16.0) - 0.5);
+		float fissure = (1.0 - smoothstep(0.03, 0.16, stripe)) * smoothstep(0.32, 0.65, q.y);
+		c = mix(c, vec3(0.09, 0.62, 0.86), fissure);
+	}
 	if (earth) {
 		c = mix(c, vec3(1.0), max(smoothstep(0.56, 0.77, detail), smoothstep(0.86, 0.98, abs(q.y))));
 	}

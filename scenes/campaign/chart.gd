@@ -15,6 +15,7 @@ const STYLE = {
 	"mars": [9, "792712", "ffac79", 0.023, 25],
 	"jupiter": [47, "964127", "fff0d4", 0.046, 3],
 	"ganymede": [7, "63534b", "decfc0", 0.013, 0],
+	"enceladus": [5, "83b5cb", "f9ffff", 0.016, -27],
 	"saturn": [39, "b48252", "fff4c9", 0.042, -27],
 	"uranus": [26, "4098ae", "c0ffff", -0.032, 82],
 	"neptune": [25, "123490", "8ebcff", 0.034, 28],
@@ -144,7 +145,7 @@ func _sphere(id: String) -> ColorRect:
 	mat.set_shader_parameter("spin", style[3])
 	mat.set_shader_parameter("tilt", deg_to_rad(style[4]))
 	mat.set_shader_parameter("bands", id in ["jupiter", "saturn", "uranus", "neptune", "venus"])
-	for flag in ["sun", "earth", "rings"]:
+	for flag in ["sun", "earth", "rings", "enceladus"]:
 		mat.set_shader_parameter(flag, id == ("saturn" if flag == "rings" else flag))
 	var globe := ColorRect.new()
 	globe.mouse_filter = MOUSE_FILTER_IGNORE
@@ -166,7 +167,7 @@ func _orbits() -> void:
 		for i in 161:
 			points.append(project(sun + Vector2.from_angle(TAU * i / 160.0) * CampaignNav.ORBIT_PLANE * radius))
 		draw_polyline(points, Color(0.65, 0.81, 0.94, 0.19), maxf(1, unit), true)
-	for pair in [["earth", "luna"], ["jupiter", "ganymede"]]:
+	for pair in [["earth", "luna"], ["jupiter", "ganymede"], ["saturn", "enceladus"]]:
 		var parent := project(centres[pair[0]])
 		draw_arc(parent, parent.distance_to(project(centres[pair[1]])), 0, TAU, 96, Color(0.62, 0.86, 0.95, 0.24), 1.0, true)
 
