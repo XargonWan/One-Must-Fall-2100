@@ -132,7 +132,7 @@ static func _info(h: Dictionary) -> String:
 		if int(h.upgrades[field]) > 0:
 			text += " | %s %d" % [field.capitalize(), int(h.upgrades[field])]
 	if not h.job.is_empty():
-		text += " | %s until T+%d" % [h.job.kind, int(h.job.end)]
+		text += " | %s in progress" % h.job.kind
 	return text
 
 
@@ -287,7 +287,7 @@ static func _schedule(rows: Array, s: Dictionary, h: Dictionary, job: Dictionary
 		cost: int, minutes: int, allowed: bool = true) -> void:
 	var key: String = job.get("kit", "")
 	job.end = int(s.time) + minutes
-	var detail := "%d min | Complete T+%d" % [minutes, job.end]
+	var detail := "%d min" % minutes
 	if not key.is_empty():
 		detail += " | Kits: %d" % int(s.kits.get(key, 0))
 	_row(rows, s, "workshop:%s:%s:%s" % [job.kind, h.id, key],

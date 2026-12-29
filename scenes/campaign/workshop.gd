@@ -95,11 +95,20 @@ func bind_har(id: String) -> void:
 				if not CampaignRun.save(): popup = "COULD NOT SAVE CAMPAIGN"
 			bind_har(target), Callable(), func(): hint = CampaignFleet._info(h)))
 		i += 1
+	var paint: Rect2 = menu.buttons[0].rect
+	var repair := Rect2(paint.position, Vector2(paint.size.x, floorf(paint.size.y / 2)))
+	if offers.has("repair"):
+		menu.buttons[0].rect = repair
+		repair.position.y = paint.end.y - repair.size.y
 	for kind in ["repair", "emergency"]:
 		if not offers.has(kind): continue
 		var row: Dictionary = offers[kind]
 		var label: String = row.label.replace(CampaignFleet._title(robot), "").strip_edges()
-		var btn := _hangar_button(Rect2(220, 57 if kind == "repair" else 71, 88, 13), label, func(): _order(row), func(): return row.enabled, func(): hint = row.detail)
+		var rect := repair if kind == "repair" else Rect2(220, 71, 88, 13)
+		var btn := _hangar_button(rect, "REPAIR" if kind == "repair" else label, func(): _order(row), func(): return row.enabled, func():
+			header_text = ""
+			details_text = ""
+			hint = label + "  |  " + row.detail)
 		menu.buttons.append(btn)
 		if row.enabled and int(robot.integrity) == 0: menu.selected = menu.buttons.size()-1
 	_focus()
