@@ -3,7 +3,6 @@ class_name CampaignFight
 extends RefCounted
 
 const COCKPIT := "res://scenes/campaign/campaign.tscn"
-const INTEGRITY_WEIGHT := 50 # percent of max HP affected by wear
 const KO_DAMAGE := 30 # structural points per full temporary health bar
 const LOSS_MINIMUM := 10 # even an immediate forfeit has a cost
 static var active: bool = false
@@ -26,7 +25,7 @@ static func prepare(state: Dictionary, difficulty: int) -> bool:
 			return false
 		var player := TournamentRun.new_pilot(state.name, int(state.photo), 0)
 		player.har_id = int(har.har_id)
-		player.vitality_percent = 100 - (100 - int(har.integrity)) * INTEGRITY_WEIGHT / 100
+		player.starting_hp_percent = int(har.integrity)
 		for u: Array in HarEconomy.UPGRADES:
 			player[u[0]] = int(har.upgrades.get(u[0], 0))
 		for i: int in mini(3, har.colors.size()):
@@ -74,7 +73,10 @@ static func clear() -> void:
 static func outcome(sim: MatchSim) -> Dictionary:
 	var won := sim.over and sim.winner == 0
 	var player: Har = sim.hars[0]
-	return {"won": won, "damage": damage(player.health, player.health_max, won)}
+	# Only charge for HP lost during this fight, not existing damage.
+	var lost := maxi(0, player.starting_health() - player.health)
+	var hp := 0 if player.health <= 0 else player.health_max - lost
+	return {"won": won, "damage": damage(hp, player.health_max, won)}
 
 
 static func finish(sim: MatchSim) -> void:

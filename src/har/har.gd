@@ -168,7 +168,7 @@ func _create(dir: int) -> void:
 		vitality_multiplier = _cdiv(Fixedpt.from_int(int(pilot.get("vitality_percent", 100))), 100)
 	var base_hp: int = Fixedpt.from_int(af.health * (endl + 25) / 35)
 	health_max = Fixedpt.to_int(Fixedpt.mul(Fixedpt.mul(Fixedpt.mul(base_hp, hp_adjust), power_multiplier), vitality_multiplier))
-	health = health_max
+	health = starting_health()
 	hvm = Fixedpt.div(Fixedpt.from_int(agility + 35), 0x2d00)
 	vvm = Fixedpt.div(Fixedpt.from_int(agility + 20), 0x1e00)
 	jump_speed = _calc_jump_speed(agility, af.jump_speed, jump_multiplier, 0xd8)
@@ -256,6 +256,11 @@ static func _clone_move(s: AfFile.AfMove) -> AfFile.AfMove:
 	return m
 
 
+func starting_health() -> int:
+	if not pilot.has("starting_hp_percent"): return health_max
+	return clampi(roundi(health_max * int(pilot.starting_hp_percent) / 100.0), 1, health_max)
+
+
 func reset_for_round() -> void:
 	gravity = fall_speed
 	close = false
@@ -266,7 +271,7 @@ func reset_for_round() -> void:
 	is_grabbed = false
 	jump_delay = 0
 	inputs[10] = 0
-	health = health_max
+	health = starting_health()
 	endurance = 0
 	in_stasis_ticks = 0
 	throw_duration = 0

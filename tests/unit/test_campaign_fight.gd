@@ -21,7 +21,7 @@ func test_campaign_override() -> void:
 	assert_eq(MatchSetup.pilot(0).colors, [3, 5, 6])
 	assert_eq(MatchSetup.pilot(0).armor, 2)
 	assert_eq(MatchSetup.pilot(0).leg_speed, 1)
-	assert_eq(MatchSetup.pilot(0).vitality_percent, 80)
+	assert_eq(MatchSetup.pilot(0).get("starting_hp_percent"), 60)
 	assert_eq(MatchSetup.pilot(1).name, "Raider")
 	assert_eq(MatchSetup.pilot(1).portrait, "pirate_f")
 	assert_eq(state, original)
@@ -55,11 +55,14 @@ func test_duel_outcomes() -> void:
 		return # no original data in CI
 	var state := _state()
 	state.hars[1].har_id = 0
+	state.hars[1].integrity = 81
 	state.encounter.har_id = 0
 	assert_true(CampaignFight.prepare(state, 1))
 	var sim := MatchSim.new([af, af], MatchSetup.har_ids, MatchSetup.override_pilots, 1, MatchSetup.settings)
 	assert_eq(sim.rounds, 1)
-	assert_true(sim.hars[0].health_max < sim.hars[1].health_max)
+	var expected := roundi(sim.hars[0].health_max * 0.81)
+	assert_eq(sim.hars[0].health, expected)
+	assert_eq(sim.hars[1].health, sim.hars[1].health_max)
 	assert_eq(CampaignFight.outcome(sim), {"won": false, "damage": 10}, "early forfeit")
 	sim.over = true
 	sim.winner = 0
