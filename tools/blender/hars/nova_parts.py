@@ -102,10 +102,10 @@ def yl(secs, ch, z, x=0.5, n=12, p=2.0):
 # at row 0 cols 56 / 84
 _HEAD = [  # narrower than the first pass: sprite helmet T+S rows 4-9 is cols 18-29 (hw ~6-7.5), horns carry the width
     (FT(12.0), 4.6, -6.8, 6.0, 2.4),
-    (FB(9.0), 5.6, -7.8, 7.0, 2.4),
-    (FB(5.5), 5.8, -8.2, 7.2, 2.4),
-    (FT(3.0), 5.2, -7.6, 6.8, 2.4),
-    (FT(0.9), 3.2, -5.4, 4.4, 2.4),
+    (FB(9.0), 6.2, -8.4, 8.0, 2.4),
+    (FB(5.5), 6.8, -9.4, 9.8, 2.4),
+    (FT(3.0), 6.2, -8.8, 11.0, 2.4),
+    (FT(0.9), 3.2, -5.4, 8.0, 2.4),
 ]
 add("head", "head", zl(_HEAD, T))
 add("crest", "head", zl([(FT(2.0), 4.0, -4.6, 4.4, 3.0), (FT(0.2), 2.8, -3.6, 3.4, 3.0)], T, n=8))
@@ -140,7 +140,7 @@ for _i in range(9):
         (_xs - 0.9, ering(_y, _z, _r, 0.95, 8)), (_xs + 0.05, ering(_y, _z, _r, 0.95, 8)),
         (_xs + 0.5, ering(_y, _z, _r * 0.55, 0.5, 8))], S), both=True)
 # ear lenses: gold (P) discs on the helmet sides (sprite P rows 6-11 flanking the face), rooted in the helmet
-add("ear", "head", yl([(-6.4, 1.9, 2.6), (-7.6, 2.0, 2.7), (-8.2, 1.5, 2.0)], P, FR(8.4), x=-1.2, n=10), both=True)
+add("ear", "head", yl([(-8.4, 1.9, 2.6), (-9.6, 2.0, 2.7), (-10.2, 1.5, 2.0)], P, FR(8.4), x=-1.2, n=10), both=True)
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.7, 2.4), (FT(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FT(9.7), 5.9, -8.0, 7.7, 2.4)], P))

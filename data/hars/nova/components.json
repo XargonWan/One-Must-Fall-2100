@@ -52,9 +52,9 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1019,
-    "primary": 307,
-    "secondary": 324
+    "tertiary": 1119,
+    "secondary": 327,
+    "primary": 308
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4783,
+    "tertiary": 4780,
     "secondary": 1105,
-    "primary": 1765
+    "primary": 1768
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -226,7 +226,7 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 652
+   "faces": 756
   },
   "2": {
    "name": "crest",
