@@ -2,8 +2,10 @@
 ## Data-dependent parts skip without the original *.TRN / *.PIC files (CI).
 extends TestBase
 
+const Prefight = preload("res://src/modes/prefight_lines.gd")
 
-func test_arcade_opponents_then_kreissack() -> void:
+
+func test_arcade_opponents_then_final() -> void:
 	ArcadeRun.start(42)
 	MatchSetup.pilot_ids = [3, 0]
 	var seen: Dictionary = {}
@@ -16,7 +18,7 @@ func test_arcade_opponents_then_kreissack() -> void:
 		ArcadeRun.record_result(0, 80)
 		assert_eq(ArcadeRun.player_won_last(), true, "won")
 	ArcadeRun.pick_opponent()
-	assert_eq(MatchSetup.pilot_ids[1], MatchSetup.PILOT_KREISSACK, "Kreissack after the other nine")
+	assert_eq(MatchSetup.pilot_ids[1], ArcadeRun.FINAL_PILOT, "final placeholder (Jester) after the other nine")
 	assert_eq(MatchSetup.har_ids[1], MatchSetup.HAR_NOVA, "on Nova")
 	assert_eq(ArcadeRun.game_won(), false, "not yet won")
 	ArcadeRun.record_result(1, 10)
@@ -25,6 +27,40 @@ func test_arcade_opponents_then_kreissack() -> void:
 	ArcadeRun.record_result(0, 50)
 	assert_eq(ArcadeRun.game_won(), true, "game won after 10 victories")
 	ArcadeRun.stop()
+
+
+## Whole ladder for every selectable player pilot (originals AND OMF:2100 pilots): each stage has a valid
+## pilot, HAR, VS portrait and a prefight line; the loop ends (the old picker spun forever for a player
+## pilot outside 0..9 after the 10th win = the "freeze after the newsroom" bug).
+func test_arcade_full_ladder_never_stalls() -> void:
+	var roster: Array[int] = MatchSetup.roster()
+	assert_eq(MatchSetup.is_valid_pilot(ArcadeRun.FINAL_PILOT), true, "final-stage pilot exists")
+	assert_eq(MatchSetup.roster().has(ArcadeRun.FINAL_PILOT), false, "placeholder not selectable")
+	for own: int in roster:
+		ArcadeRun.start(7 + own)
+		MatchSetup.pilot_ids = [own, 0]
+		var seen: Dictionary = {}
+		var stages: int = 0
+		while not ArcadeRun.game_won() and stages < 20:
+			ArcadeRun.pick_opponent()
+			stages += 1
+			var opp: int = MatchSetup.pilot_ids[1]
+			var tag: String = "own %d stage %d opp %d" % [own, stages, opp]
+			assert_eq(opp != own and MatchSetup.is_valid_pilot(opp), true, "valid opponent: " + tag)
+			assert_eq(seen.has(opp), false, "no repeat: " + tag)
+			seen[opp] = true
+			assert_eq(MatchSetup.har_ids[1] >= 0 and MatchSetup.har_ids[1] <= MatchSetup.HAR_NOVA, true, "HAR: " + tag)
+			assert_eq(PilotPortraits.by_slug(MatchSetup.portrait_slug(opp), "vs") != null, true, "VS portrait: " + tag)
+			var lines: Array = Prefight.for_pilots(own, opp, 1)
+			assert_eq(String(lines[0]) != "" and String(lines[1]) != "", true, "prefight line: " + tag)
+			ArcadeRun.record_result(0, 50)
+		assert_eq(ArcadeRun.game_won(), true, "ladder finished for own %d" % own)
+		assert_eq(stages == (10 if own >= 10 else 9) + 1, true, "stage count own %d: %d" % [own, stages])
+		assert_eq(MatchSetup.pilot_ids[1], ArcadeRun.FINAL_PILOT, "last stage is the placeholder")
+		assert_eq(MatchSetup.har_ids[1], MatchSetup.HAR_NOVA, "on Nova")
+	ArcadeRun.stop()
+	var l: Array = Prefight.for_pilots(0, ArcadeRun.FINAL_PILOT, 3)
+	assert_eq(String(l[1]), "Don't mind me, I am a placeholder... For now!", "Jester placeholder line")
 
 
 func test_newsroom_capitalization() -> void:

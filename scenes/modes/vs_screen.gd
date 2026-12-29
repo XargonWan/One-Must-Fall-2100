@@ -72,7 +72,7 @@ func _ready() -> void:
 		# 1 player mode cycles through the arenas
 		MatchSetup.arena = _cpu_arena
 		_cpu_arena = (_cpu_arena + 1) % 5
-		if MatchSetup.pilot_ids[1] == MatchSetup.PILOT_KREISSACK:
+		if MatchSetup.pilot_ids[1] == ArcadeRun.FINAL_PILOT:
 			MatchSetup.arena = 0
 	_pick_lines()
 	_set_hd(HoloUi.is_hd())

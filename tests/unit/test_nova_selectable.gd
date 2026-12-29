@@ -34,8 +34,8 @@ func test_arcade_opponent_rules_keep_nova_for_kreissack() -> void:
 	for k: int in 200:
 		ArcadeRun.pick_opponent()
 		assert_eq(MatchSetup.har_ids[1] != MatchSetup.HAR_NOVA, true, "random opponent is not Nova")
-	ArcadeRun.sp_wins[0] = ArcadeRun.ALL_BUT_KREISSACK ^ (2 << 0)
+	ArcadeRun.sp_wins[0] = 2046 ^ (2 << 0)
 	ArcadeRun.pick_opponent()
-	assert_eq(MatchSetup.pilot_ids[1], MatchSetup.PILOT_KREISSACK, "final opponent Kreissack")
+	assert_eq(MatchSetup.pilot_ids[1], ArcadeRun.FINAL_PILOT, "final opponent (Jester placeholder)")
 	assert_eq(MatchSetup.har_ids[1], MatchSetup.HAR_NOVA, "on Nova")
 	ArcadeRun.stop()

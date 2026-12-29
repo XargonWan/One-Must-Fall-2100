@@ -13,6 +13,7 @@ const PILOT_NAMES: PackedStringArray = ["CRYSTAL", "STEFFAN", "MILANO", "CHRISTI
 const PILOT_CRYSTAL: int = 0
 const PILOT_SHIRRO: int = 4
 const PILOT_KREISSACK: int = 10
+const PILOT_JESTER: int = 25 # arcade final-stage placeholder (omf2100_pilots.json, arcade_only)
 const HAR_FLAIL: int = 7
 const HAR_NOVA: int = 10
 ## pilot_get_info(): [power, agility, endurance_level, color_1, color_2, color_3, female]
@@ -106,7 +107,7 @@ static func photo_colors(photo_id: int) -> Array:
 static func roster() -> Array[int]:
 	var r: Array[int] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
 	for e: Dictionary in extra_pilots():
-		if not bool(e.get("tournament_only", false)): # P1-P6: Tournament photo select only
+		if not bool(e.get("tournament_only", false)) and not bool(e.get("arcade_only", false)): # P1-P6: Tournament photo select only
 			r.append(int(e.id))
 	return r
 

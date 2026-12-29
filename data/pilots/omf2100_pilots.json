@@ -244,6 +244,24 @@
       "ai_profile": 2,
       "provisional": true,
       "bio": "Synth. Graceful and curious, treats every fight as an experiment in being human. (Provisional bio - TODO story)"
+    },
+    {
+      "id": 25,
+      "name": "Jester",
+      "slug": "jester",
+      "power": 12,
+      "agility": 11,
+      "endurance": 12,
+      "colors": [
+        4,
+        2,
+        9
+      ],
+      "har": 10,
+      "ai_profile": 9,
+      "provisional": true,
+      "arcade_only": true,
+      "bio": "PLACEHOLDER final arcade opponent standing in for Major Kreissack until the story is written. (Provisional - TODO story)"
     }
   ]
 }

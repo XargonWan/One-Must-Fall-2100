@@ -119,6 +119,14 @@
         "Freedom suits me. Losing doesn't."
       ]
     },
+    "jester": {
+      "taunts": [
+        "Don't mind me, I am a placeholder... For now!"
+      ],
+      "replies": [
+        "Don't mind me, I am a placeholder... For now!"
+      ]
+    },
     "kreissack": {
       "taunts": [
         "They found a body outside NOVA. Are you sure it was mine?",
@@ -546,6 +554,16 @@
         [
           "Jean-Paul. They threw you out the week I walked out.",
           "Enjoy the irony while you still have a HAR."
+        ]
+      ]
+    },
+    {
+      "a": "*",
+      "b": "jester",
+      "lines": [
+        [
+          "Who are you supposed to be?",
+          "Don't mind me, I am a placeholder... For now!"
         ]
       ]
     },
