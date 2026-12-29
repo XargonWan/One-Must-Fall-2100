@@ -149,11 +149,10 @@ func _draw() -> void:
 	else:
 		var frame := Rect2(anchor - Vector2(152, 187) * scale_ui, Vector2(304, 266) * scale_ui)
 		HoloUi.portrait(self, PilotPortraits.for_tournament(view, true), frame, scale_ui, false)
-		var detail: String = "P%d" % (photo_sel + 1)
 		if dash == DASH_LOAD:
 			var profile: Dictionary = saves[save_idx]
-			detail = "%s    //    %s    //    $%d" % [profile.name, CampaignNav.cfg.locations[profile.location].name.to_upper(), profile.money]
-		HoloUi.text(self, Vector2(panel.position.x, anchor.y + 124 * scale_ui), detail, int(22 * scale_ui), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
+			var detail := "%s    //    %s    //    $%d" % [profile.name, CampaignNav.cfg.locations[profile.location].name.to_upper(), profile.money]
+			HoloUi.text(self, Vector2(panel.position.x, anchor.y + 124 * scale_ui), detail, int(22 * scale_ui), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
 		for i: int in 3:
 			var rect := Rect2(anchor + Vector2([-110, -230, 130][i], 154) * scale_ui, Vector2(220 if i == 0 else 100, 58) * scale_ui)
 			_rows.append([rect, i])
