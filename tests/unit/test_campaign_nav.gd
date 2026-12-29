@@ -61,6 +61,13 @@ func test_map_speed_and_save() -> void:
 	var s := _new()
 	var start := Nav.map_data(s)
 	assert_eq(start.locations.size(), 12)
+	var centres := {}
+	for body in start.locations: centres[body.id] = body.pos
+	var previous := 0.0
+	for id in ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"]:
+		var radius := Nav.orbit_radius(centres[id], centres.sun)
+		assert_true(radius > previous, id)
+		previous = radius
 	assert_eq(Nav.cfg.locations.iolo.parent, "luna")
 	_select(s, "luna", "shuttle")
 	s.ship.power = 1

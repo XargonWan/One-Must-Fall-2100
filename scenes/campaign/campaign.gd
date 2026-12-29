@@ -35,6 +35,7 @@ var opponent: Texture2D
 
 func _ready() -> void:
 	state = CampaignRun.s
+	chart.follow = not state.get("travel", {}).is_empty()
 	if state.is_empty():
 		leaving = true
 		_return.call_deferred()
@@ -106,6 +107,7 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	if leaving: return
 	elapsed += delta
+	if page == 0 and modal.is_empty() and state.encounter.is_empty(): chart.approach(delta, state.travel)
 	queue_redraw()
 	if page != 0 or modal != "" or not state.encounter.is_empty() or state.travel.is_empty(): return
 	checkpoint += delta
@@ -172,6 +174,7 @@ func _accept() -> void:
 		return
 	elif page == 0:
 		notice = CampaignNav.depart(state, action)
+		chart.follow = not state.travel.is_empty()
 		cursor = 0
 	elif PAGES[page] == "services":
 		notice = CampaignNav.apply(state, action)

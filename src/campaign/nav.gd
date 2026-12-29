@@ -3,6 +3,8 @@ extends RefCounted
 
 const DATA = preload("res://data/campaign/nav.json")
 const SCALE := 1000
+const PLANETS := ["mercury", "venus", "earth", "mars", "jupiter", "saturn", "uranus", "neptune"]
+const ORBIT_PLANE := Vector2(1.0, 0.84)
 static var cfg: Dictionary = DATA.data
 static var _paths := {}
 
@@ -292,6 +294,10 @@ static func _settle(s: Dictionary, key: String, won: bool) -> void:
 	else:
 		s.money = int(s.money) - mini(maxi(0, int(s.money) / 10), int(f.get("theft", 0)))
 
+
+
+static func orbit_radius(point: Vector2, sun: Vector2) -> float:
+	return ((point - sun) / ORBIT_PLANE).length()
 
 
 static func _point(pair: Array) -> Vector2:

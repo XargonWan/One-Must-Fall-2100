@@ -3,30 +3,30 @@
   "efficiency_step": 10, "power_step": 12, "wait": [60, 360, 1440],
   "shift_minutes": 360, "shift_pay": 150, "recovery_limit": 500,
   "locations": {
-    "earth": {"name":"Earth", "type":"planet", "pos":[0.12,0.64], "price":4, "faction":"war", "economy":"trade"},
-    "luna": {"name":"Moon", "type":"moon", "parent":"earth", "pos":[0.26,0.31], "price":6, "faction":"colonial", "economy":"imports"},
-    "jupiter": {"name":"Jupiter", "type":"planet", "pos":[0.76,0.72], "price":0},
-    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.76,0.29], "price":0},
-    "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"luna", "pos":[0.37,0.24], "price":3, "faction":"colonial", "economy":"production"}
+    "earth": {"name":"Earth", "type":"planet", "pos":[0.291,0.59], "price":4, "faction":"war", "economy":"trade"},
+    "luna": {"name":"Moon", "type":"moon", "parent":"earth", "pos":[0.226,0.484], "price":6, "faction":"colonial", "economy":"imports"},
+    "jupiter": {"name":"Jupiter", "type":"planet", "pos":[0.796,0.312], "price":0},
+    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.68,0.243], "price":0},
+    "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"luna", "pos":[0.204,0.442], "price":3, "faction":"colonial", "economy":"production"}
   },
   "background": {
-    "sun":{"name": "Sun", "pos": [0.005, 0.19], "locked": true, "info": "Central star of the Solar System."},
-    "mercury":{"name": "Mercury", "pos": [0.065, 0.87], "locked": true, "info": "Smallest planet, closest to the Sun."},
-    "venus":{"name": "Venus", "pos": [0.32, 0.08], "locked": true, "info": "Rocky planet with a dense atmosphere."},
-    "mars":{"name": "Mars", "pos": [0.38, 0.61], "locked": true, "info": "The red planet, home to Phobos and Deimos."},
-    "saturn":{"name": "Saturn", "pos": [0.565, 0.88], "locked": true, "info": "Ringed gas giant beyond Jupiter."},
-    "uranus":{"name": "Uranus", "pos": [0.29, 0.91], "locked": true, "info": "Ice giant rotating on its side."},
-    "neptune":{"name": "Neptune", "pos": [0.6, 0.31], "locked": true, "info": "Outermost planet of the Solar System."}
+    "sun":{"name": "Sun", "pos": [0.5,0.5], "locked": true, "info": "Central star of the Solar System."},
+    "mercury":{"name": "Mercury", "pos": [0.617,0.537], "locked": true, "info": "Smallest planet, closest to the Sun."},
+    "venus":{"name": "Venus", "pos": [0.452,0.361], "locked": true, "info": "Rocky planet with a dense atmosphere."},
+    "mars":{"name": "Mars", "pos": [0.395,0.729], "locked": true, "info": "The red planet, home to Phobos and Deimos."},
+    "saturn":{"name": "Saturn", "pos": [0.612,0.829], "locked": true, "info": "Ringed gas giant beyond Jupiter."},
+    "uranus":{"name": "Uranus", "pos": [0.293,0.153], "locked": true, "info": "Ice giant rotating on its side."},
+    "neptune":{"name": "Neptune", "pos": [0.99,0.524], "locked": true, "info": "Outermost planet of the Solar System."}
   },
   "routes": {
-    "shuttle":{"from":"earth","to":"luna","name":"Shuttle lane","via":[[0.11,0.39]],"distance":38,"minutes":90,"fuel":18,"security":"High","activity":{"civilian":2,"war":1}},
+    "shuttle":{"from":"earth","to":"luna","name":"Shuttle lane","via":[[0.23,0.59]],"distance":38,"minutes":90,"fuel":18,"security":"High","activity":{"civilian":2,"war":1}},
     "cut":{"from":"earth","to":"luna","name":"Lunar cut","via":[],"distance":35,"minutes":55,"fuel":14,"security":"Low","activity":{"pirate":1}},
-    "convoy":{"from":"earth","to":"iolo","name":"Convoy","via":[[0.21,0.57],[0.36,0.42]],"distance":48,"minutes":120,"fuel":24,"security":"High","activity":{"civilian":2,"war":2}},
-    "rift":{"from":"earth","to":"iolo","name":"Rift","via":[[0.29,0.43]],"distance":40,"minutes":75,"fuel":19,"security":"Low","activity":{"pirate":1,"hydra":1}},
-    "transfer":{"from":"luna","to":"ganymede","name":"Transfer","via":[[0.51,0.19]],"distance":55,"minutes":300,"fuel":53,"security":"Medium","activity":{"war":1,"pirate":1}},
-    "orbit":{"from":"ganymede","to":"iolo","name":"Return ferry","via":[[0.53,0.11]],"distance":54,"minutes":320,"fuel":9,"security":"High","activity":{"civilian":1}},
-    "express":{"from":"earth","to":"ganymede","name":"Deep express","via":[[0.42,0.36]],"distance":79,"minutes":340,"fuel":78,"security":"Low","activity":{"hydra":1,"pirate":1}},
-    "bypass":{"from":"luna","to":"iolo","name":"Outer bypass","via":[[0.30,0.22]],"distance":6,"minutes":15,"fuel":3,"security":"High","activity":{"civilian":1,"war":1},"requires":{"war":0}}
+    "convoy":{"from":"earth","to":"iolo","name":"Convoy","via":[[0.156,0.602],[0.153,0.45]],"distance":48,"minutes":120,"fuel":24,"security":"High","activity":{"civilian":2,"war":2}},
+    "rift":{"from":"earth","to":"iolo","name":"Rift","via":[[0.284,0.465]],"distance":40,"minutes":75,"fuel":19,"security":"Low","activity":{"pirate":1,"hydra":1}},
+    "transfer":{"from":"luna","to":"ganymede","name":"Transfer","via":[[0.348,0.279],[0.562,0.207]],"distance":55,"minutes":300,"fuel":53,"security":"Medium","activity":{"war":1,"pirate":1}},
+    "orbit":{"from":"ganymede","to":"iolo","name":"Return ferry","via":[[0.54,0.12],[0.377,0.19]],"distance":54,"minutes":320,"fuel":9,"security":"High","activity":{"civilian":1}},
+    "express":{"from":"earth","to":"ganymede","name":"Deep express","via":[[0.365,0.424],[0.533,0.335]],"distance":79,"minutes":340,"fuel":78,"security":"Low","activity":{"hydra":1,"pirate":1}},
+    "bypass":{"from":"luna","to":"iolo","name":"Outer bypass","via":[[0.18,0.498]],"distance":6,"minutes":15,"fuel":3,"security":"High","activity":{"civilian":1,"war":1},"requires":{"war":0}}
   },
   "factions": {
     "civilian":{"name":"Civilian","speed":80},

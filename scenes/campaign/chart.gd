@@ -7,23 +7,24 @@ const DANGER = Color("ff674e")
 const GLOBE = preload("res://scenes/campaign/globe.gdshader")
 # Compressed radii, surface palette, turns/sec (compressed days), axial tilt.
 const STYLE = {
-	"sun": [59, "ff7912", "fff699", 0.008, 7],
-	"mercury": [14, "655750", "ddcfc0", 0.005, 0],
-	"venus": [21, "bf712b", "fff0ae", -0.003, -3],
-	"earth": [22, "1953ae", "63aa81", 0.024, 23],
-	"luna": [12, "565666", "dfdfef", 0.007, 6],
-	"mars": [17, "792712", "ffac79", 0.023, 25],
-	"jupiter": [46, "964127", "fff0d4", 0.046, 3],
-	"ganymede": [15, "63534b", "decfc0", 0.013, 0],
-	"saturn": [41, "b48252", "fff4c9", 0.042, -27],
-	"uranus": [32, "4098ae", "c0ffff", -0.032, 82],
-	"neptune": [31, "123490", "8ebcff", 0.034, 28],
-	"iolo": [8],
+	"sun": [49, "ff7912", "fff699", 0.008, 7],
+	"mercury": [7, "655750", "ddcfc0", 0.005, 0],
+	"venus": [16, "bf712b", "fff0ae", -0.003, -3],
+	"earth": [17, "1953ae", "63aa81", 0.024, 23],
+	"luna": [5, "565666", "dfdfef", 0.007, 6],
+	"mars": [9, "792712", "ffac79", 0.023, 25],
+	"jupiter": [47, "964127", "fff0d4", 0.046, 3],
+	"ganymede": [7, "63534b", "decfc0", 0.013, 0],
+	"saturn": [39, "b48252", "fff4c9", 0.042, -27],
+	"uranus": [26, "4098ae", "c0ffff", -0.032, 82],
+	"neptune": [25, "123490", "8ebcff", 0.034, 28],
+	"iolo": [4],
 }
 var focus_id := ""
 var overlay := Node2D.new()
 var terrain := NoiseTexture2D.new()
 var data: Dictionary
+var follow := false
 var zoom := 1.0
 var pan := Vector2.ZERO
 var unit := 1.0
@@ -36,6 +37,7 @@ func project(point: Vector2) -> Vector2:
 
 
 func adjust(factor: float, point: Vector2, drag := Vector2.ZERO) -> void:
+	follow = false
 	var before := zoom
 	zoom = clampf(zoom * factor, 1, 4)
 	var span := (size - Vector2(146, 134) * unit).max(Vector2.ONE)
@@ -43,6 +45,17 @@ func adjust(factor: float, point: Vector2, drag := Vector2.ZERO) -> void:
 	var bound := Vector2.ONE * (zoom - 1) * 0.5
 	pan = pan.clamp(-bound, bound)
 	queue_redraw()
+
+
+func approach(delta: float, travel: Dictionary) -> void:
+	if not follow: return
+	var progress := 1.0 if travel.is_empty() else float(travel.elapsed) / maxf(1, travel.minutes)
+	var target := 1.0 + 1.65 * smoothstep(0.55, 1.0, progress)
+	var weight := 1.0 - exp(-delta * 2.5)
+	zoom = lerpf(zoom, target, weight)
+	var bound := Vector2.ONE * (zoom - 1) * 0.5
+	var offset: Vector2 = (Vector2.ONE * 0.5 - data.orion) * zoom
+	pan = pan.lerp(offset.clamp(-bound, bound), weight).clamp(-bound, bound)
 
 
 func _ready() -> void:
@@ -56,14 +69,14 @@ func _ready() -> void:
 
 
 func _radius(id: String) -> float:
-	return STYLE.get(id, STYLE.luna)[0] * unit
+	return STYLE.get(id, STYLE.luna)[0] * unit * sqrt(zoom)
 
 
 func _ship() -> Vector2:
 	var p := project(data.orion)
 	for body: Dictionary in data.locations:
 		if data.orion.is_equal_approx(body.pos):
-			var dir := Vector2.LEFT if body.pos.x > 0.5 else Vector2.RIGHT
+			var dir := Vector2.DOWN if body.id == "earth" else (Vector2.LEFT if body.pos.x > 0.5 else Vector2.RIGHT)
 			return p + dir * (_radius(body.id) + 43 * unit)
 	return p
 
@@ -114,10 +127,27 @@ func _sphere(id: String) -> ColorRect:
 	return globe
 
 
+# Project the orbits through the same transform as the routes.
+func _orbits() -> void:
+	var centres := {}
+	for body in data.locations: centres[body.id] = body.pos
+	var sun: Vector2 = centres.sun
+	for id in CampaignNav.PLANETS:
+		var radius := CampaignNav.orbit_radius(centres[id], sun)
+		var points := PackedVector2Array()
+		for i in 161:
+			points.append(project(sun + Vector2.from_angle(TAU * i / 160.0) * CampaignNav.ORBIT_PLANE * radius))
+		draw_polyline(points, Color(0.65, 0.81, 0.94, 0.19), maxf(1, unit), true)
+	for pair in [["earth", "luna"], ["jupiter", "ganymede"]]:
+		var parent := project(centres[pair[0]])
+		draw_arc(parent, parent.distance_to(project(centres[pair[1]])), 0, TAU, 96, Color(0.62, 0.86, 0.95, 0.24), 1.0, true)
+
+
 func _draw() -> void:
 	if data.is_empty(): return
 	var side := maxf(size.x, size.y)
 	draw_texture_rect(STARS, Rect2((size - Vector2.ONE * side) / 2, Vector2.ONE * side), false, Color(0.72, 0.79, 0.9))
+	_orbits()
 	for route: Dictionary in data.routes:
 		var pts := PackedVector2Array()
 		for v: Vector2 in route.points: pts.append(project(v))
