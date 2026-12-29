@@ -30,8 +30,8 @@ var hits: Dictionary
 var controls: Dictionary
 var dragging := false
 var player: Texture2D
-var stage: HarStage3D
-var lab_room: Array = []
+const Workshop = preload("res://scenes/campaign/workshop.gd")
+var workshop: Workshop
 var opponent: Texture2D
 
 
@@ -120,9 +120,7 @@ func _refresh() -> void:
 		if PAGES[page] != "market" or serviced:
 			rows.append_array(CampaignFleet.options(state, PAGES[page]))
 	elif PAGES[page] == "hangar":
-		rows = CampaignFleet.options(state, "hangar")
-		for option in CampaignFleet.options(state, "workshop"):
-			if option.action != "": rows.append(option)
+		rows = []
 	elif PAGES[page] == "reputation":
 		rows = CampaignNav.options(state, "reputation")
 	else:
@@ -161,7 +159,18 @@ func _process(delta: float) -> void:
 
 func _select(i: int) -> void:
 	if not _available(i) or not state.encounter.is_empty(): return
+	if workshop != null:
+		workshop.hide()
+		workshop.queue_free()
+		workshop = null
 	page = i
+	if PAGES[i] == "hangar":
+		workshop = Workshop.new()
+		workshop.ship = state
+		workshop.position = Vector2(0, 62 * unit)
+		workshop.size = size - Vector2(0, 166 * unit)
+		workshop.closed.connect(_select.bind(0))
+		add_child(workshop)
 	cursor = 0
 	notice = ""
 	_refresh()
@@ -172,10 +181,6 @@ func _accept() -> void:
 		state.erase("retreat")
 		modal = ""
 		_select(PAGES.find("hangar"))
-		for i in rows.size():
-			if rows[i].enabled and rows[i].action.get_slice(":", 1) in ["repair", "emergency"]:
-				cursor = i
-				break
 		_save()
 		return
 	if modal == "exit":
@@ -265,6 +270,11 @@ func _move(step: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if leaving or state.is_empty(): return
+	if workshop != null and (event is InputEventMouse or event is InputEventScreenTouch):
+		if workshop.get_rect().has_point(event.position):
+			workshop.forward(event)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		_pointer(event)
 		return
@@ -276,6 +286,10 @@ func _input(event: InputEvent) -> void:
 		if modal != "" or not state.encounter.is_empty(): return
 		var previous: bool = key == KEY_Q or button == JOY_BUTTON_LEFT_SHOULDER or (key == KEY_TAB and event.shift_pressed)
 		_cycle(-1 if previous else 1)
+	elif workshop != null:
+		workshop.forward(event)
+		get_viewport().set_input_as_handled()
+		return
 	elif button == JOY_BUTTON_B or event.is_action_pressed("ui_cancel"):
 		_back()
 	elif button == JOY_BUTTON_A or event.is_action_pressed("ui_accept") or act & A.ACT_PUNCH:
@@ -415,13 +429,9 @@ func _draw() -> void:
 	chart.set("focus_id", rows[cursor].action if PAGES[page] == "map" and not rows.is_empty() else "")
 	chart.queue_redraw()
 	var area := chart.get_rect()
-	if stage != null: stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS if hangar else SubViewport.UPDATE_DISABLED
-	if hangar:
-		if stage == null:
-			var room := BkFile.load_path(OriginalData.find("MECHLAB.BK"))
-			if room != null and not room.palettes.is_empty():
-				lab_room.append([room.background_texture(room.palettes[0]), Rect2(0, 0, 320, 200)])
-		HoloLayout.new(self, size, UiKit.font_small(), 160, 128).backdrop(size, lab_room)
+	if workshop != null:
+		workshop.position = Vector2(0, 62*u)
+		workshop.size = size - Vector2(0, 166*u)
 	else:
 		H.panel(self, area, u, "", H.GREEN, Color.TRANSPARENT)
 	tabs.clear()
@@ -435,10 +445,7 @@ func _draw() -> void:
 		tabs.append(tab)
 		_button(tab, TITLES[i], page == i, _available(i) and state.encounter.is_empty())
 	if hangar:
-		_draw_hangar(Rect2(10 * u, area.position.y, size.x - 20 * u, h))
-		draw_rect(Rect2(0, area.end.y + 4 * u, size.x, size.y - area.end.y), INK)
-		_telemetry(area.end.y + 10 * u)
-		if modal != "": _dialog()
+		_telemetry(size.y - 101 * u)
 		return
 	var left := Rect2(10 * u, area.position.y, side, h)
 	var title: String = TITLES[page] if state.encounter.is_empty() else "SELECT HAR"
@@ -487,72 +494,6 @@ func _draw() -> void:
 	if not state.encounter.is_empty(): _interception(area)
 	_telemetry(area.end.y + 10 * u)
 	if modal != "": _dialog()
-
-
-func _draw_hangar(area: Rect2) -> void:
-	if stage == null:
-		stage = HarStage3D.new()
-		stage.spin = true
-		add_child(stage)
-	if rows.is_empty(): return
-	var u := unit
-	var selected: Dictionary = rows[cursor]
-	var id: String = selected.action.get_slice(":", 2)
-	var console := Rect2(area.position.x, area.end.y - 152*u, area.size.x, 152*u)
-	var top := area.position.y
-	var height := console.position.y - top - 12*u
-	var left := Rect2(area.position.x, top, 244*u, height)
-	var right := Rect2(area.end.x - 276*u, top, 276*u, height)
-	H.panel(self, left, u, "PILOT", H.GREEN, INK)
-	H.panel(self, right, u, "HAR SYSTEMS", H.GREEN, INK)
-	var face := Rect2(left.position + Vector2(16, 23)*u, Vector2(212, 184)*u)
-	H.portrait(self, player, face, u, false, H.GREEN, elapsed)
-	H.text(self, Vector2(left.position.x, face.end.y + 26*u), state.name.to_upper(), int(21*u), H.GREEN, HORIZONTAL_ALIGNMENT_CENTER, left.size.x)
-	H.text(self, left.position + Vector2(16, 267)*u, "CREDITS   $%d" % state.money, int(18*u), H.AMBER)
-	for har: Dictionary in state.hars:
-		if har.id != id: continue
-		stage.set_har(int(har.har_id), har.colors)
-		var bounds := Rect2(left.end.x + 14*u, top + 36*u, right.position.x - left.end.x - 28*u, height - 48*u)
-		H.text(self, Vector2(bounds.position.x, top + 22*u), MatchSetup.HAR_NAMES[int(har.har_id)] + ("   //   ACTIVE" if id == state.active else ""), int(22*u), H.GREEN, HORIZONTAL_ALIGNMENT_CENTER, bounds.size.x)
-		draw_texture_rect(stage.get_texture(), stage.turntable_fit_rect(bounds), false)
-		var tint := H.AMBER if int(har.integrity) < 100 else H.GREEN
-		H.text(self, Vector2(left.position.x + 16*u, left.end.y - 48*u), "INTEGRITY   %d%%" % har.integrity, int(17*u), tint)
-		H.bar(self, Rect2(left.position.x + 16*u, left.end.y - 32*u, 212*u, 14*u), har.integrity, 100, tint)
-		var pilot := CampaignFleet._pilot(har)
-		for k in HarEconomy.UPGRADES.size():
-			var field: String = HarEconomy.UPGRADES[k][0]
-			var level := HarEconomy.level(pilot, k)
-			var cap := HarEconomy.max_level(pilot, k)
-			var at := right.position + Vector2(16*u, 37*u + k*(height-20*u)/6)
-			var col := H.AMBER if selected.action.contains(":" + field + "-") else H.GREEN
-			H.text(self, at, field.replace("_", " ").to_upper(), int(16*u), col)
-			H.text(self, at, "%d/%d" % [level, cap], int(16*u), col, HORIZONTAL_ALIGNMENT_RIGHT, 244*u)
-			H.bar(self, Rect2(at + Vector2(0, 9*u),  Vector2(244, 13)*u), level+1, cap+1, col, cap+1)
-		break
-	H.panel(self, console, u, "WORKSHOP", H.GREEN, INK)
-	var info: String = selected.detail
-	if selected.action.begins_with("hangar:"):
-		info = "Current HAR" if id == state.active else "Select this HAR for combat"
-		for h in state.hars:
-			if h.id == id and (not h.job.is_empty() or h.location != "ship"): info = CampaignFleet._info(h)
-	H.text(self, console.position + Vector2(22, 38)*u, info, int(17*u), H.AMBER, HORIZONTAL_ALIGNMENT_LEFT, console.size.x - 340*u)
-	var start := cursor / 12 * 12
-	for i in range(start, mini(start + 12, rows.size())):
-		var row: Dictionary = rows[i]
-		var label: String = row.label.to_upper()
-		if row.action.begins_with("workshop:"):
-			for h in state.hars:
-				if h.id == row.action.get_slice(":", 2):
-					label = label.replace(CampaignFleet._title(h).to_upper(), "").replace("  ", " ").strip_edges()
-		label = label.replace("INSTALL ", "+ ").replace("REMOVE ", "- ").replace("STUN RESISTANCE", "STUN RES.")
-		var w := (console.size.x - 24*u) / 6
-		var box := Rect2(console.position + Vector2(14*u + (i%6)*w, (55 + (i-start)/6*45)*u), Vector2(w - 5*u, 40*u))
-		hits[i] = box
-		_button(box, label, i == cursor, row.enabled)
-	var nav := Vector2(console.end.x - 295*u, console.position.y + 12*u)
-	_button(Rect2(nav, Vector2(45,34)*u), "<", false, true, "prev")
-	_button(Rect2(nav + Vector2(50,0)*u, Vector2(180,34)*u), ("SELECT" if selected.enabled else "LOCKED") + "  %d/%d" % [cursor+1, rows.size()], false, selected.enabled, "accept")
-	_button(Rect2(nav + Vector2(235,0)*u, Vector2(45,34)*u), ">", false, true, "next")
 
 
 func _transit(x: float, y: float, w: float) -> void:

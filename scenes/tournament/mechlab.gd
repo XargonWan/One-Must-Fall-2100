@@ -396,9 +396,21 @@ func _open_tuning() -> void:
 
 
 ## lab_menu_customize_create(): sheet 1#0, buttons anim 3, HAR picture anim 5.
+func _lab_pilot() -> Dictionary:
+	return TournamentRun.pilot()
+
+
+func _lab_save() -> void:
+	TournamentRun.save()
+
+
+func _bind_upgrade(_button_data: Dictionary, _upgrade: int) -> void:
+	pass
+
+
 func _open_customize(sell: bool, tuning: bool = false) -> void:
 	selling = sell
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	var names: Array = [["ARM POWER", HarEconomy.ARM_POWER, "arm"], ["LEG POWER", HarEconomy.LEG_POWER, "leg"],
 		["ARM SPEED", HarEconomy.ARM_SPEED, "arm"], ["LEG SPEED", HarEconomy.LEG_SPEED, "leg"],
 		["ARMOR", HarEconomy.ARMOR, ""], ["STUN RES.", HarEconomy.STUN_RES, ""]]
@@ -406,7 +418,7 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 	var b: Array = []
 	var color_hint: Array = [[547, 548], [551, 552], [549, 550]]
 	var color_keys: Array = ["color_1", "color_3", "color_2"]
-	var paint_job: bool = tuning and HoloUi.is_hd() # 2D fallback keeps the three colour wheels
+	var paint_job: bool = tuning and _use_hd_controls() # 2D fallback keeps the three colour wheels
 	if paint_job:
 		# OMF:2100 PAINT JOB: one holo button over the three colour-wheel segments opens the paint menu
 		var pr: Rect2 = _sprite_rect(3, 0).merge(_sprite_rect(3, 1)).merge(_sprite_rect(3, 2))
@@ -453,6 +465,7 @@ func _open_customize(sell: bool, tuning: bool = false) -> void:
 			_after_change()
 			focus.call(), en, focus)
 		ub.sell_tint = tuning # owner: upgrade buttons turn orange in MODE: SELL
+		_bind_upgrade(ub, upg)
 		b.append(ub)
 	if tuning:
 		var mode_label: Callable = func() -> String: return "MODE: SELL" if selling else "MODE: BUY"
@@ -1384,7 +1397,7 @@ func _draw_hd() -> void:
 			_hd_button(bl, menu.buttons[i], i == menu.selected)
 			_rows.append([bl.r(menu.buttons[i].rect), i])
 		if menu.get("har_picture", false):
-			var hid: int = int(TournamentRun.pilot().har_id)
+			var hid: int = int(_lab_pilot().har_id)
 			draw_texture_rect(_sprite_tex(5, hid), K.rk(_sprite_rect(5, hid)), false, Color(0.35, 1.0, 0.6, 0.9))
 		for l: Array in menu.get("labels", []):
 			var txt: String = header_text if l[1] == "h" else (details_text if l[1] == "d" else String(l[1]))
@@ -1949,7 +1962,7 @@ static func _paint_dst(ch: int) -> int:
 
 
 func _paint_ramp(id: int, ch: int) -> PackedColorArray:
-	var ph: Dictionary = TournamentRun.photo_for(TournamentRun.pilot(), true)
+	var ph: Dictionary = TournamentRun.photo_for(_lab_pilot(), true)
 	return PaintJob.ramp(id, _paint_dst(ch), altpal, ph.pal if not ph.is_empty() else PackedColorArray())
 
 
@@ -1962,7 +1975,7 @@ func _paint_strip(L: HoloLayout, lr: Rect2, ramp: PackedColorArray, alpha: float
 
 
 func _paint_preview(id: int) -> void:
-	var v: Dictionary = TournamentRun.pilot().duplicate(true)
+	var v: Dictionary = _lab_pilot().duplicate(true)
 	if id >= 0:
 		v["color_%d" % (paint_ch + 1)] = id
 	view = v
@@ -1972,7 +1985,7 @@ func _paint_preview(id: int) -> void:
 
 ## dev (DEV PILOT only, in memory): `--paint-dev-presets` seeds presets, `--paint-hover=N` focuses slot N.
 func _dev_paint_presets() -> void:
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	if String(p.get("name", "")) != "DEV PILOT" or not OS.get_cmdline_user_args().has("--paint-dev-presets"):
 		return
 	p.paint_presets[0] = {"name": "A", "colors": [3, 7, 9]}
@@ -1987,7 +2000,7 @@ func _dev_paint_presets() -> void:
 ## Hover/focus preview of a preset slot: shows its three colours on the 3D HAR without touching
 ## the pilot (same `view` + _update_palette path as the colour preview). Empty slot = current paint.
 func _paint_preview_preset(slot: int) -> void:
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	var pv: Dictionary = PaintJob.preset_preview(p, slot)
 	var v: Dictionary = p.duplicate(true)
 	for ch: int in (pv.colors as Array).size():
@@ -1998,7 +2011,7 @@ func _paint_preview_preset(slot: int) -> void:
 
 
 func _open_paint(sel_id: int = -1) -> void:
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	if p.is_empty():
 		return
 	PaintJob.ensure(p)
@@ -2091,7 +2104,7 @@ func _open_paint(sel_id: int = -1) -> void:
 ## (SAVE PRESET, or LOAD PRESET when the slot is filled).
 func _paint_slot_actions(slot: int) -> void:
 	paint_slot = slot
-	var want: String = "LOAD PRESET" if TournamentRun.pilot().paint_presets[slot] != null else "SAVE PRESET"
+	var want: String = "LOAD PRESET" if _lab_pilot().paint_presets[slot] != null else "SAVE PRESET"
 	for i: int in menu.buttons.size():
 		if String(menu.buttons[i].get("label", menu.buttons[i].get("text", ""))) == want:
 			menu.selected = i
@@ -2105,7 +2118,7 @@ func _paint_slot_actions(slot: int) -> void:
 
 
 func _paint_jump_grid() -> void:
-	var cur: int = int(TournamentRun.pilot()["color_%d" % (paint_ch + 1)])
+	var cur: int = int(_lab_pilot()["color_%d" % (paint_ch + 1)])
 	for i: int in menu.buttons.size():
 		if int(menu.buttons[i].get("paint_id", -1)) == cur:
 			menu.selected = i
@@ -2114,11 +2127,11 @@ func _paint_jump_grid() -> void:
 
 
 func _paint_pick(id: int) -> void:
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	match PaintJob.state(p, id):
 		PaintJob.OWNED:
 			PaintJob.apply(p, paint_ch, id)
-			TournamentRun.save()
+			_lab_save()
 			_paint_preview(-1)
 			hint = "%s PAINT SET TO %s." % [PAINT_CH_NAMES[paint_ch], PaintJob.color_name(id)]
 			_paint_back_to_channel()
@@ -2129,7 +2142,7 @@ func _paint_pick(id: int) -> void:
 			_hangar_confirm("BUY %s FOR $ %sK?" % [PaintJob.color_name(id), _fmt(PaintJob.price(id))], func() -> void:
 				PaintJob.buy(p, id)
 				PaintJob.apply(p, paint_ch, id)
-				TournamentRun.save()
+				_lab_save()
 				_paint_reopen(id), func() -> void: _paint_reopen(id))
 
 
@@ -2147,23 +2160,23 @@ func _paint_back_to_channel() -> void:
 
 
 func _paint_save() -> void:
-	PaintJob.save_preset(TournamentRun.pilot(), paint_slot)
-	TournamentRun.save()
+	PaintJob.save_preset(_lab_pilot(), paint_slot)
+	_lab_save()
 	hint = "PAINT SAVED IN PRESET %d." % (paint_slot + 1)
 	queue_redraw()
 
 
 func _paint_load(slot: int) -> void:
 	paint_slot = slot
-	if PaintJob.load_preset(TournamentRun.pilot(), slot):
-		TournamentRun.save()
+	if PaintJob.load_preset(_lab_pilot(), slot):
+		_lab_save()
 		_paint_preview(-1)
 		hint = "PRESET %d LOADED." % (slot + 1)
 
 
 func _paint_delete() -> void:
-	PaintJob.delete_preset(TournamentRun.pilot(), paint_slot)
-	TournamentRun.save()
+	PaintJob.delete_preset(_lab_pilot(), paint_slot)
+	_lab_save()
 	hint = "PRESET %d CLEARED." % (paint_slot + 1)
 	queue_redraw()
 
@@ -2181,7 +2194,7 @@ func _paint_close() -> void:
 
 ## ESC: leave and restore the paint the pilot had when the menu opened (bought colours stay owned).
 func _paint_cancel() -> void:
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	if paint_orig.size() == 3:
 		for ch: int in 3:
 			p["color_%d" % (ch + 1)] = int(paint_orig[ch])
@@ -2189,7 +2202,7 @@ func _paint_cancel() -> void:
 
 
 func _hd_paint(L: HoloLayout) -> void:
-	var p: Dictionary = TournamentRun.pilot()
+	var p: Dictionary = _lab_pilot()
 	L.panel(PAINT_LEFT, HoloUi.GREEN_DIM, Color(0.0, 0.06, 0.05, 0.8), 4.0)
 	L.panel(PAINT_RIGHT, HoloUi.GREEN_DIM, Color(0.0, 0.06, 0.05, 0.8), 4.0)
 	L.text_line(PAINT_LEFT.position + Vector2(4, 3), "PAINT: %s" % _har_name(int(p.har_id)), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, 76)
