@@ -469,3 +469,17 @@ Verdicts:
 - HD close-up perspective, no change: plate share of outer width (74% vs 62% hanging), forearm foreshortening. Ours matches the sprite (43% vs 42%, 0.60 vs 0.62).
 - Match, no change: plate/pods ratio, forearm thickness, forearm box + cylindrical cuff, barrels = forearms.
 - Pose caveat: library idle (m11) has bent arms and a wide squat; a real neutral pose does not exist in poses.json (only fits to sprite frames).
+
+## Shoulder plate shape and pectoral channels (step 4, 2026-12-29)
+
+Measured on the view-0 channel map (har_chan_metric projection, sprite f00.json vs our parts), no model change.
+
+| item | sprite | ours | verdict |
+|---|---|---|---|
+| plate shape | flat slab with a V-shaped lower edge; straight top edge rows 14-15; the two long blades are the T-pose arms (rows 15-24), not plate wings | flat top edge (row 12.5-14), V lower edge | same shape, not a chevron |
+| wing slope (top edge, centre vs outer end) | ~1 px | ~1 px | < 2 px threshold, no fix |
+| thickness centre / outer end | ~11 / ~8 rows (rows 14-24 / 16-23) | ~12 / ~7 | within 1 px, no fix |
+
+The HD chevron look is the close-up perspective and its higher camera; the sprite carries no such shape.
+
+Channels (majority under each part's projection, view 0): torso S (sprite S 75, P 50, T 47), sho_plate T, abdomen T, skirts T, thighs S, codpiece P all agree with the sprite; the pale chest/pelvis is the S (tan) channel and we already assign S there. Only parts over 60% mismatching: wrist_r/l (ours T, sprite P in view 0). Switching them to P lowers view 0/3/10 mismatch but raises view 5 (28.3% to 33.2%) and the mean (21.7% to 21.9%), so it was reverted (the wrist reads differently per view). chest_plate P vs sprite S is 51%, under the threshold. Head crests: small red crest slashes are sprite-faithful (sprite rows 4-13 show only narrow P bands at the head side); no change.
