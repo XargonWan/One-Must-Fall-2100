@@ -337,6 +337,7 @@ var main_items: Array[Array] = []
 const CAMPAIGN_ITEMS: Array[Array] = [
 	["NEW CAMPAIGN", true, "campaign_new"],
 	["LOAD CAMPAIGN", true, "campaign_load"],
+	["DELETE CAMPAIGN", true, "campaign_delete"],
 	["BACK", true, "back"],
 ]
 const VERSUS_ITEMS: Array[Array] = [
@@ -418,8 +419,9 @@ func _activate() -> void:
 		"training":
 			MatchSetup.mode = MatchSetup.MODE_TRAINING
 			get_tree().change_scene_to_file(MELEE_SCENE)
-		"campaign_new", "campaign_load":
-			CampaignRun.loading = action == "campaign_load"
+		"campaign_new", "campaign_load", "campaign_delete":
+			CampaignRun.deleting = action == "campaign_delete"
+			CampaignRun.loading = action != "campaign_new"
 			get_tree().change_scene_to_file.call_deferred("res://scenes/campaign/entry.tscn")
 		"tournament":
 			get_tree().change_scene_to_file(MECHLAB_SCENE)

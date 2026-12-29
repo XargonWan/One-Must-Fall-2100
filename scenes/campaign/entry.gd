@@ -18,7 +18,37 @@ func _ready() -> void:
 	if saves.is_empty():
 		return
 	_show_save()
-	_set_menu(_select_menu("LOAD CAMPAIGN", _load_profile, _prev_save, _next_save, _open_main))
+	_set_menu(_select_menu("DELETE CAMPAIGN" if CampaignRun.deleting else "LOAD CAMPAIGN", _ask_delete if CampaignRun.deleting else _load_profile, _prev_save, _next_save, _open_main))
+
+
+func _ask_delete() -> void:
+	if _playing or saves.is_empty(): return
+	_playing = true
+	var profile: Dictionary = saves[save_idx]
+	var dialog := ConfirmationDialog.new()
+	dialog.title = "DELETE CAMPAIGN"
+	dialog.dialog_text = "Permanently delete the campaign of %s?\nThis cannot be undone." % profile.name
+	dialog.ok_button_text = "Delete"
+	add_child(dialog)
+	dialog.canceled.connect(func():
+		_playing = false
+		dialog.queue_free())
+	dialog.confirmed.connect(func():
+		_playing = false
+		dialog.queue_free()
+		if not CampaignRun.delete_profile(profile):
+			popup = "SAVE CHANGED OR COULD NOT BE DELETED"
+			queue_redraw()
+			return
+		saves = CampaignRun.list_saves()
+		if saves.is_empty():
+			view = {}
+			queue_redraw()
+		else:
+			save_idx = mini(save_idx, saves.size() - 1)
+			_show_save())
+	dialog.popup_centered(Vector2i(430, 160))
+	dialog.get_cancel_button().grab_focus()
 
 
 func _use_hd_controls() -> bool:
@@ -87,7 +117,7 @@ func _draw() -> void:
 	var scale_ui: float = HoloUi.scale(size)
 	var t: float = _ticks * TICK_MS / 1000.0
 	var center: Vector2 = size * 0.5
-	var title: String = "LOAD CAMPAIGN" if dash == DASH_LOAD else "NEW CAMPAIGN"
+	var title: String = menu.labels[0][1] if dash == DASH_LOAD and not saves.is_empty() else ("CAMPAIGN SAVES" if dash == DASH_LOAD else "NEW CAMPAIGN")
 	_rows.clear()
 	HoloUi.backdrop(self, size, t)
 	HoloUi.header(self, size, scale_ui, "CAMPAIGN MODE", title)
@@ -109,7 +139,7 @@ func _draw() -> void:
 		var detail: String = "P%d" % (photo_sel + 1)
 		if dash == DASH_LOAD:
 			var profile: Dictionary = saves[save_idx]
-			detail = "%s    //    %s    //    $%d" % [profile.name, str(profile.location).to_upper(), profile.money]
+			detail = "%s    //    %s    //    $%d" % [profile.name, CampaignNav.cfg.locations[profile.location].name.to_upper(), profile.money]
 		HoloUi.text(self, Vector2(panel.position.x, anchor.y + 124 * scale_ui), detail, int(22 * scale_ui), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
 		for i: int in 3:
 			var rect := Rect2(anchor + Vector2([-110, -230, 130][i], 154) * scale_ui, Vector2(220 if i == 0 else 100, 58) * scale_ui)
@@ -117,7 +147,7 @@ func _draw() -> void:
 			HoloUi.panel(self, rect, scale_ui)
 			if i == menu.selected:
 				HoloUi.highlight(self, rect, scale_ui, t, HoloUi.GREEN, false)
-			HoloUi.text(self, rect.position + Vector2(0, 37) * scale_ui, ["SELECT", "<", ">"][i], int(23 * scale_ui), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
+			HoloUi.text(self, rect.position + Vector2(0, 37) * scale_ui, ["DELETE" if CampaignRun.deleting else "SELECT", "<", ">"][i], int(23 * scale_ui), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x)
 	if not popup.is_empty():
 		var msg := Rect2(center - Vector2(300, 40) * scale_ui, Vector2(600, 80) * scale_ui)
 		HoloUi.panel(self, msg, scale_ui, "", HoloUi.AMBER, Color.BLACK)

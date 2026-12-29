@@ -7,6 +7,17 @@ const VERSION: int = 1
 static var save_dir: String = "user://campaign/"
 static var s: Dictionary = {}
 static var loading: bool = false
+static var deleting := false
+
+
+static func delete_profile(profile: Dictionary) -> bool:
+	# Only delete the exact campaign snapshot displayed at confirmation.
+	for current: Dictionary in list_saves():
+		if current != profile: continue
+		if DirAccess.remove_absolute(path_for(current.name)) != OK: return false
+		if s.get("name") == current.name: s = {}
+		return true
+	return false
 
 
 static func path_for(pilot_name: String) -> String:

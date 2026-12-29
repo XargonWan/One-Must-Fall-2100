@@ -50,6 +50,14 @@ func test_campaign_profile_roundtrip() -> void:
 		assert_eq(loaded.encounter.name, "Test")
 		assert_eq(loaded.hars[0].job.end, 500)
 		assert_eq(loaded.seed, first[0].seed)
+		assert_true(not CampaignRun.delete_profile(first[0]))
+		assert_true(CampaignRun.create("OTHER", 0))
+		assert_true(CampaignRun.delete_profile(loaded))
+		assert_true(not CampaignRun.delete_profile(loaded))
+		assert_eq(CampaignRun.list_saves().size(), 1)
+		assert_eq(CampaignRun.s.name, "OTHER")
+		assert_true(CampaignRun.delete_profile(CampaignRun.list_saves()[0]))
+		assert_true(CampaignRun.s.is_empty())
 	assert_eq(TournamentRun.save_dir, tournament)
 	CampaignRun.s = old
 	CampaignRun.save_dir = dir
