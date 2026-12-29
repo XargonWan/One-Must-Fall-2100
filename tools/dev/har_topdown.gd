@@ -14,6 +14,12 @@ var top_pitch: float = 55.0
 var front_y: float = 0.5
 var front_dist: float = 4.0
 var tag: String = ""
+var frame_id: String = "0"
+var top_fov: float = 40.0
+var top_dist: float = 9.0
+var top_y: float = 3.0
+var front_fov: float = 40.0
+var arms_deg: float = 0.0  # >0 with --move=rest: swing arms down by this angle about the shoulder (neutral hanging pose)
 
 
 func _initialize() -> void:
@@ -34,6 +40,18 @@ func _initialize() -> void:
 			front_y = float(a.substr(9))
 		elif a.begins_with("--frontdist="):
 			front_dist = float(a.substr(12))
+		elif a.begins_with("--arms="):
+			arms_deg = float(a.substr(7))
+		elif a.begins_with("--frontfov="):
+			front_fov = float(a.substr(11))
+		elif a.begins_with("--frame="):
+			frame_id = a.substr(8)
+		elif a.begins_with("--topfov="):
+			top_fov = float(a.substr(9))
+		elif a.begins_with("--topdist="):
+			top_dist = float(a.substr(10))
+		elif a.begins_with("--topy="):
+			top_y = float(a.substr(7))
 		elif a.begins_with("--tag="):
 			tag = a.substr(6)
 		elif a.begins_with("--colors="):
@@ -65,9 +83,24 @@ func _run() -> void:
 	var lib: Dictionary = view.poses[0]
 	var sk: Skeleton3D = view.skeletons[0]
 	var m: String = move if lib.has(move) else str((lib.keys() as Array)[0])
-	var fr: Array = (lib[m] as Dictionary).keys()
-	fr.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
-	HarView3D.set_globals(sk, HarView3D.pose_globals(sk, view._rest[0], lib[m][fr[0]]))
+	if move == "rest":
+		# turntable T-pose (rest) with optional arm swing: no library frame involved
+		var g: Array = (view._rest[0] as Array).duplicate()
+		for side: String in ["l", "r"]:
+			var piv: Vector3 = g[sk.find_bone("upperarm_" + side)].origin
+			var sgn: float = 1.0 if side == "l" else -1.0
+			var rot: Basis = Basis(Vector3(1, 0, 0), deg_to_rad(arms_deg) * sgn)
+			for bn: String in ["upperarm_", "forearm_", "hand_"]:
+				var bi: int = sk.find_bone(bn + side)
+				var t: Transform3D = g[bi]
+				g[bi] = Transform3D(rot * t.basis, rot * (t.origin - piv) + piv)
+		HarView3D.set_globals(sk, g)
+	else:
+		var fr: Array = (lib[m] as Dictionary).keys()
+		fr.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
+		if not (lib[m] as Dictionary).has(frame_id):
+			frame_id = fr[0]
+		HarView3D.set_globals(sk, HarView3D.pose_globals(sk, view._rest[0], lib[m][frame_id]))
 	view.models[1].visible = false
 	view.models[0].visible = true
 	view.models[0].position = Vector3.ZERO
@@ -77,11 +110,11 @@ func _run() -> void:
 	view.models[0].basis = Basis(Vector3.UP, deg_to_rad(top_yaw))
 	view.viewport.size = Vector2i(640, 400)
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-	cam.fov = 40.0
+	cam.fov = top_fov
 	cam.near = 0.1
-	var look: Vector3 = Vector3(0, 3.0, 0)
+	var look: Vector3 = Vector3(0, top_y, 0)
 	var pitch: float = deg_to_rad(top_pitch)
-	var dist: float = 9.0
+	var dist: float = top_dist
 	cam.position = look + Vector3(0, sin(pitch), cos(pitch)) * dist
 	cam.look_at(look, Vector3.UP)
 	(await _grab(bg)).save_png("%s/%s%s_top.png" % [out_dir, har, tag])
@@ -89,9 +122,9 @@ func _run() -> void:
 	view.models[0].basis = Basis(Vector3.UP, deg_to_rad(front_yaw))
 	view.viewport.size = Vector2i(440, 300)
 	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
-	cam.fov = 40.0
+	cam.fov = front_fov
 	cam.position = Vector3(0, front_y, front_dist)
 	cam.rotation = Vector3.ZERO
 	(await _grab(Color.BLACK)).save_png("%s/%s%s_front.png" % [out_dir, har, tag])
-	print("done move ", m, " frame ", fr[0])
+	print("done move ", m, " frame ", frame_id)
 	quit()

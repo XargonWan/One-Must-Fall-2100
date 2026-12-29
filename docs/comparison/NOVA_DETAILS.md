@@ -438,3 +438,34 @@ Change (nova_parts.py): abdomen rings half-width FB(38) 9.2 -> 15.0, FB(34.5) 11
 Chest lip in view 3: the right-edge excess of 6-15 px at rows 20-37 is the far-side forearm/wrist/fist (by-part render), not the chest; plate/lip there is within 2-4 px. Arm pose is out of scope here.
 IoU views 0/3/5/10 0.795/0.755/0.789/0.797 -> 0.801/0.759/0.791/0.800. Connectivity: floating 0, rest gaps 0, posed bad 0, worst 0.07 px. Tests: only test_campaign_nav (others) fails, SCRIPT ERROR 0.
 Review image: nova_torso2.png (rows: views 0, 10, 3; columns sprite | before | after | diff).
+
+## Owner references 2026-12-29
+
+Refs: owner newsroom shot (top-down, `Nova newsroom`), owner HD front close-up (arms hanging), original turntable sprite `reference/local/turntable/nova/f00.png`
+(139x91, greyscale, T-pose, arms out). Ours: `tools/dev/har_topdown.gd --move=rest` (turntable T-pose, no library frame) with `--arms=-80`
+(both arms swung down about the shoulder = neutral hanging pose). The library moves are fits to 3/4 sprites, none is a neutral pose, so
+the earlier step-2 sheet (move 1 f0, a jump) was not like-for-like. Sheet: `~/.hermes/cache/scratch/review/nova_refs_step3.png` (not committed).
+
+Barrels in the newsroom top view: they are the FOREARMS seen end-on. In the HD front ref the forearms are big boxes with a cylindrical end, hanging
+beside the hips; with arms hanging and the camera above-front, those cylinder ends point at the viewer. Not shoulder rings. Our forearms are the same
+kind of ribbed box with a round cuff; the top render (pitch 50, fov 22) now shows them as in ref 1.
+
+Measures (pixel counts on the silhouettes; plate = the wide shoulder plate incl. its side wings, without the thin teal fins; pods = widest torso block
+below the plate; the sprite is measured in T-pose, ours in the same T-pose at 1.56x scale, HD ref on the hanging pose, so only ratios are compared):
+
+| item | sprite (T) | HD ref (arms down) | ours T / ours arms down | verdict |
+|---|---|---|---|---|
+| plate width / figure outer width | 60/139 = 43% | 150/202 = 74% | T 91/217 = 42% / down 92/149 = 62% | matches sprite; HD larger = close-up perspective (plate nearest the lens) + bowed arms, no change |
+| plate width / pods width | 60/41 = 1.46 | 150/~101 = 1.49 | 92/60 = 1.53 | matches both |
+| forearm length / plate width | 36/60 = 0.60 | 0.43 (foreshortened, tilted) | T 57/92 = 0.62 / down 0.49 | matches sprite; HD shorter = perspective, no change |
+| forearm thickness / plate width | 10/60 = 0.17 | 29/150 = 0.19 | 16/92 = 0.17 / down 19/92 = 0.21 | matches both |
+| upper-arm thickness / plate width | hidden behind plate in sprite (not measurable) | ~15/150 = 0.10 | down ~9/92 = 0.10 | matches HD |
+| upper-arm shape | not visible | red arc, bows outward at the elbow | straight tube | pose/shape detail: ours straight (HD arcs), minor gap, not in sprite |
+| pectoral white/pink region | sprite is greyscale: light region (>=219 of 255) = 26% of the chest rows 24-42, 2% of rows 43-60 | white ~10% + pink ~9% of the torso crop | none (0 px white, 0 px pink; chest is blue/teal/red) | real gap |
+
+Verdicts:
+- Real model/colour gap: pectoral colours. The sprite has a distinct light chest area and the HD ref shows a white chest wedge and pink skirt/hip panels; ours has neither (red + teal + blue). Likely palette-slot or per-vertex colour issue on the chest and skirt islands, not geometry.
+- Minor: upper arms are straight tubes, the HD ref has a bowed red arc (no sprite evidence, T-pose hides it).
+- HD close-up perspective, no change: plate share of outer width (74% vs 62% hanging), forearm foreshortening. Ours matches the sprite (43% vs 42%, 0.60 vs 0.62).
+- Match, no change: plate/pods ratio, forearm thickness, forearm box + cylindrical cuff, barrels = forearms.
+- Pose caveat: library idle (m11) has bent arms and a wide squat; a real neutral pose does not exist in poses.json (only fits to sprite frames).
