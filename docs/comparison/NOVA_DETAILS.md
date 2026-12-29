@@ -496,3 +496,28 @@ Channels (majority under each part's projection, view 0): torso S (sprite S 75, 
 | 10 | +64 / -65 | +67 / -69 | 0.726 |
 
 The turntable T-pose arms are not a separate parameter: they are baked straight out along +-Y at Z_SHO in `nova_parts.py` and the bone rest (`BONES`, Y_SHO/Y_ELB/Y_WRI) is the same line, so poses.json rotations are relative to it. Grid + coordinate descent of a rigid arm rotation about the shoulder (yaw about Z, droop about X, per side, whole-silhouette IoU over views 0/3/5/10): best joint solution is yaw -5 deg (arms swept 5 deg back) both sides, pitch ~0. Full-silhouette IoU views 0/3/5/10 0.801/0.759/0.791/0.800 -> 0.803/0.782/0.786/0.805; view 3 R/L +43/-35 -> +39/-37 (sprite +37/-31), view 10 +67/-69 -> +66/-68. Residual is in view 3 forearm length/depth, not angle. **Applied (owner: 'let us try'):** `ARM_YAW = -5.0` in `nova_parts.py` rotates the whole arm chain (upper arm, elbow, forearm, ribs, wrist, fist, elbow connector + the upperarm/forearm/hand bone rest) about the vertical axis through the shoulder joint; shoulder ball and plate stay (joint overlaps still connect, no gap opened). Sign note: in the model frame the -5 value is the one the fit measured as better (the opposite sign gives view 3 IoU .732); measured turntable IoU views 0/3/5/10 .801/.759/.791/.800 -> .802/.781/.786/.803 (view 5 loses .005 as predicted). Pose compensation is exact in closed form (`tools/blender/nova_arm_yaw_comp.py OLD_PROXY.json`): poses.json stores an absolute world rotation R about each bone's rest head, so with the rest chain rotated by Rr about the shoulder, R' = R Rr^T, world head kept, translation re-expressed against the new rest head; non-arm bones are untouched bit for bit. No re-fit needed. Check: pose strips m11/m42/m41 before vs after differ in 0.286% / 0.016% / 0.067% of pixels (arm-edge antialiasing only); har_connectivity nova: floating 0, rest gaps 0, bad states 0 (worst 0.07 px); unit tests 293 run, only the known test_campaign_nav failure, 0 SCRIPT ERROR.
+
+## Head measurement 2026-12-29
+
+Tool: `tools/comparison/nova_head_rows.py [views] [--img out.png]` (per-row channel runs sprite vs model, rows 0-14, plus blade/horn stats). Red blades = connected P pixels rows 0-14 with |col-axis|>8; thickness = pixel count across the blade at 25/50/75% of its length.
+
+Model parts: red P = `fin_r`, `fin_l` (662 faces each, bone x_nova_fin_*; these are the blades), `ear_r/l`, `jaw`, part of `crest`. Blue T = `head`, `horn_r/l`, `neck`, most of `crest`. Tan S = `eye0..8_r/l`.
+
+| view | side | root (row,col) s / m | tip (row,col) s / m | length s / m | angle from vertical s / m | thickness 25/50/75% s / m | area s / m |
+|---|---|---|---|---|---|---|---|
+| 0 | L | (14,145) / (14,139) | (4,110) / (2,107) | 36.4 / 34.2 | 74 / 69 | 5,7,7 / 8,7,6 | 150 / 148 |
+| 0 | R | (14,165) / (14,170) | (5,200) / (2,202) | 36.1 / 34.2 | 76 / 69 | 6,7,6 / 8,7,6 | 149 / 149 |
+| 10 | L | (11,145) / (10,137) | (2,110) / (0,108) | 36.1 / 30.7 | 76 / 71 | 6,6,3 / 7,5,5 | 108 / 136 |
+| 10 | R | (11,165) / (10,172) | (2,199) / (0,201) | 35.2 / 30.7 | 75 / 71 | 6,6,4 / 8,5,6 | 106 / 135 |
+| 3 | L | (14,134) / (12,141) | (7,147) / (0,129) | 14.8 / 17.0 | 62 / 45 | 11,24,17 / 13,9,8 | 147 / 74 |
+| 3 | R | (14,176) / (14,164) | (14,182) / (11,184) | 6 / 20 | 90 / 82 | 2,1,2 / 2,3,4 | 7 / 53 |
+| 5 | L | tiny: sprite area 11 / model ~2 | | | | | |
+
+Red (P) pixels rows 0-14: view 0 370 / 355, view 3 232 / 205, view 5 76 / 56, view 10 350 / 422.
+
+Helmet width (S/T run, |dx|<=12): view 0 rows 4-7 sprite 23,22,20,19 vs model 20,18,16,14 (model 3-5 px narrower; view 0 sprite row 8-11 is the red face, model row 10-12 shows 23-24 wide T); view 5 sprite 15-19 vs model 17; view 10 rows 4-6 sprite 24,23,22 vs model 16,14,14 (model rows shifted/ beginning later). Full per-row runs: run the script.
+
+Horn tips (top row,col) s / m: v0 L (0,142)/(0,142), R (0,168)/(0,167); v3 L (3,149)/(0,146), R (5,169)/(1,164); v5 L (0,148)/(0,144), R (0,163)/(2,159); v10 L (0,150)/(0,144), R (0,160)/(0,165). Horns are positioned right in view 0; in views 3/5/10 model horns reach 3-6 px higher/outward than the sprite.
+
+Verdict: red blades are NOT longer than the sprite's (view 0: 34.2 vs 36.4/36.1 px; view 10: 30.7 vs 36) and not wider on average in view 0 (area 148 vs 150, thickness 6-8 vs 5-7), but at view 10 area is 136 vs 107 (+27%) and the model root sits 6-8 px further out at row 14 (col 139 vs 145) with a flatter angle (69 vs 74 deg).
+Side views (3, 5): model blades are not matched in direction (view 3 R: 53 px vs 7, L: 74 vs 147), so the problem is blade azimuth/foreshortening, not length or width.
