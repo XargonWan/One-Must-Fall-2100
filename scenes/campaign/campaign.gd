@@ -244,6 +244,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _speed() -> void:
+	if state.travel.is_empty() or page != 0 or not state.encounter.is_empty(): return
 	speed = 4 if speed == 1 else 1
 
 
@@ -277,7 +278,7 @@ func _pointer(event: InputEvent) -> void:
 			match key:
 				"back": _back()
 				"accept": _accept()
-				"speed", "accelerate": _speed()
+				"accelerate": _speed()
 				"prev": _move(-1)
 				"next": _move(1)
 			return
@@ -507,11 +508,11 @@ func _draw_hangar(area: Rect2) -> void:
 func _transit(x: float, y: float, w: float) -> void:
 	var t: Dictionary = state.travel
 	var u := unit
-	H.text(self, Vector2(x, y + 22 * u), "IN TRANSIT   //   x%d" % speed, int(22 * u), H.GREEN)
+	H.text(self, Vector2(x, y + 22 * u), "IN TRANSIT", int(22 * u), H.GREEN)
 	H.bar(self, Rect2(x, y + 42 * u, w, 18 * u), t.elapsed, t.minutes)
 	H.paragraph(self, Rect2(x, y + 80 * u, w, 125 * u), "%s\n%d / %d min   |   %d fuel paid" % [chart.data.status, t.elapsed, t.minutes, t.fuel], int(18 * u), H.AMBER)
 	H.paragraph(self, Rect2(x, y + 210 * u, w, 105 * u), "Open another panel to pause flight. Return to Navigation to resume.", int(16 * u), H.GREEN)
-	_button(Rect2(x, y + 330 * u, w, 43 * u), "CHANGE SPEED", false, true, "accelerate")
+	_button(Rect2(x, y + 330 * u, w, 43 * u), "TRAVEL SPEED:  %dx" % speed, false, true, "accelerate")
 
 
 func _telemetry(y: float) -> void:
@@ -520,17 +521,23 @@ func _telemetry(y: float) -> void:
 	for h: Dictionary in state.hars:
 		if h.id == state.active:
 			active = _har(h) + ("   BUSY" if not h.job.is_empty() else "")
-	var minutes := int(state.time)
-	var day := Time.get_datetime_string_from_unix_time(Time.get_unix_time_from_datetime_string("2100-01-01T00:00:00") + minutes * 60, true).left(16)
+	var location: String = CampaignNav.cfg.locations[state.location].name
+	if not state.travel.is_empty(): location = "En route to " + CampaignNav.cfg.locations[state.travel.destination].name
 	var balance := ("DEBT" if state.money < 0 else "CR") + "  $%d" % absi(state.money)
-	var fields := [day, CampaignNav.cfg.locations[state.location].name.to_upper(), balance, "FUEL %d%%  %d/%d" % [100 * int(state.fuel) / CampaignNav.capacity(state), state.fuel, CampaignNav.capacity(state)], active]
-	var w := (size.x - 140 * u) / fields.size()
-	for i in fields.size():
-		H.text(self, Vector2(16 * u + w * i, y + 22 * u), fields[i], int(18 * u), H.AMBER if i == 2 else H.GREEN, HORIZONTAL_ALIGNMENT_LEFT, w - 12 * u)
-	H.text(self, Vector2(16 * u, y + 48 * u), "ORION   /   ENGINE %d     EFFICIENCY %d     TANK %d     HAR BAYS %d     WORKSHOP %d" % [state.ship.power, state.ship.efficiency, state.ship.tank, 1 + int(state.ship.bays), state.ship.workshop], int(15 * u), H.P2)
-	_button(Rect2(size.x - 122 * u, y, 108 * u, 32 * u), "TIME  x%d" % speed, false, true, "speed")
+	var baseline := y + 29 * u
+	var width := size.x - 40 * u
+	var cap := CampaignNav.capacity(state)
+	var percent := 100 * int(state.fuel) / cap
+	var tint := H.AMBER if percent <= 20 else H.GREEN
+	H.text(self, Vector2(20*u, baseline), "Location: " + location, int(19*u), H.GREEN, HORIZONTAL_ALIGNMENT_LEFT, width * 0.29)
+	H.text(self, Vector2(20*u + width * 0.3, baseline), balance, int(19*u), H.AMBER, HORIZONTAL_ALIGNMENT_LEFT, width * 0.15)
+	var fuel_x := 20*u + width * 0.46
+	H.text(self, Vector2(fuel_x, baseline), "FUEL", int(17*u), tint)
+	H.bar(self, Rect2(fuel_x + 57*u, baseline - 15*u, width * 0.18, 15*u), state.fuel, cap, tint)
+	H.text(self, Vector2(fuel_x + 69*u + width * 0.18, baseline), "%d%%" % percent, int(18*u), tint)
+	H.text(self, Vector2(20*u + width * 0.76, baseline), active, int(19*u), H.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, width * 0.24)
 	H.paragraph(self, Rect2(16 * u, y + 59 * u, size.x - 180 * u, 22 * u), "Save failed. Check disk space and try again." if save_failed else notice, int(16 * u), RED if save_failed else H.AMBER)
-	H.text(self, Vector2(16 * u, size.y - 15 * u), "LEFT / RIGHT   Panels      UP / DOWN   Browse      ENTER / A   Select      TAB / RB   Speed      Wheel + drag   Map", int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
+	H.text(self, Vector2(16 * u, size.y - 15 * u), "LEFT / RIGHT   Panels      UP / DOWN   Browse      ENTER / A   Select" + ("      TAB / RB   Travel speed" if page == 0 and not state.travel.is_empty() else "") + ("      Wheel + drag   Map" if chart.visible else ""), int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
 	_button(Rect2(size.x - 150 * u, size.y - 39 * u, 136 * u, 32 * u), "BACK", false, true, "back")
 
 
