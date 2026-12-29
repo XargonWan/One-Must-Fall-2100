@@ -61,6 +61,11 @@ func test_haven_wait_for_install_before_launch() -> void:
 	spare.job = {}
 	var other := s.duplicate(true)
 	other.hars.append(spare)
+	var delayed := other.duplicate(true)
+	Nav.depart(delayed, row.action, true)
+	assert_eq(delayed.time, 1285)
+	Nav.advance(delayed, -25)
+	assert_eq(delayed.time, 1285)
 	Nav.depart(other, row.action)
 	assert_eq(other.time, 1260)
 	Nav.depart(s, row.action)

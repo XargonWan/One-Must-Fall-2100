@@ -35,6 +35,9 @@ var workshop: Workshop
 var opponent: Texture2D
 
 
+var wait_minutes := 5
+var wait_for_job := false
+
 func _ready() -> void:
 	state = CampaignRun.s
 	if not state.is_empty(): CampaignFleet.tick(state)
@@ -109,6 +112,8 @@ func _refresh() -> void:
 			rows.append({"label": "EMERGENCY RETREAT", "action": "", "enabled": true, "detail": "No operational HAR on board. Retreat counts as a defeat."})
 	elif page == 0:
 		rows = CampaignNav.flights(state)
+		if state.travel.is_empty():
+			rows.append({"label":"Wait...", "action":"wait", "destination":"", "enabled":true, "detail":"Advance time while docked."})
 	elif PAGES[page] == "map":
 		rows = _objects()
 	elif PAGES[page] == "market":
@@ -177,6 +182,14 @@ func _select(i: int) -> void:
 
 
 func _accept() -> void:
+	if modal == "wait":
+		if wait_minutes <= 0: return
+		CampaignNav.advance(state, wait_minutes)
+		modal = ""
+		notice = "Waited %d min." % wait_minutes
+		_save()
+		_refresh()
+		return
 	if modal == "retreat":
 		state.erase("retreat")
 		modal = ""
@@ -234,11 +247,16 @@ func _accept() -> void:
 				cursor = i
 				break
 		return
+	elif action == "wait":
+		wait_minutes = 5
+		modal = "wait"
+		return
 	elif modal == "":
+		wait_for_job = not row.get("optional_wait", false)
 		modal = "confirm"
 		return
 	elif page == 0:
-		notice = CampaignNav.depart(state, action)
+		notice = CampaignNav.depart(state, action, wait_for_job)
 		chart.follow = not state.travel.is_empty()
 		cursor = 0
 	elif action.get_slice(":", 0) in ["credit", "fuel", "work"]:
@@ -263,6 +281,12 @@ func _back() -> void:
 
 
 func _move(step: int) -> void:
+	if modal == "wait":
+		wait_minutes = clampi(wait_minutes + step * 5, 0, 1440)
+		return
+	if modal == "confirm" and rows[cursor].get("optional_wait", false):
+		wait_for_job = not wait_for_job
+		return
 	if not rows.is_empty():
 		cursor = posmod(cursor + step, rows.size())
 		notice = ""
@@ -294,6 +318,10 @@ func _input(event: InputEvent) -> void:
 		_back()
 	elif button == JOY_BUTTON_A or event.is_action_pressed("ui_accept") or act & A.ACT_PUNCH:
 		_accept()
+	elif modal == "wait" or (modal == "confirm" and rows[cursor].get("optional_wait", false)):
+		if event.is_action_pressed("ui_left", true) or act == A.ACT_LEFT: _move(-1)
+		elif event.is_action_pressed("ui_right", true) or act == A.ACT_RIGHT: _move(1)
+		else: return
 	elif modal != "": return
 	elif event.is_action_pressed("ui_down") or act == A.ACT_DOWN: _move(1)
 	elif event.is_action_pressed("ui_up") or act == A.ACT_UP: _move(-1)
@@ -455,9 +483,17 @@ func _draw() -> void:
 	var w := side - 24 * u
 	var y := left.position.y + 22 * u
 	var footer := left.end.y - 145 * u
+	var pinned: bool = page == 0 and state.travel.is_empty() and state.encounter.is_empty()
+	var total := rows.size()
+	if pinned:
+		total -= 1
+		footer -= 42 * u
+		var wait_box := Rect2(x, footer + 138 * u, w, 36 * u)
+		hits[total] = wait_box
+		_button(wait_box, "WAIT...", cursor == total)
 	var count := maxi(1, int((footer - y) / (39 * u)))
-	var first := clampi(cursor - count / 2, 0, maxi(0, rows.size() - count))
-	for i in range(first, mini(rows.size(), first + count)):
+	var first := clampi(cursor - count / 2, 0, maxi(0, total - count))
+	for i in range(first, mini(total, first + count)):
 		var row: Dictionary = rows[i]
 		var box := Rect2(x, y, w, 35 * u)
 		hits[i] = box
@@ -477,7 +513,8 @@ func _draw() -> void:
 	if PAGES[page] == "map" and not rows.is_empty():
 		status = rows[cursor].label + "  /  " + rows[cursor].detail.replace("\n", "  /  ")
 	elif page == 0 and state.travel.is_empty() and not rows.is_empty() and state.encounter.is_empty():
-		status = CampaignNav.cfg.locations[state.location].name + "  >  " + rows[cursor].label
+		status = CampaignNav.cfg.locations[state.location].name
+		if rows[cursor].action != "wait": status += "  >  " + rows[cursor].label
 	if page != 0 and not state.travel.is_empty(): status = "PAUSED   /   " + status
 	var bar := Rect2(p, Vector2(area.size.x - 28 * u, 50 * u))
 	draw_rect(bar, Color(INK, 0.82))
@@ -562,6 +599,15 @@ func _dialog() -> void:
 	H.panel(self, box, u, "CONFIRM", H.AMBER, INK)
 	var msg := "Save campaign and return to the main menu?"
 	if modal == "confirm": msg = rows[cursor].label + "\n" + rows[cursor].detail
-	H.paragraph(self, Rect2(box.position + Vector2(25, 30) * u, Vector2(510, 113) * u), msg, int(21 * u), H.GREEN)
-	_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(245, 42) * u), "CONFIRM", true, true, "accept")
+	var picker: bool = modal == "wait" or (modal == "confirm" and rows[cursor].get("optional_wait", false))
+	if modal == "wait": msg = "Wait at %s?" % CampaignNav.cfg.locations[state.location].name
+	if picker:
+		var label := "WAIT & DEPART" if wait_for_job else "DEPART NOW"
+		if modal == "wait": label = "%02d H  %02d MIN" % [wait_minutes / 60, wait_minutes % 60]
+		else: msg = rows[cursor].detail.get_slice("\n", 0)
+		_button(Rect2(box.position + Vector2(25, 90) * u, Vector2(50, 42) * u), "<", false, true, "prev")
+		_button(Rect2(box.position + Vector2(85, 90) * u, Vector2(390, 42) * u), label, true)
+		_button(Rect2(box.position + Vector2(485, 90) * u, Vector2(50, 42) * u), ">", false, true, "next")
+	H.paragraph(self, Rect2(box.position + Vector2(25, 30) * u, Vector2(510, 58 if picker else 113) * u), msg, int(20 * u), H.GREEN)
+	_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(245, 42) * u), "CONFIRM", true, modal != "wait" or wait_minutes > 0, "accept")
 	_button(Rect2(box.position + Vector2(290, 155) * u, Vector2(245, 42) * u), "CANCEL", false, true, "back")
