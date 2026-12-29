@@ -93,10 +93,10 @@ func _refresh() -> void:
 		rows = CampaignNav.flights(state)
 	elif PAGES[page] == "map":
 		rows = _objects()
-	elif PAGES[page] in ["market", "ship"]:
-		var actions := ["credit", "fuel", "work"] if PAGES[page] == "market" else ["wait"]
+	elif PAGES[page] == "market":
+		var actions := ["credit", "fuel", "work"]
 		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in actions)
-		if PAGES[page] == "market" and int(state.fuel) >= CampaignNav.capacity(state):
+		if int(state.fuel) >= CampaignNav.capacity(state):
 			rows.push_front({"label": "Fuel  /  Tank full", "action": "", "enabled": false,
 				"detail": "Tank full. Local fuel price: $%d/unit" % CampaignNav.cfg.locations[state.location].price})
 		rows.append_array(CampaignFleet.options(state, PAGES[page]))
@@ -200,7 +200,7 @@ func _accept() -> void:
 		notice = CampaignNav.depart(state, action)
 		chart.follow = not state.travel.is_empty()
 		cursor = 0
-	elif action.get_slice(":", 0) in ["wait", "credit", "fuel", "work"]:
+	elif action.get_slice(":", 0) in ["credit", "fuel", "work"]:
 		notice = CampaignNav.apply(state, action)
 	else:
 		notice = CampaignFleet.apply(state, action)
