@@ -123,7 +123,7 @@ static func _title(h: Dictionary) -> String:
 
 
 static func _info(h: Dictionary) -> String:
-	var text := "%s | %s" % [h.id, h.location]
+	var text := "%s | %s" % [h.id, "Moon" if h.location == "luna" else h.location]
 	for field in h.upgrades:
 		if int(h.upgrades[field]) > 0:
 			text += " | %s %d" % [field.capitalize(), int(h.upgrades[field])]

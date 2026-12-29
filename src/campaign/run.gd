@@ -20,7 +20,7 @@ static func create(pilot_name: String, photo: int) -> bool:
 		return false
 	var previous: Dictionary = s
 	s = {"name": pilot_name, "photo": photo, "intro": false, "money": 2000,
-		"time": 0, "location": "earth", "fuel": 0, "rep": {}, "travel": {},
+		"time": 0, "location": "earth", "rep": {}, "travel": {},
 		"encounter": {}, "npcs": [], "seed": randi_range(1, 0x7ffffffe)}
 	CampaignFleet.init(s)
 	CampaignNav.init(s)

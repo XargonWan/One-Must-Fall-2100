@@ -4,10 +4,19 @@
   "shift_minutes": 360, "shift_pay": 150, "recovery_limit": 500,
   "locations": {
     "earth": {"name":"Earth", "type":"planet", "pos":[0.12,0.64], "price":4, "faction":"war", "economy":"trade"},
-    "luna": {"name":"Luna", "type":"moon", "parent":"earth", "pos":[0.26,0.31], "price":6, "faction":"colonial", "economy":"imports"},
+    "luna": {"name":"Moon", "type":"moon", "parent":"earth", "pos":[0.26,0.31], "price":6, "faction":"colonial", "economy":"imports"},
     "jupiter": {"name":"Jupiter", "type":"planet", "pos":[0.76,0.72], "price":0},
     "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.76,0.29], "price":0},
     "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"ganymede", "pos":[0.89,0.19], "price":3, "faction":"colonial", "economy":"production"}
+  },
+  "background": {
+    "sun":{"name": "Sun", "pos": [0.005, 0.19], "locked": true, "info": "Central star of the Solar System."},
+    "mercury":{"name": "Mercury", "pos": [0.15, 0.12], "locked": true, "info": "Smallest planet, closest to the Sun."},
+    "venus":{"name": "Venus", "pos": [0.32, 0.08], "locked": true, "info": "Rocky planet with a dense atmosphere."},
+    "mars":{"name": "Mars", "pos": [0.38, 0.61], "locked": true, "info": "The red planet, home to Phobos and Deimos."},
+    "saturn":{"name": "Saturn", "pos": [0.565, 0.88], "locked": true, "info": "Ringed gas giant beyond Jupiter."},
+    "uranus":{"name": "Uranus", "pos": [0.29, 0.91], "locked": true, "info": "Ice giant rotating on its side."},
+    "neptune":{"name": "Neptune", "pos": [0.6, 0.31], "locked": true, "info": "Outermost planet of the Solar System."}
   },
   "routes": {
     "shuttle":{"from":"earth","to":"luna","name":"Shuttle lane","via":[[0.11,0.39]],"distance":38,"minutes":90,"fuel":18,"security":"High","activity":{"civilian":2,"war":1}},

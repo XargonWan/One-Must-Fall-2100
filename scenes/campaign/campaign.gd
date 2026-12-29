@@ -2,8 +2,8 @@ extends Control
 ## Campaign cockpit. The providers own prices, validation and all world mutations.
 const H = preload("res://src/presentation/holo_ui.gd")
 const A = preload("res://src/simulation/arena_const.gd")
-const PAGES = ["navigation", "hangar", "workshop", "ship", "market", "storage", "reputation", "missions", "fixers"]
-const TITLES = ["NAVIGATION", "HAR HANGAR", "HAR WORKSHOP", "SHIP UPGRADES", "LOCAL MARKET", "HAR STORAGE", "REPUTATION", "MISSIONS", "FIXERS"]
+const PAGES = ["navigation", "map", "hangar", "services", "ship", "market", "storage", "reputation", "missions", "fixers"]
+const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SERVICES", "SHIP UPGRADES", "LOCAL MARKET", "HAR STORAGE", "REPUTATION", "MISSIONS", "FIXERS"]
 const MINUTES_PER_SECOND := 12.0
 const INK := Color("00150feb")
 const MUTED := Color("76928a")
@@ -29,6 +29,7 @@ var hits: Dictionary
 var controls: Dictionary
 var dragging := false
 var player: Texture2D
+var stage: HarStage3D
 var opponent: Texture2D
 
 
@@ -85,8 +86,18 @@ func _refresh() -> void:
 			rows = CampaignFleet.options(state, "workshop")
 		if rows.is_empty():
 			rows.append({"label": "EMERGENCY RETREAT", "action": "", "enabled": true, "detail": "No operational HAR on board. Retreat counts as a defeat."})
-	elif PAGES[page] in ["navigation", "reputation"]:
-		rows = CampaignNav.options(state, PAGES[page])
+	elif page == 0:
+		rows = CampaignNav.flights(state)
+	elif PAGES[page] == "map":
+		rows = _objects()
+	elif PAGES[page] == "services":
+		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in ["wait", "credit", "fuel", "work"])
+	elif PAGES[page] == "hangar":
+		rows = CampaignFleet.options(state, "hangar")
+		for option in CampaignFleet.options(state, "workshop"):
+			if option.action != "": rows.append(option)
+	elif PAGES[page] == "reputation":
+		rows = CampaignNav.options(state, "reputation")
 	else:
 		rows = CampaignFleet.options(state, PAGES[page])
 	cursor = clampi(cursor, 0, maxi(0, rows.size() - 1))
@@ -148,14 +159,22 @@ func _accept() -> void:
 			return
 		CampaignNav.resolve(state, false, 0)
 		notice = "Retreated."
-	elif PAGES[page] in ["navigation", "reputation"]:
-		notice = CampaignNav.apply(state, action)
-		if action.begins_with("destination:") or action.begins_with("route:"):
-			notice = ""
-		if not state.travel.is_empty(): cursor = 0
+	elif PAGES[page] == "map":
+		var dest := action
+		_select(0)
+		for i in rows.size():
+			if rows[i].destination == dest:
+				cursor = i
+				break
+		return
 	elif modal == "":
 		modal = "confirm"
 		return
+	elif page == 0:
+		notice = CampaignNav.depart(state, action)
+		cursor = 0
+	elif PAGES[page] == "services":
+		notice = CampaignNav.apply(state, action)
 	else:
 		notice = CampaignFleet.apply(state, action)
 	modal = ""
@@ -215,7 +234,13 @@ func _pointer(event: InputEvent) -> void:
 	var p := get_local_mouse_position()
 	var local := p - chart.position
 	if event is InputEventMouseMotion:
-		if dragging and modal == "": chart.adjust(1, local, event.relative)
+		if modal != "": return
+		if dragging: chart.adjust(1, local, event.relative)
+		else:
+			for i: int in hits:
+				if hits[i].has_point(p): cursor = i
+			if chart.visible and PAGES[page] == "map" and chart.get_rect().has_point(p):
+				_focus(chart.pick(local))
 		return
 	if not event.pressed:
 		dragging = false
@@ -236,7 +261,7 @@ func _pointer(event: InputEvent) -> void:
 	if modal != "": return
 	if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var up: bool = event.button_index == MOUSE_BUTTON_WHEEL_UP
-		if chart.get_rect().has_point(p): chart.adjust(1.2 if up else 1 / 1.2, local)
+		if chart.visible and chart.get_rect().has_point(p): chart.adjust(1.2 if up else 1 / 1.2, local)
 		else: _move(-1 if up else 1)
 		return
 	if event.button_index != MOUSE_BUTTON_LEFT: return
@@ -246,20 +271,49 @@ func _pointer(event: InputEvent) -> void:
 			return
 	for i: int in hits:
 		if hits[i].has_point(p):
-			if cursor == i: _accept()
+			if cursor == i or (page == 0 and state.encounter.is_empty()):
+				cursor = i
+				_accept()
 			else:
 				cursor = i
 				notice = ""
 			return
-	if chart.get_rect().has_point(p) and state.encounter.is_empty():
+	if chart.visible and chart.get_rect().has_point(p) and state.encounter.is_empty():
 		dragging = true
 		var id: String = chart.pick(local)
 		if id == "": return
-		_select(0)
-		for i in rows.size():
-			if rows[i].action == "destination:" + id:
-				cursor = i
-				return
+		if PAGES[page] != "map": _select(PAGES.find("map"))
+		_focus(id)
+
+
+func _focus(id: String) -> void:
+	if id.is_empty(): return
+	for i in rows.size():
+		if rows[i].action == id:
+			cursor = i
+			return
+
+
+func _objects() -> Array:
+	var result := []
+	var flights := CampaignNav.flights(state)
+	for body in chart.data.locations:
+		var loc: Dictionary = CampaignNav.cfg.locations.get(body.id, {})
+		var detail: String = body.get("info", "")
+		if not loc.is_empty():
+			detail = str(loc.type).capitalize()
+			if loc.has("parent"): detail += " of " + CampaignNav.cfg.locations[loc.parent].name
+			if int(loc.price) > 0: detail += " | Fuel $%d/unit" % loc.price
+		var linked := flights.any(func(r): return r.destination == body.id)
+		detail += "\n" + ("Select to view routes" if linked else ("Docked here" if body.id == state.location and state.travel.is_empty() else "No available route"))
+		result.append({"label": body.name, "action": body.id, "detail": detail, "enabled": linked})
+	result.append({"label": "C-01 Orion", "action": "orion", "detail": chart.data.status, "enabled": false})
+	for i in chart.data.npcs.size():
+		var ship: Dictionary = chart.data.npcs[i]
+		var lane: String = CampaignNav.cfg.routes[state.npcs[i].route].name
+		result.append({"label": "%s / %02d" % [CampaignNav.cfg.factions[ship.faction].name, i+1], "action": "npc:%d" % i, "detail": lane + (" | Hostile" if ship.hostile else " | Non-hostile"), "enabled": false})
+	return result
+
 
 func _button(box: Rect2, label: String, selected := false, enabled := true, key := "") -> void:
 	if key != "": controls[key] = box
@@ -276,11 +330,17 @@ func _draw() -> void:
 	if state.is_empty() or leaving: return
 	unit = H.scale(size)
 	var u := unit
-	var side := (372 if page == 0 else 480) * u
+	var side := 400 * u
 	var h := size.y - 200 * u
 	chart.position = Vector2(side + 20 * u, 70 * u)
 	chart.size = Vector2(size.x - side - 30 * u, h)
 	chart.unit = u
+	var hangar: bool = PAGES[page] == "hangar" and state.encounter.is_empty()
+	chart.visible = not hangar
+	if state.travel.is_empty() and state.encounter.is_empty():
+		var action: String = rows[cursor].action if not rows.is_empty() else ""
+		for route in chart.data.routes: route.selected = action == "fly:" + route.id
+	chart.set("focus_id", rows[cursor].action if PAGES[page] == "map" and not rows.is_empty() else "")
 	chart.queue_redraw()
 	var area := chart.get_rect()
 	H.panel(self, area, u, "", H.GREEN, Color.TRANSPARENT)
@@ -317,15 +377,25 @@ func _draw() -> void:
 		_button(Rect2(x + 54 * u, footer + 96 * u, w - 108 * u, 36 * u),
 			("SELECT" if current.enabled else "LOCKED") + "    %d / %d" % [cursor + 1, rows.size()], false, current.enabled, "accept")
 		_button(Rect2(x + w - 48 * u, footer + 96 * u, 48 * u, 36 * u), ">", false, true, "next")
+	if stage != null: stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS if hangar else SubViewport.UPDATE_DISABLED
+	if hangar:
+		_draw_hangar(area)
+		_telemetry(area.end.y + 10 * u)
+		if modal != "": _dialog()
+		return
 	var p := area.position + Vector2(14, 12) * u
 	var status: String = chart.data.status
+	if PAGES[page] == "map" and not rows.is_empty():
+		status = rows[cursor].label + "  /  " + rows[cursor].detail.replace("\n", "  /  ")
+	elif page == 0 and state.travel.is_empty() and not rows.is_empty() and state.encounter.is_empty():
+		status = CampaignNav.cfg.locations[state.location].name + "  >  " + rows[cursor].label
 	if page != 0 and not state.travel.is_empty(): status = "PAUSED   /   " + status
 	var bar := Rect2(p, Vector2(area.size.x - 28 * u, 50 * u))
 	draw_rect(bar, Color(INK, 0.82))
 	H.paragraph(self, bar.grow(-5 * u), status, int(16 * u), H.GREEN)
-	var portrait := Rect2(area.end - Vector2(139, 137) * u, Vector2(127, 125) * u)
+	var portrait := Rect2(area.end - Vector2(139, 164) * u, Vector2(127, 125) * u)
 	H.portrait(self, player, portrait, u, true, H.GREEN, elapsed)
-	var nameplate := Rect2(portrait.position.x, portrait.end.y - 26 * u, portrait.size.x, 26 * u)
+	var nameplate := Rect2(portrait.position.x, portrait.end.y + u, portrait.size.x, 26 * u)
 	draw_rect(nameplate, INK)
 	H.text(self, nameplate.position + Vector2(0, 19) * u, state.name.to_upper(), int(16 * u), H.GREEN, HORIZONTAL_ALIGNMENT_CENTER, nameplate.size.x)
 	var legend := Rect2(area.position.x + 14 * u, area.end.y - 42 * u, 332 * u, 30 * u)
@@ -335,6 +405,28 @@ func _draw() -> void:
 	if not state.encounter.is_empty(): _interception(area)
 	_telemetry(area.end.y + 10 * u)
 	if modal != "": _dialog()
+
+
+func _draw_hangar(area: Rect2) -> void:
+	if stage == null:
+		stage = HarStage3D.new()
+		stage.spin = true
+		add_child(stage)
+	var id: String = rows[cursor].action.get_slice(":", 2) if not rows.is_empty() else state.active
+	for har: Dictionary in state.hars:
+		if har.id != id: continue
+		stage.set_har(int(har.har_id), har.colors)
+		var bounds := area.grow_individual(-36 * unit, -70 * unit, -36 * unit, -112 * unit)
+		var base := Vector2(bounds.get_center().x, bounds.end.y)
+		draw_set_transform(base, 0, Vector2(1, 0.12))
+		for r in [0.26, 0.33, 0.36]:
+			draw_arc(Vector2.ZERO, bounds.size.x * r, 0, TAU, 96, H.GREEN_DIM, 2 * unit, true)
+		draw_set_transform(Vector2.ZERO)
+		draw_texture_rect(stage.get_texture(), stage.turntable_fit_rect(bounds), false)
+		H.text(self, area.position + Vector2(24, 39) * unit, _har(har), int(24 * unit), H.GREEN)
+		H.bar(self, Rect2(area.position.x + 24 * unit, area.end.y - 78 * unit, area.size.x - 48 * unit, 12 * unit), har.integrity, 100)
+		H.paragraph(self, Rect2(area.position.x + 24 * unit, area.end.y - 56 * unit, area.size.x - 48 * unit, 52 * unit), CampaignFleet._info(har), int(16 * unit), H.P2)
+		break
 
 
 func _transit(x: float, y: float, w: float) -> void:
@@ -356,12 +448,13 @@ func _telemetry(y: float) -> void:
 	var minutes := int(state.time)
 	var day := Time.get_datetime_string_from_unix_time(Time.get_unix_time_from_datetime_string("2100-01-01T00:00:00") + minutes * 60, true).left(16)
 	var balance := ("DEBT" if state.money < 0 else "CR") + "  $%d" % absi(state.money)
-	var fields := [day, state.location.to_upper(), balance, "FUEL  %d / %d" % [state.fuel, CampaignNav.capacity(state)], active]
+	var fields := [day, CampaignNav.cfg.locations[state.location].name.to_upper(), balance, "FUEL %d%%  %d/%d" % [100 * int(state.fuel) / CampaignNav.capacity(state), state.fuel, CampaignNav.capacity(state)], active]
 	var w := (size.x - 140 * u) / fields.size()
 	for i in fields.size():
 		H.text(self, Vector2(16 * u + w * i, y + 22 * u), fields[i], int(18 * u), H.AMBER if i == 2 else H.GREEN, HORIZONTAL_ALIGNMENT_LEFT, w - 12 * u)
+	H.text(self, Vector2(16 * u, y + 48 * u), "ORION   /   ENGINE %d     EFFICIENCY %d     TANK %d     HAR BAYS %d     WORKSHOP %d" % [state.ship.power, state.ship.efficiency, state.ship.tank, 1 + int(state.ship.bays), state.ship.workshop], int(15 * u), H.P2)
 	_button(Rect2(size.x - 122 * u, y, 108 * u, 32 * u), "TIME  x%d" % speed, false, true, "speed")
-	H.paragraph(self, Rect2(16 * u, y + 38 * u, size.x - 32 * u, 40 * u), "Save failed. Check disk space and try again." if save_failed else notice, int(16 * u), RED if save_failed else H.AMBER)
+	H.paragraph(self, Rect2(16 * u, y + 59 * u, size.x - 180 * u, 22 * u), "Save failed. Check disk space and try again." if save_failed else notice, int(16 * u), RED if save_failed else H.AMBER)
 	H.text(self, Vector2(16 * u, size.y - 15 * u), "LEFT / RIGHT   Panels      UP / DOWN   Browse      ENTER / A   Select      TAB / RB   Speed      Wheel + drag   Map", int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
 	_button(Rect2(size.x - 150 * u, size.y - 39 * u, 136 * u, 32 * u), "ESC / B   BACK", false, true, "back")
 

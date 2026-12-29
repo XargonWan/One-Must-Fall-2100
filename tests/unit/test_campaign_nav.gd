@@ -60,7 +60,7 @@ func test_credit_and_recovery() -> void:
 func test_map_speed_and_save() -> void:
 	var s := _new()
 	var start := Nav.map_data(s)
-	assert_eq(start.locations.size(), 5)
+	assert_eq(start.locations.size(), 12)
 	_select(s, "luna", "shuttle")
 	s.ship.power = 1
 	s.ship.efficiency = 1
@@ -154,3 +154,19 @@ func test_paid_fuel_and_stale_actions() -> void:
 	Nav.apply(s, "depart")
 	assert_eq(s.time, 0)
 	assert_eq(s.fuel, 0)
+
+func test_route_preview_is_read_only_until_confirmed() -> void:
+	var s := _new()
+	var before := s.duplicate(true)
+	var flights := Nav.flights(s)
+	assert_true(flights.size() > 1)
+	for row in flights:
+		assert_true(row.action.begins_with("fly:"))
+		assert_true(not Nav.cfg.background.has(row.destination))
+	assert_eq(s, before)
+	Nav.depart(s, "fly:mars")
+	assert_eq(s, before)
+	Nav.depart(s, "fly:cut")
+	assert_eq(s.travel.destination, "luna")
+	assert_eq(Nav.cfg.locations[s.travel.destination].name, "Moon")
+	assert_eq(s.fuel, 86)

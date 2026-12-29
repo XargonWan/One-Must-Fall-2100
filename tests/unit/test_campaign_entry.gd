@@ -21,6 +21,7 @@ func test_campaign_profile_roundtrip() -> void:
 	CampaignRun.save_dir = scratch
 	var tournament: String = TournamentRun.save_dir
 	assert_true(CampaignRun.create("TEST PILOT", 5))
+	assert_eq(CampaignRun.s.fuel, CampaignNav.capacity(CampaignRun.s))
 	assert_true(not CampaignRun.create("TEST PILOT", 0))
 	# Ignore interrupted writes and future versions without touching either file.
 	var future: FileAccess = FileAccess.open(scratch + "future.json", FileAccess.WRITE)

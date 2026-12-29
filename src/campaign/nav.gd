@@ -81,6 +81,30 @@ static func _row(label: String, action: String, detail: String, enabled := true)
 	return {"label": label, "action": action, "enabled": enabled, "detail": detail}
 
 
+static func flights(s: Dictionary) -> Array:
+	var rows := []
+	if not s.travel.is_empty() or not s.encounter.is_empty(): return rows
+	var links := _links(s, s.location)
+	for id in links:
+		var dest: String = links[id]
+		var q := _quote(s, id, dest)
+		var ready := int(s.fuel) >= int(q.required)
+		var label: String = cfg.locations[dest].name + " / " + cfg.routes[id].name
+		var row := _row(label, "fly:" + id, q.detail if ready else "Insufficient fuel. " + q.detail, ready)
+		row.destination = dest
+		rows.append(row)
+	return rows
+
+
+static func depart(s: Dictionary, action: String) -> String:
+	for row in flights(s):
+		if row.action == action and row.enabled:
+			s.destination = row.destination
+			s.route = action.get_slice(":", 1)
+			return apply(s, "depart")
+	return "Route unavailable."
+
+
 static func options(s: Dictionary, page: String) -> Array:
 	var rows := []
 	if page == "reputation":
@@ -281,6 +305,11 @@ static func map_data(s: Dictionary) -> Dictionary:
 	for id in cfg.locations:
 		var loc: Dictionary = cfg.locations[id]
 		result.locations.append({"id": id, "name": loc.name, "pos": _point(loc.pos)})
+	for body in cfg.background:
+		var item: Dictionary = cfg.background[body].duplicate()
+		item.id = body
+		item.pos = _point(item.pos)
+		result.locations.append(item)
 	for id in cfg.routes:
 		var r: Dictionary = cfg.routes[id]
 		if not _paths.has(id):
@@ -289,7 +318,7 @@ static func map_data(s: Dictionary) -> Dictionary:
 			for pair in [cfg.locations[r.from].pos] + r.via + [cfg.locations[r.to].pos]:
 				curve.add_point(_point(pair))
 			_paths[id] = curve
-		result.routes.append({"points": _paths[id].get_baked_points(), "selected": id == s.route})
+		result.routes.append({"id": id, "points": _paths[id].get_baked_points(), "selected": id == s.route})
 	for npc in s.npcs:
 		var path: Curve2D = _paths[npc.route]
 		result.npcs.append({"pos": path.sample_baked(path.get_baked_length() * _position(s, npc) / SCALE),
