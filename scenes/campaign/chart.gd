@@ -25,6 +25,8 @@ var overlay := Node2D.new()
 var terrain := NoiseTexture2D.new()
 var data: Dictionary
 var follow := false
+var preview_id := ""
+var manual_camera := false
 var zoom := 1.0
 var pan := Vector2.ZERO
 var unit := 1.0
@@ -38,6 +40,7 @@ func project(point: Vector2) -> Vector2:
 
 func adjust(factor: float, point: Vector2, drag := Vector2.ZERO) -> void:
 	follow = false
+	manual_camera = true
 	var before := zoom
 	zoom = clampf(zoom * factor, 1, 4)
 	var span := (size - Vector2(146, 134) * unit).max(Vector2.ONE)
@@ -45,6 +48,31 @@ func adjust(factor: float, point: Vector2, drag := Vector2.ZERO) -> void:
 	var bound := Vector2.ONE * (zoom - 1) * 0.5
 	pan = pan.clamp(-bound, bound)
 	queue_redraw()
+
+
+func preview(delta: float, id: String) -> void:
+	if preview_id != id:
+		preview_id = id
+		manual_camera = false
+	if manual_camera or size.x < 1 or size.y < 1: return
+	var target := 1.0
+	var offset := Vector2.ZERO
+	for route in data.routes:
+		if route.id != id: continue
+		var points: PackedVector2Array = route.points
+		if points.is_empty(): return
+		var bounds := Rect2(points[0], Vector2.ZERO)
+		for point in points: bounds = bounds.expand(point)
+		# Keep bends, both ports and the ship clear of the HUD and pilot portrait.
+		var span := (size - Vector2(146, 134) * unit).max(Vector2.ONE)
+		var safe := Rect2(Vector2.ZERO, size).grow_individual(-90 * unit, -145 * unit, -180 * unit, -125 * unit)
+		var fit := safe.size / (bounds.size * span).max(Vector2.ONE)
+		target = clampf(minf(fit.x, fit.y), 1.0, 4.0)
+		offset = (safe.get_center() - size * 0.5) / span + (Vector2.ONE * 0.5 - bounds.get_center()) * target
+		break
+	var weight := 1.0 - exp(-delta * 5.0)
+	zoom = lerpf(zoom, target, weight)
+	pan = pan.lerp(offset, weight)
 
 
 func approach(delta: float, travel: Dictionary) -> void:

@@ -69,7 +69,7 @@ func _available(i: int) -> bool:
 
 
 func _har(h: Dictionary) -> String:
-	return CampaignFleet._title(h) + "   #" + str(h.id)
+	return CampaignFleet._title(h) if h.id == "starter" else CampaignFleet._title(h) + "   #" + str(h.id)
 
 
 func _refresh() -> void:
@@ -107,7 +107,14 @@ func _refresh() -> void:
 func _process(delta: float) -> void:
 	if leaving: return
 	elapsed += delta
-	if page == 0 and modal.is_empty() and state.encounter.is_empty(): chart.approach(delta, state.travel)
+	if modal.is_empty() and state.encounter.is_empty():
+		if not state.travel.is_empty():
+			chart.preview_id = ""
+			if page == 0: chart.approach(delta, state.travel)
+		elif page == 0 and not rows.is_empty():
+			chart.preview(delta, rows[cursor].action.get_slice(":", 1))
+		else:
+			chart.preview(delta, "")
 	queue_redraw()
 	if page != 0 or modal != "" or not state.encounter.is_empty() or state.travel.is_empty(): return
 	checkpoint += delta
