@@ -2,8 +2,8 @@ extends Control
 ## Campaign cockpit. The providers own prices, validation and all world mutations.
 const H = preload("res://src/presentation/holo_ui.gd")
 const A = preload("res://src/simulation/arena_const.gd")
-const PAGES = ["navigation", "map", "hangar", "services", "ship", "market", "storage", "reputation", "missions", "fixers"]
-const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SERVICES", "SHIP UPGRADES", "LOCAL MARKET", "HAR STORAGE", "REPUTATION", "MISSIONS", "FIXERS"]
+const PAGES = ["navigation", "map", "hangar", "ship", "market", "storage", "reputation", "missions"]
+const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SHIP UPGRADES", "LOCAL MARKET", "HAR STORAGE", "REPUTATION", "MISSIONS"]
 const MINUTES_PER_SECOND := 12.0
 const INK := Color("00150feb")
 const MUTED := Color("76928a")
@@ -63,7 +63,7 @@ func _save() -> bool:
 
 
 func _available(i: int) -> bool:
-	if PAGES[i] in ["missions", "fixers"]: return false
+	if PAGES[i] == "missions": return false
 	if PAGES[i] in ["market", "storage"]:
 		return state.travel.is_empty() and serviced
 	return true
@@ -93,8 +93,10 @@ func _refresh() -> void:
 		rows = CampaignNav.flights(state)
 	elif PAGES[page] == "map":
 		rows = _objects()
-	elif PAGES[page] == "services":
-		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in ["wait", "credit", "fuel", "work"])
+	elif PAGES[page] in ["market", "ship"]:
+		var actions := ["credit", "fuel", "work"] if PAGES[page] == "market" else ["wait"]
+		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in actions)
+		rows.append_array(CampaignFleet.options(state, PAGES[page]))
 	elif PAGES[page] == "hangar":
 		rows = CampaignFleet.options(state, "hangar")
 		for option in CampaignFleet.options(state, "workshop"):
@@ -195,7 +197,7 @@ func _accept() -> void:
 		notice = CampaignNav.depart(state, action)
 		chart.follow = not state.travel.is_empty()
 		cursor = 0
-	elif PAGES[page] == "services":
+	elif action.get_slice(":", 0) in ["wait", "credit", "fuel", "work"]:
 		notice = CampaignNav.apply(state, action)
 	else:
 		notice = CampaignFleet.apply(state, action)
@@ -226,8 +228,11 @@ func _input(event: InputEvent) -> void:
 	var pair := InputSetup.event_action(event)
 	var act: int = 0 if pair.is_empty() else pair[1]
 	var button: int = event.button_index if event is InputEventJoypadButton and event.pressed else -1
-	if button == JOY_BUTTON_RIGHT_SHOULDER:
-		if modal == "": _speed()
+	var key: int = event.keycode if event is InputEventKey and event.pressed and not event.echo else KEY_NONE
+	if key in [KEY_Q, KEY_E, KEY_TAB] or button in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		if modal != "" or not state.encounter.is_empty(): return
+		var previous: bool = key == KEY_Q or button == JOY_BUTTON_LEFT_SHOULDER or (key == KEY_TAB and event.shift_pressed)
+		_cycle(-1 if previous else 1)
 	elif button == JOY_BUTTON_B or event.is_action_pressed("ui_cancel"):
 		_back()
 	elif button == JOY_BUTTON_A or event.is_action_pressed("ui_accept") or act & A.ACT_PUNCH:
@@ -235,9 +240,9 @@ func _input(event: InputEvent) -> void:
 	elif modal != "": return
 	elif event.is_action_pressed("ui_down") or act == A.ACT_DOWN: _move(1)
 	elif event.is_action_pressed("ui_up") or act == A.ACT_UP: _move(-1)
-	elif event.is_action_pressed("ui_left") or act == A.ACT_LEFT: _cycle(-1)
-	elif event.is_action_pressed("ui_right") or act == A.ACT_RIGHT: _cycle(1)
-	elif act & A.ACT_KICK or event.is_action_pressed("ui_focus_next"): _speed()
+	elif event.is_action_pressed("ui_left") or act == A.ACT_LEFT: _move(-1)
+	elif event.is_action_pressed("ui_right") or act == A.ACT_RIGHT: _move(1)
+	elif act & A.ACT_KICK: _speed()
 	else: return
 	Sfx.play_simple(19)
 	get_viewport().set_input_as_handled()
@@ -537,7 +542,7 @@ func _telemetry(y: float) -> void:
 	H.text(self, Vector2(fuel_x + 69*u + width * 0.18, baseline), "%d%%" % percent, int(18*u), tint)
 	H.text(self, Vector2(20*u + width * 0.76, baseline), active, int(19*u), H.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, width * 0.24)
 	H.paragraph(self, Rect2(16 * u, y + 59 * u, size.x - 180 * u, 22 * u), "Save failed. Check disk space and try again." if save_failed else notice, int(16 * u), RED if save_failed else H.AMBER)
-	H.text(self, Vector2(16 * u, size.y - 15 * u), "LEFT / RIGHT   Panels      UP / DOWN   Browse      ENTER / A   Select" + ("      TAB / RB   Travel speed" if page == 0 and not state.travel.is_empty() else "") + ("      Wheel + drag   Map" if chart.visible else ""), int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
+	H.text(self, Vector2(16 * u, size.y - 15 * u), "TAB   Q / E   L1 / R1   Panels      Arrows   Browse      ENTER / A   Select" + ("      Select to change speed" if page == 0 and not state.travel.is_empty() else "") + ("      Wheel + drag   Map" if chart.visible else ""), int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
 	_button(Rect2(size.x - 150 * u, size.y - 39 * u, 136 * u, 32 * u), "BACK", false, true, "back")
 
 
