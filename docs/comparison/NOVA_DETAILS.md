@@ -526,3 +526,14 @@ Side views (3, 5): model blades are not matched in direction (view 3 R: 53 px vs
 
 - Helmet widened (head rings hw 8.0/9.8/11.0/8.0 + depth, view 0 rows 4-7 S/T width 22/20/20/19 vs sprite 23/22/20/19, was 20/18/16/14); view 10 rows 4-6 only 20/18/17 vs 24/23/22 (not solved, the view-10 width is not driven by the y radius). Ears moved outward 2 px. Head-band (rows 0-13) channel mismatch view 0/3/5/10: 24/37/44/20 % before, 24/38/43/20 % after; turntable IoU 0.801/0.779/0.789/0.802 before, 0.798/0.778/0.789/0.803 after: head IoU did not rise measurably.
 - Fin roots/angle: moving the inner fin end 6 and 23 px inward changed neither the row-14 root (col 139) nor the angle (the measured root is where the lower edge crosses row 14), only thickened the blade. Reverted; NOT done. Fin fan yaw (views 3/5) and horn tips: NOT done.
+
+### Fin step 4: 3D triangulation (tools nova_fin_dump.py, nova_fin_triangulate.py, nova_fin_shape_fit.py)
+
+Premise "fins swept back in depth, 147 px blade in view 3" is NOT supported. Row/col runs of the sprite P mask (rows 0-14) show the
+view 3 far blade as a ~22 px diagonal (col 130 row 0 -> col 147 row 13), not 147 px; view 5 has only thin vertical P streaks
+(cols 144-150, rows 0-8). Least squares of the blade tip over views 0/10/3 (har_chan_metric projection, both blades):
+sprite tip x 0.3 (depth), |y| 42.7, z 55.6, rms residual 0.83 px (views agree = the blades lie in the frontal plane);
+ours x 0.7, |y| 45.8, z 57.5 (rms 1.3 px): our tip is ~3 units too far out and ~2 too high, not too shallow in depth.
+Tip rows front/back: sprite 4.5/5.5, ours 3.5/2.5; leftmost col per row (view 0, rows 8-11) sprite 115/118/121/123 vs ours 119/122/126/130.
+A hill-climb of the 5-vertex outline on P IoU (fan zone) reached only 0.35 mean with a self-intersecting polygon: not applied.
+No geometry or poses changed (fin bones have poses in poses.json, so any rest change needs the closed-form compensation first).
