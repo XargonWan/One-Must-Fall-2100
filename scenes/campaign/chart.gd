@@ -18,7 +18,7 @@ const STYLE = {
 	"saturn": [39, "b48252", "fff4c9", 0.042, -27],
 	"uranus": [26, "4098ae", "c0ffff", -0.032, 82],
 	"neptune": [25, "123490", "8ebcff", 0.034, 28],
-	"iolo": [4],
+	"iolo": [4], "relay": [10], "haven": [10],
 }
 var focus_id := ""
 var overlay := Node2D.new()
@@ -192,7 +192,13 @@ func _draw() -> void:
 		var r := _radius(body.id)
 		var bounds := Rect2(p - Vector2.ONE * r, Vector2.ONE * 2 * r)
 		occupied.append(bounds.grow(6 * unit))
-		if body.id == "iolo":
+		if body.id in ["relay", "haven"]:
+			draw_rect(bounds, Color("041a23"))
+			draw_rect(bounds, H.P2, false, 2 * unit)
+			draw_circle(p, r * 0.4, H.P2)
+			for side_x in [-1, 1]:
+				draw_line(p + Vector2(side_x*r, 0), p + Vector2(side_x*r*1.6, 0), H.P2, 4*unit)
+		elif body.id == "iolo":
 			draw_rect(bounds, H.AMBER, false, 2 * unit)
 		else:
 			var globe := _sphere(body.id)

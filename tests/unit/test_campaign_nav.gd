@@ -26,24 +26,41 @@ func test_route_display_uses_distance_not_duration() -> void:
 	assert_true(Nav.map_data(s).status.contains("27.0 LY remaining"))
 
 
-func test_reserve_and_departure() -> void:
-	var s := _new()
-	s.fuel = 86
-	_select(s, "ganymede", "express")
-	Nav.apply(s, "depart")
-	assert_true(s.travel.is_empty())
-	s.fuel = 87
-	Nav.apply(s, "depart")
-	assert_eq(s.fuel, 9)
-	s.npcs = []
-	Nav.advance(s, 1000)
-	assert_eq(s.location, "ganymede")
-	assert_eq(s.time, 340)
-	_select(s, "iolo", "orbit")
-	Nav.apply(s, "depart")
-	Nav.advance(s, 1000)
-	assert_eq(s.location, "iolo")
-	assert_eq(s.fuel, 0)
+func test_express_requires_full_max_tank() -> void:
+	for level in 3:
+		var s := _new()
+		s.ship.tank = level
+		s.ship.efficiency = 2
+		s.fuel = Nav.capacity(s) - 1
+		Nav.depart(s, "fly:express")
+		assert_true(s.travel.is_empty())
+		s.fuel += 1
+		Nav.depart(s, "fly:express")
+		assert_eq(s.travel.is_empty(), level != 2)
+		if level != 2: continue
+		assert_eq(s.fuel, 0)
+		s.npcs = []
+		Nav.advance(s, 1000)
+		assert_eq(s.location, "ganymede")
+		Nav.apply(s, "fuel:160")
+		assert_eq(s.fuel, 160)
+
+
+func test_station_stop_and_refuel() -> void:
+	for station in ["relay", "haven"]:
+		var s := _new()
+		s.npcs = []
+		Nav.depart(s, "fly:earth_" + station)
+		Nav.advance(s, 1000)
+		assert_eq(s.location, station)
+		var market := CampaignFleet.options(s, "market")
+		assert_eq(market.filter(func(r): return r.action.begins_with("market:buy:")).size(), 2)
+		Nav.depart(s, "fly:" + station + "_jovian")
+		assert_true(s.travel.is_empty())
+		Nav.apply(s, "fuel:%d" % (100 - s.fuel))
+		Nav.depart(s, "fly:" + station + "_jovian")
+		Nav.advance(s, 1000)
+		assert_eq(s.location, "ganymede")
 
 
 func test_credit_and_recovery() -> void:
@@ -76,7 +93,7 @@ func test_credit_and_recovery() -> void:
 func test_map_speed_and_save() -> void:
 	var s := _new()
 	var start := Nav.map_data(s)
-	assert_eq(start.locations.size(), 12)
+	assert_eq(start.locations.size(), 14)
 	var centres := {}
 	for body in start.locations: centres[body.id] = body.pos
 	var previous := 0.0

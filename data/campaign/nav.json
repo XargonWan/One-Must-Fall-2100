@@ -6,7 +6,9 @@
     "earth": {"name":"Earth", "type":"planet", "pos":[0.291,0.59], "price":4, "faction":"war", "economy":"trade"},
     "luna": {"name":"Moon", "type":"moon", "parent":"earth", "pos":[0.226,0.484], "price":6, "faction":"colonial", "economy":"imports"},
     "jupiter": {"name":"Jupiter", "type":"planet", "pos":[0.796,0.312], "price":0},
-    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.68,0.243], "price":0},
+    "ganymede": {"name":"Ganymede", "type":"moon", "parent":"jupiter", "pos":[0.68,0.243], "price":7},
+    "relay": {"name":"Atlas Relay", "type":"space station", "pos":[0.414,0.232], "price":5},
+    "haven": {"name":"Haven Station", "type":"space station", "pos":[0.65,0.683], "price":6},
     "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"luna", "pos":[0.204,0.442], "price":3, "faction":"colonial", "economy":"production"}
   },
   "background": {
@@ -19,13 +21,17 @@
     "neptune":{"name": "Neptune", "pos": [0.99,0.524], "locked": true, "info": "Outermost planet of the Solar System."}
   },
   "routes": {
+    "earth_relay":{"from":"earth","to":"relay","name":"Atlas approach","via":[[0.323,0.367]],"distance":38,"minutes":165,"fuel":88,"security":"High","activity":{"civilian":1,"war":1}},
+    "relay_jovian":{"from":"relay","to":"ganymede","name":"Jovian lane","via":[[0.54,0.19]],"distance":41,"minutes":175,"fuel":92,"security":"Medium","activity":{"pirate":1}},
+    "earth_haven":{"from":"earth","to":"haven","name":"Haven arc","via":[[0.48,0.69]],"distance":49,"minutes":210,"fuel":96,"security":"Medium","activity":{"civilian":1}},
+    "haven_jovian":{"from":"haven","to":"ganymede","name":"Outer lane","via":[[0.738,0.465]],"distance":45,"minutes":195,"fuel":94,"security":"Low","activity":{"hydra":1}},
     "shuttle":{"from":"earth","to":"luna","name":"Shuttle lane","via":[[0.23,0.59]],"distance":38,"minutes":90,"fuel":18,"security":"High","activity":{"civilian":2,"war":1}},
     "cut":{"from":"earth","to":"luna","name":"Lunar cut","via":[],"distance":35,"minutes":55,"fuel":14,"security":"Low","activity":{"pirate":1}},
     "convoy":{"from":"earth","to":"iolo","name":"Convoy","via":[[0.156,0.602],[0.153,0.45]],"distance":48,"minutes":120,"fuel":24,"security":"High","activity":{"civilian":2,"war":2}},
     "rift":{"from":"earth","to":"iolo","name":"Rift","via":[[0.284,0.465]],"distance":40,"minutes":75,"fuel":19,"security":"Low","activity":{"pirate":1,"hydra":1}},
-    "transfer":{"from":"luna","to":"ganymede","name":"Transfer","via":[[0.348,0.279],[0.562,0.207]],"distance":55,"minutes":300,"fuel":53,"security":"Medium","activity":{"war":1,"pirate":1}},
-    "orbit":{"from":"ganymede","to":"iolo","name":"Return ferry","via":[[0.54,0.12],[0.377,0.19]],"distance":54,"minutes":320,"fuel":9,"security":"High","activity":{"civilian":1}},
-    "express":{"from":"earth","to":"ganymede","name":"Deep express","via":[[0.365,0.424],[0.533,0.335]],"distance":79,"minutes":340,"fuel":78,"security":"Low","activity":{"hydra":1,"pirate":1}},
+    "transfer":{"from":"luna","to":"ganymede","name":"Transfer","via":[[0.348,0.279],[0.562,0.207]],"distance":55,"minutes":300,"fuel":100,"fixed_fuel":true,"security":"Medium","activity":{"war":1,"pirate":1}},
+    "orbit":{"from":"ganymede","to":"iolo","name":"Return ferry","via":[[0.54,0.12],[0.377,0.19]],"distance":54,"minutes":320,"fuel":100,"fixed_fuel":true,"security":"High","activity":{"civilian":1}},
+    "express":{"from":"earth","to":"ganymede","name":"Deep express","via":[[0.365,0.424],[0.533,0.335]],"distance":79,"minutes":340,"fuel":160,"max_tank":true,"security":"Low","activity":{"hydra":1,"pirate":1}},
     "bypass":{"from":"luna","to":"iolo","name":"Outer bypass","via":[[0.18,0.498]],"distance":6,"minutes":15,"fuel":3,"security":"High","activity":{"civilian":1,"war":1},"requires":{"war":0}}
   },
   "factions": {

@@ -36,6 +36,7 @@ var opponent: Texture2D
 
 func _ready() -> void:
 	state = CampaignRun.s
+	if not state.is_empty(): CampaignFleet.tick(state)
 	chart.follow = not state.get("travel", {}).is_empty()
 	if state.is_empty():
 		leaving = true
@@ -64,7 +65,8 @@ func _save() -> bool:
 
 func _available(i: int) -> bool:
 	if PAGES[i] == "missions": return false
-	if PAGES[i] in ["market", "storage"]:
+	if PAGES[i] == "market": return state.travel.is_empty() and int(CampaignNav.cfg.locations[state.location].price) > 0
+	if PAGES[i] == "storage":
 		return state.travel.is_empty() and serviced
 	return true
 
@@ -99,7 +101,8 @@ func _refresh() -> void:
 		if int(state.fuel) >= CampaignNav.capacity(state):
 			rows.push_front({"label": "Fuel  /  Tank full", "action": "", "enabled": false,
 				"detail": "Tank full. Local fuel price: $%d/unit" % CampaignNav.cfg.locations[state.location].price})
-		rows.append_array(CampaignFleet.options(state, PAGES[page]))
+		if PAGES[page] != "market" or serviced:
+			rows.append_array(CampaignFleet.options(state, PAGES[page]))
 	elif PAGES[page] == "hangar":
 		rows = CampaignFleet.options(state, "hangar")
 		for option in CampaignFleet.options(state, "workshop"):

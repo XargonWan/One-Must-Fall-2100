@@ -18,6 +18,14 @@
     "hydra": ["stun_resistance-3", "arm_speed-3", "leg_speed-2"]
   },
   "ports": {
+    "relay": {
+      "refresh": 960, "bay_price": 5000, "capacity": 2, "price_percent": 105,
+      "stock": [[1,85],[4,100]], "kit_percent": 110, "kit_stock": 1, "categories": [0,2,4]
+    },
+    "haven": {
+      "refresh": 720, "bay_price": 3600, "capacity": 2, "price_percent": 90,
+      "stock": [[6,75],[8,95]], "kit_percent": 95, "kit_stock": 1, "categories": [1,3,5]
+    },
     "earth": {
       "refresh": 1440, "bay_price": 6500, "capacity": 4, "price_percent": 110,
       "stock": [[0,100], [1,65], [2,100], [4,90], [5,100], [7,100], [9,100], [10,100]],

@@ -30,6 +30,9 @@ static func capacity(s: Dictionary) -> int:
 
 
 static func _fuel(s: Dictionary, route: Dictionary) -> int:
+	if route.get("max_tank", false):
+		return int(cfg.tank) + int(cfg.tank_step) * CampaignFleet.tank_levels()
+	if route.get("fixed_fuel", false): return int(route.fuel)
 	var percent := maxi(1, 100 - int(s.ship.efficiency) * int(cfg.efficiency_step))
 	return (int(route.fuel) * percent + 99) / 100
 
@@ -93,6 +96,8 @@ static func flights(s: Dictionary) -> Array:
 		var ready := int(s.fuel) >= int(q.required)
 		var label: String = cfg.locations[dest].name + " / " + cfg.routes[id].name
 		var row := _row(label, "fly:" + id, q.detail if ready else "Insufficient fuel. " + q.detail, ready)
+		if cfg.routes[id].get("max_tank", false) and not ready:
+			row.detail = "Requires full Lv %d tank (%d fuel). Refuel via Atlas Relay or Haven Station." % [CampaignFleet.tank_levels(), q.required]
 		if not s.hars.any(CampaignFleet.ready):
 			row.enabled = false
 			row.detail = "No operational HAR. Repair or deploy one in HAR Hangar."

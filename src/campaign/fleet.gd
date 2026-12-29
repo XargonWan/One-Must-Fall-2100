@@ -28,6 +28,10 @@ static func _instance(s: Dictionary, id: String, spec: Array) -> Dictionary:
 		"colors": colors, "upgrades": upgrades, "job": {}}
 
 
+static func tank_levels() -> int:
+	return _rules.ship.tank.size()
+
+
 static func ready(h: Dictionary) -> bool:
 	return h.location == "ship" and int(h.integrity) > 0 and h.job.is_empty()
 
@@ -163,7 +167,7 @@ static func _offers(s: Dictionary, page: String) -> Array:
 			var available := level < prices.size() and (key != "bays" or level < 2)
 			if key in port.get("unavailable", []):
 				continue
-			_row(rows, s, "ship:%s:%s:%d" % [key, loc, level], "%s L%d" % [key.capitalize(), level],
+			_row(rows, s, "ship:%s:%s:%d" % [key, loc, level], "%s Lv %d" % [key.capitalize(), level],
 				_rules.ship_effects[key] if available else "Maximum level", available,
 				int(prices[level]) if available else 0, func(): s.ship[key] = level + 1)
 	elif page == "storage":
