@@ -167,12 +167,12 @@ add("sho_plate", "chest", ploft("x", [(-8.0, [(y, z - 0.3) for y, z in _pl]), (-
 # the lower edge, proud of the plate front and back, rooted in the plate
 _lw = [(y, z) for y, z in _pl[1:6]]
 _lip = [(y, z + 0.5) for y, z in _lw] + [(y * 0.98, z + 2.4) for y, z in reversed(_lw)]
-add("sho_lip", "chest", ploft("x", [(-8.2, _lip), (-7.6, _lip), (6.4, _lip), (7.2, _lip)], T))
+add("sho_lip", "chest", ploft("x", [(-8.2, _lip), (-7.6, _lip), (5.7, _lip), (6.4, _lip)], T))
 add("abdomen", "spine", zl([
     (FB(39.0), 5.4, -5.6, 6.4, 3.0),
-    (FB(38.0), 7.4, -6.8, 9.2, 3.0),
-    (FB(34.5), 7.8, -7.2, 11.4, 3.0),
-    (FT(31.0), 7.0, -7.4, 12.6, 3.0),
+    (FB(38.0), 7.4, -6.8, 15.0, 3.0),
+    (FB(34.5), 7.8, -7.2, 16.4, 3.0),
+    (FT(31.0), 7.0, -7.4, 13.2, 3.0),
 ], T, n=20))
 # hip skirts: angled blue side plates rows 36-50, outer edge col 49 (rows 37-43) -> col 56 (row 50), inner edge
 # over the thigh (col 61), flaring out; side x 8.7..-3.3

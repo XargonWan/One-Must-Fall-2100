@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4286,
-    "secondary": 1027,
-    "primary": 1786
+    "tertiary": 4770,
+    "secondary": 1100,
+    "primary": 1783
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,9 +118,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1966,
-    "secondary": 232,
-    "primary": 418
+    "tertiary": 1961,
+    "secondary": 238,
+    "primary": 417
    },
    "material": "nova_arm_r_paint",
    "stats": {}
@@ -166,8 +166,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1957,
-    "secondary": 232,
+    "tertiary": 1956,
+    "secondary": 233,
     "primary": 427
    },
    "material": "nova_arm_l_paint",
@@ -191,8 +191,8 @@
    ],
    "faces_per_channel": {
     "secondary": 826,
-    "tertiary": 2193,
-    "primary": 95
+    "tertiary": 2189,
+    "primary": 99
    },
    "material": "nova_leg_l_paint",
    "stats": {}
@@ -400,7 +400,7 @@
    "name": "abdomen",
    "bone": "spine",
    "component": "torso",
-   "faces": 728
+   "faces": 1282
   },
   "31": {
    "name": "skirt_r",
