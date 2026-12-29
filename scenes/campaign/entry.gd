@@ -7,6 +7,8 @@ var _playing: bool = false
 
 
 func _ready() -> void:
+	# The selector handles its own hit boxes in _unhandled_input.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	InputSetup.ensure()
 	UiKit.play_music(self, MUSIC)
@@ -100,7 +102,14 @@ func _finish_intro() -> void:
 		popup = "COULD NOT SAVE  //  LOAD CAMPAIGN TO RETRY"
 
 
+func _input(event: InputEvent) -> void:
+	if _playing or not popup.is_empty() or dash not in [DASH_SELECT_PIC, DASH_LOAD]: return
+	if event is InputEventScreenTouch and event.pressed and not view.is_empty():
+		if _hd_mouse(event): get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouse and event.device == InputEvent.DEVICE_ID_EMULATION: return
 	if _playing or (event is InputEventKey and event.keycode == KEY_F4):
 		return
 	if dash == DASH_LOAD and saves.is_empty():
@@ -131,8 +140,12 @@ func _draw() -> void:
 	var label: String = "ENTER YOUR NAME" if naming else menu.labels[0][1]
 	HoloUi.panel(self, panel, scale_ui, label)
 	if naming:
-		var cursor: String = "_" if (_ticks / 30) % 2 == 0 else ""
-		HoloUi.text(self, Vector2(panel.position.x, anchor.y + 14 * scale_ui), name_input + cursor, int(32 * scale_ui), HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
+		var px := int(32 * scale_ui)
+		var baseline := Vector2(panel.position.x, anchor.y + 14 * scale_ui)
+		HoloUi.text(self, baseline, name_input, px, HoloUi.GREEN, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
+		if (_ticks / 30) % 2 == 0:
+			var x := anchor.x + TextFit.text_w(HoloUi.font(), name_input, px) * 0.5
+			HoloUi.text(self, Vector2(x, baseline.y), "_", px, HoloUi.GREEN)
 	else:
 		var frame := Rect2(anchor - Vector2(152, 187) * scale_ui, Vector2(304, 266) * scale_ui)
 		HoloUi.portrait(self, PilotPortraits.for_tournament(view, true), frame, scale_ui, false)

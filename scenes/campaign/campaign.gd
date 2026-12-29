@@ -531,7 +531,7 @@ func _telemetry(y: float) -> void:
 	_button(Rect2(size.x - 122 * u, y, 108 * u, 32 * u), "TIME  x%d" % speed, false, true, "speed")
 	H.paragraph(self, Rect2(16 * u, y + 59 * u, size.x - 180 * u, 22 * u), "Save failed. Check disk space and try again." if save_failed else notice, int(16 * u), RED if save_failed else H.AMBER)
 	H.text(self, Vector2(16 * u, size.y - 15 * u), "LEFT / RIGHT   Panels      UP / DOWN   Browse      ENTER / A   Select      TAB / RB   Speed      Wheel + drag   Map", int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
-	_button(Rect2(size.x - 150 * u, size.y - 39 * u, 136 * u, 32 * u), "ESC / B   BACK", false, true, "back")
+	_button(Rect2(size.x - 150 * u, size.y - 39 * u, 136 * u, 32 * u), "BACK", false, true, "back")
 
 
 func _interception(area: Rect2) -> void:
@@ -555,11 +555,11 @@ func _dialog() -> void:
 		var port: String = CampaignNav.cfg.locations[state.location].name
 		var reason := "No operational HAR left aboard. Orion was forced to divert to %s, the nearest repair port. Restore at least one HAR before departure." % port
 		H.paragraph(self, Rect2(box.position + Vector2(25, 30) * u, Vector2(510, 113) * u), reason, int(20 * u), H.GREEN)
-		_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(510, 42) * u), "ENTER / A   OPEN HAR HANGAR", true, true, "accept")
+		_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(510, 42) * u), "OPEN HAR HANGAR", true, true, "accept")
 		return
 	H.panel(self, box, u, "CONFIRM", H.AMBER, INK)
 	var msg := "Save campaign and return to the main menu?"
 	if modal == "confirm": msg = rows[cursor].label + "\n" + rows[cursor].detail
 	H.paragraph(self, Rect2(box.position + Vector2(25, 30) * u, Vector2(510, 113) * u), msg, int(21 * u), H.GREEN)
-	_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(245, 42) * u), "ENTER / A   CONFIRM", true, true, "accept")
-	_button(Rect2(box.position + Vector2(290, 155) * u, Vector2(245, 42) * u), "ESC / B   CANCEL", false, true, "back")
+	_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(245, 42) * u), "CONFIRM", true, true, "accept")
+	_button(Rect2(box.position + Vector2(290, 155) * u, Vector2(245, 42) * u), "CANCEL", false, true, "back")
