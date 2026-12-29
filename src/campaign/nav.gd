@@ -89,6 +89,13 @@ static func _row(label: String, action: String, detail: String, enabled := true)
 static func flights(s: Dictionary) -> Array:
 	var rows := []
 	if not s.travel.is_empty() or not s.encounter.is_empty(): return rows
+	var operational: bool = s.hars.any(CampaignFleet.ready)
+	var pending: Dictionary = {}
+	if not operational:
+		for h: Dictionary in s.hars:
+			if h.location != "ship" or h.job.is_empty(): continue
+			if int(h.integrity) <= 0 and h.job.kind != "repair": continue
+			if pending.is_empty() or int(h.job.end) < int(pending.end): pending = h.job
 	var links := _links(s, s.location)
 	for id in links:
 		var dest: String = links[id]
@@ -98,7 +105,12 @@ static func flights(s: Dictionary) -> Array:
 		var row := _row(label, "fly:" + id, q.detail if ready else "Insufficient fuel. " + q.detail, ready)
 		if cfg.routes[id].get("max_tank", false) and not ready:
 			row.detail = "Requires full Lv %d tank (%d fuel). Refuel via Atlas Relay or Haven Station." % [CampaignFleet.tank_levels(), q.required]
-		if not s.hars.any(CampaignFleet.ready):
+		if not pending.is_empty() and ready:
+			row.wait_minutes = maxi(0, int(pending.end) - int(s.time))
+			var task := str(pending.kind).capitalize()
+			if pending.has("field"): task += " " + str(pending.field).capitalize()
+			row.detail = "%s: wait %d min, then depart?\n%s" % [task, row.wait_minutes, row.detail]
+		elif not operational and pending.is_empty():
 			row.enabled = false
 			row.detail = "No operational HAR. Repair or deploy one in HAR Hangar."
 		row.destination = dest
@@ -109,6 +121,9 @@ static func flights(s: Dictionary) -> Array:
 static func depart(s: Dictionary, action: String) -> String:
 	for row in flights(s):
 		if row.action == action and row.enabled:
+			if row.has("wait_minutes"):
+				if row.wait_minutes > 0: advance(s, row.wait_minutes)
+				else: CampaignFleet.tick(s)
 			s.destination = row.destination
 			s.route = action.get_slice(":", 1)
 			return apply(s, "depart")

@@ -46,6 +46,30 @@ func test_express_requires_full_max_tank() -> void:
 		assert_eq(s.fuel, 160)
 
 
+func test_haven_wait_for_install_before_launch() -> void:
+	var s := _new()
+	s.location = "haven"
+	s.time = 1260
+	s.hars[0].integrity = 76
+	s.hars[0].job = {"kind":"install", "field":"leg_speed", "target":1, "end":1285}
+	var row: Dictionary = Nav.flights(s)[1]
+	assert_true(row.enabled)
+	assert_true(row.detail.contains("25 min"))
+	assert_eq(s.time, 1260)
+	var spare: Dictionary = s.hars[0].duplicate(true)
+	spare.id = "backup"
+	spare.job = {}
+	var other := s.duplicate(true)
+	other.hars.append(spare)
+	Nav.depart(other, row.action)
+	assert_eq(other.time, 1260)
+	Nav.depart(s, row.action)
+	assert_eq(s.time, 1285)
+	assert_eq(s.hars[0].upgrades.leg_speed, 1)
+	assert_eq(s.hars[0].integrity, 76)
+	assert_eq(s.travel.get("destination"), "ganymede")
+
+
 func test_station_stop_and_refuel() -> void:
 	for station in ["relay", "haven"]:
 		var s := _new()
