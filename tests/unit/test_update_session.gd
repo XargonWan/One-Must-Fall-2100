@@ -88,3 +88,17 @@ func test_state_file_keeps_other_keys() -> void:
 	assert_eq(int(back.get_value("updater", "last_check_unix", 0)), T0, "time stored")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(S.path))
 	S.reset()
+
+
+func test_pending_update_ignores_rate_limit_on_next_start() -> void:
+	_fresh()
+	assert_true(S.begin_startup(T0), "first start checks")
+	S.set_pending("0.4.0-alpha.9")
+	S.reset()
+	S.path = "user://test_update_state.cfg"
+	assert_true(S.begin_startup(T0 + 60), "restart inside the window: an update left uninstalled is checked again")
+	S.set_pending("")
+	S.reset()
+	S.path = "user://test_update_state.cfg"
+	assert_true(not S.begin_startup(T0 + 120), "no pending update: rate limit applies again")
+	S.reset()

@@ -49,7 +49,7 @@ static func begin_startup(now: int, ignore_rate_limit: bool = false) -> bool:
 	if startup_done:
 		return false
 	startup_done = true
-	if not ignore_rate_limit and not window_open(now, last_check()):
+	if not ignore_rate_limit and pending_version() == "" and not window_open(now, last_check()):
 		return false
 	record_check(now)
 	auto_checks_started += 1
@@ -72,3 +72,19 @@ static func should_show_available(version: String) -> bool:
 static func mark_shown(version: String) -> void:
 	if version != "" and not seen_versions.has(version):
 		seen_versions.append(version)
+
+
+## An update that was found but not installed stays pending across restarts: the next start checks again
+## regardless of the rate limit, so declining or cancelling never means "never offered again".
+static func pending_version() -> String:
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(path) != OK:
+		return ""
+	return str(cfg.get_value("updater", "pending_version", ""))
+
+
+static func set_pending(version: String) -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	cfg.load(path)
+	cfg.set_value("updater", "pending_version", version)
+	cfg.save(path)

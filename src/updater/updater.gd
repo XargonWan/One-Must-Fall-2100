@@ -141,6 +141,7 @@ func _on_text(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 		if not UpdateLogic.is_newer(rev, int(info.built_at), release, String(info.version)):
 			state = St.IDLE
 			prog.set_up_to_date()
+			UpdateSession.set_pending("")
 			progress_changed.emit(prog)
 			note = "UP TO DATE" if _manual else ""
 			return
@@ -150,6 +151,7 @@ func _on_text(result: int, code: int, _h: PackedStringArray, body: PackedByteArr
 				prog.fail("this update was already tried from this build")
 				progress_changed.emit(prog)
 			return # this rev was already tried from this build: never loop
+		UpdateSession.set_pending(String(release.get("version", release.get("rev", ""))))
 		prog.set_available(String(info.version), String(release.get("version", release.get("rev", ""))), UpdateLogic.channel_tag(String(info.kind)), int(release.get("size", 0)), String(release.get("notes", "")))
 		progress_changed.emit(prog)
 		_show_t = 6.0
@@ -301,7 +303,10 @@ func install() -> String:
 	state = St.INSTALLING
 	prog.begin_install()
 	progress_changed.emit(prog)
-	UpdateLogic.record_attempt(DIR, String(release.rev), String(info.rev))
+	# The never-loop guard is for builds that replace themselves and may crash on start. On Android the user
+	# confirms in the system installer and may cancel: that must not stop the update from being offered again.
+	if OS.get_name() != "Android":
+		UpdateLogic.record_attempt(DIR, String(release.rev), String(info.rev))
 	var path: String = ProjectSettings.globalize_path(_file)
 	var err: String = ""
 	match OS.get_name():
