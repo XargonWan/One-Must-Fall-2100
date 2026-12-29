@@ -217,3 +217,28 @@ Silhouette IoU before -> after: 1:4 .587->.665, 1:5 .556->.685, 1:6 .510->.689, 
 Visually: m9 f10/f11 now lie like the sprite; m1 f4-f7 and m9 f9 are closer but still not exact (IoU is only a guide; limbs are not re-solved
 beyond the fitter's chain search, no hand IK). Not fixed: pose_strip frames the jump low, so m1 tumble tiles are cropped at the top.
 Connectivity (--all): floating 0, rest gaps 0; 14 posed states over 0.5 px remain in m12/m55 etc. (not touched here, worst pelvis>thigh_r 0.93 px m12 f21).
+
+## Pose overlay tool
+
+`tools/blender/pose_overlay.py` (Blender): loads `art_source/blender/<har>.blend`, builds the armature pose of one `poses.json` entry
+(`--har electra --move 1 --frame 5`), shows the original sprite (local only) as a half-transparent camera background in the same
+side-orthographic view / px scale as `fit_pose_library_3d.py`, and prints the silhouette IoU (+ colour-landmark score) of the point proxy
+live. Panel "Pose overlay": *Save pose to poses.json* (Ctrl+Shift+S; replaces only that move/frame, `poses.json.bak` kept once),
+*Reset to stored pose* (Ctrl+Shift+R), *Print IoU*. Headless: `blender -b --python tools/blender/pose_overlay.py -- --har electra --move 1
+--frame 5 --set thigh_l=0,0,20,0,0,0 --render out.png [--save]` (`--set bone=rx,ry,rz,ox,oy,oz`: extra local rotation in deg and translation
+in m, Godot axes). Not tested: the interactive GUI (hotkeys, panel, live handler) was only written, headless runs only; the
+headless render matches the stored IoU exactly (m1 f5: 0.684).
+
+Electra tumble (move 1 jump), hill-climb of pelvis/spine/chest/thighs/shins/arms (+ root offset) from the stored pose on
+silhouette IoU + colour landmarks, joint angles limited to stored/limit +5 deg, accepted only when IoU rises; `har_connectivity --hars electra`
+unchanged (0 bad posed states, worst 0.17 px):
+
+| frame | IoU before | IoU after |
+|---|---|---|
+| m1 f4 | 0.665 | 0.706 |
+| m1 f5 | 0.684 | 0.706 |
+| m1 f6 | 0.689 | 0.715 |
+| m1 f7 | 0.643 | 0.691 |
+
+Still far below the 0.8 target: the sprite tumble has thin spikes/fins the proxy does not cover, and the local search stays near the
+previous automatic fit; a manual session in the overlay (or a better start pose) is still needed.
