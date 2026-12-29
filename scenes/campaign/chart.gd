@@ -4,7 +4,25 @@ const STARS = preload("res://assets/campaign/milky.webp")
 const SHIP = preload("res://assets/campaign/ship.png")
 const H = preload("res://src/presentation/holo_ui.gd")
 const DANGER = Color("ff674e")
-const RADII = {"earth": 39, "luna": 17, "jupiter": 61, "ganymede": 24, "iolo": 8}
+const GLOBE = preload("res://scenes/campaign/globe.gdshader")
+# Compressed radii, surface palette, turns/sec (compressed days), axial tilt.
+const STYLE = {
+	"sun": [59, "ff7912", "fff699", 0.008, 7],
+	"mercury": [14, "655750", "ddcfc0", 0.005, 0],
+	"venus": [21, "bf712b", "fff0ae", -0.003, -3],
+	"earth": [22, "1953ae", "63aa81", 0.024, 23],
+	"luna": [12, "565666", "dfdfef", 0.007, 6],
+	"mars": [17, "792712", "ffac79", 0.023, 25],
+	"jupiter": [46, "964127", "fff0d4", 0.046, 3],
+	"ganymede": [15, "63534b", "decfc0", 0.013, 0],
+	"saturn": [41, "b48252", "fff4c9", 0.042, -27],
+	"uranus": [32, "4098ae", "c0ffff", -0.032, 82],
+	"neptune": [31, "123490", "8ebcff", 0.034, 28],
+	"iolo": [8],
+}
+var focus_id := ""
+var overlay := Node2D.new()
+var terrain := NoiseTexture2D.new()
 var data: Dictionary
 var zoom := 1.0
 var pan := Vector2.ZERO
@@ -27,47 +45,73 @@ func adjust(factor: float, point: Vector2, drag := Vector2.ZERO) -> void:
 	queue_redraw()
 
 
+func _ready() -> void:
+	terrain.width = 256
+	terrain.height = 128
+	terrain.seamless = true
+	terrain.noise = FastNoiseLite.new()
+	terrain.noise.frequency = 0.055
+	add_child(overlay)
+	overlay.draw.connect(_markers)
+
+
+func _radius(id: String) -> float:
+	return STYLE.get(id, STYLE.luna)[0] * unit
+
+
+func _ship() -> Vector2:
+	var p := project(data.orion)
+	for body: Dictionary in data.locations:
+		if data.orion.is_equal_approx(body.pos):
+			var dir := Vector2.LEFT if body.pos.x > 0.5 else Vector2.RIGHT
+			return p + dir * (_radius(body.id) + 43 * unit)
+	return p
+
+
 func pick(point: Vector2) -> String:
+	if data.is_empty() or not Rect2(Vector2.ZERO, size).has_point(point): return ""
+	if point.distance_to(_ship()) <= 32 * unit: return "orion"
 	var best := INF
 	var id := ""
-	for body: Dictionary in data.locations:
-		var d := point.distance_to(project(body.pos))
-		if labels.has(body.id) and labels[body.id].has_point(point):
-			return body.id
-		if d < best and d < (RADII.get(body.id, 15) + 14) * unit:
+	for i in data.npcs.size():
+		var d := point.distance_to(project(data.npcs[i].pos))
+		if d < best and d <= 12 * unit:
 			best = d
+			id = "npc:%d" % i
+	if not id.is_empty(): return id
+	for body: Dictionary in data.locations:
+		if labels.has(body.id) and labels[body.id].has_point(point): return body.id
+		var delta := point - project(body.pos)
+		var r := _radius(body.id)
+		if body.id == "saturn":
+			var q := delta.rotated(-deg_to_rad(STYLE.saturn[4])) / Vector2(1, 0.32)
+			if q.length() <= 2.08 * r and q.length() >= 1.25 * r: return body.id
+		if delta.length() < best and delta.length() <= r + 10 * unit:
+			best = delta.length()
 			id = body.id
 	return id
 
 
-# Small shaded chart symbols, generated once, not astronomical surface maps.
-func _sphere(id: String) -> Texture2D:
-	if bodies.has(id):
-		return bodies[id]
-	var img := Image.create(144, 144, false, Image.FORMAT_RGBA8)
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.047
-	var light := Vector3(0.52, -0.75, 0.42).normalized()
-	for y in 144:
-		for x in 144:
-			var p := (Vector2(x, y) - Vector2(71.5, 71.5)) / 72
-			if p.length_squared() >= 1: continue
-			var n := Vector3(p.x, p.y, sqrt(1 - p.length_squared()))
-			var v := noise.get_noise_3d(x, y, n.z * 72)
-			var c := Color("9396ac").lerp(Color.WHITE, v)
-			if id == "earth":
-				c = Color("1b57af") if v < 0.1 else Color("63aa91")
-				c = c.lerp(Color.WHITE, smoothstep(0.1, 0.42, noise.get_noise_2d(x * 1.5, y * 3)))
-			elif id == "jupiter":
-				var belt := sin(33 * (p.y + p.x * 0.14) + 1.6 * v + 2 * n.z)
-				c = Color("a14d34").lerp(Color("ffe6c8"), 0.6 + belt * 0.32 + v * 0.4)
-			c *= 0.13 + maxf(0, n.dot(light))
-			c += Color("7cbfff") * pow(1 - n.z, 3)
-			c.a = 1
-			img.set_pixel(x, y, c)
-	img.generate_mipmaps()
-	bodies[id] = ImageTexture.create_from_image(img)
-	return bodies[id]
+func _sphere(id: String) -> ColorRect:
+	if bodies.has(id): return bodies[id]
+	var style: Array = STYLE.get(id, STYLE.luna)
+	var mat := ShaderMaterial.new()
+	mat.shader = GLOBE
+	mat.set_shader_parameter("terrain", terrain)
+	mat.set_shader_parameter("low", Color(style[1]))
+	mat.set_shader_parameter("high", Color(style[2]))
+	mat.set_shader_parameter("spin", style[3])
+	mat.set_shader_parameter("tilt", deg_to_rad(style[4]))
+	mat.set_shader_parameter("bands", id in ["jupiter", "saturn", "uranus", "neptune", "venus"])
+	for flag in ["sun", "earth", "rings"]:
+		mat.set_shader_parameter(flag, id == ("saturn" if flag == "rings" else flag))
+	var globe := ColorRect.new()
+	globe.mouse_filter = MOUSE_FILTER_IGNORE
+	globe.material = mat
+	add_child(globe)
+	move_child(globe, 0)
+	bodies[id] = globe
+	return globe
 
 
 func _draw() -> void:
@@ -83,33 +127,65 @@ func _draw() -> void:
 		else:
 			draw_polyline(pts, Color(H.P2, 0.57), unit, true)
 	labels.clear()
+	var occupied: Array[Rect2] = [Rect2(size - Vector2(150, 170) * unit, Vector2(150, 170) * unit),
+		Rect2(_ship() - Vector2.ONE * 32 * unit, Vector2.ONE * 64 * unit)]
 	for body: Dictionary in data.locations:
 		var p := project(body.pos)
-		var r: float = RADII.get(body.id, 15) * unit
+		var r := _radius(body.id)
+		var bounds := Rect2(p - Vector2.ONE * r, Vector2.ONE * 2 * r)
+		occupied.append(bounds.grow(6 * unit))
 		if body.id == "iolo":
-			draw_rect(Rect2(p - Vector2.ONE * r, Vector2.ONE * 2 * r), H.AMBER, false, 2 * unit)
+			draw_rect(bounds, H.AMBER, false, 2 * unit)
 		else:
-			draw_arc(p, r + 8 * unit, 0, TAU, 80, Color(H.GREEN, 0.45), unit, true)
-			draw_texture_rect(_sphere(body.id), Rect2(p - Vector2.ONE * r, Vector2.ONE * 2 * r), false)
+			var globe := _sphere(body.id)
+			globe.size = bounds.size * (2.2 if body.id == "saturn" else 1.08)
+			globe.position = p - globe.size / 2
+			draw_arc(p, r + 6 * unit, 0, TAU, 80, Color(H.GREEN, 0.35), unit, true)
+	for body: Dictionary in data.locations:
+		var p := project(body.pos)
+		if not Rect2(Vector2.ZERO, size).has_point(p): continue
+		var r := _radius(body.id)
 		var w := clampf(TextFit.text_w(H.font(), body.name.to_upper(), int(16 * unit)) + 20 * unit, 70 * unit, 180 * unit)
-		var box := Rect2(p.x - w / 2, p.y + r + 10 * unit, w, 26 * unit)
-		if body.id == "iolo" or box.end.y > size.y:
-			box.position.y = p.y - r - 36 * unit
-		box.position.x = clampf(box.position.x, 0, size.x - w)
-		for other: Rect2 in labels.values():
-			if box.intersects(other): box.position.y = other.position.y - 29 * unit
-		labels[body.id] = box
-		draw_rect(box, Color("001812ee"))
-		draw_rect(box, H.GREEN_DIM, false)
-		H.text(self, box.position + Vector2(0, 19) * unit, body.name.to_upper(), int(16 * unit), H.GREEN, HORIZONTAL_ALIGNMENT_CENTER, w)
-	for npc: Dictionary in data.npcs:
+		var box := Rect2(0, 0, w, 26 * unit)
+		var first := Vector2.UP if body.id == "iolo" else Vector2.DOWN
+		for dir: Vector2 in [first, -first, Vector2.RIGHT, Vector2.LEFT]:
+			box.position = p + dir * (box.size / 2 + Vector2.ONE * (r + 10 * unit)) - box.size / 2
+			if box.position.y < 65 * unit or box.end.y > size.y - 48 * unit: continue
+			if box.position.x < 0 or box.end.x > size.x: continue
+			if occupied.any(func(other: Rect2) -> bool: return box.intersects(other)): continue
+			labels[body.id] = box
+			occupied.append(box)
+			break
+	overlay.queue_redraw()
+
+
+func _focus(p: Vector2, radius: float) -> void:
+	for i in 4:
+		var a := i * PI / 2.0
+		overlay.draw_arc(p, radius + 6 * unit, a - 0.48, a + 0.48, 20, H.AMBER, 3 * unit, true)
+
+
+func _markers() -> void:
+	if data.is_empty(): return
+	for body: Dictionary in data.locations:
+		var focused: bool = focus_id == body.id
+		if focused: _focus(project(body.pos), _radius(body.id))
+		if not labels.has(body.id): continue
+		var box: Rect2 = labels[body.id]
+		overlay.draw_rect(box, Color("001812ee"))
+		overlay.draw_rect(box, H.AMBER if focused else H.GREEN_DIM, false)
+		H.text(overlay, box.position + Vector2(0, 19) * unit, body.name.to_upper(), int(16 * unit), H.AMBER if focused else H.GREEN, HORIZONTAL_ALIGNMENT_CENTER, box.size.x)
+	for i in data.npcs.size():
+		var npc: Dictionary = data.npcs[i]
 		var p := project(npc.pos)
+		if focus_id == "npc:%d" % i: _focus(p, 6 * unit)
 		var col := DANGER if npc.hostile else (H.P2 if npc.faction == "civilian" else H.GREEN)
 		var marker := PackedVector2Array()
 		for dir in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
 			marker.append(p + dir * 6 * unit)
-		draw_polyline(marker, col, 2 * unit, true)
-	var ship := project(data.orion)
-	draw_arc(ship, 32 * unit, 0, TAU, 48, H.AMBER, unit, true)
-	draw_set_transform(ship, data.angle, Vector2.ONE * unit)
-	draw_texture_rect(SHIP, Rect2(-29, -19, 58, 38), false)
+		overlay.draw_polyline(marker, col, 2 * unit, true)
+	var ship := _ship()
+	if focus_id == "orion": _focus(ship, 32 * unit)
+	overlay.draw_arc(ship, 32 * unit, 0, TAU, 48, H.AMBER, unit, true)
+	overlay.draw_set_transform(ship, data.angle, Vector2.ONE * unit)
+	overlay.draw_texture_rect(SHIP, Rect2(-29, -19, 58, 38), false)
