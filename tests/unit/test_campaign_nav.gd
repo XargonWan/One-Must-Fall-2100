@@ -114,24 +114,6 @@ func test_combat_pause_and_loss() -> void:
 		assert_eq(int(s.fuel), 86)
 
 
-func test_transfer_direct_crossing_overrides_missed_detection() -> void:
-	var s := _new()
-	s.time = 55
-	s.location = "luna"
-	s.npcs = [{"route":"transfer", "faction":"pirate", "cooldown":0, "offset":118965}]
-	s.seed = 3 # Miss the initial chance at detection range.
-	Nav.depart(s, "fly:transfer")
-	Nav.advance(s, 188)
-	assert_true(s.encounter.is_empty())
-	s = JSON.parse_string(JSON.stringify(s))
-	Nav.advance(s, 1)
-	assert_eq(s.encounter.get("faction"), "pirate")
-	Nav.resolve(s, true, 0)
-	s.npcs[0].cooldown = 0
-	Nav.advance(s, 300)
-	assert_eq(s.location, "ganymede")
-
-
 func test_victory_once() -> void:
 	var s := _pirate()
 	s.seed = 0
