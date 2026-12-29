@@ -74,6 +74,7 @@ func _har(h: Dictionary) -> String:
 
 
 func _refresh() -> void:
+	if state.has("retreat"): modal = "retreat"
 	if state.travel.is_empty():
 		serviced = CampaignFleet.options(state, "storage").any(func(row: Dictionary) -> bool: return row.action != "")
 	chart.data = CampaignNav.map_data(state)
@@ -143,6 +144,16 @@ func _select(i: int) -> void:
 
 
 func _accept() -> void:
+	if modal == "retreat":
+		state.erase("retreat")
+		modal = ""
+		_select(PAGES.find("hangar"))
+		for i in rows.size():
+			if rows[i].enabled and rows[i].action.get_slice(":", 1) in ["repair", "emergency"]:
+				cursor = i
+				break
+		_save()
+		return
 	if modal == "exit":
 		modal = ""
 		if _save():
@@ -195,6 +206,7 @@ func _accept() -> void:
 
 
 func _back() -> void:
+	if modal == "retreat": return
 	if modal != "": modal = ""
 	elif page != 0 and state.encounter.is_empty(): _select(0)
 	else: modal = "exit"
@@ -538,6 +550,13 @@ func _dialog() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.78))
 	var u := unit
 	var box := Rect2(size / 2 - Vector2(280, 110) * u, Vector2(560, 220) * u)
+	if modal == "retreat":
+		H.panel(self, box, u, "EMERGENCY RETREAT", H.AMBER, INK)
+		var port: String = CampaignNav.cfg.locations[state.location].name
+		var reason := "No operational HAR left aboard. Orion was forced to divert to %s, the nearest repair port. Restore at least one HAR before departure." % port
+		H.paragraph(self, Rect2(box.position + Vector2(25, 30) * u, Vector2(510, 113) * u), reason, int(20 * u), H.GREEN)
+		_button(Rect2(box.position + Vector2(25, 155) * u, Vector2(510, 42) * u), "ENTER / A   OPEN HAR HANGAR", true, true, "accept")
+		return
 	H.panel(self, box, u, "CONFIRM", H.AMBER, INK)
 	var msg := "Save campaign and return to the main menu?"
 	if modal == "confirm": msg = rows[cursor].label + "\n" + rows[cursor].detail

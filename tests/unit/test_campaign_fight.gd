@@ -40,7 +40,7 @@ func test_unavailable_har() -> void:
 func test_structural_damage() -> void:
 	assert_eq(CampaignFight.damage(100, 100, true), 0)
 	assert_eq(CampaignFight.damage(50, 100, true), 15)
-	assert_eq(CampaignFight.damage(-10, 100, false), 30)
+	assert_eq(CampaignFight.damage(-10, 100, false), 100)
 	assert_true(CampaignFight.damage(100, 100, false) > 0, "forfeit")
 
 
@@ -66,5 +66,5 @@ func test_duel_outcomes() -> void:
 	assert_eq(CampaignFight.outcome(sim), {"won": true, "damage": 0}, "KO before end animation")
 	sim.winner = 1
 	sim.hars[0].health = -1
-	assert_eq(CampaignFight.outcome(sim), {"won": false, "damage": 30}, "defeat")
+	assert_eq(CampaignFight.outcome(sim), {"won": false, "damage": 100}, "defeat")
 	CampaignFight.clear()

@@ -57,6 +57,7 @@ static func portrait(slug: String) -> Texture2D:
 
 static func damage(hp: int, maximum: int, won: bool) -> int:
 	var total := maxi(maximum, 1)
+	if not won and hp <= 0: return 100
 	var lost := total - clampi(hp, 0, total)
 	return maxi(0 if won else LOSS_MINIMUM, (lost * KO_DAMAGE + total - 1) / total)
 

@@ -48,6 +48,11 @@ func test_credit_and_recovery() -> void:
 	assert_eq(s.fuel, 14)
 	_select(s, "luna", "cut")
 	Nav.apply(s, "depart")
+	assert_true(s.travel.is_empty())
+	CampaignFleet.apply(s, "workshop:emergency:starter")
+	assert_true(CampaignFleet.ready(s.hars[0]))
+	s.npcs = []
+	Nav.apply(s, "depart")
 	Nav.advance(s, 500)
 	assert_eq(s.location, "luna")
 	Nav.apply(s, "credit:14")
@@ -110,8 +115,54 @@ func test_combat_pause_and_loss() -> void:
 		assert_eq(s.hars[0].integrity, 0)
 		assert_eq(s.hars[0].upgrades, upgrades)
 		Nav.advance(s, 1000)
-		assert_eq(s.location, "luna")
+		assert_eq(s.location, "earth")
+		assert_true(s.travel.is_empty())
+		assert_true(s.has("retreat"))
+		assert_true(not Nav.flights(s)[0].enabled)
 		assert_eq(int(s.fuel), 86)
+
+
+func test_transfer_direct_crossing_overrides_missed_detection() -> void:
+	var s := _new()
+	s.time = 55
+	s.location = "luna"
+	s.npcs = [{"route":"transfer", "faction":"pirate", "cooldown":0, "offset":118965}]
+	s.seed = 3 # Miss the initial chance at detection range.
+	Nav.depart(s, "fly:transfer")
+	Nav.advance(s, 188)
+	assert_true(s.encounter.is_empty())
+	s = JSON.parse_string(JSON.stringify(s))
+	Nav.advance(s, 1)
+	assert_eq(s.encounter.get("faction"), "pirate")
+	Nav.resolve(s, true, 0)
+	s.npcs[0].cooldown = 0
+	Nav.advance(s, 300)
+	assert_eq(s.location, "ganymede")
+
+
+func test_spare_har_prevents_retreat() -> void:
+	var s := _pirate()
+	var spare: Dictionary = s.hars[0].duplicate(true)
+	spare.id = "backup"
+	spare.integrity = 1
+	s.hars.append(spare)
+	Nav.resolve(s, false, 100)
+	assert_eq(s.active, "backup")
+	assert_true(not s.travel.is_empty())
+	assert_true(not s.has("retreat"))
+
+
+func test_retreat_near_moon_ignores_stored_har() -> void:
+	var s := _pirate()
+	s.travel.elapsed = 54
+	var stored: Dictionary = s.hars[0].duplicate(true)
+	stored.id = "stored"
+	stored.location = "earth"
+	s.hars.append(stored)
+	Nav.resolve(s, false, 100)
+	assert_eq(s.location, "luna")
+	assert_true(s.travel.is_empty())
+	assert_true(s.has("retreat"))
 
 
 func test_victory_once() -> void:

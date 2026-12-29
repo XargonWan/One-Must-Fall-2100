@@ -93,6 +93,9 @@ static func flights(s: Dictionary) -> Array:
 		var ready := int(s.fuel) >= int(q.required)
 		var label: String = cfg.locations[dest].name + " / " + cfg.routes[id].name
 		var row := _row(label, "fly:" + id, q.detail if ready else "Insufficient fuel. " + q.detail, ready)
+		if not s.hars.any(CampaignFleet.ready):
+			row.enabled = false
+			row.detail = "No operational HAR. Repair or deploy one in HAR Hangar."
 		row.destination = dest
 		rows.append(row)
 	return rows
@@ -174,6 +177,7 @@ static func apply(s: Dictionary, action: String) -> String:
 				s.route = ""
 			"route": s.route = arg
 			"depart":
+				if not s.hars.any(CampaignFleet.ready): return "Repair a HAR before launch."
 				s.travel = _quote(s, s.route, s.destination)
 				s.travel.erase("detail")
 				s.fuel = int(s.fuel) - int(s.travel.fuel)
@@ -220,14 +224,21 @@ static func _intercept(s: Dictionary) -> void:
 		if npc.route != t.route or int(npc.cooldown) > int(s.time) or not _hostile(s, key):
 			continue
 		var f: Dictionary = cfg.factions[key]
-		if str(i) in t.seen or absi(_position(s, npc) - _position(s, t)) > int(f.range):
-			continue
-		t.seen.append(str(i))
+		if str(i) in t.seen: continue
+		var gap := _position(s, npc) - _position(s, t)
+		var prev_time := {"time": int(s.time) - 1}
+		var prev_leg := {"route": t.route, "destination": t.destination, "minutes": t.minutes, "elapsed": int(t.elapsed) - 1}
+		var previous := _position(prev_time, npc) - _position(prev_time, prev_leg)
+		var crossed := gap == 0 or previous * gap < 0
+		var check := "scan:%d" % i
+		if not crossed and (check in t.seen or absi(gap) > int(f.range)): continue
 		var rng := OmfRandom.new(int(s.seed))
-		var roll := rng.next_int(100)
-		s.seed = rng.seed
-		if roll >= int(f.chance):
-			continue
+		if not crossed:
+			t.seen.append(check)
+			var roll := rng.next_int(100)
+			s.seed = rng.seed
+			if roll >= int(f.chance): continue
+		t.seen.append(str(i))
 		npc.cooldown = int(s.time) + int(f.cooldown)
 		var ready: Array = s.hars.filter(_ready_har)
 		if not ready.is_empty():
@@ -240,6 +251,8 @@ static func _intercept(s: Dictionary) -> void:
 			return
 		# No deployable HAR: automatic retreat, never open an unwinnable selector.
 		_settle(s, key, false)
+		rescue(s)
+		return
 
 
 static func advance(s: Dictionary, minutes: int) -> void:
@@ -260,7 +273,7 @@ static func advance(s: Dictionary, minutes: int) -> void:
 			s.route = ""
 			return
 		_intercept(s)
-		if not s.encounter.is_empty():
+		if s.travel.is_empty() or not s.encounter.is_empty():
 			return
 
 
@@ -274,7 +287,28 @@ static func resolve(s: Dictionary, won: bool, damage: int) -> void:
 		h.integrity = maxi(0, int(h.integrity) - maxi(0, damage))
 		s.encounter = {}
 		_settle(s, key, won)
+		CampaignFleet.tick(s)
+		if not s.hars.any(CampaignFleet.ready): rescue(s)
 		return
+
+
+# Emergency tow uses the current chart position, not the last docked port.
+static func rescue(s: Dictionary) -> void:
+	if s.travel.is_empty() or s.hars.any(CampaignFleet.ready): return
+	var position: Vector2 = map_data(s).orion
+	var closest := INF
+	for id in cfg.locations:
+		var port: Dictionary = cfg.locations[id]
+		if int(port.price) <= 0: continue
+		var distance := position.distance_squared_to(_point(port.pos))
+		if distance < closest:
+			closest = distance
+			s.location = id
+	s.travel = {}
+	s.encounter = {}
+	s.route = ""
+	s.destination = ""
+	s.retreat = s.location
 
 
 static func _settle(s: Dictionary, key: String, won: bool) -> void:
