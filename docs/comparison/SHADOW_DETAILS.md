@@ -121,3 +121,13 @@ Mismatches found -> fixes:
 
 Still different (accepted): the HD art shows the helmet with a visor slit and a tip spike; the original sprite does not,
 so neither does the model. The wrist/hand spikes and the leg plates were not changed in this pass.
+
+### Animation re-trace on the v3 model
+
+fit_pose_library_3d (yaw 45, 359 frames, mean 0.532) then trace_pose_3d (TRACE_NO_BLOBS=1); per-move splat IoU old->new is
+within +-0.04 for every body move, up on idle-family/punches/kicks (39-43, 61/64/66 +0.04-0.06), down on 2, 6, 19, 20, 60
+(-0.03..-0.04, poses still read correctly in anim sheets). No limb flips or head-in-torso seen in the 11/10/42/20/19/2
+sheets or in-game strips. Moves 7, 8, 12-14, 54-57, 65, 67 are effect/clone object sprites (orb, sparks, shadow
+clone): IoU there is not a pose metric. CPU match --log-3d-fallbacks: 0. --fx-test 21/44/61/62/64 both facings: clones
+follow; anim 53 object still FX_UNMAPPED (pre-existing). Remaining: fight-sprite limbs are ~1-2 px thicker than the
+model (red margins on legs/forearms in idle/walk diffs); no per-frame overrides were added in this pass.
