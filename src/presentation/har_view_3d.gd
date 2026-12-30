@@ -457,8 +457,9 @@ func _register_feet(i: int) -> void:
 			var box: AABB = _current_pose(sk, index) * (bounds[index] as AABB)
 			clearance = minf(clearance, box.position.y / PX + bottom)
 		error *= smoothstep(0.0, 1.0, clearance)
-	# Fade out beyond small fit errors rather than popping at a hard cutoff.
-	error *= 1.0 - smoothstep(5.0, 8.0, absf(error))
+		# Large attack offsets may be intentional. A grounded idle blend can
+		# also swing a sole well past 8 px, but must keep its support there.
+		error *= 1.0 - smoothstep(5.0, 8.0, absf(error))
 	if idle:
 		_idle_support[i] = bottom - error
 	elif is_finite(_release_from[i]):
