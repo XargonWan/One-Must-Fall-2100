@@ -229,7 +229,7 @@ add("head", "head", loft("x", _beak_secs, T))
 _spx = SX(2.0)
 add("splitter", "head", loft("z", [
     (FZ(41.2, _spx), rect(_spx - 1.0, SX(9.0), HOOD_YC - 11.0, HOOD_YC + 11.0, 0.8)),
-    (FZ(38.6, _spx), rect(_spx - 1.0, SX(9.0), HOOD_YC - 11.0, HOOD_YC + 11.0, 0.8))], S))
+    (FZ(38.6, _spx), rect(_spx - 1.0, SX(9.0), HOOD_YC - 11.0, HOOD_YC + 11.0, 0.8))], T))
 
 
 def swell(name, bone, cx, ys, surf, both=False):
@@ -269,7 +269,7 @@ for _d in (-10.5, -7.5, -4.5, -1.5, 1.5, 4.5, 7.5, 10.5):
     if _za is None or _zb is None:
         continue
     _sc.append((_y, [(_za + 0.2, _xa), (_za - 1.6, _xa), (_zb - 1.6, _xb2), (_zb + 0.2, _xb2)]))
-add("visor", "head", loft("y", _sc, S))
+add("visor", "head", loft("y", _sc, T))
 add("emblem", "head", prism("x", _xfr - 2.4, _xfr + 0.7, [(FY(55.6), FZ(32.6, _xfr)), (FY(59.4), FZ(32.6, _xfr)),
                                                        (FY(58.8), FZ(34.4, _xfr)), (FY(56.2), FZ(34.4, _xfr))], P))
 # MUZZLE (owner: the sprite's snout protrudes): side view 5 shows a red wedge in front of the slab, front edge from col 10
@@ -369,7 +369,7 @@ for _k, _r in enumerate((53.0, 58.0, 62.0)):          # blue (T) rib collars, 5 
     add(f"col_ring{_k}", "x_flail_stem", loft("z", [(_z + 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0)),
                                               (_z + 0.8, ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
                                               (_z - 0.8, ell(SX0, 0.0, _CX, _CY, 12, 0.0)),
-                                              (_z - 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0))], T))
+                                              (_z - 1.2, ell(SX0, 0.0, _CX - 0.7, _CY - 0.5, 12, 0.0))], P if _k < 2 else T))
 # bright piston bar in front of the stem (4 px wide, rows 52-59, 2 px proud of the body) with its own steel collar
 _PX = SX0 + _RX - 0.6
 add("piston", "x_flail_stem", loft("z", [(FZ(51.4, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8)), (FZ(59.6, BODY_X), ell(_PX, 0.0, 2.0, 2.0, 8))], STEEL))

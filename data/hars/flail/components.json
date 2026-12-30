@@ -147,9 +147,9 @@
     "head"
    ],
    "faces_per_channel": {
-    "tertiary": 710,
-    "secondary": 66,
-    "primary": 6
+    "tertiary": 750,
+    "primary": 6,
+    "secondary": 26
    },
    "material": "flail_head_paint",
    "stats": {}
@@ -240,8 +240,8 @@
     "gearbox"
    ],
    "faces_per_channel": {
-    "primary": 100,
-    "tertiary": 402,
+    "primary": 176,
+    "tertiary": 326,
     "fixed": 20
    },
    "material": "flail_pelvis_paint",
