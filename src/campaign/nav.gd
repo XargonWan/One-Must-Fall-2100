@@ -147,8 +147,6 @@ static func options(s: Dictionary, page: String) -> Array:
 			var marker := "> " if id == s.route else ""
 			rows.append(_row(marker + cfg.routes[id].name, "route:" + id, _quote(s, id, links[id]).detail))
 	rows.append(_row("Depart", "depart", selected.get("detail", "Select a route"), selected.get("allowed", false)))
-	if int(s.money) < int(cfg.recovery_limit):
-		rows.append(_row("Dock work", "work", "+$%d | %d min" % [int(cfg.shift_pay), int(cfg.shift_minutes)]))
 	for minutes in cfg.wait:
 		rows.append(_row("Wait %d min" % int(minutes), "wait:%d" % int(minutes), "Advance ship time"))
 	return rows
@@ -172,9 +170,6 @@ static func apply(s: Dictionary, action: String) -> String:
 				s.travel.erase("allowed")
 				s.money = int(s.money) - int(s.travel.cost)
 			"wait": advance(s, int(arg))
-			"work":
-				advance(s, int(cfg.shift_minutes))
-				s.money = int(s.money) + int(cfg.shift_pay)
 		return row.detail
 	return "Unavailable: check route, range and balance."
 

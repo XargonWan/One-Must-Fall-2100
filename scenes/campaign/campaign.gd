@@ -3,7 +3,7 @@ extends Control
 const H = preload("res://src/presentation/holo_ui.gd")
 const A = preload("res://src/simulation/arena_const.gd")
 const PAGES = ["navigation", "map", "hangar", "ship", "market", "storage", "reputation", "missions"]
-const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SHIP UPGRADES", "TRADE", "HAR STORAGE", "REPUTATION", "MISSIONS"]
+const TITLES = ["NAVIGATION", "STAR MAP", "HAR HANGAR", "SHIP STATUS", "TRADE", "HAR STORAGE", "REPUTATION", "MISSIONS"]
 const MINUTES_PER_SECOND := 12.0
 const INK := Color("00150feb")
 const MUTED := Color("76928a")
@@ -69,7 +69,7 @@ func _save() -> bool:
 
 func _available(i: int) -> bool:
 	if PAGES[i] == "missions": return false
-	if PAGES[i] == "market": return state.travel.is_empty() and (CampaignNav.cfg.locations[state.location].port or state.money < CampaignNav.cfg.recovery_limit)
+	if PAGES[i] == "market": return state.travel.is_empty() and serviced
 	if PAGES[i] == "storage":
 		return state.travel.is_empty() and serviced
 	return true
@@ -116,11 +116,6 @@ func _refresh() -> void:
 			rows.append({"label":"Wait...", "action":"wait", "destination":"", "enabled":true, "detail":"Advance time while docked."})
 	elif PAGES[page] == "map":
 		rows = _objects()
-	elif PAGES[page] == "market":
-		var actions := ["work"]
-		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in actions)
-		if PAGES[page] != "market" or serviced:
-			rows.append_array(CampaignFleet.options(state, PAGES[page]))
 	elif PAGES[page] == "hangar":
 		rows = []
 	elif PAGES[page] == "reputation":
@@ -256,8 +251,6 @@ func _accept() -> void:
 		notice = CampaignNav.depart(state, action, wait_for_job)
 		chart.follow = not state.travel.is_empty()
 		cursor = 0
-	elif action.get_slice(":", 0) in ["work"]:
-		notice = CampaignNav.apply(state, action)
 	else:
 		notice = CampaignFleet.apply(state, action)
 	modal = ""
@@ -447,7 +440,8 @@ func _draw() -> void:
 	chart.size = Vector2(size.x - side - 30 * u, h)
 	chart.unit = u
 	var hangar: bool = PAGES[page] == "hangar" and state.encounter.is_empty()
-	chart.visible = not hangar
+	var ship_status: bool = PAGES[page] == "ship" and state.encounter.is_empty()
+	chart.visible = not hangar and not ship_status
 	if state.travel.is_empty() and state.encounter.is_empty():
 		var action: String = rows[cursor].action if not rows.is_empty() else ""
 		for route in chart.data.routes: route.selected = action == "fly:" + route.id
@@ -463,7 +457,6 @@ func _draw() -> void:
 	hits.clear()
 	controls.clear()
 	H.text(self, Vector2(14, 33) * u, "// ORION C-01", int(20 * u), H.GREEN, HORIZONTAL_ALIGNMENT_LEFT, 147 * u)
-	H.text(self, Vector2(16, 51) * u, "ATLAS   /   FLIGHT DECK", int(12 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, 147 * u)
 	var tw := (size.x - 182 * u) / PAGES.size()
 	for i in PAGES.size():
 		var tab := Rect2(174 * u + i * tw, 12 * u, tw - 5 * u, 40 * u)
@@ -475,7 +468,7 @@ func _draw() -> void:
 	var left := Rect2(10 * u, area.position.y, side, h)
 	var title: String = TITLES[page] if state.encounter.is_empty() else "SELECT HAR"
 	if state.encounter.has("contact"): title = "TRADE" if trading else "SHIP CONTACT"
-	H.panel(self, left, u, title, H.GREEN, INK)
+	H.panel(self, left, u, "UPGRADES" if ship_status else title, H.GREEN, INK)
 	var x := 22 * u
 	var w := side - 24 * u
 	var y := left.position.y + 22 * u
@@ -505,6 +498,11 @@ func _draw() -> void:
 		_button(Rect2(x + 54 * u, footer + 96 * u, w - 108 * u, 36 * u),
 			("SELECT" if current.enabled else "LOCKED") + "    %d / %d" % [cursor + 1, rows.size()], false, current.enabled, "accept")
 		_button(Rect2(x + w - 48 * u, footer + 96 * u, 48 * u, 36 * u), ">", false, true, "next")
+	if ship_status:
+		_draw_crew(area, u)
+		_telemetry(area.end.y + 10 * u)
+		if modal != "": _dialog()
+		return
 	var p := area.position + Vector2(14, 12) * u
 	var status: String = chart.data.status
 	if PAGES[page] == "map" and not rows.is_empty():
@@ -528,6 +526,23 @@ func _draw() -> void:
 	if not state.encounter.is_empty(): _interception(area)
 	_telemetry(area.end.y + 10 * u)
 	if modal != "": _dialog()
+
+
+func _draw_crew(area: Rect2, u: float) -> void:
+	H.panel(self, area, u, "CREW", H.GREEN, INK)
+	var pad := 28 * u
+	var origin := area.position + Vector2(pad, 48 * u)
+	var w := minf(area.size.x * 0.38, 250 * u)
+	var photo := Rect2(origin, Vector2(w, w * 0.875))
+	H.portrait(self, preload("res://assets/pilots/portraits/lynn_neutral_vs.png"), photo, u, false, H.GREEN, elapsed)
+	var x := photo.end.x + pad
+	var width := area.end.x - x - pad
+	H.text(self, Vector2(x, origin.y + 34*u), "LYNN", int(32*u), H.GREEN)
+	H.paragraph(self, Rect2(x, origin.y + 56*u, width, photo.size.y - 56*u), "Mission coordination, intelligence and technical support.", int(20*u), H.P2)
+	var y := photo.end.y + pad
+	draw_line(Vector2(origin.x, y), Vector2(area.end.x - pad, y), H.GREEN_DIM, u)
+	H.text(self, Vector2(origin.x, y + 40*u), "TECHNICAL TEAM", int(22*u), H.GREEN)
+	H.paragraph(self, Rect2(origin.x, y + 56*u, area.size.x - 2*pad, 75*u), "Lynn's technicians maintain the Orion and service the HARs on board.", int(18*u), H.P2)
 
 
 func _transit(x: float, y: float, w: float) -> void:

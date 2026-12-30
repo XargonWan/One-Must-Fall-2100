@@ -14,6 +14,14 @@ func test_intro_pages_and_speakers() -> void:
 			assert_true(ResourceLoader.exists("res://assets/pilots/portraits/%s_vs.png" % p.portrait))
 
 
+func test_cheshire_transmission() -> void:
+	var pages: Array = StoryPlayer.load_story("cheshire").pages
+	assert_true(pages.size() >= 4)
+	for line in pages:
+		assert_true(line.speaker in ["Cheshire", "Lynn"])
+		assert_true(ResourceLoader.exists("res://assets/pilots/portraits/%s_vs.png" % line.portrait))
+
+
 func test_campaign_profile_roundtrip() -> void:
 	var old: Dictionary = CampaignRun.s
 	var dir: String = CampaignRun.save_dir
@@ -42,8 +50,12 @@ func test_campaign_profile_roundtrip() -> void:
 		CampaignRun.s.encounter = {"name": "Test"}
 		CampaignRun.s.hars[0].job = {"end": 500}
 		assert_true(CampaignRun.complete_intro())
+		assert_true(not CampaignRun.list_saves()[0].get("cheshire_done", false))
+		CampaignRun.s.cheshire_done = true
+		assert_true(CampaignRun.save())
 		var loaded: Dictionary = CampaignRun.list_saves()[0]
 		assert_true(loaded.intro)
+		assert_true(loaded.cheshire_done)
 		assert_eq(loaded.money, -150)
 		assert_eq(loaded.travel.ratio, 0.125)
 		assert_eq(typeof(loaded.travel.elapsed), TYPE_INT)
@@ -52,6 +64,11 @@ func test_campaign_profile_roundtrip() -> void:
 		assert_eq(loaded.seed, first[0].seed)
 		assert_true(not CampaignRun.delete_profile(first[0]))
 		assert_true(CampaignRun.create("OTHER", 0))
+		assert_eq(CampaignRun.list_saves()[0].name, "OTHER")
+		CampaignRun.s = loaded
+		assert_true(CampaignRun.save())
+		assert_eq(CampaignRun.list_saves()[0].name, "TEST PILOT")
+		CampaignRun.s = CampaignRun.list_saves()[1]
 		assert_true(CampaignRun.delete_profile(loaded))
 		assert_true(not CampaignRun.delete_profile(loaded))
 		assert_eq(CampaignRun.list_saves().size(), 1)

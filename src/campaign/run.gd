@@ -8,6 +8,7 @@ static var save_dir: String = "user://campaign/"
 static var s: Dictionary = {}
 static var loading: bool = false
 static var deleting := false
+static var resuming := false
 
 
 static func delete_profile(profile: Dictionary) -> bool:
@@ -57,7 +58,7 @@ static func save() -> bool:
 	var f: FileAccess = FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify({"version": VERSION, "state": s}, "", false, true))
+	f.store_string(JSON.stringify({"version": VERSION, "saved_at": Time.get_unix_time_from_system(), "state": s}, "", false, true))
 	f.flush()
 	var ok: bool = f.get_error() == OK
 	f.close()
@@ -80,6 +81,7 @@ static func _restore(v: Variant) -> Variant:
 
 static func list_saves() -> Array:
 	var profiles: Array = []
+	var timestamps := {}
 	if not DirAccess.dir_exists_absolute(save_dir):
 		return profiles
 	for file: String in DirAccess.get_files_at(save_dir):
@@ -103,7 +105,9 @@ static func list_saves() -> Array:
 				profile.travel.erase("fuel")
 				profile.travel.erase("required")
 				profile.travel.cost = 0 # Legacy flights were already paid for.
+			timestamps[profile.name] = data.get("saved_at", FileAccess.get_modified_time(save_dir + file))
 			profiles.append(profile)
+	profiles.sort_custom(func(a, b): return timestamps[a.name] > timestamps[b.name])
 	return profiles
 
 

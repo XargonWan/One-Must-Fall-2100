@@ -1,7 +1,6 @@
 {
   "start_money": 2500, "seed": 2100, "ranges": [55,79,88],
   "efficiency_step": 10, "power_step": 12, "wait": [60, 360, 1440],
-  "shift_minutes": 360, "shift_pay": 150, "recovery_limit": 500,
   "locations": {
     "earth": {"name":"Earth", "type":"planet", "pos":[0.291,0.59], "port":true, "faction":"war", "economy":"trade"},
     "luna": {"name":"Moon", "type":"moon", "parent":"earth", "pos":[0.226,0.484], "port":true, "faction":"colonial", "economy":"imports"},

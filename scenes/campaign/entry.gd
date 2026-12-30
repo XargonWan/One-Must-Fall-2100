@@ -21,6 +21,9 @@ func _ready() -> void:
 		return
 	_show_save()
 	_set_menu(_select_menu("DELETE CAMPAIGN" if CampaignRun.deleting else "LOAD CAMPAIGN", _ask_delete if CampaignRun.deleting else _load_profile, _prev_save, _next_save, _open_main))
+	if CampaignRun.resuming:
+		CampaignRun.resuming = false
+		_load_profile()
 
 
 func _ask_delete() -> void:
@@ -86,20 +89,39 @@ func _load_profile() -> void:
 	_enter()
 
 
+func _exit_tree() -> void:
+	TouchOverlay.set_suppressed(false)
+
+
 func _enter() -> void:
+	TouchOverlay.set_suppressed(true)
 	_playing = true
-	if CampaignRun.s.intro:
-		get_tree().change_scene_to_file.call_deferred(COCKPIT)
-	else:
+	if not CampaignRun.s.intro:
 		StoryPlayer.play(self, "campaign", _finish_intro)
+	elif not CampaignRun.s.get("cheshire_done", false):
+		StoryPlayer.play(self, "cheshire", _finish_contact)
+	else:
+		get_tree().change_scene_to_file.call_deferred(COCKPIT)
 
 
 func _finish_intro() -> void:
-	if CampaignRun.complete_intro():
+	if CampaignRun.complete_intro(): _enter.call_deferred()
+	else: _save_error()
+
+
+func _finish_contact() -> void:
+	CampaignRun.s.cheshire_done = true
+	if CampaignRun.save():
 		get_tree().change_scene_to_file.call_deferred(COCKPIT)
 	else:
-		_playing = false
-		popup = "COULD NOT SAVE  //  LOAD CAMPAIGN TO RETRY"
+		CampaignRun.s.cheshire_done = false
+		_save_error()
+
+
+func _save_error() -> void:
+	TouchOverlay.set_suppressed(false)
+	_playing = false
+	popup = "COULD NOT SAVE  //  LOAD CAMPAIGN TO RETRY"
 
 
 func _input(event: InputEvent) -> void:

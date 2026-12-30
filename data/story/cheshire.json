@@ -1,0 +1,66 @@
+{
+  "title": "Signal Hijacked",
+  "portraits": {
+    "Cheshire": "cheshire",
+    "Lynn": "lynn_neutral"
+  },
+  "pages": [
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Cheshire",
+      "text": "Evening, Orion. You can stop changing frequencies. I patched myself into your comms three hops ago.",
+      "image": "res://assets/ui/story/N05.webp"
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Lynn",
+      "text": "That's a closed channel. How did you\u2014"
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Cheshire",
+      "text": "I know who's in that cockpit. And I can keep that name off every screen in the system. All I want is the fight feed."
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Cheshire",
+      "text": "I stream your HAR fights when you're out on missions. The platforms pay me for the views. Sponsors pay extra when you win. You get a cut."
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Lynn",
+      "text": "He's already inside our comms. I don't think we've got much of a choice. And, between us, we could use the money."
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Cheshire",
+      "text": "Relax. Every feed goes out anonymous. No names, no coordinates, no cockpit audio. Just the HAR and the fight."
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Lynn",
+      "text": "Then why am I hearing a crowd on the return channel?"
+    },
+    {
+      "scene": 1,
+      "chapter": "ORION",
+      "title": "Signal Hijacked",
+      "speaker": "Cheshire",
+      "text": "That's your audience. They can cheer for you without knowing who you are."
+    }
+  ]
+}

@@ -79,7 +79,7 @@ func test_station_stop_with_basic_engine() -> void:
 		assert_eq(s.location, "ganymede")
 
 
-func test_work_recovers_stranded_crew() -> void:
+func test_dock_work_is_not_available() -> void:
 	var s := _new()
 	s.location = "enceladus"
 	s.ship.power = 2
@@ -87,8 +87,8 @@ func test_work_recovers_stranded_crew() -> void:
 	Nav.depart(s, "fly:saturn_run")
 	assert_true(s.travel.is_empty())
 	Nav.apply(s, "work")
-	Nav.depart(s, "fly:saturn_run")
-	assert_eq(s.money, 50)
+	assert_eq(s.money, 0)
+	assert_eq(s.time, 0)
 
 
 func test_saturn_round_trip_and_traffic() -> void:

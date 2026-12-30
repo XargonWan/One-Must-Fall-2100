@@ -372,7 +372,10 @@ func _activate() -> void:
 		_open_config("gameplay")
 		return
 	if action == "campaign":
-		_open_submenu(CAMPAIGN_ITEMS)
+		var choices: Array[Array] = CAMPAIGN_ITEMS.duplicate()
+		if not CampaignRun.list_saves().is_empty():
+			choices.push_front(["RESUME CAMPAIGN", true, "campaign_resume"])
+		_open_submenu(choices)
 		return
 	if action == "versus":
 		_open_submenu(VERSUS_ITEMS)
@@ -419,7 +422,8 @@ func _activate() -> void:
 		"training":
 			MatchSetup.mode = MatchSetup.MODE_TRAINING
 			get_tree().change_scene_to_file(MELEE_SCENE)
-		"campaign_new", "campaign_load", "campaign_delete":
+		"campaign_resume", "campaign_new", "campaign_load", "campaign_delete":
+			CampaignRun.resuming = action == "campaign_resume"
 			CampaignRun.deleting = action == "campaign_delete"
 			CampaignRun.loading = action != "campaign_new"
 			get_tree().change_scene_to_file.call_deferred("res://scenes/campaign/entry.tscn")
@@ -461,7 +465,7 @@ func _draw() -> void:
 	if (_config != null or _codex != null) and use_3d:
 		return # the CONFIGURATION panel replaces the menu HUD over the 3D city
 	if use_3d:
-		var title: String = "CAMPAIGN MODE" if items == CAMPAIGN_ITEMS else "MAIN MENU"
+		var title: String = "CAMPAIGN MODE" if items[0][2] in ["campaign_new", "campaign_resume"] else "MAIN MENU"
 		hud.draw(self, size, title, items, selected, _t, main_items.is_empty())
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color.BLACK)
