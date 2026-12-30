@@ -243,4 +243,5 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
 
 if __name__ == "__main__":
     out = sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else str(ROOT / "data/hars/thorn/poses.json")
-    main(out)
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+    main(out, only=only)

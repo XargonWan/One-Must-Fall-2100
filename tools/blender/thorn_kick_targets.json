@@ -265,7 +265,9 @@
      36,
      72
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    },
    {
     "knee": [
@@ -276,7 +278,9 @@
      89,
      74
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    }
   ],
   "arms": [
@@ -313,7 +317,9 @@
      37,
      68
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    },
    {
     "knee": [
@@ -324,7 +330,9 @@
      90,
      68
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    }
   ],
   "arms": [
@@ -361,7 +369,9 @@
      39,
      66
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    },
    {
     "knee": [
@@ -372,7 +382,9 @@
      94,
      68
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    }
   ],
   "arms": [
@@ -409,7 +421,9 @@
      40,
      66
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    },
    {
     "knee": [
@@ -420,7 +434,9 @@
      96,
      66
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    }
   ],
   "arms": [
@@ -457,7 +473,9 @@
      40,
      64
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    },
    {
     "knee": [
@@ -468,7 +486,9 @@
      96,
      64
     ],
-    "level_foot": true
+    "level_foot": true,
+    "stretch": true,
+    "fit_knee": true
    }
   ],
   "arms": [
@@ -493,5 +513,585 @@
     ]
    }
   ]
+ },
+ "18:2": {
+  "legs": [
+   {
+    "hip": [
+     44,
+     34
+    ],
+    "knee": [
+     68,
+     39
+    ],
+    "ankle": [
+     90,
+     43
+    ],
+    "toe": [
+     101,
+     44
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "18:3": {
+  "legs": [
+   {
+    "hip": [
+     45,
+     40
+    ],
+    "knee": [
+     67,
+     43
+    ],
+    "ankle": [
+     88,
+     49
+    ],
+    "toe": [
+     102,
+     50
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "24:3": {
+  "legs": [
+   {
+    "hip": [
+     33,
+     27
+    ],
+    "knee": [
+     52,
+     7
+    ],
+    "ankle": [
+     68,
+     28
+    ],
+    "toe": [
+     84,
+     29
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "24:4": {
+  "legs": [
+   {
+    "hip": [
+     40,
+     22
+    ],
+    "knee": [
+     55,
+     4
+    ],
+    "ankle": [
+     80,
+     18
+    ],
+    "toe": [
+     95,
+     15
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "24:5": {
+  "legs": [
+   {
+    "hip": [
+     45,
+     18
+    ],
+    "knee": [
+     68,
+     7
+    ],
+    "ankle": [
+     96,
+     8
+    ],
+    "toe": [
+     110,
+     2
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "24:6": {
+  "legs": [
+   {
+    "hip": [
+     45,
+     22
+    ],
+    "knee": [
+     76,
+     20
+    ],
+    "ankle": [
+     100,
+     15
+    ],
+    "toe": [
+     110,
+     10
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "33:3": {
+  "legs": [
+   {
+    "hip": [
+     65,
+     25
+    ],
+    "knee": [
+     78,
+     25
+    ],
+    "ankle": [
+     85,
+     36
+    ],
+    "toe": [
+     92,
+     36
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   },
+   {
+    "hip": [
+     60,
+     26
+    ],
+    "knee": [
+     57,
+     38
+    ],
+    "ankle": [
+     52,
+     50
+    ],
+    "toe": [
+     40,
+     52
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "33:4": {
+  "legs": [
+   {
+    "hip": [
+     70,
+     30
+    ],
+    "knee": [
+     100,
+     30
+    ],
+    "ankle": [
+     118,
+     38
+    ],
+    "toe": [
+     130,
+     38
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   },
+   {
+    "hip": [
+     60,
+     25
+    ],
+    "knee": [
+     56,
+     38
+    ],
+    "ankle": [
+     52,
+     50
+    ],
+    "toe": [
+     40,
+     52
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "33:5": {
+  "legs": [
+   {
+    "hip": [
+     80,
+     27
+    ],
+    "knee": [
+     108,
+     36
+    ],
+    "ankle": [
+     132,
+     46
+    ],
+    "toe": [
+     148,
+     37
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   },
+   {
+    "hip": [
+     58,
+     22
+    ],
+    "knee": [
+     48,
+     35
+    ],
+    "ankle": [
+     40,
+     46
+    ],
+    "toe": [
+     25,
+     47
+    ],
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "20:0": {
+  "legs": [
+   {
+    "hip": [
+     55,
+     32
+    ],
+    "knee": [
+     56,
+     42
+    ],
+    "ankle": [
+     56,
+     53
+    ],
+    "toe": [
+     65,
+     58
+    ],
+    "side": "l",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     38,
+     28
+    ],
+    "knee": [
+     32,
+     48
+    ],
+    "ankle": [
+     10,
+     62
+    ],
+    "toe": [
+     18,
+     68
+    ],
+    "side": "r",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "20:1": {
+  "legs": [
+   {
+    "hip": [
+     58,
+     42
+    ],
+    "knee": [
+     58,
+     51
+    ],
+    "ankle": [
+     58,
+     68
+    ],
+    "toe": [
+     70,
+     74
+    ],
+    "side": "l",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     38,
+     38
+    ],
+    "knee": [
+     33,
+     54
+    ],
+    "ankle": [
+     10,
+     70
+    ],
+    "toe": [
+     18,
+     78
+    ],
+    "side": "r",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "3:1": {
+  "legs": [
+   {
+    "hip": [
+     68,
+     28
+    ],
+    "knee": [
+     84,
+     38
+    ],
+    "ankle": [
+     90,
+     60
+    ],
+    "toe": [
+     100,
+     64
+    ],
+    "side": "l",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     50,
+     28
+    ],
+    "knee": [
+     36,
+     40
+    ],
+    "ankle": [
+     36,
+     58
+    ],
+    "toe": [
+     24,
+     62
+    ],
+    "side": "r",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "41:0": {
+  "legs": [
+   {
+    "hip": [
+     72,
+     28
+    ],
+    "knee": [
+     97,
+     36
+    ],
+    "ankle": [
+     95,
+     64
+    ],
+    "toe": [
+     106,
+     68
+    ],
+    "side": "l",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   },
+   {
+    "hip": [
+     62,
+     28
+    ],
+    "knee": [
+     44,
+     43
+    ],
+    "ankle": [
+     42,
+     65
+    ],
+    "toe": [
+     32,
+     70
+    ],
+    "side": "r",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true,
+    "level_foot": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "2:2": {
+  "legs": [
+   {
+    "hip": [
+     58,
+     32
+    ],
+    "knee": [
+     84,
+     28
+    ],
+    "ankle": [
+     90,
+     48
+    ],
+    "toe": [
+     102,
+     54
+    ],
+    "side": "l",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
+ },
+ "34:0": {
+  "legs": [
+   {
+    "hip": [
+     48,
+     30
+    ],
+    "knee": [
+     56,
+     44
+    ],
+    "ankle": [
+     68,
+     52
+    ],
+    "toe": [
+     80,
+     52
+    ],
+    "side": "l",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   },
+   {
+    "hip": [
+     40,
+     30
+    ],
+    "knee": [
+     22,
+     43
+    ],
+    "ankle": [
+     8,
+     60
+    ],
+    "toe": [
+     2,
+     66
+    ],
+    "side": "r",
+    "slide": 4,
+    "stretch": true,
+    "fit_knee": true
+   }
+  ],
+  "_src": "read on 4x gridded channel map (thorn anim audit)"
  }
 }
