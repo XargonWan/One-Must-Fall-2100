@@ -386,6 +386,33 @@ func test_always_scrap_option_row_and_default_off() -> void:
 	TrainingSession.saved.clear()
 
 
+func test_training_finisher_respects_chain_windows() -> void:
+	var id := MatchSetup.HAR_NAMES.find("PYROS")
+	var af := OriginalData.load_af(id)
+	if af == null:
+		return
+	var sim := MatchSim.new([af, af], [id, id], [{}, {}])
+	sim.training = true
+	sim.scrap_anytime = true
+	var h: Har = sim.hars[0]
+	for tick: int in 100:
+		sim.step([A.ACT_STOP, A.ACT_STOP])
+	assert_true(not h.is_move_chain_allowed(af.get_move(37)), "chain-only scrap is not an opener")
+	assert_true(not h.is_move_chain_allowed(af.get_move(38)), "second link cannot start from idle")
+	h.state = Har.STATE_SCRAP
+	h.set_ani(37, false)
+	for tick: int in 40:
+		if h.frame_isset(ScriptTag.JN):
+			break
+		sim.step([A.ACT_STOP, A.ACT_STOP])
+	assert_true(h.is_move_chain_allowed(af.get_move(38)), "explicit JN survives training override")
+	sim.step([A.ACT_UP | A.ACT_PUNCH, A.ACT_STOP])
+	assert_eq(h.anim_id, 38, "take scrap follow-up")
+	for obj: SimObject in sim.objects:
+		obj.enemy = null
+		obj.world = null
+
+
 func test_scrap_blocked_by_default_and_allowed_with_option() -> void:
 	var af: AfFile = OriginalData.load_af(0)
 	if af == null:

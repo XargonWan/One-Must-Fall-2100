@@ -1176,9 +1176,9 @@ func is_move_chain_allowed(move: AfFile.AfMove) -> bool:
 				if frame_isset(T.JF2) and allowed_in_idle:
 					allowed = true
 	if world.scrap_anytime and (move.category == CAT_SCRAP or move.category == CAT_DESTRUCTION):
-		# TRAINING ONLY (MatchSim.scrap_anytime): scrap/destruction need neither the final KO nor the victory pose
-		allowed = (is_idle_grounded() or is_idle_air() or frame_isset(T.JF) or frame_isset(T.JF2)) and enemy_har().state != STATE_SCRAP \
-				and enemy_har().state != STATE_DESTRUCTION
+		# Bypass the KO gate, not the AF's chain-only restriction or explicit JN windows.
+		var opener := allowed_in_idle and (is_idle_grounded() or is_idle_air() or frame_isset(T.JF) or frame_isset(T.JF2))
+		allowed = (allowed or opener) and enemy_har().state not in [STATE_SCRAP, STATE_DESTRUCTION]
 	elif move.category == CAT_SCRAP and world.arena_is_over() == -1:
 		allowed = false
 	if (move.pos_constraints & POS_FIRE_ICE_ALLOWED) != 0 and (move.pos_constraints & POS_OPP_FIRE_ICE_DESTRUCT) != 0:
