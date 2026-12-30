@@ -1970,7 +1970,8 @@
    "12": "scrap_sparks",
    "13": "scrap_sparks",
    "14": "scrap_sparks",
-   "56": "explosion"
+   "56": "explosion",
+   "57": "explosion"
   },
   "nova": {
    "35": "missile_trail",

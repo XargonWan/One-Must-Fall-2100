@@ -15,6 +15,7 @@ uniform float shade_hi = 14.0;  // brightest ramp index used
 uniform float glow = 0.0;       // incandescence 0..1 on the parts in glow_ids (HarView3D, data/hars/effects.json "heat")
 uniform vec4 glow_ids = vec4(-1.0); // authoring part ids (vertex alpha id/255 when materials are off)
 uniform float flash = 0.0;      // hit flash / stasis tint
+uniform float frame_opacity = 1.0;
 uniform float glow_speed = 1.6; // crystal/eye inner glow pulse
 // Optional painted decal (assets/hars/<har>/models/<har>_decal.png, loaded by HarView3D.decal_for): R = coverage,
 // G = heat of a smooth flame mask in the model's UVs; it replaces the TERTIARY paint by the PRIMARY ramp (so the
@@ -67,6 +68,10 @@ void vertex() {
 }
 
 void fragment() {
+	// Screen-door fade: every layer of the rig drops the same pixels, retaining opaque depth sorting.
+	if (frame_opacity < 1.0 && fract(52.9829189 * fract(dot(floor(FRAGCOORD.xy), vec2(0.06711056, 0.00583715)))) >= frame_opacity) {
+		discard;
+	}
 	float l = clamp(dot(normalize(NORMAL), normalize(light_dir)), 0.0, 1.0);
 	float k = clamp(ambient + (1.0 - ambient) * l, 0.0, 1.0);
 	float idx = floor(mix(shade_lo, shade_hi, k) + 0.5);

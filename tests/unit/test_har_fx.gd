@@ -47,6 +47,33 @@ func test_flail_victim_footer_blast_variants_are_object_effects() -> void:
 		assert_eq(HarFx.body_preset(d, "flail", id), "")
 
 
+func test_chronos_victim_footer_blast_is_covered() -> void:
+	assert_eq(HarFx.object_preset(HarFx.load_data(), "chronos", 57), "explosion")
+
+
+func test_fighter_frame_fade_updates_and_resets_on_same_pose() -> void:
+	var af := OriginalData.load_af(9)
+	if af == null:
+		return
+	var sim := MatchSim.new([af, af], [9, 9], [{}, {}])
+	var h: Har = sim.hars[0]
+	var view := HarView3D.new()
+	var host := Node.new()
+	view.setup(host, ["chronos", "chronos"], PackedColorArray(), "")
+	h.sprite_duration = 4
+	h.sprite_timer = 2
+	h.blend_finish = 51
+	for expected: float in [0.6, 1.0]:
+		assert_true(view.update(0, 100, 190, true, 20, 0, true, 0, false, 1, 0, h))
+		var value: Variant = view.materials[0].get_shader_parameter("frame_opacity")
+		assert_true(value != null and is_equal_approx(value, expected), "frame opacity %s" % expected)
+		h.blend_finish = 255
+	host.free()
+	for o: SimObject in sim.objects:
+		o.enemy = null
+		o.world = null
+
+
 func test_priority_effects_are_mapped() -> void:
 	var d: Dictionary = HarFx.load_data()
 	assert_eq(HarFx.object_preset(d, "electra", 33), "electric_ball", "Electra ball lightning")

@@ -280,6 +280,14 @@ func has_pose(i: int, anim_id: int, sprite_id: int) -> bool:
 	return mv is Dictionary and (mv as Dictionary).has(str(sprite_id))
 
 
+## Shared AF bs/bf fade, independent of pose changes and stasis tint.
+static func frame_opacity(o: SimObject) -> float:
+	if o == null:
+		return 1.0
+	var moment := float(o.sprite_timer) / o.sprite_duration if o.sprite_duration > 0 else 1.0
+	return clampf(o.blend_start + (o.blend_finish - o.blend_start) * moment, 0, 255) / 255.0
+
+
 ## Places fighter i at sprite-space position (x, y = ground point, 320x200 screen px) and applies
 ## the pose of (anim_id, sprite_id). Returns false (model hidden) when no pose exists.
 ## flip_v mirrors the model vertically about the ground point (sprite 'f' tag: thrown/held HARs); y_scale
@@ -318,6 +326,7 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		m.position.y = ty + (m.position.y - ty) * y_scale
 		m.basis = Basis.from_scale(Vector3(1, y_scale, 1)) * m.basis
 	materials[i].set_shader_parameter("flash", flash)
+	materials[i].set_shader_parameter("frame_opacity", frame_opacity(fighter))
 	_update_heat(i, anim_id)
 	if fsh != null:
 		# on the floor line under the fighter, fading with height

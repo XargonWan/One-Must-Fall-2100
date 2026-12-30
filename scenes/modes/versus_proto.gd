@@ -904,12 +904,7 @@ func _draw_object(o: SimObject, shadow: bool, alpha_mul: float = 1.0) -> void:
 	var rf: Array = _sprite_rect(o, s)
 	var r: Rect2 = rf[0]
 	var flip: int = rf[1]
-	var alpha: float = 1.0
-	if o.sprite_duration > 0:
-		var moment: float = float(o.sprite_timer) / float(o.sprite_duration)
-		alpha = clampf(o.blend_start + (o.blend_finish - o.blend_start) * moment, 0, 255) / 255.0
-	else:
-		alpha = o.blend_finish / 255.0
+	var alpha := HarView3D.frame_opacity(o)
 	if (o.frame_effects & 1) != 0 or (o is Har and (o as Har).in_stasis_ticks > 0):
 		alpha *= 0.6
 	var dst: Rect2 = r
