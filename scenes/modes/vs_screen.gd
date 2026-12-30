@@ -59,6 +59,10 @@ func _ready() -> void:
 			for dst: int in 3:
 				for k: int in 16:
 					pal[p * 48 + dst * 16 + k] = altpal[int(by_dst[dst]) * 16 + k]
+			var rmp: Variant = MatchSetup.pilot(p).get("ramp")
+			if rmp is PackedColorArray and (rmp as PackedColorArray).size() >= 48:
+				for i: int in range(1, 48):
+					pal[p * 48 + i] = rmp[i]
 		pal[0] = Color.BLACK
 	# mirror the left half of the background onto the right (surface_sub SUB_METHOD_MIRROR)
 	for y: int in bk.height:
@@ -265,7 +269,8 @@ func _set_hd(on: bool) -> void:
 			if pc.size() != 3:
 				var info: Array = MatchSetup.pilot_info(MatchSetup.pilot_ids[p])
 				pc = [info[3], info[4], info[5]]
-			st.set_har(MatchSetup.har_ids[p], pc, p == 1)
+			var rmp: Variant = MatchSetup.pilot(p).get("ramp")
+			st.set_har(MatchSetup.har_ids[p], pc, p == 1, rmp if rmp is PackedColorArray else PackedColorArray())
 	elif not on:
 		for st: HarStage3D in _stages:
 			st.queue_free()

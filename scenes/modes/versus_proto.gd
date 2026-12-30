@@ -154,7 +154,8 @@ func _load_match_data() -> void:
 	if bk != null and not bk.palettes.is_empty():
 		pal = bk.palettes[0]
 		bg_tex = bk.background_texture(pal)
-	cache.setup(pal, SpriteCache.load_altpal(), [pilots[0].colors, pilots[1].colors])
+	cache.setup(pal, SpriteCache.load_altpal(), [pilots[0].colors, pilots[1].colors],
+		[pilots[0].get("ramp", PackedColorArray()), pilots[1].get("ramp", PackedColorArray())])
 	_play_music()
 
 
@@ -202,6 +203,10 @@ func _start_fight() -> void:
 	if bk != null:
 		sim.attach_bk(bk.anims, bk.sound_table)
 	sim.player_is_ai = [mode == 2, mode == 0 or mode == 2]
+	for sp: int in 2: # arena.c: score multipliers by difficulty (tournament table), total only for human players
+		sim.scores[sp].selectable = not sim.player_is_ai[sp]
+		sim.scores[sp].tournament = TournamentRun.active
+		sim.scores[sp].difficulty = MatchSetup.ai_difficulty
 	CodexEvents.emit_fight_start(pilots, har_ids, mode, arena, [not sim.player_is_ai[0], not sim.player_is_ai[1] and mode != MatchSetup.MODE_TRAINING])
 	if mode == MatchSetup.MODE_TRAINING:
 		sim.training = true
@@ -1089,6 +1094,35 @@ func _draw_hud() -> void:
 	draw_set_transform(_origin(), 0.0, Vector2(hs, hs))
 	if banner_ticks > 0 and banner != "":
 		_text(font, Vector2(160, 80), banner, G, true)
+	_draw_scores(anchors, hs)
+
+
+## SCORE (OMF 2097 chr_score_render, docs/design/SCORE_TEXT.md): the running total under the round pips
+## (humans only) and the flying texts (CONSECUTIVE HITS / HIT COMBO / bonuses) that start at the HAR or
+## screen centre, hang ~25 ticks, then slide to the total. Plain overlay text -> green holo colour.
+func _draw_scores(anchors: Array, hs: float) -> void:
+	if sim.training:
+		return
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(hs, hs))
+	for i: int in 2:
+		var sc: ScoreKeeper = sim.scores[i]
+		var tgt: Vector2 = (anchors[i] as Vector2) / hs + Vector2(4.0 if i == 0 else 316.0, SCORE_Y)
+		if sc.selectable:
+			var tot: String = ScoreKeeper.format(sc.score)
+			var tw: float = _score_w(tot)
+			_text(small_font, tgt - Vector2(tw if i == 1 else 0.0, 0.0), tot, MenuHud.GREEN)
+		for t: Dictionary in sc.visible_texts():
+			var w: float = _score_w(String(t.text))
+			var from: Vector2 = _origin() / hs + Vector2(t.start) - Vector2(w * 0.5, 0.0)
+			var to: Vector2 = tgt - Vector2(w if i == 1 else 0.0, 0.0)
+			_text(small_font, to.lerp(from, float(t.position)), String(t.text), MenuHud.GREEN)
+
+
+const SCORE_Y: float = 45.0 # just under the round pips (2097: y 32 under the name lines)
+
+
+func _score_w(s: String) -> float:
+	return small_font.text_width(s) if small_font != null else s.length() * 6.0
 
 
 ## Portrait frame: cut outer top corner, notch at the inner bottom corner for the timer.

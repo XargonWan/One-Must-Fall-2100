@@ -510,20 +510,42 @@ static func setup_duel(player: Dictionary, e: Dictionary, difficulty: int, arena
 	MatchSetup.har_ids = [int(player.har_id), int(e.har_id)]
 	MatchSetup.ai_difficulty = difficulty
 	MatchSetup.arena = arena
-	MatchSetup.override_pilots = [sim_pilot(player), sim_pilot(e)]
+	MatchSetup.override_pilots = [sim_pilot(player, true), sim_pilot(e, false)]
 	MatchSetup.settings = {"tournament": true, "rounds": 0, "power1": 5, "power2": 5, "vitality": 100}
 
 
 ## Pilot dictionary as Har reads it (tournament fields + display colours).
-static func sim_pilot(p: Dictionary) -> Dictionary:
+static func sim_pilot(p: Dictionary, is_player: bool = false) -> Dictionary:
 	var d: Dictionary = p.duplicate(true)
 	d.colors = [_fight_color(int(p.color_1)), _fight_color(int(p.color_2)), _fight_color(int(p.color_3))]
+	d.ramp = har_ramp(p, is_player)
 	return d
+
+
+## palette_load_player_colors: the 48 shades (tertiary 0-15, secondary 16-31, primary 32-47) of a
+## pilot's HAR scheme. Colour 16 = the pilot's own photo palette (PIC), which an ALTPALS row cannot
+## express, so fights/VS/hangar use this ramp. Empty when no photo palette applies (no colour is 16
+## or the PIC is missing); then the plain ALTPALS indices are exact.
+static func har_ramp(p: Dictionary, is_player: bool) -> PackedColorArray:
+	var cols: Array = [int(p.get("color_3", 0)), int(p.get("color_2", 0)), int(p.get("color_1", 0))]
+	if not (PaintJob.PHOTO in cols):
+		return PackedColorArray()
+	var ph: Dictionary = photo_for(p, is_player)
+	var alt: PackedColorArray = SpriteCache.load_altpal()
+	if ph.is_empty() or alt.size() != 256:
+		return PackedColorArray()
+	var out: PackedColorArray = PackedColorArray()
+	out.resize(48)
+	for dst: int in 3:
+		var rr: PackedColorArray = PaintJob.ramp(int(cols[dst]), dst, alt, ph.pal)
+		for k: int in 16:
+			out[dst * 16 + k] = rr[k]
+	return out
 
 
 ## 16 (photo palette) keeps the old % 16 fallback; OMF:2100 signature ids (17+) pass through to SpriteCache.
 static func _fight_color(c: int) -> int:
-	return c if c > PaintJob.PHOTO else c % 16
+	return c if c >= PaintJob.PHOTO else c % 16
 
 
 ## arena.c arena_end(), tournament branch. hp/max_hp of each HAR at the end.

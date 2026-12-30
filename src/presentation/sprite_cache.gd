@@ -9,7 +9,8 @@ var _tex: Dictionary = {}
 
 
 ## colors: per player [primary, secondary, tertiary] altpal colour ids (0..15).
-func setup(arena_palette: PackedColorArray, altpal: PackedColorArray, colors: Array) -> void:
+## ramps: optional per player 48 resolved shades (photo palette colours, TournamentRun.har_ramp).
+func setup(arena_palette: PackedColorArray, altpal: PackedColorArray, colors: Array, ramps: Array = []) -> void:
 	base_palette = arena_palette.duplicate()
 	if base_palette.size() < 256:
 		base_palette.resize(256)
@@ -30,6 +31,11 @@ func setup(arena_palette: PackedColorArray, altpal: PackedColorArray, colors: Ar
 					if di == 0:
 						continue # colors[0] is preserved
 					base_palette[di] = sig[k] if not sig.is_empty() else altpal[src * 16 + k]
+	for p: int in mini(2, ramps.size()):
+		var rp: PackedColorArray = ramps[p]
+		if rp.size() >= 48:
+			for i: int in range(1, 48):
+				base_palette[p * 48 + i] = rp[i]
 	_tex.clear()
 
 
