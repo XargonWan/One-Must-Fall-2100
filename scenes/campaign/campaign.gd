@@ -35,6 +35,7 @@ var workshop: Workshop
 var opponent: Texture2D
 
 
+var comms: Control
 var wait_minutes := 5
 var wait_for_job := false
 
@@ -51,6 +52,25 @@ func _ready() -> void:
 		UiKit.play_music(self, Music.MENU_THEME)
 	player = PilotPortraits.for_tournament({"photo_id": state.photo}, true)
 	_refresh()
+
+
+	show_dialogue("cheshire", "cheshire_done")
+
+
+# Pass an empty flag for repeatable transmissions.
+func show_dialogue(id: String, flag := "") -> void:
+	if comms != null or (flag != "" and state.get(flag, false)): return
+	var pages: Array = StoryPlayer.load_story(id).pages
+	if pages.is_empty(): return
+	comms = preload("res://scenes/campaign/comms.gd").new()
+	add_child(comms)
+	comms.finished.connect(func():
+		comms.queue_free()
+		comms = null
+		if flag != "":
+			state[flag] = true
+			if not _save(): state.erase(flag))
+	comms.start(pages)
 
 
 func _exit_tree() -> void:
@@ -126,7 +146,7 @@ func _refresh() -> void:
 
 
 func _process(delta: float) -> void:
-	if leaving: return
+	if leaving or comms != null: return
 	elapsed += delta
 	if modal.is_empty() and state.encounter.is_empty():
 		if not state.travel.is_empty():
@@ -284,6 +304,10 @@ func _move(step: int) -> void:
 
 func _input(event: InputEvent) -> void:
 	if leaving or state.is_empty(): return
+	if comms != null:
+		comms.handle(event)
+		get_viewport().set_input_as_handled()
+		return
 	if workshop != null and (event is InputEventMouse or event is InputEventScreenTouch):
 		if workshop.get_rect().has_point(event.position):
 			workshop.forward(event)
@@ -528,21 +552,25 @@ func _draw() -> void:
 	if modal != "": _dialog()
 
 
+const CREW := [
+	{"name":"LYNN", "portrait":preload("res://assets/pilots/portraits/lynn_neutral_vs.png"),
+	"role":"Mission coordination and intelligence. Her team services Orion and its HARs."}
+]
+
 func _draw_crew(area: Rect2, u: float) -> void:
 	H.panel(self, area, u, "CREW", H.GREEN, INK)
-	var pad := 28 * u
-	var origin := area.position + Vector2(pad, 48 * u)
-	var w := minf(area.size.x * 0.38, 250 * u)
-	var photo := Rect2(origin, Vector2(w, w * 0.875))
-	H.portrait(self, preload("res://assets/pilots/portraits/lynn_neutral_vs.png"), photo, u, false, H.GREEN, elapsed)
-	var x := photo.end.x + pad
-	var width := area.end.x - x - pad
-	H.text(self, Vector2(x, origin.y + 34*u), "LYNN", int(32*u), H.GREEN)
-	H.paragraph(self, Rect2(x, origin.y + 56*u, width, photo.size.y - 56*u), "Mission coordination, intelligence and technical support.", int(20*u), H.P2)
-	var y := photo.end.y + pad
-	draw_line(Vector2(origin.x, y), Vector2(area.end.x - pad, y), H.GREEN_DIM, u)
-	H.text(self, Vector2(origin.x, y + 40*u), "TECHNICAL TEAM", int(22*u), H.GREEN)
-	H.paragraph(self, Rect2(origin.x, y + 56*u, area.size.x - 2*pad, 75*u), "Lynn's technicians maintain the Orion and service the HARs on board.", int(18*u), H.P2)
+	var step := minf(105*u, (area.size.y - 36*u) / 5.0)
+	for i in CREW.size():
+		var member: Dictionary = CREW[i]
+		var pos := area.position + Vector2(18*u, 23*u + i*step)
+		var h := step - 14*u
+		var portrait := Rect2(pos, Vector2(h * 8/7, h))
+		H.portrait(self, member.portrait, portrait, u, false, H.GREEN, elapsed)
+		var x := portrait.end.x + 16*u
+		H.text(self, Vector2(x, pos.y + 22*u), member.name, int(20*u), H.GREEN)
+		H.paragraph(self, Rect2(x, pos.y + 30*u, area.end.x - x - 18*u, h - 26*u), member.role, int(16*u), H.P2)
+		var y := portrait.end.y + 7*u
+		draw_line(Vector2(pos.x, y), Vector2(area.end.x - 18*u, y), H.GREEN_DIM, u)
 
 
 func _transit(x: float, y: float, w: float) -> void:

@@ -98,8 +98,6 @@ func _enter() -> void:
 	_playing = true
 	if not CampaignRun.s.intro:
 		StoryPlayer.play(self, "campaign", _finish_intro)
-	elif not CampaignRun.s.get("cheshire_done", false):
-		StoryPlayer.play(self, "cheshire", _finish_contact)
 	else:
 		get_tree().change_scene_to_file.call_deferred(COCKPIT)
 
@@ -107,15 +105,6 @@ func _enter() -> void:
 func _finish_intro() -> void:
 	if CampaignRun.complete_intro(): _enter.call_deferred()
 	else: _save_error()
-
-
-func _finish_contact() -> void:
-	CampaignRun.s.cheshire_done = true
-	if CampaignRun.save():
-		get_tree().change_scene_to_file.call_deferred(COCKPIT)
-	else:
-		CampaignRun.s.cheshire_done = false
-		_save_error()
 
 
 func _save_error() -> void:
