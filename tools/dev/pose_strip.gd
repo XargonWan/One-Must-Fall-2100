@@ -2,7 +2,7 @@
 ## mirroring as the fight). Per move: row 1 = every frame facing right (P1), row 2 = the 50% blend from each
 ## frame to the next (what the in-game pose blending shows between sprites: catches flips/popping),
 ## row 3 = facing left (P2, mirrored). Needs a display (wayland), not headless:
-##   godot --path . --display-driver wayland -s tools/dev/pose_strip.gd -- --har=jaguar --moves=11,10 --out=/abs/dir
+##   godot --path . --display-driver wayland -s tools/dev/pose_strip.gd -- --har=jaguar --moves=11,10 --out=/abs/dir [--yaw-add=180]
 extends SceneTree
 
 const CROP: Vector2i = Vector2i(110, 120) # sprite px around the ground point (x centre, feet at 100)
@@ -12,6 +12,7 @@ var har: String = "jaguar"
 var moves: PackedStringArray = []
 var out_dir: String = ""
 var colors: Array = []  # --colors=a,b,c: ALTPALS ids (primary, secondary, tertiary); empty = grey ramps like before
+var yaw_add: float = 0.0  # --yaw-add=deg: extra model yaw (e.g. 180 = 3/4 back view) to check limbs hidden by the fight camera
 
 
 func _initialize() -> void:
@@ -22,6 +23,8 @@ func _initialize() -> void:
 			moves = a.substr(8).split(",")
 		elif a.begins_with("--out="):
 			out_dir = a.substr(6)
+		elif a.begins_with("--yaw-add="):
+			yaw_add = float(a.substr(10))
 		elif a.begins_with("--colors="):
 			for c: String in a.substr(9).split(","):
 				colors.append(int(c))
@@ -40,7 +43,7 @@ func _shot(i: int, x: float, face_right: bool, g: Array) -> Image:
 	view.models[i].visible = true
 	view.models[1 - i].visible = false
 	view.models[i].position = Vector3((x - 160.0) * HarView3D.PX, (200.0 - 150.0) * HarView3D.PX, 0.0)
-	view.models[i].basis = HarView3D.view_basis(view.yaws[i], face_right)
+	view.models[i].basis = HarView3D.view_basis(view.yaws[i] + yaw_add, face_right)
 	HarView3D.set_globals(view.skeletons[i], g)
 	await process_frame
 	await process_frame
