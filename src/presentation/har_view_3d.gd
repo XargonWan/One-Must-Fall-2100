@@ -307,6 +307,11 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 			blob.visible = false
 		return false
 	m.visible = true
+	# AfFile shifts the jump move's sprites up by JUMP_COORD_ADJUSTMENT (af_move.h) but the pose library was
+	# fitted on the raw sprite rows, so the model sat ~60 px too low during every jump (feet under the floor). The flipped
+	# (somersault) frames mirror about the same shifted pivot, which equals the 2D rect's 2*adjustment rule.
+	if anim_id == Har.ANIM_JUMPING:
+		y -= AfFile.JUMP_COORD_ADJUSTMENT
 	m.position = Vector3((x - 160.0) * PX, (200.0 - y) * PX, 0.0 if i == 0 else -2.0)
 	if blob != null:
 		# stays on the floor while jumping, shrinking and fading with the height

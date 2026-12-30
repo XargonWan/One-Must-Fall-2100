@@ -653,12 +653,10 @@ func _update_3d() -> void:
 			continue
 		# sprite flips/squash in 3D (same geometry as _sprite_rect): the 'r' tag flips facing, the 'f' tag
 		# mirrors vertically about the HAR's position (thrown/held HARs), the 'y' tag squashes about the
-		# sprite top; jumping vertical flips sit JUMP_COORD_ADJUSTMENT*2 higher
+		# sprite top; HarView3D.update shifts jump frames (flipped too) by JUMP_COORD_ADJUSTMENT
 		var face_right: bool = (h.direction == A.FACE_RIGHT) != ((h.flipmode & A.FLIP_HORIZONTAL) != 0)
 		var flip_v: bool = (h.flipmode & A.FLIP_VERTICAL) != 0
 		var gy: float = h.py() + h.o_correction_y
-		if flip_v and h.anim_id == Har.ANIM_JUMPING:
-			gy -= AfFile.JUMP_COORD_ADJUSTMENT * 2
 		var top_y: float = h.py() + s.y + h.o_correction_y
 		drawn_3d[i] = view3d.update(i, h.px() + h.o_correction_x * (1 if h.direction == A.FACE_RIGHT else -1),
 				gy, face_right, h.anim_id, h.cur_sprite_id, true, fl, flip_v, h.y_percent / 100.0, top_y, h)
