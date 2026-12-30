@@ -224,3 +224,32 @@ legs are longer (same fight-art stretch as above) and the hunched torso is rotat
   f05 0.817 unchanged). A trace `tip_r` target for the front claw did not move the hand (splat IoU 0.775 -> 0.778
   with no visible change), so the front hand stays ~3-4 px short of the sprite's longest spike.
 - In-game pose_strip 11/10 (pose, blend, P2 mirror): no gaps, skew or popping.
+
+### v5 step 4: every move vs the original sprites, in game, fallbacks, shadow images
+
+Per-move anim_sheet mean IoU on the final v5 library (render at 8 px/sprite px, splat of the real model; IoU is a
+guide, frames were judged on the sheets and in-game strips):
+
+| Move | IoU | Status |
+|---|---|---|
+| 1 jump | 0.719 | ok |
+| 2 stand-up | 0.655 | tumble fit, lying basin consistent |
+| 3 stunned | 0.729 | ok |
+| 4 crouch | 0.599 | ok by eye (small sprite, legs folded) |
+| 5 / 6 block (stand / crouch) | 0.705 / 0.686 | ok |
+| 9 damage (24 frames) | - (sheet tool skips the 118 px frame) | f14 re-solved from f13 (`pose_overrides.json` start): lay head-right and the 13->14 blend swung upright; strip clean now |
+| 10 walk / 11 idle | 0.729 / 0.711 | front foot planted (step 3) |
+| 15-18, 21-26, 30-37, 39-46, 48-53, 61-64, 66, 68, 69 | 0.63-0.74 | ok in sheets and strips |
+| 19 sweep / 20 fall | 0.665 / 0.634 | step 2; still the weakest body moves |
+| 27 / 28 / 29 / 38 (same sprites) | 0.534 -> 0.606 | f0 was traced LYING while the sprite stands on one leg kicking high: f0 from the v5 library fit |
+| 33 | 0.636 | f3 fit tried (+0.08) but its head sank into the chest in game: kept the trace |
+| 62 / 63 | 0.689 -> 0.692 | f2 from the library fit (+0.06) |
+| 60 shadow-form | 0.720 | outline only (solid grey sprite) |
+| 7, 8, 12-14, 54-57, 65, 67 | 0.15-0.67 | effect/clone object sprites, not body poses |
+
+In game: pose_strip for all 62 posed moves (pose, 50% blend, mirrored P2 = other facing) viewed; problems found and
+fixed: 9 f13->14 flip, 33 f3 head. CPU vs CPU Shadow/Shadow and Shadow/Jaguar (6000 frames, `--log-3d-fallbacks`):
+`3D_FALLBACK_TOTAL 0`. Shadow images with contact (training, P1 specials 0-6 vs the dummy, `--fx-log`): objects
+39, 40, 50, 51 (special 1, the grab that reaches the dummy) and 26, 53 (specials 2-3) were drawn as 2D sprites
+(`FX_UNMAPPED`): now mapped to `shadow_clone` in `data/hars/effects.json` (they are full Shadow body frames with poses);
+re-run: no FX_UNMAPPED, the dark 3D copy reaches and overlaps the dummy.

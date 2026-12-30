@@ -1,0 +1,4 @@
+{
+ "_doc": "Shadow trace overrides (trace_pose_3d.py). 9:14 lies head-left like 9:13 in the sprite; its own solve landed head-right and the 13->14 blend swung through upright.",
+ "9": {"14": {"start": "13"}}
+}
