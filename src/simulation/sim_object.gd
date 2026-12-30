@@ -453,7 +453,9 @@ func player_run_apply() -> void:
 			else:
 				destination = -1
 			trans_x = 0
-			if frame.get_value(T.BM) == 10 and destination > 0 and absi(pos_x - Fixedpt.from_int(destination)) > 0x500:
+			# set_ani processes this frame again on arrival. Collision separation may
+			# have shifted the target; a second walk would lose its resume state.
+			if har.walk_done_anim != anim_id and frame.get_value(T.BM) == 10 and destination > 0 and absi(pos_x - Fixedpt.from_int(destination)) > 0x500:
 				har.walk_to(destination)
 				phase = PHASE_HOLD
 				return

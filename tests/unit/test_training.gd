@@ -386,6 +386,37 @@ func test_always_scrap_option_row_and_default_off() -> void:
 	TrainingSession.saved.clear()
 
 
+func test_dummy_scrap_resumes_after_walking_to_defeated_opponent() -> void:
+	var id := MatchSetup.HAR_NAMES.find("SHREDDER")
+	var af := OriginalData.load_af(id)
+	if af == null:
+		return
+	var sim := MatchSim.new([af, af], [id, id], [{}, {}])
+	sim.training = true
+	var t := TrainingSession.new()
+	t.always_scrap = true
+	var ctrl := InputController.new()
+	_run_real(sim, t, ctrl, 120)
+	for mv: Dictionary in MoveList.flatten(MoveList.build(af)):
+		if mv.id == 34:
+			t.send_move(mv)
+			break
+	var dummy: Har = sim.hars[1]
+	var approached := false
+	var resumed := false
+	for tick: int in 55:
+		_run_real(sim, t, ctrl, 1)
+		approached = approached or dummy.walk_done_anim == 34
+		if dummy.anim_id == 34 and dummy.cur_sprite_id == 1:
+			resumed = true
+			break
+	assert_true(approached, "P2 entered the scripted approach")
+	assert_true(resumed, "P2 continued past the approach frame instead of returning to idle")
+	for obj: SimObject in sim.objects:
+		obj.enemy = null
+		obj.world = null
+
+
 func test_training_finisher_respects_chain_windows() -> void:
 	var id := MatchSetup.HAR_NAMES.find("PYROS")
 	var af := OriginalData.load_af(id)
