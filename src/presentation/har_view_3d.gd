@@ -40,6 +40,7 @@ var _last_key: Array[String] = ["", ""]
 var _feet: Array[Dictionary] = [{}, {}]
 var support_bones: Array[Array] = [[], []]
 var _other_bounds: Array[Dictionary] = [{}, {}]
+var _other_points: Array[Dictionary] = [{}, {}]
 var _bands: Dictionary = {}
 var _contact: Array[Vector2] = [Vector2.INF, Vector2.INF]
 var _idle_support: Array[float] = [NAN, NAN]
@@ -440,6 +441,7 @@ func _register_feet(i: int) -> void:
 				for vertex: Vector3 in vertices:
 					box = box.expand(vertex)
 				bounds[index] = box
+				_other_points[i][index] = vertices
 	if feet.is_empty() or feet.size() != support_bones[i].size():
 		return
 	var bottom := -INF
@@ -456,10 +458,19 @@ func _register_feet(i: int) -> void:
 	var error := bottom - clampf(bottom, band.x, band.y) if band.is_finite() else 0.0
 	if not idle and band.is_finite():
 		# Attacks can deliberately lift both feet onto another support.
-		var clearance := INF
+		var clearance := 1.0
 		for index: int in bounds:
-			var box: AABB = _current_pose(sk, index) * (bounds[index] as AABB)
-			clearance = minf(clearance, box.position.y / PX + bottom)
+			var pose := _current_pose(sk, index)
+			var box: AABB = pose * (bounds[index] as AABB)
+			# An empty corner of a rotated shin box can dip below the sole.
+			# Use boxes only to reject distant bones, then test actual vertices.
+			if box.position.y / PX + bottom >= clearance:
+				continue
+			var points: PackedVector3Array = _other_points[i][index]
+			for point: Vector3 in pose * points:
+				clearance = minf(clearance, point.y / PX + bottom)
+			if clearance <= 0.0:
+				break
 		error *= smoothstep(0.0, 1.0, clearance)
 		# Large attack offsets may be intentional. A grounded idle blend can
 		# also swing a sole well past 8 px, but must keep its support there.

@@ -41,6 +41,30 @@ func test_large_idle_blend_excursion_stays_planted_but_attack_can_lift() -> void
 	sk.free()
 
 
+func test_empty_rotated_box_corner_cannot_lift_attack_support() -> void:
+	var view := HarView3D.new()
+	var sk := Skeleton3D.new()
+	sk.add_bone("foot_l")
+	sk.add_bone("shin_l")
+	view.models.append(sk)
+	view.skeletons.append(sk)
+	view.support_bones[0] = [&"foot_l"]
+	view._feet[0][0] = PackedVector3Array([Vector3.ZERO])
+	# The diagonal sits above the foot, but its rotated box crosses the floor.
+	var points := PackedVector3Array([Vector3(-1, 1.2, 0), Vector3(1, -0.8, 0)])
+	view._other_bounds[0][1] = AABB(points[0], Vector3.ZERO).expand(points[1])
+	view._other_points[0][1] = points
+	sk.set_bone_pose_rotation(1, Quaternion(Vector3.BACK, PI / 4))
+	view._contact[0] = Vector2(1, 1)
+	view._anim[0] = 21
+	view._register_feet(0)
+	assert_true(is_equal_approx(sk.position.y, (200 - ArenaConst.FLOOR - 1) * HarView3D.PX))
+	sk.set_bone_pose_rotation(1, Quaternion.IDENTITY)
+	view._register_feet(0)
+	assert_true(is_equal_approx(sk.position.y, (200 - ArenaConst.FLOOR) * HarView3D.PX))
+	sk.free()
+
+
 func test_single_rigid_support_is_explicit() -> void:
 	var bottoms := {&"pelvis": -0.5, &"hand_l": 6.0}
 	assert_true(not is_finite(Probe.support(bottoms)))
