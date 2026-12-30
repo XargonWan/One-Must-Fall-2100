@@ -200,5 +200,33 @@ Decisions from names (the GLB has no semantic tags beyond the names): Flail whee
 glowing geometry besides the eyes (its fire is a decal + particles), so its "glow" is the emissive eyes and bright-lit gold nozzles; Chronos' crystal is the
 GLOW channel (shader glow branch) and the eyes are emissive; Electra's coils are not named in the model, `crown_*`/`shield_dot` are lifted as emissive (a guess: confirm with the owner).
 
-### Paint channels (Jaguar logos)
-Paint rows map PRIMARY->P, SECONDARY->S, TERTIARY->T. The Jaguar chest emblem and the visor eyes were channel W (white); they are now S so the SECONDARY palette row paints them (owner: "colours not coherent"). Other HARs not audited against the sprites in this pass.
+### Paint channels (audit against the 2097 sprites)
+**Letter convention (easy to get backwards).** The authoring/sprite letters are palette index ranges: `P` = 0x00-0x0F, `S` = 0x10-0x1F, `T` = 0x20-0x2F.
+In game those ranges are `TERTIARY = 0`, `SECONDARY = 1`, `PRIMARY = 2` (`SpriteCache`, `MechLab._paint_dst(ch) = 2 - ch`), so:
+authoring `P` (glb R, ramp row 0) = **game TERTIARY**, `S` = **SECONDARY**, `T` (glb B, ramp row 2) = **game PRIMARY**. Verified by rendering
+(`tools/dev/har_chan_render.gd`, PRIMARY red / SECONDARY green / TERTIARY blue): Jaguar body+limbs red, emblem+eyes green, joint balls blue.
+So "most of the Jaguar is dark grey" is correct (PRIMARY = dark grey; the sprite's body is range `T`). The owner's screenshot predates the
+emblem/eye fix (W = fixed white, not repaintable); in the 2097 sprite the emblem and eyes are `S` (checked: 73% of the emblem pixels, views 0/3/5/10), so
+painting them with SECONDARY matches 2097. No `materials.json` rule overrides paint (the Jaguar `emblem_eye_*` EMISSIVE rule only changes lighting, and material classes are OFF by default, so the screenshot is the plain ramp shader).
+
+Audit: `part_channels.py` (projection of `<har>_parts.py` over turntable views 0,3,5,10, majority sprite channel under each part, parts with >= 15 px).
+Parts whose sprite majority differs at >= 60% were changed only when clear (>= ~60 px or >= 90%) and only if the per-HAR `har_chan_metric.py`
+mismatch did not rise. Channel-mismatch % (mean of 4 views) before -> after:
+
+| HAR | before | after | parts changed (ours -> sprite) |
+|---|---|---|---|
+| jaguar | 9.0 | 9.0 | none (emblem S ok; hip/knee balls P vs T 56-68% on 16-36 px: too small, left) |
+| chronos | 16.2 | 15.4 | ankle_ring P -> T |
+| electra | 13.3 | 13.3 | none flagged |
+| flail | 29.4 | 27.5 | splitter, visor S -> T; col_ring0/1 T -> P |
+| gargoyle | 36.8 | 36.8 | none: wing strips/panels/ribs mismatch in both directions per side (view-dependent), not clear |
+| katana | 21.6 | 20.1 | elbow_pin, wrist_pin T -> S (rp_wing is repair-only, invisible) |
+| nova | 20.8 | 20.0 | jaw P -> T, back_plate P -> S |
+| pyros | 28.6 | 28.6 | none flagged (mismatch is spread over large parts, not single-part) |
+| shadow | 24.3 | 23.6 | hand_l/r S -> T |
+| shredder | 27.3 | 26.2 | waist_lug P -> T, wrist_brk P -> T |
+| thorn | 21.6 | 21.1 | fore_stripe P -> T |
+
+Not changed (guesses/open): small stud/spike parts (15-25 px) and Gargoyle's wing parts; Shadow knee (left 63% P, right 58% T: mixed).
+Test: `tests/unit/test_har_paint_channels.gd` (all 11 GLBs carry P, S and T on >= 50 vertices; headless has no renderer). Pixel version:
+`tools/dev/har_chan_render.gd` printed >= 690 px per channel for all 11 HARs.
