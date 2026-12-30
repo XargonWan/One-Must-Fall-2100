@@ -41,3 +41,33 @@ Moves sharing one sprite set: 15/16/17 (leap), 18/19, 22/39, 25/26/28.
 | 44 | P jump punch | 0.59 | WRONG | f1 body curled offset; f2 torso flipped (chest up, limbs splayed) |
 | 48 | victory | 0.76 | ok | |
 | 49 | defeat | 0.57 | partly wrong | f0 lying body offset, f4 offset |
+
+## After fixes (f421a7e)
+
+Fix: `fit_pose_library_3d.py --tumble --frames` multi-start refits of the 40 worst frames (proxy re-exported from
+the current blend, model geometry unchanged), merged only where the sheet IoU gained >= 0.04 AND the pelvis
+orientation stayed in the same basin as its neighbours (frames whose best fit was the 180-deg mirror were rejected:
+15/16/17 f1, 21 f2, 43 f1, 32 f1, 30 f1, 9 f13, 22 f5, 49 f0/f4 tumble results, 1 f6), then `trace_pose_3d.py`
+re-trace of moves 9, 15, 20-24, 30, 32, 41-44, 49 starting from that merge. 16/17 copy 15, 39 copies 22.
+
+| move | before | after | note |
+|---|---|---|---|
+| 1 jump | 0.63 | 0.66 | f1 fixed; f6 tuck kept (better fit lands in mirror basin) |
+| 9 damage | 0.62 | 0.64 | f19/f20/f23 still weak (sit-up / bounce) |
+| 15/16/17 leap | 0.48 | 0.61 | now a horizontal dive, legs trailing |
+| 20 P6 | 0.59 | 0.67 | |
+| 21 cannon | 0.54 | 0.60 | head stays forward; f3-f4 slightly lower |
+| 22/39 | 0.59 | 0.65 | |
+| 24 K4 | 0.63 | 0.65 | f3 kick leg still short |
+| 30 P2 | 0.57 | 0.59 | f1 still weak |
+| 32 P1 | 0.64 | 0.70 | |
+| 41 K | 0.64 | 0.68 | |
+| 42 P | 0.67 | 0.76 | |
+| 43 K jump | 0.55 | 0.68 | |
+| 44 P jump | 0.59 | 0.67 | |
+| 49 defeat | 0.57 | 0.67 | |
+| others | unchanged | | ok in the audit |
+
+In-game: `pose_strip.gd` for 27 core moves, no flips in the blend rows except the known 9 f11-f19 knockdown
+rotation (sprite itself rotates the body). CPU match `--log-3d-fallbacks`: `3D_FALLBACK_TOTAL 0`.
+`--fx-test=jaguar,21`: charge glow on the head, beam leaves at head height.
