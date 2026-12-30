@@ -26,7 +26,7 @@ func test_every_har_has_view_and_poses() -> void:
 		assert_eq(HarView3D.load_poses(har).size() > 0, true, "%s poses" % har)
 
 
-func test_ground_registration_skips_lower_arm_and_air() -> void:
+func test_idle_plants_soles_despite_lower_arm_and_releases_on_exit() -> void:
 	var id := MatchSetup.HAR_NAMES.find("THORN")
 	var af := OriginalData.load_af(id)
 	if af == null:
@@ -42,9 +42,15 @@ func test_ground_registration_skips_lower_arm_and_air() -> void:
 	var floor_y := (200 - ArenaConst.FLOOR) * HarView3D.PX
 	for i: int in 2:
 		view.update(i, 100, ArenaConst.FLOOR, i == 0, h.anim_id, 0, true, 0, false, 1, 0, h)
-		assert_true(is_equal_approx(view.models[i].position.y, floor_y), "arm below sole")
+		assert_true(absf(_support(view, i) - 4.0) < 0.001, "idle sole, not arm")
 		h.set_ani(41, false)
 		view.update(i, 100, ArenaConst.FLOOR, i == 0, h.anim_id, 0, true, 0, false, 1, 0, h)
+		assert_true(absf(_support(view, i) - 4.0) < 0.1, "no step on stance exit")
+		view._blend_t0[i] = Time.get_ticks_usec() - 25000
+		view._step_blend(i)
+		assert_true(absf(_support(view, i) - 3.0) < 0.1, "continuous release")
+		view._blend_t0[i] -= 25000
+		view._step_blend(i)
 		assert_true(is_equal_approx(snappedf((floor_y - view.models[i].position.y) / HarView3D.PX, 0.25), 2.75), "hover to +2 edge")
 		view.update(i, 100, ArenaConst.FLOOR - 10, i == 0, h.anim_id, 0, true, 0, false, 1, 0, h)
 		assert_true(is_equal_approx(view.models[i].position.y, floor_y + 10 * HarView3D.PX), "air")
@@ -53,6 +59,15 @@ func test_ground_registration_skips_lower_arm_and_air() -> void:
 	for obj: SimObject in sim.objects:
 		obj.enemy = null
 		obj.world = null
+
+
+func _support(view: HarView3D, i: int) -> float:
+	var bottom := -INF
+	for index: int in view._feet[i]:
+		var pose := view.models[i].transform * HarView3D._current_pose(view.skeletons[i], index)
+		for point: Vector3 in view._feet[i][index]:
+			bottom = maxf(bottom, 200 - ArenaConst.FLOOR - (pose * point).y / HarView3D.PX)
+	return bottom
 
 
 func test_contact_band_uses_opaque_rows_and_skips_lifts() -> void:

@@ -41,6 +41,8 @@ var _feet: Array[Dictionary] = [{}, {}]
 var _other_bounds: Array[Dictionary] = [{}, {}]
 var _bands: Dictionary = {}
 var _contact: Array[Vector2] = [Vector2.INF, Vector2.INF]
+var _idle_support: Array[float] = [NAN, NAN]
+var _release_from: Array[float] = [NAN, NAN]
 ## Presentation-only pose blending: when the sim moves to the next sprite of the SAME animation, the
 ## bones slerp from the displayed pose to the new one over BLEND_S seconds (short next to an OMF sprite
 ## frame, so attacks still read at their true timing); animation changes snap. Gameplay never reads it.
@@ -285,6 +287,8 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 	var blob: MeshInstance3D = blobs[i] if i < blobs.size() else null
 	var fsh: Node3D = floor_sh[i] if i < floor_sh.size() else null
 	if not visible or not has_pose(i, anim_id, sprite_id):
+		_idle_support[i] = NAN
+		_release_from[i] = NAN
 		m.visible = false
 		if fsh != null:
 			fsh.visible = false
@@ -321,6 +325,7 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		(floor_sh_mat[i] as ShaderMaterial).set_shader_parameter("alpha", 0.42 * (1.0 - h * 0.8) * (1.0 - blob_hide[i]))
 	var key: String = "%d:%d" % [anim_id, sprite_id]
 	if key != _last_key[i]:
+		_release_from[i] = _idle_support[i] if blend_enabled and anim_id != Har.ANIM_IDLE else NAN
 		_last_key[i] = key
 		var to: Array = pose_globals(skeletons[i], _rest[i], poses[i][str(anim_id)][str(sprite_id)])
 		var blend: bool = blend_enabled and anim_id == _anim[i] and (_cur_g[i] as Array).size() == to.size()
@@ -334,6 +339,8 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		if not _bands.has(fighter.anim):
 			_bands[fighter.anim] = contact_band(fighter.anim)
 		_contact[i] = _bands[fighter.anim]
+	else:
+		_release_from[i] = NAN
 	_step_blend(i)
 	var fk: Skeleton3D = floor_sh_sk[i] if i < floor_sh_sk.size() else null
 	if fk != null and fsh.visible and _floor_sh_g[i] != _cur_g[i]:
@@ -394,8 +401,9 @@ static func contact_band(move: AfFile.AfMove) -> Vector2:
 
 
 func _register_feet(i: int) -> void:
+	_idle_support[i] = NAN
 	var band := _contact[i]
-	if band == Vector2.INF:
+	if band == Vector2.INF and not is_finite(_release_from[i]):
 		return
 	var sk := skeletons[i]
 	var feet := _feet[i]
@@ -426,18 +434,27 @@ func _register_feet(i: int) -> void:
 		var pose := _current_pose(sk, index)
 		for point: Vector3 in points:
 			bottom = maxf(bottom, -(pose * point).y / PX)
-	# A spike or hand can define the AF silhouette instead of a sole. Conservatively
-	# skip ambiguous contacts, including during blends (reset any previous offset).
-	models[i].position.y = (200 - ArenaConst.FLOOR) * PX
-	var clearance := INF
-	for index: int in bounds:
-		var box: AABB = _current_pose(sk, index) * (bounds[index] as AABB)
-		clearance = minf(clearance, box.position.y / PX + bottom)
-		if clearance <= 0:
-			return
-	var error := (bottom - clampf(bottom, band.x, band.y)) * smoothstep(0.0, 1.0, clearance)
+	# Idle is planted even when an arm extends below the feet. Only use the AF
+	# band as a target; the posed sole vertices above determine support.
+	var idle := _anim[i] == Har.ANIM_IDLE
+	var error := bottom - clampf(bottom, band.x, band.y) if band.is_finite() else 0.0
+	if not idle and band.is_finite():
+		# Attacks can deliberately lift both feet onto another support.
+		var clearance := INF
+		for index: int in bounds:
+			var box: AABB = _current_pose(sk, index) * (bounds[index] as AABB)
+			clearance = minf(clearance, box.position.y / PX + bottom)
+		error *= smoothstep(0.0, 1.0, clearance)
 	# Fade out beyond small fit errors rather than popping at a hard cutoff.
 	error *= 1.0 - smoothstep(5.0, 8.0, absf(error))
+	if idle:
+		_idle_support[i] = bottom - error
+	elif is_finite(_release_from[i]):
+		# Animations snap. Ease the displayed contact, not the old pose's offset.
+		var t := (Time.get_ticks_usec() - _blend_t0[i]) / (BLEND_S * 1e6)
+		error = lerpf(bottom - _release_from[i], error, smoothstep(0.0, 1.0, t))
+		if t >= 1.0:
+			_release_from[i] = NAN
 	models[i].position.y = (200 - ArenaConst.FLOOR + error) * PX
 
 
