@@ -1933,6 +1933,7 @@
   "shredder": {
    "38": "spin_head_object",
    "55": "explosion",
+   "57": "explosion",
    "7": "burning_oil",
    "8": "block_scrape",
    "12": "scrap_sparks",

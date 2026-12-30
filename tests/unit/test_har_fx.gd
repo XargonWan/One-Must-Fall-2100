@@ -33,6 +33,13 @@ func test_effects_mapping_is_valid() -> void:
 		assert_eq(har in HARS, true, "known HAR %s" % har)
 
 
+func test_shredder_head_and_victim_blast_are_object_effects() -> void:
+	var d := HarFx.load_data()
+	assert_eq(HarFx.object_preset(d, "shredder", 38), "spin_head_object")
+	assert_eq(HarFx.body_preset(d, "shredder", 22), "spin_trail")
+	assert_eq(HarFx.object_preset(d, "shredder", 57), "explosion")
+
+
 func test_flail_victim_footer_blast_variants_are_object_effects() -> void:
 	var d := HarFx.load_data()
 	for id: int in [55, 56, 57]:
