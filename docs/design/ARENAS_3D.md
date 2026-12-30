@@ -165,7 +165,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 
 | id | state |
 |----|-------|
-| 4  | **Prototype: technical pass started, awaiting owner approval.** Before and after: all seven guides at 0.00 logical px offset (1280×800, zoom 1). The colour measurements below and in `data/arenas/arena4_region_colours.json` predate this pass; they have not been remeasured. |
+| 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
 | 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
 | 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
 | 2  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_2_3d.tscn/.gd`; 12 of 13 region means within 6/255 per channel (worst 5.9), one listed exception (right edge, worst 7.4), table `data/arenas/arena2_region_colours.json`, element list + differences in "Arena 2" below. 7 guides 0.00 px. |
@@ -181,8 +181,24 @@ Arena 4 polish (dune relief, cloud streaks, chain shading, dust animation) ~ 0.5
 The ground now ends inside the far clip plane and blends into the same haze and projected sun as the sky.
 Only the illumination shares sky coordinates; the dunes and chains retain their own depth. The chains no
 longer end in view at zoom 0.6. No change to the shared camera, playfield or simulation. Static desktop
-checks: 1280×800 at 1, 2560×1080 at 0.72, 5760×1080 at 0.6. No uncovered sides seen. Moving pans,
-mobile performance and ambient/hazard timing still need review.
+checks: 1280×800 at 1, 2560×1080 at 0.72, 5760×1080 at 0.6. No uncovered sides seen.
+
+At 2560×720, scripted feet positions drove `DynCamera.step` and `ArenaView3D.set_view` through
+centre → left → right → left (x 160 → 45 → 275 → 45, settled zoom 1.25). No black pixels
+(all channels <5) in 48 samples. The far chain showed gaps on pans; a continuous core now joins
+the beads. The initial haze blend made dune 1 too bright (+11.7 red); sky and ground now share
+the sand gradient and fade only the surface detail. This was an isolated viewport, not a match.
+
+Fighter-free 1280×800 arena viewport, maximum absolute RGB differences /255 from the existing
+`arena4_region_colours.json` hex2d means (inclusive rows, sun x 135–185, sand x 52–78 and 241–267):
+sky top 2.1, cloud 4.8, sun 5.3, dunes 0.4 / 2.3 / 1.9 / 1.9, floor 0.4. Two exceptions: horizon
+11.5 green and chains 6.7 blue (outer 52 columns each side; chains rows 150–199, red <100).
+The original mask widths and dark threshold aren't recorded. With these same masks the pre-pass
+render had the same horizon mean and a 9.3 blue chain difference; no palette change inferred.
+
+Hazard timing is not testable: local metadata lists damage on ids 0 and 14, but `MatchSim` has no
+arena hazard scheduler and the configuration row is inactive. Dust is cosmetic. Mobile performance
+and owner acceptance remain open.
 
 ### Arena 4 measured colours before the technical pass (default frame, 1280x800, fighter-free columns, hex = region mean)
 

@@ -29,6 +29,16 @@ const EDGE_R: Array = [[0.99, 0.94, 0.99], [0.891, 0.629, 0.583], [0.853, 0.593,
 const CHAIN_DARK: String = "#383838"
 
 const COMMON: String = """
+uniform vec3 g_cols[GN];
+uniform float g_rows[GN];
+vec3 tone(float row) {
+	vec3 c = g_cols[0];
+	for (int k = 1; k < GN; k++) {
+		float t = clamp((row - g_rows[k - 1]) / (g_rows[k] - g_rows[k - 1]), 0.0, 1.0);
+		c = mix(c, g_cols[k], t);
+	}
+	return c;
+}
 float sq(float x) { return x * x; }
 // Project onto the sky plane, not onto each dune: the glow must not split during a pan.
 float sky_column(vec3 world, float camera_x, float s) {
@@ -54,7 +64,6 @@ uniform float eye_y = 5.4;
 uniform vec3 stops[SKY_N];
 uniform float rows[SKY_N];
 uniform vec3 glow_col;
-uniform vec3 haze;
 varying vec3 wpos;
 """ + COMMON + """
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -91,7 +100,9 @@ void fragment() {
 	float g1 = exp(-sq((col - 162.0) / GLOW_W) - sq((row - 92.0) / 20.0));
 	float g2 = exp(-sq((col - 162.0) / 40.0) - sq((row - 91.0) / 9.0));
 	c = mix(c, glow_col, clamp(g1 * GLOW_A + g2 * 1.25, 0.0, 1.0));
-	c = mix(c, mix(haze, glow_col, sand_glow(col, row)), smoothstep(94.0, 96.0, row));
+	if (row > 95.0) {
+		c = mix(c, mix(tone(row), glow_col, sand_glow(col, row)), smoothstep(95.0, 97.0, row));
+	}
 	ALBEDO = clamp(c, 0.0, 1.0);
 }
 """
@@ -116,8 +127,6 @@ const WARP: String = "0.8"
 const GROUND_SHADER: String = """
 shader_type spatial;
 render_mode unshaded;
-uniform vec3 g_cols[GN];
-uniform float g_rows[GN];
 uniform float eye_y = 5.4;
 varying vec3 wpos;
 """ + COMMON + """
@@ -133,14 +142,6 @@ void vertex() {
 	wpos = w;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
 }
-vec3 tone(float row) {
-	vec3 c = g_cols[0];
-	for (int k = 1; k < GN; k++) {
-		float t = clamp((row - g_rows[k - 1]) / (g_rows[k] - g_rows[k - 1]), 0.0, 1.0);
-		c = mix(c, g_cols[k], t * step(g_rows[k - 1], row));
-	}
-	return c;
-}
 void fragment() {
 	vec2 p = wpos.xz;
 	// dune faces are bands of constant depth (the original's stepped dune faces): the tone table is read
@@ -148,12 +149,12 @@ void fragment() {
 	float s = 40.0 / (40.0 - wpos.z);
 	float row = 200.0 - (eye_y + (wpos.y - eye_y) * s) / 0.05;
 	float warp = (vnoise(vec2(p.x * 0.02, p.y * 0.05)) - 0.5) * WARP * clamp(-p.y * 0.05, 0.0, 1.0);
-	vec3 c = tone(row + warp);
+	// Keep the distant gradient identical on both surfaces; fade only the detail.
+	float detail = smoothstep(-560.0, -380.0, p.y);
+	vec3 c = tone(row + warp * detail);
 	float gcol = sky_column(wpos, CAMERA_POSITION_WORLD.x, s);
 	float rip = vnoise(vec2(p.x * 0.35, p.y * 2.2)) * 0.5 + vnoise(vec2(p.x * 0.9, p.y * 6.0)) * 0.5;
-	c *= 1.0 + (rip - 0.5) * 0.05;
-	// Lose relief and grain before either the side edge or the far clip plane.
-	c = mix(g_cols[0], c, smoothstep(-560.0, -380.0, p.y));
+	c *= 1.0 + (rip - 0.5) * 0.05 * detail;
 	ALBEDO = mix(c, GLOW_RGB, sand_glow(gcol, row));
 }
 """
@@ -212,7 +213,7 @@ func _sky() -> void:
 	m.position = Vector3(0, 0, -600)
 	var sm: ShaderMaterial = ShaderMaterial.new()
 	var sh: Shader = Shader.new()
-	sh.code = SKY_SHADER.replace("SKY_N", str(SKY_ROWS.size())).replace("EDGE_L_V", _vec3_arr(EDGE_L)).replace("EDGE_R_V", _vec3_arr(EDGE_R)).replace("EDGE_ROWS_V", _float_arr(EDGE_ROWS)).replace("GLOW_W", GLOW_W).replace("GLOW_A", GLOW_A)
+	sh.code = SKY_SHADER.replace("GN", str(GROUND_ROWS.size())).replace("SKY_N", str(SKY_ROWS.size())).replace("EDGE_L_V", _vec3_arr(EDGE_L)).replace("EDGE_R_V", _vec3_arr(EDGE_R)).replace("EDGE_ROWS_V", _float_arr(EDGE_ROWS)).replace("GLOW_W", GLOW_W).replace("GLOW_A", GLOW_A)
 	sm.shader = sh
 	var stops: PackedVector3Array = PackedVector3Array()
 	var rows: PackedFloat32Array = PackedFloat32Array()
@@ -222,11 +223,9 @@ func _sky() -> void:
 		rows.append(float(SKY_ROWS[i]))
 	sm.set_shader_parameter("stops", stops)
 	sm.set_shader_parameter("rows", rows)
-	sm.set_shader_parameter("eye_y", (200.0 - EYE_ROW) * PX)
 	var g: Color = col(SUN_GLOW)
 	sm.set_shader_parameter("glow_col", Vector3(g.r, g.g, g.b))
-	var h: Color = col(GROUND_COLS[0])
-	sm.set_shader_parameter("haze", Vector3(h.r, h.g, h.b))
+	_ground_stops(sm)
 	m.material_override = sm
 	add_child(m)
 
@@ -244,6 +243,13 @@ func _ground() -> void:
 	var gl: Color = col(SUN_GLOW)
 	sh.code = GROUND_SHADER.replace("GLOW_RGB", "vec3(%f, %f, %f)" % [gl.r, gl.g, gl.b]).replace("GN", str(GROUND_ROWS.size())).replace("RELIEF", RELIEF).replace("WARP", WARP)
 	sm.shader = sh
+	_ground_stops(sm)
+	m.material_override = sm
+	m.custom_aabb = p.get_aabb().grow(1.0)
+	add_child(m)
+
+
+func _ground_stops(sm: ShaderMaterial) -> void:
 	var gc: PackedVector3Array = PackedVector3Array()
 	var gr: PackedFloat32Array = PackedFloat32Array()
 	for i: int in GROUND_ROWS.size():
@@ -253,9 +259,6 @@ func _ground() -> void:
 	sm.set_shader_parameter("g_cols", gc)
 	sm.set_shader_parameter("g_rows", gr)
 	sm.set_shader_parameter("eye_y", (200.0 - EYE_ROW) * PX)
-	m.material_override = sm
-	m.custom_aabb = p.get_aabb().grow(1.0)
-	add_child(m)
 
 
 ## Cheap dust: 36 CPU particles drifting just above the floor across the field and beyond (sand tone).
@@ -301,6 +304,7 @@ static func floor_point(px: float, row: float) -> Array:
 ## The two spiked-chain ropes in the bottom corners (screen (47,158)->(0,200) and mirrored); they keep
 ## running outwards past the field so the lateral extension shows the same chain going on.
 func _chains() -> void:
+	const BEADS := 28
 	var cd: Color = col(CHAIN_DARK)
 	var sh: Shader = Shader.new() # toon sprite look: dark rim, 2 body tones, white highlight dot
 	sh.code = CHAIN_SHADER
@@ -311,7 +315,8 @@ func _chains() -> void:
 	mesh.radial_segments = 14
 	mesh.rings = 8
 	for side: int in 2:
-		for i: int in 28: # past the lower edge even at 0.6 zoom
+		var first: Vector3
+		for i: int in BEADS: # past the lower edge even at 0.6 zoom
 			var t: float = float(i) / 9.0 # 0..1 = visible part, beyond = outside the 320 frame
 			var px: float = 47.0 - 47.0 * t * 1.0
 			var row: float = 158.0 + 42.0 * t
@@ -328,6 +333,18 @@ func _chains() -> void:
 			mi.position = Vector3(pos.x, FLOOR_Y + r * 0.45, pos.z)
 			mi.scale = Vector3.ONE * r * 2.0
 			add_child(mi)
+			if i == 0:
+				first = mi.position
+			elif i == BEADS - 1:
+				# The beads separate in projection on the far side of a pan.
+				var cable := MeshInstance3D.new()
+				var core := BoxMesh.new()
+				core.size = Vector3(0.10, 0.10, first.distance_to(mi.position))
+				cable.mesh = core
+				cable.material_override = smat
+				cable.position = (first + mi.position) * 0.5
+				add_child(cable)
+				cable.look_at(first)
 
 
 ## Dev: ArenaView3D.GUIDE_RECTS as cyan unshaded boxes ON the play plane (z = 0); overlaid on the 2D
