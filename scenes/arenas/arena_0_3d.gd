@@ -83,8 +83,8 @@ float stone(float u, float v, float seed) {
 	float bi = floor(xo / bw);
 	float xx = fract(xo / bw);
 	float f = 0.96 + 0.08 * hash(vec2(bi, ci) + seed);
-	float hj = smoothstep(0.0, 0.03, yy) * smoothstep(1.0, 0.97, yy);
-	float vj = smoothstep(0.0, 0.015, xx) * smoothstep(1.0, 0.985, xx);
+	float hj = smoothstep(0.0, 0.03, min(yy, 1.0 - yy));
+	float vj = smoothstep(0.0, 0.015, min(xx, 1.0 - xx));
 	f *= mix(0.80, 1.0, hj) * mix(0.82, 1.0, vj);
 	f *= 1.0 + 0.06 * smoothstep(0.0, 0.06, yy) * (1.0 - smoothstep(0.06, 0.12, yy)); // lit lower lip of the course above
 	// grain: long horizontal streaks, dark veins, a few dark stains (original marble blocks)
@@ -110,7 +110,9 @@ float gallery(vec2 p, float seed, inout vec3 tint) {
 void fragment() {
 	float s = DIST_K / (DIST_K - wpos.z);
 	float row = 200.0 - (eye_y + (wpos.y - eye_y) * s) / 0.05;
-	vec3 c = tone(min(row, row_max));
+	// Don't project the ceiling's teal light onto foreground masonry on wide pans.
+	float light_row = ARMODE == 3 && wpos.z > 0.0 ? 200.0 - wpos.y / 0.05 : row;
+	vec3 c = tone(min(light_row, row_max));
 	float f = 1.0;
 	vec3 tint = vec3(1.0);
 	if (ARMODE == 0) { // ceiling: teal grid + moving caustic streaks; corner patches shimmer A/B (BK anim 0)
@@ -119,7 +121,9 @@ void fragment() {
 		float ln = 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.05, min(fg.x, fg.y))) * 1.0;
 		f *= ln;
 		float col = 160.0 + wpos.x * s / 0.05;
-		float patch = max(step(col, 83.0) * step(row, 18.0), step(250.0, col) * step(row, 23.0));
+		float left = (1.0 - smoothstep(73.0, 93.0, col)) * (1.0 - smoothstep(13.0, 23.0, row));
+		float right = smoothstep(240.0, 260.0, col) * (1.0 - smoothstep(18.0, 28.0, row));
+		float patch = max(left, right);
 		float ph = mix(0.0, mod(floor(TIME * 3.0), 2.0) * 0.35, patch);
 		float st = fbm(vec2(wpos.x * 0.22 + TIME * 0.05 + ph * 1.7, wpos.z * 1.8 + ph * 0.9));
 		f *= 1.0 + 0.35 * (smoothstep(0.52, 0.68, st) - 0.2);
@@ -128,16 +132,11 @@ void fragment() {
 	} else if (ARMODE == 2) { // back wall: stone courses
 		f *= stone(wpos.x, wpos.y, 0.0);
 	} else if (ARMODE == 3) { // side fin: courses along z, gallery cells above the wall
-		float u = wpos.z * 1.0;
 		if (wpos.y > 7.79) {
 			f *= gallery(vec2(wpos.z, wpos.y), 5.0, tint);
 		} else {
-			f *= stone(u * (1.0 + 0.0 * side), wpos.y, 2.0 + side);
+			f *= stone(wpos.z, wpos.y, 2.0 + side);
 		}
-	} else { // floor: flat blue with faint 4 m tile joints
-		vec2 g = wpos.xz / 4.0;
-		vec2 fg = fract(g);
-		f *= 1.0 - 0.05 * (1.0 - smoothstep(0.0, 0.02, min(fg.x, fg.y)));
 	}
 	ALBEDO = clamp(c * tint * f * gain * (1.0 + gain_slope * (row - 100.0) / 100.0), 0.0, 1.0);
 }
@@ -275,13 +274,12 @@ func _fins() -> void:
 		_quad(Vector3(x, FLOOR_Y, FIN_NEAR_Z), Vector3(x, FLOOR_Y, BACK_Z), Vector3(x, y_back, BACK_Z), Vector3(x, y_near, FIN_NEAR_Z), mr)
 
 
-## Ceiling lamp banks: two clusters of white oval lights per side on the gallery wall (mirrored), slightly in
-## front of the wall, with a slow brightness flicker.
+## Suspend both banks inside the side walls so outer bulbs aren't buried during pans.
 func _lamps() -> void:
 	var sh: Shader = Shader.new()
 	sh.code = LAMP_SHADER
-	var z: float = BACK_Z + 0.05
-	var s: float = plane_scale(BACK_Z)
+	var z: float = -9.0
+	var s: float = plane_scale(z)
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2(4.2 * PX / s, 2.7 * PX / s)
 	for side: int in 2:
@@ -295,7 +293,7 @@ func _lamps() -> void:
 			sm.shader = sh
 			sm.set_shader_parameter("phase", float(i) * 1.7 + float(side))
 			mi.material_override = sm
-			mi.position = Vector3((float(p[0]) - 160.0) * PX / s, y_at_row(float(p[1]), BACK_Z), z)
+			mi.position = Vector3((float(p[0]) - 160.0) * PX / s, y_at_row(float(p[1]), z), z)
 			add_child(mi)
 
 

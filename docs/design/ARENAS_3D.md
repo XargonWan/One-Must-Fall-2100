@@ -166,7 +166,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 | id | state |
 |----|-------|
 | 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
-| 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
+| 0  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides 0.00 px, nine region means within 3/255 per channel. See Arena 0 below. |
 | 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
 | 2  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_2_3d.tscn/.gd`; 12 of 13 region means within 6/255 per channel (worst 5.9), one listed exception (right edge, worst 7.4), table `data/arenas/arena2_region_colours.json`, element list + differences in "Arena 2" below. 7 guides 0.00 px. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
@@ -256,15 +256,31 @@ perspective box cannot reproduce, so the 3D room uses vertical corners at x 43 /
 - Camera: same frustum rig as arena 4 with the eye at the room's vanishing row 151.4 (derived from the back wall rows 72 / 180 at depth
   -14 m, plane scale 0.741). Guides: 7 / 7 at 0.00 px, default frame.
 - Depth layers: back wall + gallery plane z = -14 m; side-wall fins at x = +-8 m (and +-24, +-40: the hall repeats every 16 m) from
-  the back wall to z = +30 m with a top edge sloping towards the camera (the side cove); flat ceiling grid at y 10.7 m;
-  floor plane at 0.5 m from z = -14 to +38 m; 36 lamp ovals on the gallery wall (just in front of it, z = -13.95).
+  the back wall to z = +39 m with a top edge sloping towards the camera (the side cove); flat ceiling grid at y 10.7 m;
+  floor plane at 0.5 m from z = -14 to +38 m; 36 lamp ovals suspended at z = -9 m.
 - Colour: each surface reads a hex table (row means of the original, every 2-3 rows) at the row the point has on the default frame, times
   procedural zero-mean stone detail (courses, running-bond joints, grain, veins, stains), grid lines and crowd cells; per-surface
   gains tuned against the measurement (wall gain drifts 0.99 -> 1.07 over the rows, ceiling 1.06, gallery 1.07, side 1.03).
 - Animation: ceiling water streaks drift slowly, the two corner patches flip A/B 3 times a second (BK anim 0), lamps flicker +-3%.
 - No original pixel is stored: shapes, shaders and hex numbers only.
 
-### Arena 0 measured colours (default frame 1280x800, no HUD, hex = region mean)
+### Arena 0 technical pass
+
+The outer lamps intersected the side walls. Both banks now fit inside the room and move separately from
+the gallery on pans. Beyond z = 0 the side lighting follows world height rather than projected row:
+the teal ceiling band no longer runs across foreground stone. The ceiling shimmer masks have feathered
+edges, course joints use ordered smoothstep bounds and the floor no longer has grid lines.
+Shared camera and playfield unchanged; seven guides at 1280×800 zoom 1 had zero measured offset.
+
+Desktop arena-only viewport: 3840×1080 at 1, 2560×1080 at .72 and 5760×1080 at .6; no exposed
+edges seen. Scripted feet drove DynCamera at 2560×720 through x 160 → 45 → 275 → 45 (settled zoom
+1.25). No pixels with all channels below 5 in the three wide views or 48 pan samples. Not a match
+or phone performance test. Fighter-free 1280×800 maximum absolute channel differences /255 from
+`arena0_region_colours.json` hex2d using the masks below (lamps: all channels >220): ceiling 2.91,
+gallery 1.94, wall 1.38 / 0.96 / 0.98, floor 0.95, sides 0.50 / 0.53, lamps 2.33. Row errors and
+animation timing below are historical, not remeasured.
+
+### Arena 0 measured colours before the technical pass (default frame 1280x800, no HUD, hex = region mean)
 
 | region (logical rows / columns) | 2D original | 3D | delta R/G/B |
 |---|---|---|---|
@@ -291,8 +307,8 @@ Still different from the original (honest list):
 - Corner lines are vertical, the original's slant outwards; the side walls' top (cove) edge reaches row 15 at x = 0, the original's row ~48 at the gallery edge.
 - Marble grain, veins and stains are procedural noise, not the painted blocks: block-by-block luminance differs (row profile 5.8/255 on clean columns).
 - Gallery spectators are random 0.12 m cells, not the painted pattern; the lamps' sizes are within 15% of the original's bright area (2957 vs 2880 px).
-- The wall foot (row 179-180) is about 1 row off (max row error 46/255 on that single row); no rivet dots; floor tile joints are an invention (faint 4 m grid).
-- Corner-patch shimmer is a hard A/B flip of the noise phase (3 Hz) like the BK anim; in the wide frame the patch rectangles are visible as steps in the ceiling streaks.
+- The wall foot (row 179-180) is about 1 row off (max row error 46/255 on that single row); no rivet dots.
+- Corner-patch shimmer still switches noise phase at 3 Hz; only the spatial transition was softened.
 - Lateral extension is an invention (owner brief): fins every 16 m, the room continues; the original has nothing outside x 0-320.
 
 ## Arena 1 (dark tunnel)
