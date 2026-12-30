@@ -1,0 +1,43 @@
+# Jaguar animation audit vs original AF sprites
+
+Method: every frame of every Jaguar move in `data/hars/jaguar/poses.json` rendered with
+`render_pose3d_batch.py` (yaw 45, sprite-box framing) and compared with `tools/comparison/anim_sheet.py`
+(sprite | model | 55% blend | diff: yellow both, red sprite only, green model only). Sheets contain original art
+and stay local (`~/.hermes/cache/scratch/jag_anim/s0/m<N>.png`). IoU is a guide only: the baseline for a correct
+3/4 pose on this model is ~0.65-0.80 (perspective/pre-render differences); verdicts below are by eye.
+
+Moves 7, 8, 12, 13, 14, 37, 38, 55, 56, 57 are effect objects (burning oil, block scrape, scrap/bolt/screw,
+laser hit, laser beam, blasts), drawn by HarFx (`data/hars/effects.json` objects), not HAR body poses: n/a.
+Moves sharing one sprite set: 15/16/17 (leap), 18/19, 22/39, 25/26/28.
+
+## Audit before fixes (poses at d0bda78)
+
+| move | what | mean IoU | verdict | wrong frames + why |
+|---|---|---|---|---|
+| 1 | jump | 0.63 | partly wrong | f1 legs too straight/arm low; f5-f6 tuck: body lying too flat, trailing leg missing (red) |
+| 2 | stand up | 0.63 | ok-ish | f0-f1 lying, legs offset; acceptable |
+| 3 | stunned | 0.70 | ok | |
+| 4 | crouch | 0.73 | ok | |
+| 5 | stand block | 0.73 | ok | |
+| 6 | crouch block | 0.69 | ok | |
+| 9 | damage / knockdown | 0.62 | partly wrong | f13 lying body offset; f16 leaning, arm missing; f19-f20 sitting up: body crumpled, head low; f23 bounce: body shape wrong, legs/arm missing |
+| 10 | walk | 0.72 | ok | near shoulder slightly flared (model wider), minor |
+| 11 | idle | 0.74 | ok | (hand-traced earlier) |
+| 15/16/17 | jaguar leap (P63/P6321) | 0.48 | WRONG | f0 crouch facing camera, sprite crouches in profile; f1-f5 horizontal dive: model crumpled/kneeling, legs not trailing, arms not reaching forward |
+| 18/19 | low kicks | 0.70 | ok | |
+| 20 | P6 hard punch/uppercut | 0.59 | partly wrong | f2 arm not raised enough; f3-f4 bent-forward lunge: torso folded, legs collapsed |
+| 21 | concussion cannon (P41) | 0.55 | partly wrong | f1-f2 arms and legs offset, torso turned; head must keep aiming forward |
+| 22/39 | overhead throw / leap kick | 0.59 | ok-ish | f5 lying flat: legs/arms offset |
+| 23 | P3 punch | 0.71 | ok | |
+| 24 | K4 kick | 0.63 | partly wrong | f3 high kick: kicking leg short/low, arm missing |
+| 25/26/28 | scrap / destruction | 0.73 | ok-ish | f2-f3 hunched turn: arms/legs offset |
+| 27 | P4 punch | 0.69 | ok | |
+| 30 | P2 crouch punch | 0.57 | partly wrong | f1 legs folded wrong, arm short |
+| 32 | P1 lunge punch | 0.64 | partly wrong | f1 deep lunge: body too compact, back leg missing |
+| 33 | K1 sweep | 0.68 | ok | |
+| 41 | K kick | 0.64 | partly wrong | f3 extended kick: leg below the sprite's leg, raised arm missing |
+| 42 | P punch | 0.67 | ok-ish | f3 punching arm low by ~2 px |
+| 43 | K jump kick | 0.55 | partly wrong | f1 kick legs spread wrong |
+| 44 | P jump punch | 0.59 | WRONG | f1 body curled offset; f2 torso flipped (chest up, limbs splayed) |
+| 48 | victory | 0.76 | ok | |
+| 49 | defeat | 0.57 | partly wrong | f0 lying body offset, f4 offset |
