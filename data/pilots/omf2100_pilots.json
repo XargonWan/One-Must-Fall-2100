@@ -1,5 +1,5 @@
 {
-  "_comment": "OMF:2100 playable pilots added after the 10 original melee pilots. Ids continue after KREISSACK (10). Stats, colours, default HAR and bios are PROVISIONAL placeholders (balanced around the originals' totals ~30-35; synths (P5/P6, Rekku/Zero/Rei) get slightly higher agility). Bios: TODO story (see docs/story/CHARACTERS.md). ai_profile = original pilot id whose AiController personality is reused. Ids 11-14 = P1-P4, 18-19 = P5/P6 (synth player pilots), 20-23 = canon characters Nick/Annabelle/Marcus/Maya (old P1-P4 art, bios from the owner), 15-17 = story synths. tournament_only = Tournament photo pilots (P1-P6): kept for the Tournament photo select, not in the melee/versus roster. Id 24 = Imani (Emirati pilot, takes the old 'Dr. Lynn Yarr' opponent slot of the TRNs; Lynn is the mechanic only).",
+  "_comment": "OMF:2100 playable pilots added after the 10 original melee pilots. Ids continue after KREISSACK (10). Stats, colours, default HAR and bios are PROVISIONAL placeholders (balanced around the originals' totals ~30-35; synths (P5/P6, Rekku/Zero/Rei) get slightly higher agility). Bios: TODO story (see docs/story/CHARACTERS.md). ai_profile = original pilot id whose AiController personality is reused. Ids 11-14 = P1-P4, 18-19 = P5/P6 (synth player pilots), 20-23 = canon characters Nick/Annabelle/Marcus/Maya (old P1-P4 art, bios from the owner), 15-17 = story synths. tournament_only = Tournament photo pilots (P1-P6): kept for the Tournament photo select, not in the melee/versus roster. Id 26 = Akari (opponent_only: Nara Open + Katushai opponent, not selectable, portrait 'vs' only). Id 24 = Imani (Emirati pilot, takes the old 'Dr. Lynn Yarr' opponent slot of the TRNs; Lynn is the mechanic only).",
   "pilots": [
     {
       "id": 11,
@@ -262,6 +262,25 @@
       "provisional": true,
       "arcade_only": true,
       "bio": "PLACEHOLDER final arcade opponent standing in for Major Kreissack until the story is written. (Provisional - TODO story)"
+    },
+    {
+      "id": 26,
+      "name": "Akari",
+      "slug": "akari",
+      "power": 9,
+      "agility": 9,
+      "endurance": 7,
+      "colors": [
+        1,
+        9,
+        12
+      ],
+      "har": 3,
+      "ai_profile": 2,
+      "provisional": true,
+      "bio": "Young Nara pilot in a crimson sailor uniform and red hair bows. Playful, sharp-tongued and never as harmless as she looks.",
+      "tournament_only": true,
+      "opponent_only": true
     }
   ]
 }

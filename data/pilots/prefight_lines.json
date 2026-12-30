@@ -247,6 +247,16 @@
         "You picked the wrong champion to challenge."
       ]
     },
+    "akari": {
+      "taunts": [
+        "Nara is my city. I'm not losing in front of it.",
+        "Don't blink. I'm faster than I look."
+      ],
+      "replies": [
+        "Keep smiling. I'll still win.",
+        "You came all this way to lose, huh?"
+      ]
+    },
     "rekku": {
       "taunts": [
         "Ooh, a new opponent! What does losing feel like for you?",

@@ -312,12 +312,19 @@ def main() -> None:
     DST.mkdir(parents=True, exist_ok=True)
     import sys
     only = set(a for a in sys.argv[1:] if not a.startswith("--"))  # optional: kinds to rebuild (e.g. hd cell); default = all
+    # --pilot=jacob,akari rebuilds only those slugs (other pilots' crops are left untouched)
+    pilots = set(",".join(a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--pilot=")).split(",")) - {""}
     for old in DST.glob("*.png"):
+        if pilots and old.stem.rsplit("_", 1)[0] not in pilots:
+            continue
         if not only or old.stem.rsplit("_", 1)[-1] in only:
             old.unlink()
     overrides = json.loads(OVERRIDES.read_text()) if OVERRIDES.exists() else {}
-    roster = ORIGINAL_SLUGS | {p["slug"] for p in json.loads((ROOT / "data/pilots/omf2100_pilots.json").read_text())["pilots"]}
+    roster = ORIGINAL_SLUGS | {p["slug"] for p in json.loads((ROOT / "data/pilots/omf2100_pilots.json").read_text())["pilots"]
+                               if not p.get("opponent_only")}  # opponent_only (Akari): 'vs' crop only, like the TRN opponents
     for f in sorted(p for p in SRC.glob("*.png") if not p.name.startswith("_")):  # _guide.png = drawing overlay
+        if pilots and slug(f.stem) not in pilots:
+            continue
         raw = Image.open(f).convert("RGBA")
         colour = backdrop_colour(raw)
         img = remove_solid_background(raw)

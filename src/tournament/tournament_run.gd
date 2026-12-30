@@ -175,8 +175,69 @@ static func list_tournaments() -> Array:
 		for e: Dictionary in t.enemies:
 			if rename.has(String(e.name)):
 				e.name = String(rename[String(e.name)])
+		_apply_edits(t, ct, trn_cache)
+		for e: Dictionary in t.enemies:
+			_apply_identity(e, c.get("identity", {}))
 		out.append(t)
 	return out
+
+
+## OMF:2100 pilots keep one HAR, paint and gender in every tournament they appear in
+## (circuit `identity`: name -> {har_id, colors [c1,c2,c3], female}); stats stay per tournament.
+static func _apply_identity(e: Dictionary, identity: Dictionary) -> void:
+	var id: Dictionary = identity.get(String(e.name), {})
+	if id.is_empty():
+		return
+	e.har_id = int(id.har_id)
+	var cols: Array = id.colors
+	e.color_1 = int(cols[0])
+	e.color_2 = int(cols[1])
+	e.color_3 = int(cols[2])
+	if id.has("female"):
+		e.female = bool(id.female)
+
+
+## Per-tournament `edits` (circuit json): [{name, stats [power, agility, endurance], after, template}].
+## An existing opponent gets the new stats and, with `after`, moves behind that opponent (2097
+## logic: a champion of one tournament reappears in the others at a rank that fits his stats).
+## A new pilot is cloned from `template` ({from TRN, name, scale}, like the `opponents` entries)
+## and inserted behind `after`. Rank = list position, so the stats decide where each one goes.
+static func _apply_edits(t: Dictionary, ct: Dictionary, trn_cache: Dictionary) -> void:
+	var edits: Array = ct.get("edits", [])
+	if edits.is_empty():
+		return
+	var en: Array = t.enemies
+	for ed: Dictionary in edits:
+		var nm: String = String(ed.name)
+		var e: Dictionary = {}
+		for i: int in en.size():
+			if String(en[i].name) == nm:
+				e = en[i]
+				if ed.has("after"):
+					en.remove_at(i)
+				break
+		if e.is_empty():
+			var tp: Dictionary = ed.template
+			for src: Dictionary in (trn_cache.get(String(tp.from), {}) as Dictionary).get("enemies", []):
+				if String(src.name) == String(tp.name):
+					e = _scaled_enemy(src, float(tp.get("scale", 1.0)))
+					break
+			e.name = nm
+		if ed.has("stats"):
+			e.power = int(ed.stats[0])
+			e.agility = int(ed.stats[1])
+			e.endurance_level = int(ed.stats[2])
+		if ed.has("after"):
+			var at: int = en.size() - 1
+			for i: int in en.size():
+				if String(en[i].name) == String(ed.after):
+					at = i
+					break
+			en.insert(at + 1, e)
+		elif not en.has(e):
+			en.append(e)
+	t.enemies = en
+	t.enemy_count = en.size()
 
 
 ## mechlab_tick DASHBOARD_SELECT_TOURNAMENT + sd_chr_from_trn()
@@ -680,6 +741,8 @@ static func from_slim(s: Dictionary) -> Dictionary:
 	c2.pilot = p
 	var en: Array = static_enemies(trn)
 	var prog: Array = s.get("enemies", [])
+	if prog.size() != en.size():
+		prog = [] # the opponent list changed since the save (pilots added): progress is by index, start fresh
 	for i: int in mini(en.size(), prog.size()):
 		(en[i] as Dictionary).merge(prog[i], true)
 	c2.enemies = en

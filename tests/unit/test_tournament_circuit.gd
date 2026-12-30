@@ -22,7 +22,14 @@ func test_circuit_data_has_six_tournaments_in_order() -> void:
 		else:
 			assert_eq(String(t.id), "war_invitational", "only WAR uses the original logo fallback")
 		if t.opponents is Array:
-			assert_eq((t.opponents as Array).size(), int(t.competitors), "opponent list " + String(t.name))
+			var listed: Dictionary = {}
+			for o: Dictionary in t.opponents:
+				listed[String(o.get("as", o.name))] = true
+			var added: int = 0 # OMF:2100 pilots inserted by `edits` (template = new opponent)
+			for ed: Dictionary in t.get("edits", []):
+				if ed.has("template") and not listed.has(String(ed.name)):
+					added += 1
+			assert_eq((t.opponents as Array).size() + added, int(t.competitors), "opponent list " + String(t.name))
 	assert_eq(int(ts[0].fee), 0, "Nara Open is free")
 
 

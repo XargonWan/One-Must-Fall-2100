@@ -1,7 +1,11 @@
 {
-  "_comment": "OMF:2100 Tournament Mode circuit, in the owner's order (art_source/Tournaments/Ordine dei campionati.txt). Read by TournamentRun.list_tournaments(). 'trn' = original TRN that supplies arena BK, photo PIC, palette, logo box, description layout and end texts (git-ignored original data). opponents = 'trn' keeps that TRN's enemy list, otherwise a list of {from, name, as?, scale} built from original TRN pilots with power/agility/endurance, HAR upgrades, money and winnings multiplied by scale (Nara Open / Desert Storm lists are PROVISIONAL, beginner/intermediate). 'competitors' = ranked opponents (secret ones not counted). fee in k$ (registration fee), winnings_multiplier like the TRN header, difficulty 1..6 with its label. rename: original opponents replaced by OMF:2100 pilots in every list (Dr. Lynn Yarr is the mechanic now, her pilot slot goes to Imani). logo = res path of the owner banner (tools/conversion/build_tournament_art.py), empty = original TRN logo fallback (WAR Invitational has no new logo yet).",
+  "_comment": "OMF:2100 Tournament Mode circuit, in the owner's order (art_source/Tournaments/Ordine dei campionati.txt). Read by TournamentRun.list_tournaments(). 'trn' = original TRN that supplies arena BK, photo PIC, palette, logo box, description layout and end texts (git-ignored original data). opponents = 'trn' keeps that TRN's enemy list, otherwise a list of {from, name, as?, scale} built from original TRN pilots with power/agility/endurance, HAR upgrades, money and winnings multiplied by scale (Nara Open / Desert Storm lists are PROVISIONAL, beginner/intermediate). 'competitors' = ranked opponents (secret ones not counted). fee in k$ (registration fee), winnings_multiplier like the TRN header, difficulty 1..6 with its label. rename: original opponents replaced by OMF:2100 pilots in every list (Dr. Lynn Yarr is the mechanic now, her pilot slot goes to Imani). logo = res path of the owner banner (tools/conversion/build_tournament_art.py), empty = original TRN logo fallback (WAR Invitational has no new logo yet). identity = per-pilot HAR/colours/gender kept in every tournament. edits (per tournament) = stats and ranks of OMF:2100 pilots: Imani is the Desert Storm champion (rank 1, highest total) and reappears in the higher tournaments with growing stats; Akari is a mid-rank newcomer in Nara Open and Katushai (docs/design/TOURNAMENT_ROSTER.md).",
   "rename": {
     "Dr. Lynn Yarr": "Imani"
+  },
+  "identity": {
+    "Imani": {"har_id": 8, "colors": [12, 7, 2], "female": true},
+    "Akari": {"har_id": 3, "colors": [1, 9, 12], "female": true}
   },
   "tournaments": [
     {
@@ -14,9 +18,12 @@
       "fee": 0,
       "winnings": "LOW",
       "winnings_multiplier": 0.5,
-      "competitors": 6,
+      "competitors": 7,
       "difficulty": 1,
       "difficulty_label": "BEGINNER",
+      "edits": [
+        {"name": "Akari", "stats": [3, 3, 2], "after": "Milano", "template": {"from": "NORTH_AM.TRN", "name": "Milano", "scale": 0.5}}
+      ],
       "opponents": [
         {"from": "NORTH_AM.TRN", "name": "Jack", "scale": 0.6},
         {"from": "NORTH_AM.TRN", "name": "Shirro", "scale": 0.6},
@@ -39,6 +46,9 @@
       "competitors": 8,
       "difficulty": 2,
       "difficulty_label": "NOVICE",
+      "edits": [
+        {"name": "Imani", "stats": [8, 11, 6]}
+      ],
       "opponents": [
         {"from": "NORTH_AM.TRN", "name": "Dr. Lynn Yarr", "as": "Imani", "scale": 1.0},
         {"from": "NORTH_AM.TRN", "name": "Ibrahim", "scale": 0.85},
@@ -63,6 +73,9 @@
       "competitors": 10,
       "difficulty": 3,
       "difficulty_label": "INTERMEDIATE",
+      "edits": [
+        {"name": "Imani", "stats": [7, 13, 6], "after": "Crystal"}
+      ],
       "opponents": "trn"
     },
     {
@@ -75,9 +88,13 @@
       "fee": 3000,
       "winnings": "GOOD",
       "winnings_multiplier": 1.0,
-      "competitors": 11,
+      "competitors": 13,
       "difficulty": 4,
       "difficulty_label": "SKILLED",
+      "edits": [
+        {"name": "Akari", "stats": [9, 9, 7], "after": "Marissa", "template": {"from": "KATUSHAI.TRN", "name": "Ariel", "scale": 1.0}},
+        {"name": "Imani", "stats": [8, 13, 7], "after": "Ariel", "template": {"from": "KATUSHAI.TRN", "name": "Ariel", "scale": 1.0}}
+      ],
       "opponents": "trn"
     },
     {
@@ -90,9 +107,12 @@
       "fee": 5000,
       "winnings": "EXCELLENT",
       "winnings_multiplier": 1.12,
-      "competitors": 11,
+      "competitors": 12,
       "difficulty": 5,
       "difficulty_label": "ADVANCED",
+      "edits": [
+        {"name": "Imani", "stats": [9, 14, 7], "after": "Milano", "template": {"from": "NORTH_AM.TRN", "name": "Dr. Lynn Yarr", "scale": 1.0}}
+      ],
       "opponents": "trn"
     },
     {
