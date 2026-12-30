@@ -165,14 +165,26 @@ func start_install(path: String) -> String:
 	print("[updater] android: copied %d of %d bytes" % [done, total])
 	if done != total:
 		return "copy incomplete (%d of %d bytes)" % [done, total]
-	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new("android.intent.action.VIEW")
-	if intent == null:
-		return "cannot build the install intent " + _exc()
-	intent.setDataAndType(uri, MIME_APK)
-	intent.addFlags(FLAG_GRANT_READ | FLAG_NEW_TASK)
-	ctx.startActivity(intent)
-	print("[updater] android: install intent fired")
-	return _exc()
+	# Same lesson as the settings intent: no-arg constructor + setAction (the String constructor is ambiguous in
+	# the JNI wrapper and can yield an action-less intent that startActivity rejects without a visible error),
+	# started from the activity. VIEW first, then INSTALL_PACKAGE; both carry the content:// grant.
+	var errs: PackedStringArray = []
+	for action in ["android.intent.action.VIEW", "android.intent.action.INSTALL_PACKAGE"]:
+		var who: Object = _launcher()
+		var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new()
+		if who == null or intent == null:
+			errs.append("cannot build the install intent " + _exc())
+			continue
+		intent.setAction(action)
+		intent.setDataAndType(uri, MIME_APK)
+		intent.addFlags(FLAG_GRANT_READ | FLAG_NEW_TASK)
+		who.startActivity(intent)
+		var ex: String = _exc()
+		print("[updater] android: install intent %s -> %s" % [action, "fired" if ex == "" else ex])
+		if ex == "":
+			return ""
+		errs.append(ex)
+	return " | ".join(errs)
 
 
 ## Opens the system Downloads app so the player can tap the APK by hand.
