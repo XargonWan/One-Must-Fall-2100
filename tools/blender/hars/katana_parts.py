@@ -286,8 +286,8 @@ add("forearm", "forearm", loft("y", [
 ], S), both=True)
 # thin pin joints (T), 4 px long, overlapping BOTH limb parts by 2.25 px: elbow (upper arm ends col 24.5, forearm
 # starts col 25.5, pin cols 22.75-26.75) and wrist (forearm ends col 9, hand box cols 9-11, pin cols 8.2-12.2)
-add("elbow_pin", "forearm", joint((0.0, FC(24.75), FR(19.5)), 4.0, "y", T, hl=2.0), both=True)
-add("wrist_pin", "hand", joint((0.0, FC(10.2), FR(20.0)), 3.2, "y", T, hl=2.0), both=True)
+add("elbow_pin", "forearm", joint((0.0, FC(24.75), FR(19.5)), 4.0, "y", S, hl=2.0), both=True)
+add("wrist_pin", "hand", joint((0.0, FC(10.2), FR(20.0)), 3.2, "y", S, hl=2.0), both=True)
 # hand guard (T): cols 9-11 rows 17-22
 add("hand", "hand", box((-2.0, FC(9.2), FR(21.6)), (2.0, FC(10.8), FR(18.0)), T, chamfer=0.6), both=True)
 # hilt (S): cols 0-9 rows 18-21 through the blade

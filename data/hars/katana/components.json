@@ -127,8 +127,8 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "secondary": 152,
-    "tertiary": 160
+    "secondary": 252,
+    "tertiary": 60
    },
    "material": "katana_arm_r_paint",
    "stats": {}
@@ -175,8 +175,8 @@
     "blade_l"
    ],
    "faces_per_channel": {
-    "secondary": 152,
-    "tertiary": 160
+    "secondary": 252,
+    "tertiary": 60
    },
    "material": "katana_arm_l_paint",
    "stats": {}
