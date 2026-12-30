@@ -51,7 +51,7 @@ Z_HIPJ = FR(51.0)
 Z_KNEE = FR(63.5)
 Z_ANKLE = FR(77.0)
 Z_SOLE = FB(81)
-Y_SHO, Y_ELB, Y_WRI, Y_HAND, Y_LEG = 18.0, 41.0, 54.5, 60.0, 3.8
+Y_SHO, Y_ELB, Y_WRI, Y_HAND, Y_LEG = 18.0, 41.0, 54.5, 60.0, 4.1  # v4: legs 0.3 px wider apart (front diff)
 
 BONES = {
     "pelvis": ((0, 0, FR(55.0)), (0, 0, Z_HIPJ)),
@@ -317,7 +317,7 @@ for _k, _r in enumerate((43.2, 46.0)):  # hip studs (rows 43-44 cols 55/78, side
 _ly, _tx = -Y_LEG - 0.7, 0.4
 # thigh rows 52-63: gold segmented core (all gold from the back, f10 rows 47-59), blue front shell open on a
 # front slot that widens to the knee (f00 rows 53-61 P cols 62-64)
-add("thigh_core", "thigh", ribbed(_tx, _ly, FT(47.5), FB(63.0), 3.6, 3.0, 7), both=True)
+add("thigh_core", "thigh", ribbed(_tx, _ly, FT(47.5), FB(63.0), 4.4, 3.5, 7), both=True)
 
 
 def shell(cx, cy, z0, z1, rx, ry, slot0, slot1, back_deg=98, th=0.65, side=1, n=7):
@@ -333,18 +333,18 @@ def shell(cx, cy, z0, z1, rx, ry, slot0, slot1, back_deg=98, th=0.65, side=1, n=
     return solid(rings, T)
 
 
-add("thigh_shell_o", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 3.7, 3.1, 4, 30, side=-1), both=True)
-add("thigh_shell_i", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 3.7, 3.1, 4, 30, side=1), both=True)
+add("thigh_shell_o", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 4.5, 3.6, 4, 30, back_deg=78, side=-1), both=True)
+add("thigh_shell_i", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 4.5, 3.6, 4, 30, back_deg=78, side=1), both=True)
 add("knee", "shin", tube((_tx + 0.6, _ly, FT(61.3)), (_tx + 0.6, _ly, FB(65.2)),
-                         [(0, 3.0), (0.25, 4.1), (0.7, 4.1), (1, 3.2)], 12, T), both=True)
+                         [(0, 3.4), (0.25, 4.5), (0.7, 4.5), (1, 3.6)], 12, T), both=True)
 # shin rows 65-75: gold segmented greave (gold sides/back), blue pointed front plate (f00 cols 62-63)
 _sx = 0.9
-add("shin_core", "shin", ribbed(_sx, _ly, FB(65.0), FB(75.0), 3.3, 2.9, 6), both=True)
-_gp = [(-1.7, FB(64.5)), (1.7, FB(64.5)), (1.2, FB(70.5)), (0.3, FB(74.8)), (-0.3, FB(74.8)), (-1.2, FB(70.5))]
-add("greave", "shin", solid([[(_sx + 3.05, _ly + y, z) for y, z in _gp], [(_sx + 4.0, _ly + y, z) for y, z in _gp]], T),
+add("shin_core", "shin", ribbed(_sx, _ly, FB(65.0), FB(75.0), 3.9, 3.2, 6), both=True)
+_gp = [(-0.8, FB(64.5)), (0.8, FB(64.5)), (0.7, FB(70.5)), (1.1, FB(74.8)), (-1.1, FB(74.8)), (-0.7, FB(70.5))]  # v4: sprite front T strip 1-2 px, wider at the ankle
+add("greave", "shin", solid([[(_sx + 3.6, _ly + y, z) for y, z in _gp], [(_sx + 4.4, _ly + y, z) for y, z in _gp]], T),
     both=True)
 add("ankle", "foot", tube((_sx, _ly, FT(75.2)), (_sx, _ly, FB(80.0)),
-                          [(0, 3.3), (0.2, 3.7), (0.8, 3.7), (1, 2.8)], 12, T), both=True)
+                          [(0, 3.6), (0.2, 4.0), (0.8, 4.0), (1, 3.1)], 12, T), both=True)
 # feet: a long red cone forward (side rows 78-83 reach col 0) and a heel cone behind (to col 18)
 add("toe_spike", "foot", cone((_sx + 1.5, _ly, FR(79.0)), (XC(0), _ly, FR(81.7)), 1.9, 8, S, sink=2.0), both=True)
 add("toe_spike2", "foot", cone((_sx + 1.0, _ly + 1.3, FR(80.2)), (XC(4.0), _ly + 1.6, FR(82.8)), 1.3, 8, S, sink=1.5),
@@ -358,23 +358,23 @@ _az = FR(17.2) + _AD
 add("upperarm", "upperarm", tube((0, -15.0, _az), (0, -Y_ELB + 0.8, _az), [(0, 3.3), (1, 3.1)], 12, T), both=True)
 # v3: the sprite's gold (P) on the upper arm is NOT a full ring: rows 17-20 under the arm near the elbow (cols 28-36),
 # thinning to the bottom edge (row 20) up to the shoulder (col 45); top of the arm stays blue. Underside half-shell.
-def arm_strip(y0, y1, z, r, a_half0, a_half1, n=9, th=0.45):
+def arm_strip(y0, y1, z, r, a_half0, a_half1, n=9, th=0.45, a_mid=-90):
     rings = []
     for y, ah in ((y0, a_half0), (y1, a_half1)):
         outer, inner = [], []
         for j in range(n):
-            a = math.radians(-90 - ah + 2 * ah * j / (n - 1))  # around -z (under the arm)
+            a = math.radians(a_mid - ah + 2 * ah * j / (n - 1))  # a_mid -90 = under the arm, 0 = front
             outer.append(((r + th) * math.cos(a), y, z + (r + th) * math.sin(a)))
             inner.append((0.0 + (r - 0.6) * math.cos(a), y, z + (r - 0.6) * math.sin(a)))
         rings.append(outer + inner[::-1])
     return solid(rings, P)
 
 
-add("cuff", "upperarm", arm_strip(YC(27.2), YC(36.5), _az, 3.3, 78, 70), both=True)
-add("arm_strip", "upperarm", arm_strip(YC(36.0), YC(45.5), _az, 3.25, 66, 40), both=True)
+# v4: the sprite patch is the FRONT-lower half of the arm at front cols 27-37 only (front view rows 17-20)
+add("cuff", "upperarm", arm_strip(YC(27.2), YC(37.0), _az, 3.3, 62, 62, a_mid=-38), both=True)
 add("elbow", "forearm", tube((0, -Y_ELB + 1.6, _az), (0, -Y_ELB - 1.6, _az),
-                             [(0, 2.6), (0.3, 3.2), (0.7, 3.2), (1, 2.6)], 10, T), both=True)
-add("forearm", "forearm", tube((0, -Y_ELB, _az), (0, -Y_WRI - 0.5, _az), [(0, 2.9), (1, 2.5)], 10, T), both=True)
+                             [(0, 3.0), (0.3, 3.6), (0.7, 3.6), (1, 3.0)], 10, T), both=True)
+add("forearm", "forearm", tube((0, -Y_ELB, _az), (0, -Y_WRI - 0.5, _az), [(0, 3.4), (1, 3.0)], 10, T), both=True)
 # red fins on the forearm: smooth cones pointing back toward the shoulder, up and down (rows 10 / 25, col ~30)
 add("fin_up", "forearm", cone((0, YC(21.5), FR(15.2) + _AD), (0, YC(30.5), FT(10.0) + _AD), 1.35, 8, S, sink=1.0), both=True)
 add("fin_dn", "forearm", cone((0, YC(21.5), FR(19.8) + _AD), (0, YC(30.5), FB(25.0) + _AD), 1.35, 8, S, sink=1.0), both=True)
@@ -385,7 +385,7 @@ add("hand", "hand", tube((0, YC(12.5), _hc[2]), (0, YC(6.5), _hc[2]), [(0, 0.6),
 for _k, _tip in enumerate(((0, YC(0.0), FT(12.0) + _AD), (0, YC(0.5), FB(24.0) + _AD), (0, YC(1.0), FR(17.5) + _AD),
                            (0, YC(11.5), FT(12.6) + _AD), (0, YC(11.5), FB(22.4) + _AD), (4.6, YC(8.0), FR(17.5) + _AD),
                            (-4.6, YC(8.0), FR(17.5) + _AD))):
-    add(f"hspike{_k}", "hand", cone(_hc, _tip, 1.15 if _k < 3 else 0.9, 6, T, sink=0.0), both=True)
+    add(f"hspike{_k}", "hand", cone(_hc, _tip, 1.2 if _k < 3 else 0.95, 6, T, sink=0.0), both=True)
 
 # ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
 from sculpt_clean import loft  # noqa: E402,F811

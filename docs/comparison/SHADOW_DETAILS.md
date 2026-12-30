@@ -131,3 +131,13 @@ sheets or in-game strips. Moves 7, 8, 12-14, 54-57, 65, 67 are effect/clone obje
 clone): IoU there is not a pose metric. CPU match --log-3d-fallbacks: 0. --fx-test 21/44/61/62/64 both facings: clones
 follow; anim 53 object still FX_UNMAPPED (pre-existing). Remaining: fight-sprite limbs are ~1-2 px thicker than the
 model (red margins on legs/forearms in idle/walk diffs); no per-frame overrides were added in this pass.
+
+## v4 paint + limb pass (parent review)
+
+- Legs, side view f05: the thigh is red (P) on its back half widening to the knee, and the shin is almost all red with a
+  1-2 px blue front strip. Shells now stop at 78 deg (red core shows behind); greave narrowed to the sprite strip.
+- Thickness from the sprite: thigh 11 deep x 8 wide (was 8.7 x 7.5), shin 8 deep, knee/ankle +0.3-0.4, forearm
+  r 3.4/3.0 (was 2.9/2.5), elbow +0.4, hand spikes +0.05; legs 0.3 px further apart (Y_LEG 4.1).
+- Arm red: a FRONT-lower patch at front cols 27-37 (rows 17-20), not an underside strip; the shoulder-side strip is gone.
+- The dark navy in the MECHLAB/review renders is lighting in the offline render. In game (melee HAR page, pilots 0/1/3)
+  the T blue is bright and P/S follow each pilot scheme.
