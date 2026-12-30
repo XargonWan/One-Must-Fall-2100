@@ -1,24 +1,31 @@
 {
- "_note": "Shadow limb targets read by eye on the gridded fight sprites (reference/local/hars/1/channels/mMM_fFF.png, sprite px col,row; grid_sprite/grid_diff in the scratch dir). Legs: knee+ankle, arms: elbow+hand. Side by proximity. stretch=true lets the chain reach the hand-drawn longer sprite limbs (pose 'scale').",
- "11:0": {"legs": [{"knee": [30, 58], "ankle": [11, 71], "stretch": true, "fit_knee": true}, {"knee": [73, 56], "ankle": [62, 72], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [63, 37], "hand": [76, 38], "stretch": true, "fit_knee": true}]},
- "11:1": {"legs": [{"knee": [30, 58], "ankle": [10, 71], "stretch": true, "fit_knee": true}, {"knee": [73, 56], "ankle": [62, 72], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [62, 37], "hand": [76, 37], "stretch": true, "fit_knee": true}]},
- "11:2": {"legs": [{"knee": [29, 58], "ankle": [8, 71], "stretch": true, "fit_knee": true}, {"knee": [73, 56], "ankle": [62, 72], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [61, 38], "hand": [75, 36], "stretch": true, "fit_knee": true}]},
- "11:3": {"legs": [{"knee": [29, 58], "ankle": [7, 70], "stretch": true, "fit_knee": true}, {"knee": [73, 55], "ankle": [61, 71], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [61, 36], "hand": [74, 35], "stretch": true, "fit_knee": true}]},
- "11:4": {"legs": [{"knee": [28, 59], "ankle": [6, 68], "stretch": true, "fit_knee": true}, {"knee": [73, 55], "ankle": [60, 71], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [61, 35], "hand": [73, 34], "stretch": true, "fit_knee": true}]},
- "10:0": {"legs": [{"knee": [30, 57], "ankle": [11, 70], "stretch": true, "fit_knee": true}, {"knee": [72, 57], "ankle": [60, 72], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [62, 38], "hand": [76, 38], "stretch": true, "fit_knee": true}]},
- "10:1": {"legs": [{"knee": [28, 63], "ankle": [9, 76], "stretch": true, "fit_knee": true}, {"knee": [62, 58], "ankle": [50, 77], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [54, 38], "hand": [68, 38], "stretch": true, "fit_knee": true}]},
- "10:2": {"legs": [{"knee": [32, 59], "ankle": [17, 81], "stretch": true, "fit_knee": true}, {"knee": [52, 57], "ankle": [38, 79], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [44, 38], "hand": [57, 38], "stretch": true, "fit_knee": true}]},
- "10:3": {"legs": [{"knee": [27, 58], "ankle": [17, 80], "stretch": true, "fit_knee": true}, {"knee": [46, 57], "ankle": [36, 80], "stretch": true, "fit_knee": true}]},
- "10:4": {"legs": [{"knee": [31, 57], "ankle": [9, 71], "stretch": true, "fit_knee": true}, {"knee": [55, 57], "ankle": [45, 76], "stretch": true, "fit_knee": true}]},
- "42:0": {"legs": [{"knee": [28, 59], "ankle": [6, 64], "stretch": true, "fit_knee": true}, {"knee": [57, 57], "ankle": [48, 72], "stretch": true, "fit_knee": true}],
-          "arms": [{"elbow": [58, 38], "hand": [68, 37], "stretch": true, "fit_knee": true}]},
- "42:3": {"legs": [{"knee": [52, 51], "ankle": [76, 60], "stretch": true, "fit_knee": true}, {"knee": [33, 61], "ankle": [24, 79], "stretch": true, "fit_knee": true}]}
+ "_note": "Shadow limb targets read by eye on the gridded fight sprites (reference/local/hars/1/channels/mMM_fFF.png, sprite px col,row; grid_sprite/grid_diff in the scratch dir). Legs: knee+ankle, arms: elbow+hand. Side by proximity. stretch=true lets the chain reach the hand-drawn longer sprite limbs (pose 'scale'). v5 (hip pivot at row 45): kept only the kick extension 42:3 (11:0 scored +0.04 but a lone 1.4-1.5x stretched idle frame pops in the loop); the others read better from trace_pose_3d alone (IoU -0.02..-0.09 with the stretch). v5 (hip pivot at row 45): kept only frames whose override beats the plain trace (11:0, 42:3); the others read better from trace_pose_3d alone (IoU -0.02..-0.09 with the stretch).",
+ "42:3": {
+  "legs": [
+   {
+    "knee": [
+     52,
+     51
+    ],
+    "ankle": [
+     76,
+     60
+    ],
+    "stretch": true,
+    "fit_knee": true
+   },
+   {
+    "knee": [
+     33,
+     61
+    ],
+    "ankle": [
+     24,
+     79
+    ],
+    "stretch": true,
+    "fit_knee": true
+   }
+  ]
+ }
 }

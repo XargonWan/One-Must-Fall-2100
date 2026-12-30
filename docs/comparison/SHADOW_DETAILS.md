@@ -154,3 +154,41 @@ model (red margins on legs/forearms in idle/walk diffs); no per-frame overrides 
   set_bone_pose cannot hold shear either; in-game strips show no visible skew at these angles, but watch it.
 - NOT fixed: 19 (split sweep) and 20 (fall) need a body/root placement the limb IK cannot do (tried, IoU 0.56 -> 0.41,
   reverted); 2, 6, 60 left at the trace result (0.03-0.04 below the v2 library).
+
+## v5 leg-length question: model or scale? (settled: model, hip pivot)
+
+The v4 note said the fight sprites draw the legs ~1.5x longer than the model (hip->ankle 40 px vs 26) and v4 papered
+over it with per-frame `scale` stretch. Measured rows (sprite channel masks, `reference/local`; turntable rows are
+MECHLAB f00/f05, which look down 15 deg, so vertical turntable rows x 1/cos15 x 0.952 = fight px):
+
+| Landmark (row from head top) | MECHLAB f00 (T-pose) | fight idle m11 f0 | fight kick m42 f3 (standing leg) | v4 model | v5 model |
+|---|---|---|---|---|---|
+| helmet rows / width | 0-8 / 14 | 0-7 / 15 | 0-8 / 14 | = MECHLAB | = MECHLAB |
+| shoulder line | 12 | 12 | 12-13 | 12 | 12 |
+| belt (S) | 40-41 | 39-40 | 38-39 | 39-41 | 39-41 |
+| top of the gold thigh strip | 53 (under the hip skirt/flap) | 43-44 (front leg) | 46 | - | - |
+| hip pivot (thigh bone head) | - | ~43 (legs split at 47) | ~43 | 51 | 45 |
+| knee | 62-64 | - | 61-62 | 63.5 | 63.5 |
+| ankle | 75-78 | ~70-71 (bent stance) | 77 | 77 | 77 |
+| total height | 86 (straight) | 78 (wide stance) | 83 | 80 fight px | 80 fight px |
+| hip pivot -> ankle, fight px | - | ~40 (front leg, diagonal) | ~34 + bend | 25.6 | 31.5 |
+
+Verdict: NOT a fight-camera scale issue. Head, shoulder line and belt land on the same rows in MECHLAB and in the fight
+frames (scale 0.952 fight px per hull px, `height_px` 80, is right), and the model already overlays the MECHLAB
+turntable 1:1 (f00/f05 IoU 0.83/0.82). The error was the model's HIP PIVOT: v4 put the thigh head at the crotch
+(row 51) and kept rows 42-52 (hip skirt + V flap) rigid on the pelvis. In the fight sprites that block is the top of
+the legs: the gold thigh strips start at rows 43-46 and the legs split at row 47, so the leg swings from just under the
+belt. Fix (`shadow_parts.py` v5): `Z_HIPJ` row 51 -> 45, thigh core and shells start at row 45, the pelvis V flap
+shortened to row 48.6 (the thigh tops below it now swing with the legs). Leg chain 25.6 -> 31.5 fight px; knee/ankle
+unchanged, so MECHLAB stays 1:1 (f00 0.833 -> 0.831, f05 0.817 -> 0.817, f03 0.832, f10 0.802).
+
+Residual (not a model error): the fight art still draws the legs longer than the standing MECHLAB figure. Idle front
+leg hip (43,42) -> knee (29,57) -> ankle (13,71) = 41.5 px path, walk m10 f2 is 85 px tall with the belt at row 40
+(belt -> sole 45 px vs 39 on the model and the MECHLAB figure), while the standing kick leg m42 f3 (knee row 61,
+ankle 77) and the overall standing height (~81-83) agree with the model. So the hand-drawn/pre-rendered fight poses
+lengthen bent legs ~1.15-1.35x frame by frame; by the project rule the MECHLAB standing height stays the authority
+(do not lengthen standing legs), and the per-frame `scale` stretch is kept only where it reads better.
+v5 pass: the re-trace alone (fit 0.549, then trace) gives idle 0.716 / walk 0.737 / kick 0.691 (anim_sheet mean,
+v4 with stretch overrides: 0.71 / 0.68 / 0.68). Re-applying the v4 stretch targets on top lowered walk (0.737 -> 0.687)
+and 4 of 5 idle frames; 11:0 alone rose 0.67 -> 0.71 but one 1.4-1.5x frame in a 5-frame loop pops, so only the
+kick extension 42:3 (0.60 -> 0.63) keeps its stretch (`shadow_kick_targets.json`).

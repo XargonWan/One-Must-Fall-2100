@@ -47,7 +47,7 @@ Z_CHIN = FR(9.5)
 Z_NECK = FR(12.5)
 Z_SHO = FR(17.5)
 Z_WAIST = FR(39.0)
-Z_HIPJ = FR(51.0)
+Z_HIPJ = FR(45.0)  # v5: the fight sprites swing the legs from just under the belt (gold thigh strips from row 43-46), not from the crotch
 Z_KNEE = FR(63.5)
 Z_ANKLE = FR(77.0)
 Z_SOLE = FB(81)
@@ -308,7 +308,7 @@ add("pelvis", "pelvis", solid([sel_ring(0.3, 0, FT(z), rf, rb, hw, 20, 2.6) for 
                                ((41.5, 7.6, 6.6, 9.6), (44.0, 8.4, 7.0, 10.8), (46.6, 7.6, 6.2, 9.8),
                                 (47.6, 5.0, 4.2, 7.6))], T))  # R-table redo: sprite hip skirt hw 11-12 / depth 15-16 at rows 42-47
 # front flap: pelvis plate dropping to a V crotch in front of the thighs (f00 rows 45-52 T; back is gold from 46)
-_fl = [(-7.6, FT(46.0)), (7.6, FT(46.0)), (6.2, FT(50.5)), (2.0, FB(52.4)), (-2.0, FB(52.4)), (-6.2, FT(50.5))]
+_fl = [(-7.6, FT(45.6)), (7.6, FT(45.6)), (6.2, FT(47.4)), (2.0, FB(48.6)), (-2.0, FB(48.6)), (-6.2, FT(47.4))]  # v5: short, the thigh tops below it swing
 add("flap", "pelvis", solid([[(1.0, y, z) for y, z in _fl], [(5.4, y, z) for y, z in _fl]], T))
 for _k, _r in enumerate((43.2, 46.0)):  # hip studs (rows 43-44 cols 55/78, side view rows 44-49)
     add(f"studh{_k}", "pelvis", dome((0.3, -8.4 + 0.4 * _k, FR(_r)), (0, -1, 0), 1.4), both=True)
@@ -317,7 +317,7 @@ for _k, _r in enumerate((43.2, 46.0)):  # hip studs (rows 43-44 cols 55/78, side
 _ly, _tx = -Y_LEG - 0.7, 0.4
 # thigh rows 52-63: gold segmented core (all gold from the back, f10 rows 47-59), blue front shell open on a
 # front slot that widens to the knee (f00 rows 53-61 P cols 62-64)
-add("thigh_core", "thigh", ribbed(_tx, _ly, FT(47.5), FB(63.0), 4.4, 3.5, 7), both=True)
+add("thigh_core", "thigh", ribbed(_tx, _ly, FT(45.0), FB(63.0), 4.4, 3.5, 7), both=True)
 
 
 def shell(cx, cy, z0, z1, rx, ry, slot0, slot1, back_deg=98, th=0.65, side=1, n=7):
@@ -333,8 +333,8 @@ def shell(cx, cy, z0, z1, rx, ry, slot0, slot1, back_deg=98, th=0.65, side=1, n=
     return solid(rings, T)
 
 
-add("thigh_shell_o", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 4.5, 3.6, 4, 30, back_deg=78, side=-1), both=True)
-add("thigh_shell_i", "thigh", shell(_tx, _ly, FT(47.3), FB(61.5), 4.5, 3.6, 4, 30, back_deg=78, side=1), both=True)
+add("thigh_shell_o", "thigh", shell(_tx, _ly, FT(45.0), FB(61.5), 4.5, 3.6, 4, 30, back_deg=78, side=-1), both=True)
+add("thigh_shell_i", "thigh", shell(_tx, _ly, FT(45.0), FB(61.5), 4.5, 3.6, 4, 30, back_deg=78, side=1), both=True)
 add("knee", "shin", tube((_tx + 0.6, _ly, FT(61.3)), (_tx + 0.6, _ly, FB(65.2)),
                          [(0, 3.4), (0.25, 4.5), (0.7, 4.5), (1, 3.6)], 12, T), both=True)
 # shin rows 65-75: gold segmented greave (gold sides/back), blue pointed front plate (f00 cols 62-63)
