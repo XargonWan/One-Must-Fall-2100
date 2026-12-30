@@ -658,16 +658,7 @@ class Emitter:
 				var d: Array = pc.dir
 				cp.direction = Vector3(float(d[0]) * (1.0 if face_right else -1.0), -float(d[1]), 0.0)
 			cp.emission_box_extents = Vector3.ONE * float(pc.get("extent", 1.0)) * PX
-			var on: bool = not stopping
-			var pick: String = str(pc.get("pick", ""))
-			if on and (pick == "rear" or pick == "front"): # only the nozzle furthest behind / ahead of the HAR fires
-				var sgn: float = (1.0 if face_right else -1.0) * (1.0 if pick == "rear" else -1.0)
-				for ob: Array in bone_parts:
-					if ob[1] == pc and ob[0] != cp:
-						var ox: float = fx.bone_xf(target, int(ob[2])).origin.x
-						if (ox - gp.x) * sgn < 0.0:
-							on = false
-			cp.emitting = on
+			cp.emitting = not stopping and _picked(bp, bone_parts, xf)
 		if not jets.is_empty():
 			_tick_jets(sk, zf, dt)
 		if trail_mesh != null:
@@ -677,6 +668,19 @@ class Emitter:
 			_build_bone_arcs(sk, zf, dt)
 		if cfg.has("ghosts"):
 			_tick_ghosts(dt)
+
+	## Compare bone origins, never layer positions: smoke and flame have different `along` offsets.
+	func _picked(part: Array, group: Array, xf: Transform3D) -> bool:
+		var pick: String = str(part[1].get("pick", ""))
+		if pick != "rear" and pick != "front":
+			return true
+		var sgn: float = (1.0 if face_right else -1.0) * (1.0 if pick == "rear" else -1.0)
+		for other: Array in group:
+			if other[2] != part[2] and other[1] == part[1]:
+				var ox: float = fx.bone_xf(target, int(other[2])).origin.x
+				if (ox - xf.origin.x) * sgn < 0.0:
+					return false
+		return true
 
 	## Continuous flame tongues from the nozzle opening: base at bone origin + `along` px on the bone axis, direction =
 	## the tube axis (exhaust velocity direction), layers = outer/mid/core quads of different length/width, a fast ramp
@@ -688,12 +692,7 @@ class Emitter:
 			var xf: Transform3D = Transform3D.IDENTITY
 			if on:
 				xf = fx.bone_xf(target, int(j[2]))
-				var pick: String = str(jc.get("pick", ""))
-				if pick == "rear" or pick == "front":
-					var sgn: float = (1.0 if face_right else -1.0) * (1.0 if pick == "rear" else -1.0)
-					for oj: Array in jets:
-						if oj != j and oj[1] == jc and (fx.bone_xf(target, int(oj[2])).origin.x - xf.origin.x) * sgn < 0.0:
-							on = false
+				on = _picked(j, jets, xf)
 			var amp: float = move_toward(float(j[3]), 1.0 if on else 0.0, dt * (9.0 if on else 6.0))
 			j[3] = amp
 			var ax: Vector3 = xf.basis.y.normalized() * float(jc.get("axis_sign", 1.0))

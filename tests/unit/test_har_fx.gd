@@ -5,6 +5,26 @@ const HARS: Array[String] = ["jaguar", "shadow", "thorn", "pyros", "electra", "k
 	"gargoyle", "chronos", "nova"]
 
 
+class NozzlePair extends HarFx:
+	func bone_xf(_i: int, b: int) -> Transform3D:
+		return Transform3D(Basis.IDENTITY, Vector3.RIGHT * b * PX)
+
+
+func test_particle_offset_does_not_change_nozzle_selection() -> void:
+	var fx := NozzlePair.new()
+	var em := HarFx.Emitter.new(fx, "pair", {}, 0, 0)
+	for pick: String in ["front", "rear"]:
+		for along: float in [1.0, 29.8]:
+			var cfg := {"pick": pick, "along": along}
+			var pair := [[null, cfg, 0], [null, cfg, 1]]
+			for right: bool in [true, false]:
+				em.face_right = right
+				for b: int in 2:
+					var selected := em._picked(pair[b], pair, fx.bone_xf(0, b))
+					assert_eq(selected, (b == int(right)) == (pick == "front"), "pick by bone, not particle offset")
+	em.free()
+
+
 func test_effects_mapping_is_valid() -> void:
 	var d: Dictionary = HarFx.load_data()
 	assert_eq(d.is_empty(), false, "effects.json loads")
