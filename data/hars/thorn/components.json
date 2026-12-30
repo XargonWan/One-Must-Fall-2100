@@ -117,8 +117,8 @@
     "blade_r"
    ],
    "faces_per_channel": {
-    "primary": 105,
-    "tertiary": 36,
+    "primary": 99,
+    "tertiary": 42,
     "secondary": 32
    },
    "material": "thorn_arm_r_paint",
@@ -166,8 +166,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "primary": 105,
-    "tertiary": 36,
+    "primary": 99,
+    "tertiary": 42,
     "secondary": 32
    },
    "material": "thorn_arm_l_paint",

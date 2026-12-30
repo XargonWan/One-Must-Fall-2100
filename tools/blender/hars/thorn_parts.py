@@ -320,7 +320,7 @@ add("forearm", "forearm", loft("z", [
     (FT(18.5), rect(-2.5, 2.5, YL(31), YR(37), 0.8)),  # forearm head runs up into the upper arm (elbow overlap)
 ], T), both=True)
 add("fore_stripe", "forearm", prism("x", 1.8, 2.8, [(YL(33), FT(23)), (YR(34), FT(23)), (YR(34), FB(33)),
-                                                    (YL(33), FB(33))], P), both=True)
+                                                    (YL(33), FB(33))], T), both=True)
 # hand P rows 37-45 cols 32-39; claws S rows 39-45 cols 37-44 pointing in-down
 add("hand", "hand", box((-3.0, YL(32), FB(42)), (3.0, YR(38), FT(37)), P, chamfer=0.8), both=True)
 for _k, (r0, r1, c1) in enumerate(((39, 41, 44), (42, 45, 44))):
