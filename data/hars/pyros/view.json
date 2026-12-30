@@ -1,5 +1,6 @@
 {
  "har": "pyros",
+ "support_bone": "pelvis",
  "fight_turntable_deg": 30,
  "yaw_deg": 60,
  "elev_deg": 0,

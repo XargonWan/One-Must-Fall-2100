@@ -61,6 +61,31 @@ func test_idle_plants_soles_despite_lower_arm_and_releases_on_exit() -> void:
 		obj.world = null
 
 
+func test_rigid_base_stays_planted_through_attack_blend() -> void:
+	var id := MatchSetup.HAR_NAMES.find("PYROS")
+	var af := OriginalData.load_af(id)
+	if af == null:
+		return
+	var sim := MatchSim.new([af, af], [id, id], [{}, {}])
+	var view := HarView3D.new()
+	var parent := Node.new()
+	view.setup(parent, ["pyros", "pyros"], PackedColorArray(), "")
+	for i: int in 2:
+		var h: Har = sim.hars[i]
+		h.set_ani(27, false)
+		for f: int in [2, 3]:
+			view.update(i, 100, ArenaConst.FLOOR, i == 0, 27, f, true, 0, false, 1, 0, h)
+		view._blend_t0[i] = Time.get_ticks_usec() - 16000
+		view._step_blend(i)
+		assert_true(absf(_support(view, i)) < 0.1, "rigid hem at grounded blend")
+		view.update(i, 100, ArenaConst.FLOOR - 12, i == 0, 27, 3, true, 0, false, 1, 0, h)
+		assert_true(is_equal_approx(view.models[i].position.y, (212 - ArenaConst.FLOOR) * HarView3D.PX), "airborne base uncorrected")
+	parent.free()
+	for obj: SimObject in sim.objects:
+		obj.enemy = null
+		obj.world = null
+
+
 func _support(view: HarView3D, i: int) -> float:
 	var bottom := -INF
 	for index: int in view._feet[i]:

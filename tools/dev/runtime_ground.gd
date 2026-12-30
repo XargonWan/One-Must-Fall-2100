@@ -66,12 +66,19 @@ func _run() -> void:
 	quit(status)
 
 
+## Each measurement starts a fresh match. Keep geometry, not the last move's stance exit.
+static func reset_track(renderer: HarView3D, i: int) -> void:
+	renderer._last_key[i] = ""
+	renderer._anim[i] = -1
+	renderer._idle_support[i] = NAN
+	renderer._release_from[i] = NAN
+
+
 func _measure(sim: MatchSim, move: int) -> int:
 	var idle := move == Har.ANIM_IDLE
 	var dt := sim.ms_per_tick()
 	for i: int in 2:
-		view._last_key[i] = ""
-		view._anim[i] = -1
+		reset_track(view, i)
 		var h: Har = sim.hars[i]
 		h.set_ani(move, idle)
 		h.executing_move = not idle
@@ -104,14 +111,14 @@ func _measure(sim: MatchSim, move: int) -> int:
 			times.append(tick * dt + sub)
 			for i: int in 2:
 				var bottoms := _bottoms(i)
-				var bottom := support(bottoms)
+				var bottom := support(bottoms, view.support_bones[i])
 				if not is_finite(bottom):
 					return 2
 				samples[i].append(bottom)
 				if dump:
 					var lowest: float = bottoms.values().max()
 					print("DATA ", JSON.stringify([move, last, times.back(), age + sub, i,
-						p.py(), p.o_correction_y, bottoms.foot_l, bottoms.foot_r,
+						p.py(), p.o_correction_y, bottoms.get(view.support_bones[i][0]), bottoms.get(&"foot_r"),
 						bottoms.find_key(lowest), lowest]))
 		age += dt
 		for h: Har in sim.hars:
@@ -155,7 +162,7 @@ func _bottoms(i: int) -> Dictionary:
 	var bottoms := {}
 	for bone: int in geometry[i]:
 		var name := sk.get_bone_name(bone)
-		if not dump and name not in [&"foot_l", &"foot_r"]:
+		if not dump and name not in view.support_bones[i]:
 			continue
 		var points: PackedVector3Array = geometry[i][bone]
 		if points.is_empty():
@@ -168,10 +175,13 @@ func _bottoms(i: int) -> Dictionary:
 	return bottoms
 
 
-static func support(bottoms: Dictionary) -> float:
-	if not bottoms.has(&"foot_l") or not bottoms.has(&"foot_r"):
-		return NAN
-	return maxf(bottoms.foot_l, bottoms.foot_r)
+static func support(bottoms: Dictionary, names: Array = [&"foot_l", &"foot_r"]) -> float:
+	var bottom := -INF
+	for name: StringName in names:
+		if not bottoms.has(name):
+			return NAN
+		bottom = maxf(bottom, bottoms[name])
+	return bottom
 
 
 static func residual(bottom: float, band: Vector2) -> float:

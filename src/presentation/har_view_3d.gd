@@ -38,6 +38,7 @@ var blob_hide: Array[float] = [0.0, 0.0] # 0..1: ground shadow lifted off (HarFx
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
 var _last_key: Array[String] = ["", ""]
 var _feet: Array[Dictionary] = [{}, {}]
+var support_bones: Array[Array] = [[], []]
 var _other_bounds: Array[Dictionary] = [{}, {}]
 var _bands: Dictionary = {}
 var _contact: Array[Vector2] = [Vector2.INF, Vector2.INF]
@@ -221,6 +222,7 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 				rest.append(sk.get_bone_global_rest(b))
 		_rest.append(rest)
 		var lib: Dictionary = load_library(har_names[i])
+		support_bones[i] = _support_bones(har_names[i])
 		poses.append(lib.get("poses", {}))
 		yaws.append(library_yaw(lib))
 		var fs: Node3D = null
@@ -400,6 +402,16 @@ static func contact_band(move: AfFile.AfMove) -> Vector2:
 	return Vector2(lo, hi) if lo >= 0 and hi <= 5 and hi - lo <= 1 else Vector2.INF
 
 
+## A rigid base can replace both feet. Never guess from the lowest vertex (hands, FX).
+static func _support_bones(har_name: String) -> Array:
+	var path := "res://data/hars/%s/view.json" % har_name
+	if FileAccess.file_exists(path):
+		var config: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if config is Dictionary and config.get("support_bone") is String and config.support_bone != "":
+			return [StringName(config.support_bone)]
+	return [&"foot_l", &"foot_r"]
+
+
 func _register_feet(i: int) -> void:
 	_idle_support[i] = NAN
 	var band := _contact[i]
@@ -417,14 +429,14 @@ func _register_feet(i: int) -> void:
 			var vertices: PackedVector3Array = rigid[index]
 			if vertices.is_empty():
 				continue
-			if sk.get_bone_name(index) in [&"foot_l", &"foot_r"]:
+			if sk.get_bone_name(index) in support_bones[i]:
 				feet[index] = vertices
 			else:
 				var box := AABB(vertices[0], Vector3.ZERO)
 				for vertex: Vector3 in vertices:
 					box = box.expand(vertex)
 				bounds[index] = box
-	if feet.size() != 2:
+	if feet.is_empty() or feet.size() != support_bones[i].size():
 		return
 	var bottom := -INF
 	for index: int in feet:
