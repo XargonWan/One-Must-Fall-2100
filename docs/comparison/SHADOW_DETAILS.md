@@ -192,3 +192,21 @@ v5 pass: the re-trace alone (fit 0.549, then trace) gives idle 0.716 / walk 0.73
 v4 with stretch overrides: 0.71 / 0.68 / 0.68). Re-applying the v4 stretch targets on top lowered walk (0.737 -> 0.687)
 and 4 of 5 idle frames; 11:0 alone rose 0.67 -> 0.71 but one 1.4-1.5x frame in a 5-frame loop pops, so only the
 kick extension 42:3 (0.60 -> 0.63) keeps its stretch (`shadow_kick_targets.json`).
+
+### v5 step 2: moves 19, 20, 2, 6, 60
+
+Candidates per frame: plain v5 trace, `fit_pose_library_3d.py --tumble --frames` (multi-start roll/yaw) and a trace
+from that tumble fit; picked per frame by anim_sheet IoU, then checked in the in-game pose_strip for blend popping
+(a per-frame mix of basins popped on m19 f3->f4/f5->f6, so m19 uses one source for every frame).
+
+| Move | What it is | Before (v5 trace) | After | Source | Strip |
+|---|---|---|---|---|---|
+| 2 | stand-up from lying | 0.563 | 0.655 | tumble fit | consistent, no flips |
+| 6 | burning (1 frame) | 0.686 | 0.686 | trace | ok |
+| 19 | low split sweep (hunched, head forward) | 0.661 | 0.664 | tumble -> trace, all frames | continuous; f6 0.56 |
+| 20 | knockdown fall | 0.591 | 0.633 | f0/f8 trace, f1 tumble-trace, f2-7 tumble fit | no upright-between-lying blend |
+| 60 | solid grey shadow-form silhouette (no interior detail) | 0.671 | 0.720 | tumble fit | outline only |
+
+Not "mostly yellow" yet: 20 f1-f3 (0.56-0.61) and 19 f3/f4/f6 (0.56-0.63) still have red limbs where the sprite's
+legs are longer (same fight-art stretch as above) and the hunched torso is rotated a few degrees off. `prerot` +
+`lock` overrides were not tried in this pass.
