@@ -491,3 +491,24 @@ Still different from the original (honest list):
 - Pillars are plain cylinders with a ring base and capital, the original has a flared foot and a rounder capital; their highlight is a measured horizontal profile, not a painted one.
 - Left and right walls share the geometry; the measured colours differ slightly per side (right wall +4 R on the top band, tables are separate), no other asymmetry was found (checked left / right separately).
 - Lateral extension is an invention (owner brief): the side walls, rim, ceiling and ground continue towards the camera.
+
+## Camera: the player's robot is never hidden (hard framing)
+
+Owner rule: *the dynamic camera must never hide my robot.* `DynCamera.enforce()` runs after the smooth
+damping every fight frame (not during the winner close-up):
+
+- **Safe area** = window minus 6 % each side, minus 8 px at the bottom, below the 32 px HUD band
+  (`safe_rect`). The HAR box is 60 x 105 logical px at its feet (`har_box`).
+- **Hard constraints**: both HARs when they fit; otherwise only the local player(s) (`DynCamera.locals`,
+  set from `sim.player_is_ai`). The smoothed zoom is capped to the largest zoom that fits (down to
+  `HARD_MIN_ZOOM` 0.7 in 3D arenas, 1.0 in 2D) and the centre moves the minimum needed. The cap is a continuous
+  function of the HAR positions, so there is no snapping; the smooth zoom/pan limits still apply otherwise.
+- Failure cases before the fix: HAR at the wall at 16:10 (box off-screen at zoom 1), fast knockback / separation
+  outrunning the 0.12 zoom/s and 40 px/s caps, the 24 px dead zone, jumps below 30 px ignored, HAR under the
+  top HUD at zoom 1.25.
+- **Foreground occluders**: the HARs are drawn by a separate transparent `HarView3D` viewport composited above
+  the arena viewport, so arena objects can never cover them. HUD panels are drawn after the world (hence the
+  HUD band in the safe area).
+- Test: `tests/unit/test_camera_never_hides_har.gd` (9 scripted fights x 3 camera speeds x 900 frames per
+  aspect). Violating frames before -> after: 16:10 8036 -> 0, 16:9 7232 -> 0, 21:9 2013 -> 0, 32:9 1999 -> 0
+  (of 24300 each).

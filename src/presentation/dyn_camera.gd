@@ -21,6 +21,17 @@ const MAX_PAN_SPEED: float = 40.0 # logical px / s
 const DEAD_ZONE: float = 24.0 # px of HAR distance / midpoint change ignored
 const JUMP_IGNORE: float = 30.0 # feet this far above the floor count as on the floor (jumps, knockback)
 
+## Hard framing (owner: "the dynamic camera must never hide my robot"): the local player's HAR box is
+## always inside the SAFE area = window minus SAFE_X / SAFE_BOTTOM margins and below the HUD bars. With
+## room both HARs are hard constraints, otherwise only the local ones (`locals`); zoom drops below the
+## smooth target as needed (continuous in the HAR positions, so no snapping).
+const SAFE_X: float = 0.06 # of the visible width, each side
+const SAFE_BOTTOM: float = 8.0 # logical px (screen) above the window bottom (feet at y 190 stay inside)
+const HUD_TOP: float = 32.0 # logical px (screen) of the HUD bars / names at the top
+const HAR_HALF_W: float = 30.0 # logical px half width of the HAR box
+const HARD_MIN_ZOOM: float = 0.7 # widest hard-constraint frame (3D arenas)
+static var hard_framing: bool = true # false only for the before/after measurement in tests
+var locals: Array = [true, true] # which HARs are the local player(s)
 var zoom: float = 1.0
 var center: Vector2 = BASE * 0.5
 var _zv: float = 0.0
@@ -140,6 +151,73 @@ func step(delta: float, p1: Vector2, p2: Vector2, winner: int, enabled: bool, sp
 	var ry: Array = smooth_damp(center.y, tc.y, _cv.y, st, MAX_PAN_SPEED, delta)
 	_cv = Vector2(rx[1], ry[1])
 	center = clamp_center(Vector2(rx[0], ry[0]), zoom)
+	if winner < 0 and hard_framing:
+		enforce(p1, p2)
+
+
+## HAR box (feet position p) in world logical px.
+static func har_box(p: Vector2) -> Rect2:
+	return Rect2(p.x - HAR_HALF_W, p.y - HAR_H, HAR_HALF_W * 2.0, HAR_H)
+
+
+## Safe area (world px) of the frame (c, z): window minus margins and HUD.
+static func safe_rect(c: Vector2, z: float) -> Rect2:
+	var zz: float = maxf(z, min_zoom)
+	var hw: float = (maxf(win_half_x, BASE.x * 0.5) if extra_x > 0.0 else BASE.x * 0.5) / zz
+	var hh: float = BASE.y * 0.5 / zz
+	var x0: float = c.x - hw + 2.0 * hw * SAFE_X
+	var x1: float = c.x + hw - 2.0 * hw * SAFE_X
+	var y0: float = c.y - hh + HUD_TOP / zz
+	var y1: float = c.y + hh - SAFE_BOTTOM / zz
+	return Rect2(x0, y0, x1 - x0, y1 - y0)
+
+
+## Centre nearest to `c` that puts every box in the safe area at zoom z (null-free: the midpoint
+## when the boxes do not fit), then limited by the arena clamp. Returns [centre, fits].
+static func _fit_center(c: Vector2, z: float, boxes: Array) -> Array:
+	var s0: Rect2 = safe_rect(Vector2.ZERO, z) # offsets relative to the centre
+	var lo: Vector2 = Vector2(-INF, -INF)
+	var hi: Vector2 = Vector2(INF, INF)
+	for b: Rect2 in boxes:
+		lo.x = maxf(lo.x, b.end.x - s0.end.x)
+		hi.x = minf(hi.x, b.position.x - s0.position.x)
+		lo.y = maxf(lo.y, b.end.y - s0.end.y)
+		hi.y = minf(hi.y, b.position.y - s0.position.y)
+	var cc: Vector2 = Vector2(_clamp_axis(c.x, lo.x, hi.x), _clamp_axis(c.y, lo.y, hi.y))
+	cc = clamp_center(cc, z)
+	var r: Rect2 = safe_rect(cc, z).grow(0.01)
+	var ok: bool = true
+	for b: Rect2 in boxes:
+		ok = ok and r.encloses(b)
+	return [cc, ok]
+
+
+## Applies the hard constraint to the current frame: the largest zoom <= current that fits the
+## boxes (both HARs, else the local ones), centre moved the minimum needed.
+func enforce(p1: Vector2, p2: Vector2) -> void:
+	var all: Array = [har_box(p1), har_box(p2)]
+	var mine: Array = []
+	for i: int in 2:
+		if locals[i]:
+			mine.append(all[i])
+	var lowest: float = minf(min_zoom, HARD_MIN_ZOOM) if min_zoom < 1.0 else 1.0
+	for boxes: Array in [all, mine]:
+		if boxes.is_empty():
+			continue
+		var z: float = zoom
+		while true:
+			var r: Array = _fit_center(center, z, boxes)
+			if r[1]:
+				zoom = z
+				center = r[0]
+				return
+			if z <= lowest + 0.0001:
+				break
+			z = maxf(lowest, z - 0.01)
+	# nothing fits: best effort on the local HARs at the widest allowed frame
+	zoom = lowest if not mine.is_empty() else zoom
+	if not mine.is_empty():
+		center = _fit_center(center, zoom, mine)[0]
 
 
 func reset() -> void:

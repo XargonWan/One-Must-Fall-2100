@@ -319,6 +319,7 @@ func _process(delta: float) -> void:
 		var won: int = sim.winner if sim.over and sim.winner >= 0 and sim.winner < 2 else -1
 		if arena3d != null:
 			DynCamera.win_half_x = size.x / (2.0 * ArenaView3D.fit_scale(size))
+		dyncam.locals = [not sim.player_is_ai[0], not sim.player_is_ai[1]] if not (sim.player_is_ai[0] and sim.player_is_ai[1]) else [true, true]
 		dyncam.step(delta, Vector2(sim.hars[0].px(), sim.hars[0].py()), Vector2(sim.hars[1].px(), sim.hars[1].py()),
 			won, bool(Settings.get_value("gameplay/dynamic_camera")), int(Settings.get_value("gameplay/camera_speed")))
 		if _arena3d_zoom > 0.0: # dev: fixed frame (wide when < 1)
@@ -610,7 +611,7 @@ func _ensure_arena3d() -> void:
 		arena3d = null
 		return
 	DynCamera.extra_x = ARENA3D_EXTRA_X # the 3D arena has content beyond the 320 px BK (docs/design/ARENAS_3D.md)
-	DynCamera.min_zoom = minf(0.6, _arena3d_zoom) if _arena3d_zoom > 0.0 else 1.0
+	DynCamera.min_zoom = minf(0.6, _arena3d_zoom) if _arena3d_zoom > 0.0 else DynCamera.HARD_MIN_ZOOM # < 1: the hard HAR framing may zoom out past the BK
 
 
 ## Lateral content of every 3D arena beyond x 0..320 (logical px, each side): the camera window may
