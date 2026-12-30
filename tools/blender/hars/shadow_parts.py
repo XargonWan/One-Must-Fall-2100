@@ -158,37 +158,38 @@ def ribbed(cx, cy, z0, z1, rx, ry, nrib, depth=0.35, n=10):
 # front rows 0-8 cols 60-73 (ball, 13-14 px), side rows 2-12 cols 5-19 with the crown behind centre and the hood
 # running down the back of the neck to a point on the upper back (HD back view). Face: recessed dark front under
 # the brim with the red (S) eyes at its lower corners (sprite f00 rows 8-9 cols 62/71).
+# v3 (owner: 'head not coherent'): 8x contact sheet front/3-4/side/back (SHADOW_DETAILS.md 'Head + bolts pass'):
+# a ROUND smooth dome (front widths 8/10/12/13/13/14/13/11/10 px rows 0-8, no crest), its brim at row ~6 over a
+# shaded lower block (face + nape, sprite channel T, dark only by shading), the red eyes forward at the face's lower corners, and the
+# back of the hood falling as a BROAD rounded nape (back view 10-12 px wide at rows 9-11) down onto the shoulders,
+# not a pointed tail. The old flat side discs (hood_gap) are not in the sprite and are gone.
 _HEAD = [  # (front row, cx, rf front, rb back, ry)
-    (0.0, -0.8, 1.2, 1.2, 1.4),
-    (0.5, -0.6, 3.6, 3.9, 3.9),
-    (1.5, -0.4, 5.2, 5.6, 5.4),
-    (3.0, -0.2, 6.8, 7.3, 6.9),
-    (4.6, 0.0, 7.4, 7.6, 7.2),
-    (5.4, 0.0, 5.6, 7.6, 7.1),
-    (7.2, -0.2, 4.8, 7.3, 6.6),
-    (9.0, -0.6, 3.0, 6.3, 4.6),
-    (10.6, -3.4, 1.2, 3.4, 2.6),
-    (12.6, -5.6, 0.3, 0.6, 0.8),
+    (0.15, -0.2, 0.6, 0.6, 0.7),
+    (0.45, -0.2, 2.6, 2.7, 2.8),
+    (1.0, -0.2, 3.9, 4.1, 4.1),
+    (1.8, -0.1, 5.0, 5.3, 5.1),
+    (3.0, 0.0, 6.0, 6.3, 5.9),
+    (4.4, 0.1, 6.6, 6.7, 6.4),
+    (5.6, 0.2, 6.8, 6.8, 6.4),
+    (6.3, 0.2, 6.7, 6.8, 6.2),   # brim edge all round (side view: bright dome above, shaded block below)
+    (6.9, 0.0, 5.6, 6.5, 4.9),   # tuck under the brim
+    (8.0, -0.1, 6.3, 6.9, 4.4),  # lower head block: face in front (eyes), nape behind, 13 px deep, 8-10 px wide
+    (9.6, -0.1, 6.4, 7.0, 4.5),
+    (10.8, -0.3, 5.4, 6.6, 4.4),
+    (12.0, -0.8, 2.8, 5.1, 3.9),
+    (12.8, -1.0, 1.4, 3.6, 3.0),
 ]
-# detail pass (DETAILS T-table): the sprite head is a bigger smooth egg (back views 8-15 show it ~1.5 px taller and wider)
-_HS = 1.0
-add("head", "head", solid([sel_ring(cx, 0, FT(r), rf * _HS, rb * _HS, ry * _HS, 20, 2.2)
-                           for r, cx, rf, rb, ry in _HEAD], T))
-# the hood is open on the sides (HD views 4-6 / 14-16): dark (F) recess under the brim on each side; a shallow oval
-# sunk into the shell, low and forward (the sprite's dark pocket), not a flat disc standing off the head
-add("hood_gap", "head", tube((0.6, -5.0, FR(7.3)), (0.6, -7.2, FR(7.3)), [(0, 2.7), (1, 2.4)], 12, F, sq=(0.85, 1.3)),
-    both=True)
-# red eyes peeking out under the front brim at the lower corners (f00 rows 8-9 cols 62/71)
-add("eye", "head", dome((3.4, -3.9, FR(8.3)), (1, -0.6, -0.2), 1.1), both=True)
+add("head", "head", solid([sel_ring(cx, 0, FT(r), rf, rb, ry, 28, 2.0) for r, cx, rf, rb, ry in _HEAD], T))
+add("eye", "head", dome((3.9, -3.3, FR(8.6)), (1, -0.8, -0.1), 1.15, n=12), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
 # front: shoulder line rows 11-13 to col 43/89 (hw 23.5), flank 21 cols 50-83, 26 cols 52-81, 38 cols 57-76;
 # side: rows 13-40 cols 6-18 (front 6.3, back -5.6), narrower at the waist.
 _CH = [  # (front row, cx, rf, rb, hw)
-    (10.8, 0.3, 3.0, 2.9, 17.0),
-    (11.6, 0.3, 5.4, 5.2, 21.5),
-    (13.0, 0.3, 6.4, 6.2, 23.6),
+    (11.5, 0.3, 3.0, 2.9, 17.0),  # v3: shoulder line top ~0.7 px lower (front/back diff showed a model-only band)
+    (12.2, 0.3, 5.4, 5.2, 21.5),
+    (13.4, 0.3, 6.4, 6.2, 23.6),
     (16.0, 0.3, 6.5, 6.2, 22.0),
     (21.0, 0.3, 6.5, 6.2, 15.6),
     (26.0, 0.3, 6.3, 6.1, 12.8),
@@ -221,7 +222,8 @@ def chest_pt(r, y, back=False):
 
 
 # red domed studs (S): front f00 and back f10 S clusters (back frame (90, 4): y mirrored, front row = back row - 1)
-FRONT_STUDS = [(14.2, 48.2), (19.0, 52.5), (24.0, 57.5), (27.8, 53.5), (28.6, 62.0), (33.3, 55.7)]
+# v3: (27.8, 53.5) and (33.3, 55.7) were edge studs counted twice next to studs0-4 (the bead column on the flank)
+FRONT_STUDS = [(14.5, 48.5), (19.0, 52.5), (24.0, 58.5), (28.6, 63.0)]
 BACK_STUDS = [(15.0, 47.5), (19.8, 51.8), (24.3, 56.4), (29.0, 61.5), (30.0, 53.5), (33.8, 55.0)]
 for _k, (_r, _c) in enumerate(FRONT_STUDS):
     _p, _n = chest_pt(_r, YC(_c))
@@ -234,11 +236,12 @@ for _k, (_r, _c) in enumerate(BACK_STUDS):
 _p, _n = chest_pt(32.8, 0.0, back=True)
 add("stud_back", "chest", dome(_p, _n, 1.6))
 # studs along the flanks (front view cols 52-57 / 76-81, rows 21-38: they ring the triangle's edge)
-for _k, _r in enumerate((22.0, 25.5, 29.0, 32.5, 36.0)):
+for _k, _r in enumerate((26.0, 29.5, 33.0, 36.5)):  # v3: sprite edge S at rows 25-26, 29-30, 33, 36-37
     _cx, _rf, _rb, _hw = chest_at(_r)
     add(f"studs{_k}", "chest", dome((_cx, -_hw + 0.2, FR(_r)), (0.15, -1, 0), 1.5), both=True)
 # shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)
-add("sho_stud", "chest", dome((0.3, YC(47.0), FT(11.4)), (0, -0.25, 1), 1.9), both=True)
+# v3: the sprite bolt is 5-6 px wide and 3 rows tall above the shoulder line (rows 9-11 cols 45-50): bigger dome
+add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 2.6, n=14), both=True)
 # gold crescent / V emblem low on the belly (rows 29-38 cols 59-75), horns up, red stud in the notch
 _V = [(YC(60.0), 29.0), (YC(61.5), 29.0), (YC(63.0), 33.0), (YC(64.5), 35.3), (YC(68.5), 35.3), (YC(70.0), 33.0),
       (YC(71.5), 29.0), (YC(73.0), 29.0), (YC(74.2), 34.0), (YC(72.5), 38.2), (YC(60.5), 38.2), (YC(58.8), 34.0)]
@@ -281,15 +284,20 @@ def chest_ang(r, deg, lift=0.0):
 
 # segmented gold bands up the flanks (HD f03: from the crescent horn, along the side, up to the armpit; sprite f05
 # side view P column at x ~0.4, front rows 22-28): short plates with gaps along a path on the chest surface
-_BAND = [(30.0, 66), (27.8, 78), (25.6, 90), (23.4, 102), (21.2, 114)]
+# v3: views 1-4 show the band IS the crescent's horn wrapping round the flank (U at 18 deg, one long diagonal at 54 deg,
+# ~5 px wide, up to row 24): starts at the horn tip and climbs the approaching flank to ~73 deg (old path ran to the back)
+_BAND = [(31.0, 16), (29.4, 25), (27.8, 34), (26.2, 42), (24.6, 50)]  # both flanks (view 18 mirrors view 2)
+_BSIDE = 1
 for _k, ((_r0, _a0), (_r1, _a1)) in enumerate(zip(_BAND, _BAND[1:])):
-    _ra, _aa = _r0 + (_r1 - _r0) * 0.06, _a0 + (_a1 - _a0) * 0.06
-    _rb2, _ab = _r0 + (_r1 - _r0) * 0.94, _a0 + (_a1 - _a0) * 0.94
+    _ra, _aa = _r0 + (_r1 - _r0) * 0.03, _a0 + (_a1 - _a0) * 0.03
+    _rb2, _ab = _r0 + (_r1 - _r0) * 0.97, _a0 + (_a1 - _a0) * 0.97
     _ring = []
     for _rr, _aa2 in ((_ra, _aa), (_rb2, _ab)):
-        for _dz, _lf in ((-1.9, -1.0), (1.9, -1.0), (1.9, 0.3), (-1.9, 0.3)):
+        for _dz, _lf in ((-2.4, -1.0), (2.4, -1.0), (2.4, 0.35), (-2.4, 0.35)):
             _x, _y, _z = chest_ang(_rr + _dz * COS, _aa2, _lf)
-            _ring.append((_x, _y, _z))
+            _ring.append((_x, _y * _BSIDE, _z))
+    if _BSIDE < 0:
+        _ring = _ring[3::-1] + _ring[:3:-1]
     add(f"band{_k}", "chest", solid([_ring[:4], _ring[4:]], P), both=True)
 
 # ---------------------------------------------------------------- belt (S, rows 39-41.5) and pelvis (T)
@@ -348,9 +356,22 @@ add("heel_spike", "foot", cone((_sx - 1.5, _ly, FR(79.8)), (XC(18.5), _ly, FR(81
 _AD = 0.0  # detail pass: the sprite's arms sit ~1.5 px higher than the model's (HANGAR_OVERLAY calibrated arms top +1.5)
 _az = FR(17.2) + _AD
 add("upperarm", "upperarm", tube((0, -15.0, _az), (0, -Y_ELB + 0.8, _az), [(0, 3.3), (1, 3.1)], 12, T), both=True)
-add("cuff", "upperarm", tube((0, YC(36.5), _az), (0, YC(27.0), _az),
-                             [(0, 3.2), (0.1, 3.6), (0.45, 3.6), (0.5, 3.35), (0.55, 3.6), (0.9, 3.6), (1, 3.2)], 12, P),
-    both=True)
+# v3: the sprite's gold (P) on the upper arm is NOT a full ring: rows 17-20 under the arm near the elbow (cols 28-36),
+# thinning to the bottom edge (row 20) up to the shoulder (col 45); top of the arm stays blue. Underside half-shell.
+def arm_strip(y0, y1, z, r, a_half0, a_half1, n=9, th=0.45):
+    rings = []
+    for y, ah in ((y0, a_half0), (y1, a_half1)):
+        outer, inner = [], []
+        for j in range(n):
+            a = math.radians(-90 - ah + 2 * ah * j / (n - 1))  # around -z (under the arm)
+            outer.append(((r + th) * math.cos(a), y, z + (r + th) * math.sin(a)))
+            inner.append((0.0 + (r - 0.6) * math.cos(a), y, z + (r - 0.6) * math.sin(a)))
+        rings.append(outer + inner[::-1])
+    return solid(rings, P)
+
+
+add("cuff", "upperarm", arm_strip(YC(27.2), YC(36.5), _az, 3.3, 78, 70), both=True)
+add("arm_strip", "upperarm", arm_strip(YC(36.0), YC(45.5), _az, 3.25, 66, 40), both=True)
 add("elbow", "forearm", tube((0, -Y_ELB + 1.6, _az), (0, -Y_ELB - 1.6, _az),
                              [(0, 2.6), (0.3, 3.2), (0.7, 3.2), (1, 2.6)], 10, T), both=True)
 add("forearm", "forearm", tube((0, -Y_ELB, _az), (0, -Y_WRI - 0.5, _az), [(0, 2.9), (1, 2.5)], 10, T), both=True)

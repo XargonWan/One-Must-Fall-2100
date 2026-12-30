@@ -98,3 +98,26 @@ Not checked: forearm/hand shape beyond the star, other colour schemes of the new
 - Finding: the 3D shadow copies already existed (`shadow_clone`, 0f0859f), but `_draw_world` still drew the ORIGINAL squashed sprite shadow of every HAR and of the clone objects (`cast_shadow`), so sprite shadows stayed on the floor.
 - Fix (reading A): `HarView3D` draws a projected silhouette shadow of the posed model for ALL HARs (mesh copy flattened to 0.14 and sheared away from the key light, stencil keeps overlaps from doubling, fades with height, lifts while Shadow's images travel). The sprite shadow is skipped for HARs drawn in 3D and for effect objects drawn as 3D presets. Setting HAR SHADOWS (default ON, OFF on low-end), `--har-shadows=on|off`.
 - Open (reading B, not done): a dark ghost/afterimage trail on his dash moves is the existing `shadow_afterimage`; not retuned. Frame time not measured (one extra skinned draw per HAR; skeleton copied only when the pose changes).
+
+## Head + bolts pass (v3, owner: "head and external bolts not coherent")
+
+8x nearest-neighbour contact sheets (original MECHLAB | HD | ours | 50% blend | diff), views 0/3/5/10/13, head crop
+cols 138-174 rows 0-22; torso/bolt crop views 0/2/3/10/18 (kept local in build/, never committed).
+
+Head in the original, in words: a ROUND smooth dome, front widths 8/10/12/13/13/14/13/11/10 px on rows 0-8, with no
+crest or ridge. The brim sits at row ~6 all round. Under it is a lower block (face in front, broad nape behind, 13 px
+deep, channel T, darker only by shading), with the red eyes forward at the lower face corners (rows 8-9). The back view
+is a broad rounded nape running down onto the shoulders, not a pointed tail; there are no side discs.
+
+Mismatches found -> fixes:
+- old head: an egg leaning back with a pointed tail, plus flat dark side discs (hood_gap) that are not in the sprite ->
+  rebuilt as a 28-segment smooth dome loft + lower face/nape block; hood_gap removed; eyes moved forward/down.
+- shoulder line ~0.7 px too high (model-only band in front/back diff) -> lowered.
+- shoulder bolt (sho_stud) too small: the sprite bolt protrudes 5-6 px wide, 3 rows above the shoulder line -> r 2.6.
+- chest studs: 2 flank studs duplicated the edge-bead column -> removed; edge beads moved to rows 26/29.5/33/36.5.
+- crescent band (views 1-3/17-19): ours ran along the far flank onto the back; the sprite's band is the crescent horn
+  climbing the near flank (16->50 deg, rows 31->24.6, ~5 px wide), symmetric -> re-pathed and widened.
+- upper arm gold: not a full cuff ring; an underside strip near the elbow thinning to the shoulder -> half-shell strips.
+
+Still different (accepted): the HD art shows the helmet with a visor slit and a tip spike; the original sprite does not,
+so neither does the model. The wrist/hand spikes and the leg plates were not changed in this pass.
