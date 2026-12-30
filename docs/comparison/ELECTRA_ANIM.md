@@ -1,0 +1,35 @@
+# Electra — existing rig playback QA
+
+Tested develop `2527d48`, Godot 4.7.1, local FIGHTR4. **Coverage and reflection passed; contact and pose continuity did not.** No animation, model, preset or renderer changes. Local only: `~/.hermes/cache/scratch/electra_anim_review.png`. Each group shows the AF channel image at its pivot, right and left Godot rig, then right mask difference (yellow overlap, red AF only, green rig only). No particle layer in these strips; the AF can include painted arcs. This compares static frames, not original-game timing.
+
+## Coverage and visual checks
+
+- Parsed all 50 primary AF scripts including spawned objects. `HarView3D.has_pose` resolved all 609 visible occurrences (296 distinct move/sprite pairs). Fourteen null sprites: 5/6 index 1 and 29/50/55/57/58 index 25. Not a check of every opponent-supplied script.
+- `tools/dev/pose_strip.gd -- --har=electra --colors=0,1,2` over all library keys: 340 right, midpoint and mirrored triplets. No blank right or midpoint. Maximum reflected mask disagreement 0.94% of union (29:1; luminance difference from background >6). Used 240×200 logical crops for the 12 review moves, standard 110×120 elsewhere; 137 right tiles touched a crop edge in that mixed scan. These are inspection limits, not confirmed fight camera clipping. Internal intersections and arena-edge clipping are not ruled out.
+- Idle 11:0 crosses the lower legs rather than spreading them. At 16:1 and 17:2 the legs tuck under the torso instead of crossing diagonally. 26:2 loses forward reach; 30:6 raises the far foot; 41:2 shortens the kick. At 48:5 the AF lightning extends beyond the hand; compare the discharge separately.
+- Scanned 509 adjacent distinct-key transitions in script order with both keys available (shortest normalized quaternion angle, pelvis/chest/head/forearms/hands). Strip midpoints are numeric neighbors, not script order.
+- Move 40 is a rolling follow-up (`!`), not a standing attack. Forced it in a fighting MatchSim on each side with neutral inputs. Both traversed 3→4→5→6 three times, then 3→4 and returned to 11, with zero missing draws and finite sampled chest transforms. This tests playback, not natural entry or the full static script. Local reference frames turn through the cycle. The 180° global chest change at 4→5 is already in the stored keys; the blended midpoint projects a limb downward outside the compact roll. Flag the silhouette excursion for pose review, not a confirmed renderer flip: runtime interpolation is parent-relative, not a direct global chest slerp.
+
+## Sole contact
+
+Run `godot --headless -s tools/dev/runtime_ground.gd -- --har=electra --moves=11,16,17,22,23,24,26,31,41,43 --dump`. Also probed every ID independently so incomplete tracks did not stop the sweep. Both sides agreed on classification. Positive is below floor, in logical pixels. At 0.5 px tolerance:
+
+| Move | AF band | Lowest sole range (rounded) | Finding |
+|---|---|---|---|
+| 11 | 2–3 | 2–3 | Pass, 978 samples per side including seam, zero residual drift |
+| 16 | 4 | −26.47…19.58 | Fail |
+| 17 | 4 | −26.47…21.51 | Fail |
+| 22 | 5 | 3.82…12.34 | Fail |
+| 26 | 3–4 | 1.53…6.38 | Fail |
+| 31 | 4–5 | −3.37…19.64 | Fail |
+| 23, 24, 41, 43 | respective AF bands | — | Pass |
+
+30 tracks had no stable band, including walk 10; 10 incomplete (5, 6, 27–30, 50, 55, 57, 58). Do not score object tracks, airborne motion or hidden frames as planted. A separate idle→43 first-key exit sampled every 10 ms eased from +2.005 to +3.000 over 50 ms on both sides.
+
+At 16:1, 44 ms, the right hand reaches +3.26 while the lowest sole is −26.47. This is not a 26 px whole-body hover. Conversely at 17:2, 102 ms, the left foot reaches +21.51 in the blend. The existing registration deliberately fades out for large errors and alternate support. Forcing the silhouette to the floor would conceal the pose issue. No generic renderer fault isolated.
+
+## FX and fallback
+
+- Exercised `HarFx.update_list` with all 11 body mappings across 164 key/facing cases. Two hand emitters on 1, 22, 23, 28, 30 and four discharge emitters on 48 at key zero on each side. This checks instantiation, not arc timing.
+- `versus_proto.tscn --fixed-fps 60 --quit-after 1500 -- --versus-autostart --versus-mode=2 --versus-hars=4,4 --versus-view=1 --log-3d-fallbacks --fx-log`: zero 3D fallbacks, four flipped/squashed draws in 3D. Saw electric ball, electric shock, sparks, discharge and shock victim (both targets); no unmapped FX logged. Storm not witnessed in this match.
+- `godot --headless --path . -s tests/unit/test_runner.gd`: 316 tests, zero failures, zero script errors. Local logs also include missing original menu audio and resource leak warnings at shutdown.
