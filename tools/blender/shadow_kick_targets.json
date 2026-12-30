@@ -1,5 +1,5 @@
 {
- "_note": "Shadow limb targets read by eye on the gridded fight sprites (reference/local/hars/1/channels/mMM_fFF.png, sprite px col,row). v5 (hip pivot row 45): idle 11 f0-4 FRONT leg only (side r, stretch 1.38-1.50 in every idle frame so the loop does not pop, level_foot plants the toe flat like the sprite); kick 42:3 extension. Walk frames read better from the plain trace (a stretch that moves between legs as they cross pops).",
+ "_note": "Shadow limb targets read by eye on the gridded fight sprites (reference/local/hars/1/channels/mMM_fFF.png, sprite px col,row). v5 (hip pivot row 45): idle 11 f0-4 FRONT leg only (side r, stretch 1.38-1.50 in every idle frame so the loop does not pop, level_foot plants the toe flat like the sprite); kick 42:3 extension. Walk frames read better from the plain trace (a stretch that moves between legs as they cross pops). v6: idle 11 f0-4 far arm (l) elbow+hand brought toward the camera (depth [-1,-1]) so it rests at the hip side instead of tucking behind the back; victory 48 f5-7 far arm extended down-right, hand pointing down like the sprite.",
  "42:3": {
   "legs": [
    {
@@ -44,6 +44,23 @@
     "side": "r",
     "level_foot": true
    }
+  ],
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     63.0,
+     35
+    ],
+    "hand": [
+     74,
+     36
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
+   }
   ]
  },
  "11:1": {
@@ -61,6 +78,23 @@
     "fit_knee": true,
     "side": "r",
     "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     62.0,
+     38
+    ],
+    "hand": [
+     73,
+     38
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
    }
   ]
  },
@@ -80,6 +114,23 @@
     "side": "r",
     "level_foot": true
    }
+  ],
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     63.0,
+     39
+    ],
+    "hand": [
+     73,
+     38
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
+   }
   ]
  },
  "11:3": {
@@ -98,6 +149,23 @@
     "side": "r",
     "level_foot": true
    }
+  ],
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     61.0,
+     39
+    ],
+    "hand": [
+     70,
+     37
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
+   }
   ]
  },
  "11:4": {
@@ -115,6 +183,23 @@
     "fit_knee": true,
     "side": "r",
     "level_foot": true
+   }
+  ],
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     60.0,
+     39
+    ],
+    "hand": [
+     69,
+     38
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
    }
   ]
  },
@@ -195,6 +280,63 @@
     ],
     "side": "r",
     "level_foot": true
+   }
+  ]
+ },
+ "48:5": {
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     84,
+     24
+    ],
+    "hand": [
+     95,
+     29
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
+   }
+  ]
+ },
+ "48:6": {
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     86,
+     26
+    ],
+    "hand": [
+     100,
+     33
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
+   }
+  ]
+ },
+ "48:7": {
+  "arms": [
+   {
+    "side": "l",
+    "elbow": [
+     88,
+     36
+    ],
+    "hand": [
+     103,
+     43
+    ],
+    "depth": [
+     -1,
+     -1
+    ]
    }
   ]
  }

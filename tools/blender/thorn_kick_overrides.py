@@ -190,12 +190,15 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
                 if t.get("depth"):
                     # foreshortened limb (wide squat / guard arm seen 3/4): the 2D readings of knee/elbow and ankle/hand are
                     # exact, the bones keep their real length by moving the joint in depth (screen-plane IK would bulge it).
-                    sg = float(t["depth"])
+                    # "depth": s (joint at +s, end back at -s) or [s_joint, s_end] (screen depth sign of each bone,
+                    # + = away from the camera: [-1, -1] brings both elbow and hand toward the camera)
+                    dsg = t["depth"] if isinstance(t["depth"], list) else [t["depth"], -t["depth"]]
+                    sg, sg2 = float(dsg[0]), float(dsg[1])
                     Ks = spx(t["knee" if grp == 0 else "elbow"]); Ks[1] = S[1]
                     dh = np.hypot(*(Ks - S)[[0, 2]])
                     Ks[1] = S[1] + sg * np.sqrt(max(L1 ** 2 - dh ** 2, 0.0))
                     As = spx(t[end]); dl = np.hypot(*(As - Ks)[[0, 2]])
-                    As[1] = Ks[1] - sg * np.sqrt(max(L2 ** 2 - dl ** 2, 0.0))
+                    As[1] = Ks[1] + sg2 * np.sqrt(max(L2 ** 2 - dl ** 2, 0.0))
                     K, Aa = Ks, As
                 R1[n1] = arc(H[n2] - H[n1], V.T @ (K - S))
                 P1[n1] = V.T @ S
