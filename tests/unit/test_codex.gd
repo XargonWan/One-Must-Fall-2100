@@ -127,9 +127,10 @@ func test_layout_fits_every_resolution() -> void:
 		var body: Vector2 = Vector2(info.size.x - 32.0 * float(l.s), info.size.y - 76.0 * float(l.s))
 		for p: Dictionary in _robots():
 			var m: Dictionary = CodexData.robot_page(p)
-			for key: String in ["story", "description"]:
-				var fb: Dictionary = TextFit.fit_block(HoloUi.font(), m[key], int(15.0 * float(l.s)), body.x, body.y, TextFit.MIN_PX)
-				assert_true(fb.ok, "%s %s fits at %s" % [p.id, key, str(sz)])
+			var blocks: Dictionary = {"story": CodexData.story_block(m), "stats": CodexData.stats_block(m, p, CodexData.state())}
+			for key: String in blocks:
+				var fb: Dictionary = TextFit.fit_block(HoloUi.font(), String(blocks[key]), int(15.0 * float(l.s)), body.x, body.y, TextFit.MIN_PX)
+				assert_true(fb.ok, "%s %s tab fits at %s" % [p.id, key, str(sz)])
 
 
 func test_view_extent_holds_every_robot_at_every_aspect() -> void:
@@ -144,3 +145,41 @@ func test_view_extent_holds_every_robot_at_every_aspect() -> void:
 		for aspect: float in [0.75, 1.0, 1.33, 1.78, 2.22]:
 			var h: float = HarStage3D.view_extent(float(m.radius), span, aspect)
 			assert_true(h >= span and h * aspect >= 2.0 * float(m.radius), "%s fits at aspect %.2f" % [har, aspect])
+
+
+func test_story_tab_merges_story_then_description_without_duplicates() -> void:
+	var b: String = CodexData.story_block({"story": "A story.", "description": "A description."})
+	assert_eq(b, "A story.\n\nA description.")
+	assert_eq(CodexData.story_block({"story": "Same.", "description": "Same."}), "Same.")
+	assert_eq(CodexData.story_block({"story": "A story. More.", "description": "More."}), "A story. More.")
+	for p: Dictionary in _robots():
+		var m: Dictionary = CodexData.robot_page(p)
+		var blk: String = CodexData.story_block(m)
+		assert_true(blk.begins_with(String(m.story)) and blk.ends_with(String(m.description)), "story then description %s" % p.id)
+		assert_eq(blk.count(String(m.description)), 1, "description once %s" % p.id)
+
+
+func test_stats_tab_has_stats_then_details() -> void:
+	var pg: Dictionary = {"role": "Tank", "stats": PackedStringArray(["A: 1", "B: 2"]), "pilots": ["Bob"]}
+	var raw: Dictionary = {"details": [{"id": "d1", "title": "Secret", "text": "Hidden text", "unlocked_by": {"type": "event", "id": "x"}}]}
+	var t: String = CodexData.stats_block(pg, raw, {"events": []})
+	assert_true(t.begins_with("CLASS: TANK\nA: 1\nB: 2"), "class + stats first")
+	assert_true(t.find("KNOWN PILOT: Bob") < t.find("DETAILS") and t.find("DETAILS") < t.find("???"), "pilots, then the DETAILS label, then details")
+	assert_true(t.contains("??? NOT DISCOVERED") and not t.contains("Hidden text"), "locked detail hidden")
+	assert_eq(Array(codex_tabs()), ["STORY", "STATS"])
+
+
+func codex_tabs() -> PackedStringArray:
+	var src: String = FileAccess.get_file_as_string("res://scenes/ui/codex.gd") # not loaded: it needs the autoloads
+	var line: String = src.get_slice("const TABS: PackedStringArray = ", 1).get_slice("\n", 0)
+	return PackedStringArray(Array(line.get_slice("]", 0).trim_prefix("[").split(",")).map(func(x: String) -> String: return x.strip_edges().trim_prefix('"').trim_suffix('"')))
+
+
+func test_gargoyle_and_nova_are_mkii() -> void:
+	for p: Dictionary in _robots():
+		if String(p.id) == "gargoyle":
+			var s: String = String(CodexData.robot_page(p).story)
+			assert_true(s.contains("MKII") and s.contains("redesigned") and s.contains("audience"), "gargoyle MKII redesign")
+		if String(p.id) == "nova":
+			var s: String = String(CodexData.robot_page(p).story)
+			assert_true(s.contains("MKII") and s.contains("re-adapted"), "nova MKII")

@@ -43,7 +43,7 @@
   },
   "gargoyle": {
    "role": "Aerial striker",
-   "story": "Gargoyle is a winged HAR, and the wings are not decoration: they are articulated flight surfaces, powered by actuators built into the shoulders. Its designers aimed for a machine that could leave the ground and strike from above, and the arena gave them the perfect test. The sharp talons on hands and feet reflect that goal. The pilots who choose it are often attracted by the silhouette alone, a dark winged shape against the lights, and soon find that it demands a good sense of height and timing in every exchange.",
+   "story": "Gargoyle is a winged HAR, and the wings are not decoration: they are articulated flight surfaces, powered by actuators built into the shoulders. Its designers aimed for a machine that could leave the ground and strike from above, and the arena gave them the perfect test. The sharp talons on hands and feet reflect that goal. The pilots who choose it are often attracted by the silhouette alone, a dark winged shape against the lights, and soon find that it demands a good sense of height and timing in every exchange. The Gargoyle on the circuit today is the MKII: its creator redesigned the machine after the original look was poorly received by the audience and scored badly in the ratings.",
    "description": "An agile fighter that wins from the air. Diving Claw and Flying Talon strike from above, and Wing Charge crosses the ring at speed. It jumps farther than most machines and loses little time in the air. On the ground it is only average, and a pilot who stays down in a Gargoyle gives up the best part of the robot."
   },
   "chronos": {
@@ -56,7 +56,7 @@
   },
   "nova": {
    "role": "Combat-built prototype",
-   "story": "Nova is the machine WAR built when it decided that its HARs did not need to be useful for anything except fighting. Unlike every other model in the circuit, it was designed from the ground up for combat, with no industrial predecessor to inherit from. The project was run in secret and its purpose was known to few inside the corporation. Today Nova is flown by pilots like any other HAR, and the weapons that once made it a frightening prototype are part of the standard arena rules. It remains the most advanced frame on the circuit.",
+   "story": "Nova is the machine WAR built when it decided that its HARs did not need to be useful for anything except fighting. Unlike every other model in the circuit, it was designed from the ground up for combat, with no industrial predecessor to inherit from. The project was run in secret and its purpose was known to few inside the corporation. Today Nova is flown by pilots like any other HAR, and the weapons that once made it a frightening prototype are part of the standard arena rules. It remains the most advanced frame on the circuit. Like Gargoyle it is a MKII: the model of the 2100 season is a re-adapted version of the earlier frame, rebuilt for the new rules.",
    "description": "A powerful fighter with explosive options. Mini Grenade attacks at a distance, Missile Launcher covers the whole ring, and Earthquake Smash punishes opponents who stay on the ground. Its strength is the range of tools it carries. Its weakness is that each tool has a cost, and an opponent who survives the opening salvo often finds the machine slower to recover than expected."
   }
  }

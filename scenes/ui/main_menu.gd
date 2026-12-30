@@ -110,7 +110,7 @@ func _ready() -> void:
 				if b.begins_with("--story-page="):
 					pg = maxi(0, b.get_slice("=", 1).to_int() - 1)
 			StoryPlayer.play(self, a.get_slice("=", 1), Callable(), pg)
-		elif a.begins_with("--codex") and not a.begins_with("--codex-help") and not a.begins_with("--codex-emit") and a != "--codex-unlock-all": # dev: --codex or --codex-har=<name> [--codex-help]
+		elif a.begins_with("--codex") and not a.begins_with("--codex-help") and not a.begins_with("--codex-emit") and not a.begins_with("--codex-tab") and a != "--codex-unlock-all": # dev: --codex or --codex-har=<name> [--codex-help]
 			_open_codex(a.get_slice("=", 1) if "=" in a else "", "--codex-help" in OS.get_cmdline_user_args())
 
 

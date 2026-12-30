@@ -3,7 +3,7 @@
 Main menu entry CODEX (after THE STORY SO FAR, before the disabled HELP). HD only: in the 2D fallback menu (`--menu-2d`, F4) the entry is greyed out, like other unimplemented items. Scene `scenes/ui/codex.tscn` + `scenes/ui/codex.gd` (class `Codex`, opened as an overlay child of the main menu; the repo keeps scene scripts next to their scenes, not under `scripts/`).
 
 ## What it shows
-Left: robot list. Centre: the selected HAR in 3D on the holographic pedestal (`HarStage3D` turntable: `turntable_metrics` / `rest_points` framing, driven by `HarStage3D.set_view`). Right: tabs STORY / DESCRIPTION / STATS. STATS is the select screen's ROBOT DATA text (`OmfLanguage` 492+har: the special moves; no invented numbers), plus the class and known pilots. Pilots and events tabs show a greyed NOT DISCOVERED YET placeholder with the note "CODEX: robots only for now. Pilots and events will be added as you progress".
+Left: robot list. Centre: the selected HAR in 3D on the holographic pedestal (`HarStage3D` turntable: `turntable_metrics` / `rest_points` framing, driven by `HarStage3D.set_view`). Right: tabs STORY / STATS. STORY = the story text followed by the description (`CodexData.story_block`, no duplicate). STATS = the class, the stats table = the select screen's ROBOT DATA text, `OmfLanguage` 492+har: the special moves, no invented numbers, known pilots, then the details (`CodexData.stats_block`). Gargoyle and Nova are MKII (see their story). Pilots and events tabs show a greyed NOT DISCOVERED YET placeholder with the note "CODEX: robots only for now. Pilots and events will be added as you progress".
 
 Default colours: the pilot row of the same index (`MatchSetup.pilot_info(har_id)`), a neutral scheme; the pages claim no pilot association except `known_pilots` from `robots_en.json`.
 
@@ -53,7 +53,7 @@ Game points call `CodexEvents.emit(event, params)` (`src/codex/codex_events.gd`)
 - `when.event`: `match_won match_lost arcade_stage_cleared arcade_completed tournament_won tournament_round_won pilot_met arena_visited har_used perfect_streak secret_fight`.
 - Every other `when` key is a filter on the param of the same name: `pilot opponent har opponent_har mode (arcade|versus|tournament|training) difficulty tournament stage arena rounds perfect perfect_streak`. Value forms: scalar (`==`, case-insensitive), `">=2"` / `"<=2"` / `">"` / `"<"` / `"==2"`, list or `"in:a,b"` (in), `{"op": ">=", "value": 2}`. A missing param never matches.
 - `count: {"n": N}`: cumulative, fires on the Nth matching event (counter per rule id).
-- `unlocks`: ids matching a page's or detail's `unlocked_by: {"type": "event", "id": ...}`. Pages may carry `details: [{id, title, text, unlocked_by}]`; the robot page DETAILS tab shows locked ones as `??? NOT DISCOVERED`.
+- `unlocks`: ids matching a page's or detail's `unlocked_by: {"type": "event", "id": ...}`. Pages may carry `details: [{id, title, text, unlocked_by}]`; the robot page STATS tab ends with locked ones as `??? NOT DISCOVERED`.
 - `perfect_streak` is a persistent counter: `match_won` with `perfect` = +1, `match_lost` or a non-perfect win resets it; a perfect win also emits the `perfect_streak` event.
 
 ### Hooks (what emits)

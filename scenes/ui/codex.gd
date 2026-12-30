@@ -2,13 +2,13 @@
 ## with its story, description and special moves. Pages come from CodexData (data/codex), the 3D
 ## view is HarStage3D's turntable driven by CodexView. Pilots and events tabs show NOT DISCOVERED
 ## YET until pages unlock. Holographic style via HoloUi; every string goes through TextFit.
-## Dev: `-- --codex-har=<name> [--codex-help]` on the main menu scene.
+## Dev: `-- --codex-har=<name> [--codex-help] [--codex-tab=0|1]` on the main menu scene.
 class_name Codex
 extends Control
 
 signal closed
 
-const TABS: PackedStringArray = ["STORY", "DESCRIPTION", "STATS", "DETAILS"]
+const TABS: PackedStringArray = ["STORY", "STATS"] # STORY = story + description, STATS = stats table + details
 const NOTE: String = "CODEX: robots only for now. Pilots and events will be added as you progress"
 const HINTS: Array = [["←→", "ROTATE"], ["↑↓", "TILT"], ["WHEEL", "ZOOM"], ["Q/E", "ROBOT"], ["R", "RESET"],
 	["SPACE", "AUTO"], ["TAB", "PAGE"], ["H", "HELP"], ["ESC", "BACK"]]
@@ -39,6 +39,9 @@ var _px: Vector2i = Vector2i(640, 640)
 
 
 func _ready() -> void:
+	for a: String in OS.get_cmdline_user_args(): # dev: --codex-tab=<0|1> opens that tab (screenshots)
+		if a.begins_with("--codex-tab="):
+			tab = clampi(a.get_slice("=", 1).to_int(), 0, TABS.size() - 1)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -321,19 +324,10 @@ func _draw_info(r: Rect2, s: float) -> void:
 		_chip(Rect2(r.position.x + 12 * s + i * (tw + 6 * s), r.position.y + 20 * s, tw, 26 * s), TABS[i], s, i == tab, func() -> void: tab = i)
 	var body: Rect2 = Rect2(r.position.x + 16 * s, r.position.y + 60 * s, r.size.x - 32 * s, r.size.y - 76 * s)
 	var txt: String = ""
-	match tab:
-		0: txt = String(pg.get("story", ""))
-		1: txt = String(pg.get("description", ""))
-		3:
-			for d: Dictionary in CodexData.details(_raw_page(), CodexData.state()):
-				txt += "%s\n%s\n\n" % [String(d.title) if not d.locked else "???", "??? NOT DISCOVERED" if d.locked else String(d.text)]
-		2:
-			var lines: PackedStringArray = pg.get("stats", PackedStringArray())
-			txt = "CLASS: %s\n" % String(pg.get("role", "")).to_upper()
-			txt += "\n".join(lines) if not lines.is_empty() else "Move data not available in this build."
-			var pil: Array = pg.get("pilots", [])
-			if not pil.is_empty():
-				txt += "\n\nKNOWN PILOT: " + ", ".join(PackedStringArray(pil))
+	if tab == 0:
+		txt = CodexData.story_block(pg)
+	else:
+		txt = CodexData.stats_block(pg, _raw_page(), CodexData.state())
 	HoloUi.paragraph(self, body, txt, int(15 * s), HoloUi.GREEN)
 
 

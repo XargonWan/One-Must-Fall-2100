@@ -99,6 +99,33 @@ static func category_unlocked(cat: Dictionary, st: Dictionary) -> bool:
 	return is_unlocked(cat.get("unlocked_by"), st) and not unlocked_pages(cat, st).is_empty()
 
 
+## The merged STORY tab text: story first, then description, never the same text twice.
+static func story_block(pg: Dictionary) -> String:
+	var st: String = String(pg.get("story", "")).strip_edges()
+	var de: String = String(pg.get("description", "")).strip_edges()
+	if de == "" or st.contains(de):
+		return st
+	if st == "" or de.contains(st):
+		return de
+	return st + "\n\n" + de
+
+
+## The merged STATS tab text: class, the stats table (ROBOT DATA lines), known pilots, then the unlocked/locked details.
+static func stats_block(pg: Dictionary, raw: Dictionary, st: Dictionary) -> String:
+	var lines: PackedStringArray = pg.get("stats", PackedStringArray())
+	var txt: String = "CLASS: %s\n" % String(pg.get("role", "")).to_upper()
+	txt += "\n".join(lines) if not lines.is_empty() else "Move data not available in this build."
+	var pil: Array = pg.get("pilots", [])
+	if not pil.is_empty():
+		txt += "\n\nKNOWN PILOT: " + ", ".join(PackedStringArray(pil))
+	var det: String = ""
+	for d: Dictionary in details(raw, st):
+		det += "%s\n%s\n\n" % [String(d.title) if not d.locked else "???", "??? NOT DISCOVERED" if d.locked else String(d.text)]
+	if det != "":
+		txt += "\n\nDETAILS\n" + det.strip_edges() # blank rows collapse in HoloUi.paragraph: a label separates the sections
+	return txt
+
+
 ## Display model of one robot page: name, role, story, description, stats (ROBOT DATA lines), pilots.
 static func robot_page(page: Dictionary) -> Dictionary:
 	var hid: int = int(page.har_id)
