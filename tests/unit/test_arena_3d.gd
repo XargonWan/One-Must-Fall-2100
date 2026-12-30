@@ -217,6 +217,12 @@ func test_arena1_camera_numbers() -> void:
 	assert_eq(Arena1.JOINT_ROWS.size() >= 12, true, "floor joint rows")
 
 
+func test_arena1_wide_frame_coverage() -> void:
+	var top_row: float = 100.0 - 100.0 / 0.6
+	assert_eq(Arena1.TOP_Y >= Arena1.y_at_row(top_row, Arena1.BACK_Z), true, "far wall covers zoom-out")
+	assert_eq(Arena1.JOINT_ROWS.front() >= 200.0 - top_row, true, "floor joints continue to near edge")
+
+
 func test_arena1_region_colours_match_the_committed_table() -> void:
 	var f: FileAccess = FileAccess.open("res://data/arenas/arena1_region_colours.json", FileAccess.READ)
 	assert_eq(f != null, true, "arena 1 region colour table exists")

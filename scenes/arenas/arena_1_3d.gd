@@ -1,7 +1,7 @@
 ## 3D redraw of arena 1 (dark tunnel), docs/design/ARENAS_3D.md. Own procedural geometry and shaders: only the
 ## colour numbers below were sampled from the original frame (row means, hex); no original pixel is stored.
 ## Play plane z = 0, 1 logical px = 0.05 m, floor line = row 190 = y 0.5 m. Real depth: a tiled floor, two brick side
-## walls at x = +-WALL_X that run from z = +30 to the far end, blue vault ribs (boxes) repeating every RIB_STEP metres
+## walls at x = +-WALL_X that run from z = +39 to the far end, blue vault ribs (boxes) repeating every RIB_STEP metres
 ## along the left wall (the original's perspective gives 5.4 m), and the far end at z = BACK_Z with the black rim and its
 ## five spikes under the blue streaked sky. The tunnel simply continues towards the camera, so a wide frame shows
 ## more wall, ribs and floor instead of a void.
@@ -15,7 +15,7 @@ const EYE_ROW: float = 100.0 # vanishing row (floor joints / wall-floor lines co
 const FLOOR_Y: float = 0.5 # row 190 at z = 0
 const WALL_X: float = 8.6 # wall-floor junction: col 319 at row 183, col 233 at row 137
 const BACK_Z: float = -60.0 # far end: plane scale 0.4, the black rim spans screen cols 91..229
-const TOP_Y: float = 18.0
+const TOP_Y: float = 27.0 # far plane reaches y=25.83 at zoom 0.6
 const RIB_Z0: float = -4.9 # first rib (screen col 7), then every 5.4 m (cols 23, 38, 53, 62, 68, 74, 79, 83)
 const RIB_STEP: float = 5.4
 const RIB_Y0: float = 6.3
@@ -36,9 +36,9 @@ const DARK_ROWS: Array = [60.0, 64.0, 68.0, 72.0, 76.0, 80.0, 84.0, 88.0, 92.0, 
 const DARK_COLS: Array[String] = ["#000004", "#000001", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#000000", "#010100", "#060602", "#0d0a06", "#14130f", "#1a1713", "#231b17"]
 # TABLES-END
 ## Per-material gain (tuned against the measured region means, see the status table in ARENAS_3D.md).
-const GAINS: Dictionary = {"floor": 1.0, "wl": 1.04, "wr": 1.02, "back": 1.0, "rib": 1.0}
+const GAINS: Dictionary = {"floor": 1.0, "wl": 1.04, "wr": 1.02, "back": 1.0, "rib": 1.09}
 ## Floor tile joints: rows of the horizontal joints on the default frame (read off the original) and the joint pitch across.
-const JOINT_ROWS: Array = [196.0, 190.0, 184.0, 178.0, 172.0, 166.0, 160.0, 155.0, 151.0, 147.0, 143.0, 139.0, 135.0, 132.0]
+const JOINT_ROWS: Array = [272.0, 258.0, 246.0, 235.0, 225.0, 216.0, 208.0, 202.0, 196.0, 190.0, 184.0, 178.0, 172.0, 166.0, 160.0, 155.0, 151.0, 147.0, 143.0, 139.0, 135.0, 132.0]
 const JOINT_PITCH_X: float = 1.5 # 31.7 px at row 197, 29.5 at row 190
 
 const COMMON: String = """
@@ -86,8 +86,7 @@ float brick(float u, float v, float seed) {
 	float cv = v / 0.8; float ci = floor(cv); float yy = fract(cv);
 	float xo = u / 1.7 + mod(ci, 2.0) * 0.5; float bi = floor(xo); float xx = fract(xo);
 	float f = 0.93 + 0.14 * hash(vec2(bi, ci) + seed);
-	f *= mix(0.55, 1.0, smoothstep(0.0, 0.07, yy)) * mix(0.62, 1.0, smoothstep(0.0, 0.03, xx) * smoothstep(1.0, 0.97, xx));
-	f *= 1.0 + 0.16 * smoothstep(0.55, 0.9, yy) * (1.0 - smoothstep(0.9, 1.0, yy)) * 0.0;
+	f *= mix(0.55, 1.0, smoothstep(0.0, 0.07, yy)) * mix(0.62, 1.0, smoothstep(0.0, 0.03, min(xx, 1.0 - xx)));
 	f *= 1.0 + (fbm(vec2(u * 1.3, v * 4.0) + seed) - 0.5) * 0.25;
 	return f;
 }
@@ -107,7 +106,7 @@ void fragment() {
 			ly *= 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.14 * s, abs(wpos.z - zj)));
 		}
 		float gr = 1.0 + (fbm(wpos.xz * 2.2) - 0.5) * 0.18;
-		float patch = smoothstep(179.0, 185.0, row) * ((1.0 - smoothstep(70.0, 100.0, col)) + smoothstep(216.0, 246.0, col)); // BK anim 0: the two floor corner patches shimmer A/B (soft edges: no seam in the wide frame)
+		float patch = smoothstep(179.0, 185.0, row) * (1.0 - smoothstep(199.0, 210.0, row)) * ((1.0 - smoothstep(70.0, 100.0, col)) + smoothstep(216.0, 246.0, col));
 		f = lx * ly * gr * (1.0 + 0.02 * patch * (mod(floor(TIME * 5.0), 2.0) * 2.0 - 1.0));
 	} else if (ARMODE == 1 || ARMODE == 2) { // side walls: bricks below the lit edge, vault above
 		float side = ARMODE == 1 ? -1.0 : 1.0;
@@ -118,7 +117,13 @@ void fragment() {
 		vec3 base = mix(toneA(rq), toneB(row), vw);
 		c = base;
 		f = mix(0.14, brick(wpos.z, wpos.y, 2.0 + side), lit);
-		if (ARMODE == 1 && wpos.y > 6.2) { f = mix(0.45, 1.0, vw); } // vault above the bricks: dark gaps between the lit ribs
+		if (ARMODE == 1) {
+			f = mix(f, mix(0.65, 1.0, vw), smoothstep(6.0, 6.4, wpos.y));
+			// Roll the vault into shadow before it meets the end plane.
+			f *= mix(1.0, smoothstep(-60.0, -49.0, wpos.z), smoothstep(6.2, 8.0, wpos.y));
+		}
+		// Keep the bright floor samples out of the near lateral brickwork.
+		f *= 1.0 - 0.48 * smoothstep(155.0, 180.0, rq) * smoothstep(-4.0, 8.0, wpos.z);
 	} else if (ARMODE == 3) { // far end: sky above the black rim, spikes
 		float tx = abs(fract(wpos.x / 2.6 + 0.5) - 0.5) * 2.0; // 0 at tooth centre, 1 between
 		float edge = 9.75 + (1.0 - tx) * 3.65;
@@ -129,10 +134,12 @@ void fragment() {
 			c = toneB(row);
 		}
 		if (row >= 62.0) { c = toneB(row); f = 1.0; }
+		f *= 1.0 - smoothstep(6.5, 8.6, abs(wpos.x)) * (1.0 - smoothstep(60.0, 100.0, row));
 	} else { // rib boxes: lit blue faces
 		float rq = 200.0 - (eye_y + (wpos.y - eye_y) * 0.9) / 0.05;
 		c = toneA(rq);
 		f = 1.04 + (fbm(vec2(wpos.z * 2.0, wpos.y * 3.0)) - 0.5) * 0.3;
+		f *= mix(0.83, 1.0, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).x));
 	}
 	ALBEDO = clamp(c * f * gain, 0.0, 1.0);
 }
@@ -243,7 +250,7 @@ func _floor() -> void:
 	_quad(Vector3(-WALL_X - 1.0, FLOOR_Y, 39.0), Vector3(WALL_X + 1.0, FLOOR_Y, 39.0), Vector3(WALL_X + 1.0, FLOOR_Y, BACK_Z), Vector3(-WALL_X - 1.0, FLOOR_Y, BACK_Z), mat)
 
 
-## Side walls at x = +-WALL_X from the far end to z = +30, FLOOR_Y .. TOP_Y.
+## Side walls at x = +-WALL_X from the far end to z = +39, FLOOR_Y .. TOP_Y.
 func _walls() -> void:
 	var ml: ShaderMaterial = _material(WL_ROWS, WL_COLS, TOPL_ROWS, TOPL_COLS, 1, "wl")
 	var mr: ShaderMaterial = _material(WR_ROWS, WR_COLS, WR_ROWS, WR_COLS, 2, "wr")
@@ -262,12 +269,12 @@ func _ribs() -> void:
 	var mat: ShaderMaterial = _material(WL_ROWS, WL_COLS, WL_ROWS, WL_COLS, 4, "rib")
 	var bm: BoxMesh = BoxMesh.new()
 	bm.size = Vector3(0.55, RIB_Y1 - RIB_Y0, 3.1)
-	var z: float = RIB_Z0 + RIB_STEP * 6.0
+	var z: float = RIB_Z0 + RIB_STEP * 7.0
 	while z > BACK_Z + 4.0:
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = bm
 		mi.material_override = mat
-		mi.position = Vector3(-WALL_X + 0.28, (RIB_Y0 + RIB_Y1) * 0.5, z)
+		mi.position = Vector3(-WALL_X + 0.27, (RIB_Y0 + RIB_Y1) * 0.5, z)
 		add_child(mi)
 		z -= RIB_STEP
 

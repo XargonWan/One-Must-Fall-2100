@@ -167,7 +167,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 |----|-------|
 | 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
 | 0  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides 0.00 px, nine region means within 3/255 per channel. See Arena 0 below. |
-| 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
+| 1  | **prototype: measured colours, awaiting owner approval.** Tunnel coverage pass: 7 guides 0.00 px; 9 fighter-free regions within 6/255 (worst 4.44). See Arena 1 below. |
 | 2  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_2_3d.tscn/.gd`; 12 of 13 region means within 6/255 per channel (worst 5.9), one listed exception (right edge, worst 7.4), table `data/arenas/arena2_region_colours.json`, element list + differences in "Arena 2" below. 7 guides 0.00 px. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
@@ -334,12 +334,16 @@ All rows/columns are logical px of the default frame. The in-game picture is not
 ### 3D implementation (`scenes/arenas/arena_1_3d.gd`)
 
 - Camera: same frustum rig as arenas 0 and 4, eye at the vanishing row 100. Guides: 7 / 7 at 0.00 px, default frame.
-- Depth layers: tiled floor plane y 0.5 m from z = +38 to -60 (joints at the measured rows converted to depth, pitch 1.5 m); brick walls at x = +-8.6 m from z = +30 to -60, height 18 m, bricks 0.8 x 1.7 m in running bond; 9+ blue rib boxes (0.55 x 3.2 x 3.1 m, y 6.3-9.5) on the left wall every 5.4 m continuing to z = +25, so the wide frame shows more ribs; far end plane at z = -60 (scale 0.4) with the black rim and 5 spikes under the streaked sky.
+- Floor and walls run from z = +39 to -60. At zoom 0.6 the top ray hits the end plane at y = 25.83 m, above the old 18 m cap. Walls and end plane now reach 27 m. Floor joints continue past row 200, with the corner shimmer fading out. Left ribs overlap the wall instead of floating 5 mm off it, extend to z = 32.9 and shade by face orientation (gain 1.09). Vault and sky fade toward their junction; near brickwork no longer picks up the full floor brightness.
 - Colour: each surface reads a hex table (row means of the original frame, every 2-3 rows) at the row the point has on the default frame (`data/arenas/arena1_region_colours.json`), times zero-mean brick / tile / rib structure; lit area of the walls = depth falloff (left h = 6.9 + 0.15 z, right h = 7.9 + 0.27 (z + 3.3)); gains 1.04 (left wall), 1.02 (right wall).
 - Animation: the two floor corner patches flip A/B 5 times a second (+-2%, soft edges: no seam in the wide frame), sky streaks drift slowly.
 - No original pixel is stored: shapes, shaders and hex numbers only.
 
-### Arena 1 measured colours (default frame 1280x800, no HUD, hex = region mean)
+### Arena 1 coverage check and historical colour baseline
+
+Desktop Compatibility renderer: no exposed magenta clear colour at 3840×1080 (1), 2560×1080 (0.72), 5760×1080 (0.6) or in 48 samples of live DynCamera following synthetic targets at 2560×720 (centre → left → right → left, zoom settling at 1.25). The shared frustum and playfield are unchanged. The deep black right vault is shaded geometry. The far opening still reads as rectangular; no mobile or hazard playback check in this pass.
+
+New 1280×800 arena-only capture (no fighters or shadows) vs `arena1_region_colours.json` hex2d, maximum absolute RGB channel deltas in table order: 3.18, 4.44, 3.84, 0.33, 1.76, 1.00, 0.82, 0.54, 0.55 / 255. Single shimmer phase. The JSON hex3d, table, row and animation measurements below are the earlier baseline, not a new pixel-match claim.
 
 | region (logical rows) | 2D original | 3D | delta R/G/B |
 |---|---|---|---|
