@@ -140,8 +140,8 @@
     "foot_r"
    ],
    "faces_per_channel": {
-    "primary": 570,
-    "tertiary": 778,
+    "primary": 472,
+    "tertiary": 876,
     "secondary": 76
    },
    "material": "chronos_leg_r_paint",
@@ -189,8 +189,8 @@
     "foot_l"
    ],
    "faces_per_channel": {
-    "primary": 570,
-    "tertiary": 778,
+    "primary": 472,
+    "tertiary": 876,
     "secondary": 76
    },
    "material": "chronos_leg_l_paint",

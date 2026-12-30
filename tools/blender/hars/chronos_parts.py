@@ -180,7 +180,7 @@ add("thigh", "thigh", leg_z([(FB(58.5), 4.0), (FB(50.0), 4.2), (FT(45.5), 4.5)],
 add("knee_ring", "shin", leg_z([(Z_KNEE - 2.6, 4.1), (Z_KNEE - 2.1, 4.6), (Z_KNEE + 2.0, 4.6), (Z_KNEE + 2.5, 4.2)], P),
     both=True)
 add("shin", "shin", leg_z([(Z_ANKLE + 1.2, 3.1), (Z_KNEE - 6.0, 3.3), (Z_KNEE - 2.0, 3.6)], T), both=True)
-add("ankle_ring", "foot", leg_z([(Z_ANKLE - 1.2, 3.5), (Z_ANKLE - 0.8, 3.9), (Z_ANKLE + 1.2, 3.9), (Z_ANKLE + 1.5, 3.5)], P),
+add("ankle_ring", "foot", leg_z([(Z_ANKLE - 1.2, 3.5), (Z_ANKLE - 0.8, 3.9), (Z_ANKLE + 1.2, 3.9), (Z_ANKLE + 1.5, 3.5)], T),
     both=True)
 _ft = [(-5.2, -3.6), (2.0, -4.0), (5.6, 0.0), (2.0, 4.0), (-5.2, 3.6)]
 add("foot", "foot", ploft("z", [
