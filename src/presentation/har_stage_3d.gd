@@ -165,7 +165,7 @@ var _tt_vc: float = 0.0 # projected centre of the viewport
 
 ## Rest-pose (T-pose, skinned) vertices of every mesh under `model`, in the model's own space
 ## (arms, spikes, wings, chains included). Used to frame the turntable by the REAL silhouette.
-static func rest_points(model: Node3D) -> PackedVector3Array:
+static func rest_points(model: Node3D, rigid_points: Dictionary = {}) -> PackedVector3Array:
 	var pts: PackedVector3Array = PackedVector3Array()
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
@@ -178,11 +178,14 @@ static func rest_points(model: Node3D) -> PackedVector3Array:
 			p = p.get_parent()
 		var sk: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D if mi.skin != null else null
 		var skin_pose: Array[Transform3D] = []
+		var rigid: Dictionary = {}
 		if sk != null:
 			for i: int in mi.skin.get_bind_count():
 				var bi: int = mi.skin.get_bind_bone(i)
 				if bi < 0:
 					bi = sk.find_bone(mi.skin.get_bind_name(i))
+				if rigid_points.has(bi):
+					rigid[i] = bi
 				skin_pose.append(sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(i) if bi >= 0 else Transform3D.IDENTITY)
 		for si: int in mi.mesh.get_surface_count():
 			var arr: Array = mi.mesh.surface_get_arrays(si)
@@ -192,6 +195,11 @@ static func rest_points(model: Node3D) -> PackedVector3Array:
 			var per: int = bones.size() / maxi(1, vs.size())
 			for vi: int in vs.size():
 				var v: Vector3 = vs[vi]
+				# Retain rigid geometry in bone space for fight registration.
+				if not rigid.is_empty() and per > 0 and wts[vi * per] == 1.0:
+					var bind := bones[vi * per]
+					if rigid.has(bind):
+						rigid_points[rigid[bind]].append(mi.skin.get_bind_pose(bind) * v)
 				if not skin_pose.is_empty() and per > 0 and bones.size() >= (vi + 1) * per:
 					var acc: Vector3 = Vector3.ZERO
 					var wsum: float = 0.0

@@ -37,6 +37,10 @@ var blobs: Array = [] # per fighter MeshInstance3D or null (shadows OFF)
 var blob_hide: Array[float] = [0.0, 0.0] # 0..1: ground shadow lifted off (HarFx: Shadow's shadow images)
 var _rest: Array = [] # per model: Array[Transform3D] global rest per bone
 var _last_key: Array[String] = ["", ""]
+var _feet: Array[Dictionary] = [{}, {}]
+var _other_bounds: Array[Dictionary] = [{}, {}]
+var _bands: Dictionary = {}
+var _contact: Array[Vector2] = [Vector2.INF, Vector2.INF]
 ## Presentation-only pose blending: when the sim moves to the next sprite of the SAME animation, the
 ## bones slerp from the displayed pose to the new one over BLEND_S seconds (short next to an OMF sprite
 ## frame, so attacks still read at their true timing); animation changes snap. Gameplay never reads it.
@@ -276,7 +280,7 @@ func has_pose(i: int, anim_id: int, sprite_id: int) -> bool:
 ## flip_v mirrors the model vertically about the ground point (sprite 'f' tag: thrown/held HARs); y_scale
 ## squashes it about screen row top_y (sprite 'y' tag).
 func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_id: int, visible: bool, flash: float,
-		flip_v: bool = false, y_scale: float = 1.0, top_y: float = 0.0) -> bool:
+		flip_v: bool = false, y_scale: float = 1.0, top_y: float = 0.0, fighter: Har = null) -> bool:
 	var m: Node3D = models[i]
 	var blob: MeshInstance3D = blobs[i] if i < blobs.size() else null
 	var fsh: Node3D = floor_sh[i] if i < floor_sh.size() else null
@@ -324,6 +328,12 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		_to_g[i] = to
 		_anim[i] = anim_id
 		_blend_t0[i] = Time.get_ticks_usec()
+	_contact[i] = Vector2.INF
+	if fighter != null and y == ArenaConst.FLOOR and not flip_v and y_scale == 1.0 \
+			and fighter.o_correction_y == 0 and not fighter.is_airborne():
+		if not _bands.has(fighter.anim):
+			_bands[fighter.anim] = contact_band(fighter.anim)
+		_contact[i] = _bands[fighter.anim]
 	_step_blend(i)
 	var fk: Skeleton3D = floor_sh_sk[i] if i < floor_sh_sk.size() else null
 	if fk != null and fsh.visible and _floor_sh_g[i] != _cur_g[i]:
@@ -362,6 +372,85 @@ func _update_heat(i: int, anim_id: int) -> void:
 	materials[i].set_shader_parameter("glow", g)
 
 
+## A narrow, consistently planted AF silhouette is evidence of a stable contact.
+## Negative edges or wider travel may be deliberate lifts, lunges or effects.
+static func contact_band(move: AfFile.AfMove) -> Vector2:
+	if move == null or (move.id != Har.ANIM_IDLE and move.category not in [Har.CAT_LOW, Har.CAT_MEDIUM, Har.CAT_HIGH]):
+		return Vector2.INF
+	var lo := INF
+	var hi := -INF
+	for s: AfFile.AfSprite in move.sprites:
+		if s.w <= 0 or s.h <= 0 or s.pixels.size() != s.w * s.h:
+			return Vector2.INF
+		var end := s.pixels.size() - 1
+		while end >= 0 and s.pixels[end] == 0:
+			end -= 1
+		if end < 0:
+			return Vector2.INF
+		var edge := s.y + 1 + end / s.w
+		lo = minf(lo, edge)
+		hi = maxf(hi, edge)
+	return Vector2(lo, hi) if lo >= 0 and hi <= 5 and hi - lo <= 1 else Vector2.INF
+
+
+func _register_feet(i: int) -> void:
+	var band := _contact[i]
+	if band == Vector2.INF:
+		return
+	var sk := skeletons[i]
+	var feet := _feet[i]
+	var bounds := _other_bounds[i]
+	if feet.is_empty() and bounds.is_empty():
+		var rigid := {}
+		for index: int in sk.get_bone_count():
+			rigid[index] = PackedVector3Array()
+		HarStage3D.rest_points(models[i], rigid)
+		for index: int in rigid:
+			var vertices: PackedVector3Array = rigid[index]
+			if vertices.is_empty():
+				continue
+			if sk.get_bone_name(index) in [&"foot_l", &"foot_r"]:
+				feet[index] = vertices
+			else:
+				var box := AABB(vertices[0], Vector3.ZERO)
+				for vertex: Vector3 in vertices:
+					box = box.expand(vertex)
+				bounds[index] = box
+	if feet.size() != 2:
+		return
+	var bottom := -INF
+	for index: int in feet:
+		var points: PackedVector3Array = feet[index]
+		if points.is_empty():
+			return
+		var pose := _current_pose(sk, index)
+		for point: Vector3 in points:
+			bottom = maxf(bottom, -(pose * point).y / PX)
+	# A spike or hand can define the AF silhouette instead of a sole. Conservatively
+	# skip ambiguous contacts, including during blends (reset any previous offset).
+	models[i].position.y = (200 - ArenaConst.FLOOR) * PX
+	var clearance := INF
+	for index: int in bounds:
+		var box: AABB = _current_pose(sk, index) * (bounds[index] as AABB)
+		clearance = minf(clearance, box.position.y / PX + bottom)
+		if clearance <= 0:
+			return
+	var error := (bottom - clampf(bottom, band.x, band.y)) * smoothstep(0.0, 1.0, clearance)
+	# Fade out beyond small fit errors rather than popping at a hard cutoff.
+	error *= 1.0 - smoothstep(5.0, 8.0, absf(error))
+	models[i].position.y = (200 - ArenaConst.FLOOR + error) * PX
+
+
+## The global pose cache can still contain the last rendered frame after set_globals.
+static func _current_pose(sk: Skeleton3D, index: int) -> Transform3D:
+	var pose := sk.get_bone_pose(index)
+	var parent := sk.get_bone_parent(index)
+	while parent >= 0:
+		pose = sk.get_bone_pose(parent) * pose
+		parent = sk.get_bone_parent(parent)
+	return pose
+
+
 func _step_blend(i: int) -> void:
 	var to: Array = _to_g[i]
 	if to.is_empty() or skeletons[i] == null:
@@ -373,9 +462,11 @@ func _step_blend(i: int) -> void:
 	if a >= 1.0:
 		_from_g[i] = to
 		if _cur_g[i] == to:
+			_register_feet(i)
 			return
 	_cur_g[i] = g
 	set_globals(skeletons[i], g)
+	_register_feet(i)
 
 
 ## Pose blend. With a skeleton the bones are interpolated in PARENT space (local rotation slerp, then

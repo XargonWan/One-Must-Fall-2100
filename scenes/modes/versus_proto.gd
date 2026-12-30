@@ -655,7 +655,7 @@ func _update_3d() -> void:
 			gy -= AfFile.JUMP_COORD_ADJUSTMENT * 2
 		var top_y: float = h.py() + s.y + h.o_correction_y
 		drawn_3d[i] = view3d.update(i, h.px() + h.o_correction_x * (1 if h.direction == A.FACE_RIGHT else -1),
-				gy, face_right, h.anim_id, h.cur_sprite_id, true, fl, flip_v, h.y_percent / 100.0, top_y)
+				gy, face_right, h.anim_id, h.cur_sprite_id, true, fl, flip_v, h.y_percent / 100.0, top_y, h)
 		if not drawn_3d[i]:
 			_note_3d_fallback(i, h)
 		elif flip_v or h.y_percent != 100:

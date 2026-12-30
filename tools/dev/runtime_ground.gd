@@ -130,7 +130,7 @@ func _show(i: int, h: Har) -> bool:
 	var x := 40 + 240 * i + h.o_correction_x * (1 if right else -1)
 	var y := h.py() + h.o_correction_y
 	if not view.update(i, x, y, right != ((h.flipmode & A.FLIP_HORIZONTAL) != 0), h.anim_id,
-			h.cur_sprite_id, true, 0, (h.flipmode & A.FLIP_VERTICAL) != 0, h.y_percent / 100.0, y + sprite.y):
+			h.cur_sprite_id, true, 0, (h.flipmode & A.FLIP_VERTICAL) != 0, h.y_percent / 100.0, y + sprite.y, h):
 		return false
 	for shadow: Node3D in [view.blobs[i], view.floor_sh[i]]:
 		if shadow != null:
