@@ -256,7 +256,7 @@ add("sho_spike", "chest", tube((XC(8.5), YC(44.6), FR(13.0)), (XC(8.5), YC(37.3)
 # ---------------------------------------------------------------- abdomen (spine)
 # gold lugs at the waist sides (front rows 35-38, cols 49-53 -> 51-52)
 add("waist_lug", "spine", prism("x", XF(4.0), XB(12.0), [(YL(48.8), FT(34.8)), (YR(53.6), FT(34.8)), (YR(53.0), FB(36.5)),
-                                                         (YR(52.4), FB(38.6)), (YL(50.6), FB(38.6))], P), both=True)
+                                                         (YR(52.4), FB(38.6)), (YL(50.6), FB(38.6))], T), both=True)
 # front rows 34-46: cols 49-73 -> 54-69; side rows 34-46 cols 1-14 -> 4-12; gold triangle rows 36-46 (56-66 -> 61)
 add("abdomen", "spine", loft("z", [
     (FB(46.3), rect(XF(4.3), XB(12.3), YL(54), YR(68.5), 2.8)),
@@ -331,7 +331,7 @@ for _n, _b, _y0, _y1 in (("upper", "upperarm", YL(46.6), YC(23.5)), ("fore", "fo
     add(f"{_n}_bar", _b, loft("y", [(_y0, rect(FB(22.0), FT(19.2), AXC - 1.2, AXC + 1.2, 0.3)),
                                     (_y1, rect(FB(22.0), FT(19.2), AXC - 1.2, AXC + 1.2, 0.3))], P), both=True)
 for _n, _b, _c0, _c1 in (("elbow", "forearm", 21.0, 26.5), ("wrist_brk", "forearm", 9.0, 11.5)):
-    add(_n, _b, box((AXC - 2.0, YL(_c0), FB(23.2)), (AXC + 2.0, YR(_c1), FT(17.8)), P, chamfer=0.7), both=True)
+    add(_n, _b, box((AXC - 2.0, YL(_c0), FB(23.2)), (AXC + 2.0, YR(_c1), FT(17.8)), P if _n == "elbow" else T, chamfer=0.7), both=True)
 # shoulder collar (upperarm bone, centred on the shoulder pivot y=17): overlaps the gold cap, the chest side and the
 # arm rods, so the arm root never shows a gap
 add("sho_collar", "upperarm", box((AXC - 2.8, YL(43.0), FB(21.8)), (AXC + 2.8, YR(50.0), FT(15.8)), P, chamfer=0.9), both=True)
