@@ -96,12 +96,19 @@ static func list_saves() -> Array:
 			if not profile.rep.has("enceladus"):
 				profile.rep.enceladus = 0
 				CampaignNav.populate_routes(profile)
+			profile.erase("fuel")
+			profile.erase("credit")
+			profile.ship.erase("tank")
+			if profile.travel.has("fuel"):
+				profile.travel.erase("fuel")
+				profile.travel.erase("required")
+				profile.travel.cost = 0 # Legacy flights were already paid for.
 			profiles.append(profile)
 	return profiles
 
 
 static func _valid(profile: Dictionary) -> bool:
-	for key: String in ["money", "time", "fuel", "photo", "seed"]:
+	for key: String in ["money", "time", "photo", "seed"]:
 		if not profile.get(key) is int:
 			return false
 	for key: String in ["name", "location", "active"]:

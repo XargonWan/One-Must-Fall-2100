@@ -11,8 +11,8 @@ static var _paths := {}
 
 static func init(s: Dictionary) -> void:
 	s.merge({"money": int(cfg.start_money), "time": 0, "location": "earth",
-		"seed": int(cfg.seed), "fuel": capacity(s), "rep": {}, "travel": {},
-		"encounter": {}, "npcs": [], "destination": "", "route": "", "credit": false})
+		"seed": int(cfg.seed), "rep": {}, "travel": {},
+		"encounter": {}, "npcs": [], "destination": "", "route": ""})
 	for key in cfg.factions.keys() + cfg.locations.keys():
 		s.rep[key] = int(cfg.factions.get(key, {}).get("initial", 0))
 	populate_routes(s)
@@ -33,19 +33,8 @@ static func populate_routes(s: Dictionary) -> void:
 	s.seed = rng.seed
 
 
-static func capacity(s: Dictionary) -> int:
-	return int(cfg.tank) + int(cfg.tank_step) * int(s.get("ship", {}).get("tank", 0))
-
-
-static func _fuel(s: Dictionary, route: Dictionary) -> int:
-	if route.get("max_tank", false):
-		return int(cfg.tank) + int(cfg.tank_step) * CampaignFleet.tank_levels()
-	if route.get("fixed_fuel", false): return int(route.fuel)
-	var percent := maxi(1, 100 - int(s.ship.efficiency) * int(cfg.efficiency_step))
-	# Deep-space burns use the weaker of the drive and efficiency upgrades.
-	if route.get("deep_space", false):
-		percent = 100 - mini(int(s.ship.power), int(s.ship.efficiency)) * int(cfg.efficiency_step)
-	return (int(route.fuel) * percent + 99) / 100
+static func reach(s: Dictionary) -> int:
+	return int(cfg.ranges[int(s.ship.power)])
 
 
 static func _allowed(s: Dictionary, item: Dictionary) -> bool:
@@ -67,30 +56,22 @@ static func _links(s: Dictionary, origin: String) -> Dictionary:
 	return links
 
 
-# Cheapest path to a pump. Reserve only unconditional exits: combat can change rep.
-static func _reserve(s: Dictionary, origin: String, visited: Array = []) -> int:
-	if int(cfg.locations[origin].price) > 0:
-		return 0
-	var best := capacity(s) + 1
-	var links := _links(s, origin)
-	for id in links:
-		var dest: String = links[id]
-		var r: Dictionary = cfg.routes[id]
-		if dest in visited or r.has("requires") or cfg.locations[dest].has("requires"):
-			continue
-		best = mini(best, _fuel(s, r) + _reserve(s, dest, visited + [origin]))
-	return best
-
-
 static func _quote(s: Dictionary, id: String, dest: String) -> Dictionary:
 	var r: Dictionary = cfg.routes[id]
 	var speed := 100 + int(s.ship.power) * int(cfg.power_step)
 	var duration := (int(r.minutes) * 100 + speed - 1) / speed
-	var fuel := _fuel(s, r)
-	var reserve := _reserve(s, dest)
-	return {"route": id, "destination": dest, "minutes": duration, "fuel": fuel,
-		"required": fuel + reserve, "elapsed": 0, "seen": [],
-		"detail": "%d LY | %d fuel + %d reserve | %s security" % [int(r.distance), fuel, reserve, r.security]}
+	var percent := 100 if r.get("fixed_cost", false) else 100 - int(s.ship.efficiency) * int(cfg.efficiency_step)
+	var cost := (int(r.cost) * percent + 99) / 100
+	var detail := "%d LY | $%d | %dh %02dm | %s security" % [int(r.distance), cost, duration / 60, duration % 60, r.security]
+	var allowed := int(r.distance) <= reach(s) and int(s.money) >= cost
+	if int(r.distance) > reach(s):
+		var level := 0
+		while level < cfg.ranges.size() and int(cfg.ranges[level]) < int(r.distance): level += 1
+		detail = "Requires Engine Lv %d.\n%s" % [level, detail]
+	elif int(s.money) < cost:
+		detail = "Insufficient credits.\n" + detail
+	return {"route": id, "destination": dest, "minutes": duration, "cost": cost,
+		"allowed": allowed, "elapsed": 0, "seen": [], "detail": detail}
 
 
 static func _row(label: String, action: String, detail: String, enabled := true) -> Dictionary:
@@ -110,13 +91,9 @@ static func flights(s: Dictionary) -> Array:
 	for id in links:
 		var dest: String = links[id]
 		var q := _quote(s, id, dest)
-		var ready := int(s.fuel) >= int(q.required)
+		var ready: bool = q.allowed
 		var label: String = cfg.locations[dest].name + " / " + cfg.routes[id].name
-		var row := _row(label, "fly:" + id, q.detail if ready else "Insufficient fuel. " + q.detail, ready)
-		if cfg.routes[id].get("max_tank", false) and not ready:
-			row.detail = "Requires full Lv %d tank (%d fuel). Refuel via Atlas Relay or Haven Station." % [CampaignFleet.tank_levels(), q.required]
-		if cfg.routes[id].get("deep_space", false) and not ready and dest == "enceladus":
-			row.detail = "No fuel at Enceladus. Round trip: full tank, Power, Efficiency and Tank Lv 2."
+		var row := _row(label, "fly:" + id, q.detail, ready)
 		if not pending.is_empty() and ready:
 			row.wait_minutes = maxi(0, int(pending.end) - int(s.time))
 			row.optional_wait = operational
@@ -155,13 +132,10 @@ static func options(s: Dictionary, page: String) -> Array:
 		return rows
 	var links := _links(s, s.location)
 	var listed := []
-	var minimum := capacity(s) + 1
 	var selected := {}
 	for id in links:
 		var dest: String = links[id]
 		var q := _quote(s, id, dest)
-		if int(cfg.locations[dest].price) > 0:
-			minimum = mini(minimum, int(q.required))
 		if dest not in listed:
 			listed.append(dest)
 			var marker := "> " if dest == s.destination else ""
@@ -172,27 +146,9 @@ static func options(s: Dictionary, page: String) -> Array:
 		if links[id] == s.destination:
 			var marker := "> " if id == s.route else ""
 			rows.append(_row(marker + cfg.routes[id].name, "route:" + id, _quote(s, id, links[id]).detail))
-	var ready := not selected.is_empty() and int(s.fuel) >= int(selected.required)
-	var warning := "Select a route" if selected.is_empty() else "Insufficient fuel including reserve"
-	rows.append(_row("Depart", "depart", selected.detail if ready else warning, ready))
-	var price := int(cfg.locations[s.location].price)
-	if price > 0:
-		var space := capacity(s) - int(s.fuel)
-		var quantities := [1, space]
-		if not selected.is_empty():
-			quantities.append(int(selected.required) - int(s.fuel))
-		var offered := {}
-		for n in quantities:
-			if n > 0 and n <= space and not offered.has(n):
-				offered[n] = true
-				rows.append(_row("Fuel +%d" % n, "fuel:%d" % n, "$%d at $%d/unit" % [n * price, price], int(s.money) >= n * price))
-		var need := minimum - int(s.fuel)
-		if need > 0 and need <= space and int(s.money) < need * price:
-			var locked := bool(s.credit) and int(s.money) < 0
-			rows.append(_row("Emergency fuel +%d" % need, "credit:%d" % need,
-				"Repay outstanding credit first" if locked else "$%d | Minimum recovery flight" % (need * price), not locked))
-		if int(s.money) < int(cfg.recovery_limit):
-			rows.append(_row("Dock work", "work", "+$%d | %d min" % [int(cfg.shift_pay), int(cfg.shift_minutes)]))
+	rows.append(_row("Depart", "depart", selected.get("detail", "Select a route"), selected.get("allowed", false)))
+	if int(s.money) < int(cfg.recovery_limit):
+		rows.append(_row("Dock work", "work", "+$%d | %d min" % [int(cfg.shift_pay), int(cfg.shift_minutes)]))
 	for minutes in cfg.wait:
 		rows.append(_row("Wait %d min" % int(minutes), "wait:%d" % int(minutes), "Advance ship time"))
 	return rows
@@ -213,19 +169,14 @@ static func apply(s: Dictionary, action: String) -> String:
 				if not s.hars.any(CampaignFleet.ready): return "Repair a HAR before launch."
 				s.travel = _quote(s, s.route, s.destination)
 				s.travel.erase("detail")
-				s.fuel = int(s.fuel) - int(s.travel.fuel)
-			"fuel", "credit":
-				s.money = int(s.money) - int(arg) * int(cfg.locations[s.location].price)
-				s.fuel = int(s.fuel) + int(arg)
-				s.credit = int(s.money) < 0
+				s.travel.erase("allowed")
+				s.money = int(s.money) - int(s.travel.cost)
 			"wait": advance(s, int(arg))
 			"work":
 				advance(s, int(cfg.shift_minutes))
 				s.money = int(s.money) + int(cfg.shift_pay)
-				if int(s.money) >= 0:
-					s.credit = false
 		return row.detail
-	return "Unavailable: check route, fuel and balance."
+	return "Unavailable: check route, range and balance."
 
 
 static func standing(s: Dictionary, key: String) -> String:
@@ -362,7 +313,7 @@ static func rescue(s: Dictionary) -> void:
 	var closest := INF
 	for id in cfg.locations:
 		var port: Dictionary = cfg.locations[id]
-		if int(port.price) <= 0: continue
+		if not port.port: continue
 		var distance := position.distance_squared_to(_point(port.pos))
 		if distance < closest:
 			closest = distance
@@ -386,8 +337,6 @@ static func _settle(s: Dictionary, key: String, won: bool, initiated := false) -
 		s.seed = rng.seed
 		if drop:
 			CampaignFleet.loot(s, key)
-		if int(s.money) >= 0:
-			s.credit = false
 	else:
 		s.money = int(s.money) - mini(maxi(0, int(s.money) / 10), int(f.get("theft", 0)))
 

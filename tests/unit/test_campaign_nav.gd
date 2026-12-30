@@ -26,24 +26,14 @@ func test_route_display_uses_distance_not_duration() -> void:
 	assert_true(Nav.map_data(s).status.contains("27.0 LY remaining"))
 
 
-func test_express_requires_full_max_tank() -> void:
-	for level in 3:
-		var s := _new()
-		s.ship.tank = level
-		s.ship.efficiency = 2
-		s.fuel = Nav.capacity(s) - 1
-		Nav.depart(s, "fly:express")
-		assert_true(s.travel.is_empty())
-		s.fuel += 1
-		Nav.depart(s, "fly:express")
-		assert_eq(s.travel.is_empty(), level != 2)
-		if level != 2: continue
-		assert_eq(s.fuel, 0)
-		s.npcs = []
-		Nav.advance(s, 1000)
-		assert_eq(s.location, "ganymede")
-		Nav.apply(s, "fuel:160")
-		assert_eq(s.fuel, 160)
+func test_express_needs_engine_upgrade() -> void:
+	var s := _new()
+	Nav.depart(s, "fly:express")
+	assert_true(s.travel.is_empty())
+	s.ship.power = 1
+	Nav.depart(s, "fly:express")
+	assert_eq(s.money, 2340)
+	assert_eq(s.travel.destination, "ganymede")
 
 
 func test_haven_wait_for_install_before_launch() -> void:
@@ -75,7 +65,7 @@ func test_haven_wait_for_install_before_launch() -> void:
 	assert_eq(s.travel.get("destination"), "ganymede")
 
 
-func test_station_stop_and_refuel() -> void:
+func test_station_stop_with_basic_engine() -> void:
 	for station in ["relay", "haven"]:
 		var s := _new()
 		s.npcs = []
@@ -85,38 +75,20 @@ func test_station_stop_and_refuel() -> void:
 		var market := CampaignFleet.options(s, "market")
 		assert_eq(market.filter(func(r): return r.action.begins_with("market:buy:")).size(), 2)
 		Nav.depart(s, "fly:" + station + "_jovian")
-		assert_true(s.travel.is_empty())
-		Nav.apply(s, "fuel:%d" % (100 - s.fuel))
-		Nav.depart(s, "fly:" + station + "_jovian")
 		Nav.advance(s, 1000)
 		assert_eq(s.location, "ganymede")
 
 
-func test_credit_and_recovery() -> void:
+func test_work_recovers_stranded_crew() -> void:
 	var s := _new()
+	s.location = "enceladus"
+	s.ship.power = 2
 	s.money = 0
-	s.fuel = 0
-	s.hars[0].integrity = 0
-	Nav.apply(s, "credit:100")
-	assert_eq(s.fuel, 0)
-	Nav.apply(s, "credit:14")
-	assert_eq(s.money, -56)
-	Nav.apply(s, "fuel:1")
-	assert_eq(s.fuel, 14)
-	_select(s, "luna", "cut")
-	Nav.apply(s, "depart")
+	Nav.depart(s, "fly:saturn_run")
 	assert_true(s.travel.is_empty())
-	CampaignFleet.apply(s, "workshop:emergency:starter")
-	assert_true(CampaignFleet.ready(s.hars[0]))
-	s.npcs = []
-	Nav.apply(s, "depart")
-	Nav.advance(s, 500)
-	assert_eq(s.location, "luna")
-	Nav.apply(s, "credit:14")
-	assert_eq(s.fuel, 0)
 	Nav.apply(s, "work")
-	assert_true(s.money > 0)
-	assert_eq(s.time, 415)
+	Nav.depart(s, "fly:saturn_run")
+	assert_eq(s.money, 50)
 
 
 func test_saturn_round_trip_and_traffic() -> void:
@@ -124,26 +96,17 @@ func test_saturn_round_trip_and_traffic() -> void:
 	for id in Nav.cfg.routes:
 		assert_true(s.npcs.any(func(ship): return ship.route == id), id)
 	s.location = "ganymede"
-	s.ship.tank = 2
-	s.ship.efficiency = 2
-	s.ship.power = 2
-	s.fuel = 160
-	for key in ["efficiency", "power", "tank"]:
-		s.ship[key] = 1
-		s.fuel = Nav.capacity(s)
-		Nav.depart(s, "fly:saturn_run")
-		assert_true(s.travel.is_empty())
-		s.ship[key] = 2
-	s.fuel = 159
+	s.ship.power = 1
 	Nav.depart(s, "fly:saturn_run")
 	assert_true(s.travel.is_empty())
+	s.ship.power = 2
+	s.ship.efficiency = 2
 	s.npcs = []
-	s.fuel = 160
 	for dest in ["enceladus", "ganymede"]:
 		Nav.depart(s, "fly:saturn_run")
 		Nav.advance(s, 1000)
 		assert_eq(s.location, dest)
-	assert_eq(s.fuel, 0)
+	assert_eq(s.money, 2340)
 
 
 func test_map_speed_and_save() -> void:
@@ -161,10 +124,8 @@ func test_map_speed_and_save() -> void:
 	_select(s, "luna", "shuttle")
 	s.ship.power = 1
 	s.ship.efficiency = 1
-	s.ship.tank = 1
-	assert_true(Nav.capacity(s) > 100)
 	Nav.apply(s, "depart")
-	assert_true(s.travel.minutes < 90 and s.travel.fuel < 18)
+	assert_true(s.travel.minutes < 90 and s.travel.cost < 18)
 	Nav.advance(s, 20)
 	var snapshot := Nav.map_data(s)
 	assert_true(snapshot.orion != start.orion and snapshot.npcs != start.npcs)
@@ -203,7 +164,6 @@ func test_combat_pause_and_loss() -> void:
 		assert_true(s.travel.is_empty())
 		assert_true(s.has("retreat"))
 		assert_true(not Nav.flights(s)[0].enabled)
-		assert_eq(int(s.fuel), 86)
 
 
 func test_transfer_direct_crossing_overrides_missed_detection() -> void:
@@ -265,9 +225,9 @@ func test_contact_trade_and_pass() -> void:
 	var offers := CampaignFleet.options(s, "trader")
 	assert_true(offers.size() > 1)
 	if offers.is_empty(): return
-	var old_fuel: int = s.fuel
+	var budget: int = s.money
 	CampaignFleet.apply(s, offers[0].action)
-	assert_true(s.fuel > old_fuel)
+	assert_true(s.money < budget)
 	var paid: int = s.money
 	CampaignFleet.apply(s, offers[0].action)
 	assert_eq(s.money, paid)
@@ -337,21 +297,19 @@ func test_reputation_and_route_access() -> void:
 	assert_true(not Nav.options(s, "reputation").is_empty())
 
 
-func test_paid_fuel_and_stale_actions() -> void:
+func test_pay_once_on_departure() -> void:
 	var s := _new()
-	s.fuel = 1
-	s.money = 52
+	s.money = 13
 	_select(s, "luna", "cut")
-	Nav.apply(s, "fuel:13")
-	assert_eq(s.money, 0)
-	Nav.apply(s, "fuel:13")
-	Nav.apply(s, "fuel:-1")
-	assert_eq(s.fuel, 14)
+	Nav.apply(s, "depart")
+	assert_true(s.travel.is_empty())
+	assert_eq(s.money, 13)
+	s.money = 14
 	Nav.apply(s, "depart")
 	Nav.apply(s, "work")
 	Nav.apply(s, "depart")
 	assert_eq(s.time, 0)
-	assert_eq(s.fuel, 0)
+	assert_eq(s.money, 0)
 
 func test_route_preview_is_read_only_until_confirmed() -> void:
 	var s := _new()
@@ -367,4 +325,4 @@ func test_route_preview_is_read_only_until_confirmed() -> void:
 	Nav.depart(s, "fly:cut")
 	assert_eq(s.travel.destination, "luna")
 	assert_eq(Nav.cfg.locations[s.travel.destination].name, "Moon")
-	assert_eq(s.fuel, 86)
+	assert_eq(s.money, 2486)

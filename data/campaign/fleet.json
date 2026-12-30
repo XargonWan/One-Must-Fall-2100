@@ -1,12 +1,12 @@
 {
   "ship": {
     "bays": [12000, 34000], "efficiency": [3500, 9000], "power": [4000, 10000],
-    "tank": [2800, 7500], "workshop": [3200, 8200]
+    "workshop": [3200, 8200]
   },
   "ship_effects": {
     "bays": "Carry one additional HAR (maximum three).",
-    "power": "Reduce flight time.", "efficiency": "Reduce fuel consumption.",
-    "tank": "Increase maximum fuel capacity.", "workshop": "Reduce repair fees and time."
+    "power": "Increase range and reduce travel time.", "efficiency": "Lower standard travel fares.",
+    "workshop": "Reduce repair fees and time."
   },
   "workshop_percent": [100, 80, 60], "repair_scale": 30, "repair_minutes": 3,
   "emergency_integrity": 5, "removal_fee": 0, "removal_minutes": 12,

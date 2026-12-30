@@ -28,10 +28,6 @@ static func _instance(s: Dictionary, id: String, spec: Array) -> Dictionary:
 		"colors": colors, "upgrades": upgrades, "job": {}}
 
 
-static func tank_levels() -> int:
-	return _rules.ship.tank.size()
-
-
 static func ready(h: Dictionary) -> bool:
 	return h.location == "ship" and int(h.integrity) > 0 and h.job.is_empty()
 
@@ -150,15 +146,9 @@ static func _offers(s: Dictionary, page: String) -> Array:
 		var trader: Dictionary = s.npcs[index]
 		var period := int(s.time) / 1440
 		if int(trader.get("stock", {}).get("period", -1)) != period:
-			trader.stock = {"period": period, "bought": {}, "fuel": 30}
+			trader.stock = {"period": period, "bought": {}}
 		var stock: Dictionary = trader.stock
-		var units := mini(int(stock.fuel), CampaignNav.capacity(s) - int(s.fuel))
 		var friendly: bool = s.encounter.contact == "Friendly"
-		if units > 0:
-			_row(rows, s, "trader:fuel:%d:%d" % [index, stock.fuel], "Fuel +%d" % units,
-				"Ship supply: %d units" % stock.fuel, true, units * (5 if friendly else 7), func():
-					s.fuel = int(s.fuel) + units
-					stock.fuel = int(stock.fuel) - units)
 		_kit_offers(rows, s, {"kit_percent": 95 if friendly else 115, "kit_stock":1,
 			"categories":[float(index % 6)]}, stock, "ship-%d-%d" % [index, period], "trader")
 		return rows
@@ -184,7 +174,7 @@ static func _offers(s: Dictionary, page: String) -> Array:
 			var available := level < prices.size() and (key != "bays" or level < 2)
 			if key in port.get("unavailable", []):
 				continue
-			_row(rows, s, "ship:%s:%s:%d" % [key, loc, level], "%s Lv %d" % [key.capitalize(), level],
+			_row(rows, s, "ship:%s:%s:%d" % [key, loc, level], "%s Lv %d" % ["Engine" if key == "power" else key.capitalize(), level],
 				_rules.ship_effects[key] if available else "Maximum level", available,
 				int(prices[level]) if available else 0, func(): s.ship[key] = level + 1)
 	elif page == "storage":

@@ -69,7 +69,7 @@ func _save() -> bool:
 
 func _available(i: int) -> bool:
 	if PAGES[i] == "missions": return false
-	if PAGES[i] == "market": return state.travel.is_empty() and int(CampaignNav.cfg.locations[state.location].price) > 0
+	if PAGES[i] == "market": return state.travel.is_empty() and (CampaignNav.cfg.locations[state.location].port or state.money < CampaignNav.cfg.recovery_limit)
 	if PAGES[i] == "storage":
 		return state.travel.is_empty() and serviced
 	return true
@@ -97,7 +97,7 @@ func _refresh() -> void:
 				var faction: Dictionary = CampaignNav.cfg.factions.get(key, CampaignNav.cfg.locations.get(key, {}))
 				effects.append("%s %+d" % [faction.name, changes[key]])
 			rows = [
-				{"label":"Trade", "action":"trade", "detail":"Buy fuel or trade upgrade kits.", "enabled":true},
+				{"label":"Trade", "action":"trade", "detail":"Trade upgrade kits.", "enabled":true},
 				{"label":"Continue", "action":"pass", "detail":"Resume flight without engaging.", "enabled":true},
 				{"label":"Attack", "action":"attack", "detail":", ".join(effects), "enabled":state.hars.any(CampaignFleet.ready)}]
 	elif not state.encounter.is_empty():
@@ -117,11 +117,8 @@ func _refresh() -> void:
 	elif PAGES[page] == "map":
 		rows = _objects()
 	elif PAGES[page] == "market":
-		var actions := ["credit", "fuel", "work"]
+		var actions := ["work"]
 		rows = CampaignNav.options(state, "navigation").filter(func(r): return r.action.get_slice(":", 0) in actions)
-		if int(state.fuel) >= CampaignNav.capacity(state):
-			rows.push_front({"label": "Fuel  /  Tank full", "action": "", "enabled": false,
-				"detail": "Tank full. Local fuel price: $%d/unit" % CampaignNav.cfg.locations[state.location].price})
 		if PAGES[page] != "market" or serviced:
 			rows.append_array(CampaignFleet.options(state, PAGES[page]))
 	elif PAGES[page] == "hangar":
@@ -259,7 +256,7 @@ func _accept() -> void:
 		notice = CampaignNav.depart(state, action, wait_for_job)
 		chart.follow = not state.travel.is_empty()
 		cursor = 0
-	elif action.get_slice(":", 0) in ["credit", "fuel", "work"]:
+	elif action.get_slice(":", 0) in ["work"]:
 		notice = CampaignNav.apply(state, action)
 	else:
 		notice = CampaignFleet.apply(state, action)
@@ -418,7 +415,6 @@ func _objects() -> Array:
 			detail = str(loc.type).capitalize()
 			if loc.has("parent"): detail += " of " + CampaignNav.cfg.locations.get(loc.parent, CampaignNav.cfg.background.get(loc.parent, {})).name
 			if loc.has("info"): detail += " | " + loc.info
-			if int(loc.price) > 0: detail += " | Fuel $%d/unit" % loc.price
 		var linked := flights.any(func(r): return r.destination == body.id)
 		detail += "\n" + ("Select to view routes" if linked else ("Docked here" if body.id == state.location and state.travel.is_empty() else "No available route"))
 		result.append({"label": body.name, "action": body.id, "detail": detail, "enabled": linked})
@@ -539,7 +535,7 @@ func _transit(x: float, y: float, w: float) -> void:
 	var u := unit
 	H.text(self, Vector2(x, y + 22 * u), "IN TRANSIT", int(22 * u), H.GREEN)
 	H.bar(self, Rect2(x, y + 42 * u, w, 18 * u), t.elapsed, t.minutes)
-	H.paragraph(self, Rect2(x, y + 80 * u, w, 125 * u), "%s\n%d LY total   |   %d fuel paid" % [chart.data.status, int(CampaignNav.cfg.routes[t.route].distance), t.fuel], int(18 * u), H.AMBER)
+	H.paragraph(self, Rect2(x, y + 80 * u, w, 125 * u), "%s\n%d LY total   |   $%d paid" % [chart.data.status, int(CampaignNav.cfg.routes[t.route].distance), t.cost], int(18 * u), H.AMBER)
 	H.paragraph(self, Rect2(x, y + 210 * u, w, 105 * u), "Open another panel to pause flight. Return to Navigation to resume.", int(16 * u), H.GREEN)
 	_button(Rect2(x, y + 330 * u, w, 43 * u), "TRAVEL SPEED:  %dx" % speed, false, true, "accelerate")
 
@@ -555,15 +551,9 @@ func _telemetry(y: float) -> void:
 	var balance := ("DEBT" if state.money < 0 else "CR") + "  $%d" % absi(state.money)
 	var baseline := y + 29 * u
 	var width := size.x - 40 * u
-	var cap := CampaignNav.capacity(state)
-	var percent := 100 * int(state.fuel) / cap
-	var tint := H.AMBER if percent <= 20 else H.GREEN
 	H.text(self, Vector2(20*u, baseline), "Location: " + location, int(19*u), H.GREEN, HORIZONTAL_ALIGNMENT_LEFT, width * 0.29)
 	H.text(self, Vector2(20*u + width * 0.3, baseline), balance, int(19*u), H.AMBER, HORIZONTAL_ALIGNMENT_LEFT, width * 0.15)
-	var fuel_x := 20*u + width * 0.46
-	H.text(self, Vector2(fuel_x, baseline), "FUEL", int(17*u), tint)
-	H.bar(self, Rect2(fuel_x + 57*u, baseline - 15*u, width * 0.18, 15*u), state.fuel, cap, tint)
-	H.text(self, Vector2(fuel_x + 69*u + width * 0.18, baseline), "%d%%" % percent, int(18*u), tint)
+	H.text(self, Vector2(20*u + width * 0.49, baseline), "Engine Lv %d  |  %d LY" % [state.ship.power, CampaignNav.reach(state)], int(18*u), H.GREEN)
 	H.text(self, Vector2(20*u + width * 0.76, baseline), active, int(19*u), H.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, width * 0.24)
 	H.paragraph(self, Rect2(16 * u, y + 59 * u, size.x - 180 * u, 22 * u), "Save failed. Check disk space and try again." if save_failed else notice, int(16 * u), RED if save_failed else H.AMBER)
 	H.text(self, Vector2(16 * u, size.y - 15 * u), "TAB   Q / E   L1 / R1   Panels      Arrows   Browse      ENTER / A   Select" + ("      Select to change speed" if page == 0 and not state.travel.is_empty() else "") + ("      Wheel + drag   Map" if chart.visible else ""), int(15 * u), MUTED, HORIZONTAL_ALIGNMENT_LEFT, size.x - 180 * u)
