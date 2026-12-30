@@ -165,7 +165,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 
 | id | state |
 |----|-------|
-| 4  | **prototype polished: measured colours, awaiting owner approval.** Colours measured against a 1280x800 frame of the 2D original (default frame, no HUD): every region mean within 6/255 per channel (table below, `data/arenas/arena4_region_colours.json`, checked by `test_arena_3d.gd`). Camera match re-verified: 7 guides 0.00 px at the default frame. |
+| 4  | **Prototype: technical pass started, awaiting owner approval.** Before and after: all seven guides at 0.00 logical px offset (1280×800, zoom 1). The colour measurements below and in `data/arenas/arena4_region_colours.json` predate this pass; they have not been remeasured. |
 | 0  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_0_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 2.7), table `data/arenas/arena0_region_colours.json`, element list + differences in "Arena 0" below. 7 guides 0.00 px. |
 | 1  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_1_3d.tscn/.gd`; every region mean within 6/255 per channel (worst 3.9), table `data/arenas/arena1_region_colours.json`, element list + differences in "Arena 1" below. 7 guides 0.00 px. |
 | 2  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_2_3d.tscn/.gd`; 12 of 13 region means within 6/255 per channel (worst 5.9), one listed exception (right edge, worst 7.4), table `data/arenas/arena2_region_colours.json`, element list + differences in "Arena 2" below. 7 guides 0.00 px. |
@@ -176,7 +176,15 @@ geometry, big textured walls), arena 1 ~ 1.5 days (tunnel, pipes, light), arena 
 dotted floor, 3 palettes), arena 2 ~ 2 days (scaffolding, ladders, rails, many thin props, night sky).
 Arena 4 polish (dune relief, cloud streaks, chain shading, dust animation) ~ 0.5 day.
 
-### Arena 4 measured colours (default frame, 1280x800, fighter-free columns, hex = region mean)
+### Arena 4 technical pass
+
+The ground now ends inside the far clip plane and blends into the same haze and projected sun as the sky.
+Only the illumination shares sky coordinates; the dunes and chains retain their own depth. The chains no
+longer end in view at zoom 0.6. No change to the shared camera, playfield or simulation. Static desktop
+checks: 1280×800 at 1, 2560×1080 at 0.72, 5760×1080 at 0.6. No uncovered sides seen. Moving pans,
+mobile performance and ambient/hazard timing still need review.
+
+### Arena 4 measured colours before the technical pass (default frame, 1280x800, fighter-free columns, hex = region mean)
 
 Measured with the dev measure script M (not committed: it reads the original frame; the committed result is the
 hex table in `data/arenas/arena4_region_colours.json`). Frames: `--arena3d=off|on --arena3d-zoom=1.0 --no-hud`

@@ -29,6 +29,14 @@ const EDGE_R: Array = [[0.99, 0.94, 0.99], [0.891, 0.629, 0.583], [0.853, 0.593,
 const CHAIN_DARK: String = "#383838"
 
 const COMMON: String = """
+float sq(float x) { return x * x; }
+// Project onto the sky plane, not onto each dune: the glow must not split during a pan.
+float sky_column(vec3 world, float camera_x, float s) {
+	return 160.0 + ((world.x - camera_x) * s + camera_x * (40.0 / 640.0)) / 0.05;
+}
+float sand_glow(float col, float row) {
+	return exp(-sq((col - 162.0) / 34.0) - sq((row - 93.0) / 6.0));
+}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -46,6 +54,7 @@ uniform float eye_y = 5.4;
 uniform vec3 stops[SKY_N];
 uniform float rows[SKY_N];
 uniform vec3 glow_col;
+uniform vec3 haze;
 varying vec3 wpos;
 """ + COMMON + """
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -60,7 +69,7 @@ vec3 sky(float row) {
 void fragment() {
 	float s = 40.0 / (40.0 - wpos.z); // plane scale of this depth
 	float row = 200.0 - (eye_y + (wpos.y - eye_y) * s) / 0.05;
-	float col = 160.0 + wpos.x * s / 0.05;
+	float col = sky_column(wpos, CAMERA_POSITION_WORLD.x, s);
 	vec3 c = sky(row);
 	vec3 el = EDGE_L_V[0]; vec3 er = EDGE_R_V[0];
 	for (int k = 1; k < 5; k++) {
@@ -68,20 +77,21 @@ void fragment() {
 		el = mix(el, EDGE_L_V[k], t);
 		er = mix(er, EDGE_R_V[k], t);
 	}
-	c *= mix(vec3(1.0), el, smoothstep(56.0, 0.0, col)) * mix(vec3(1.0), er, smoothstep(264.0, 320.0, col));
+	c *= mix(el, vec3(1.0), smoothstep(0.0, 56.0, col)) * mix(vec3(1.0), er, smoothstep(264.0, 320.0, col));
 	// long dark cloud streaks across rows 40-60, stronger to the right (original)
 	float nb = fbm(vec2(col * 0.012 + TIME * 0.004, row * 0.35));
-	float band = exp(-pow((row - 50.0) / 6.0, 2.0)) * (0.45 + 0.55 * smoothstep(60.0, 330.0, col)) * (0.55 + nb);
+	float band = exp(-sq((row - 50.0) / 6.0)) * (0.45 + 0.55 * smoothstep(60.0, 330.0, col)) * (0.55 + nb);
 	// ragged lower edge + 3 flat tone layers
 	float edge = 55.0 + 4.0 * vnoise(vec2(col * 0.09, 1.0)) + 2.0 * vnoise(vec2(col * 0.4, 5.0));
 	float lay = step(row, edge) * clamp(band * 2.2, 0.0, 1.0);
 	c *= 1.0 + 0.05 * (step(0.25, lay) + step(0.55, lay) - 2.0 * step(0.85, lay)); // 3 flat tone layers
-	float thin = exp(-pow((row - 78.0) / 1.4, 2.0)) * smoothstep(0.55, 0.8, vnoise(vec2(col * 0.02, 3.0)));
+	float thin = exp(-sq((row - 78.0) / 1.4)) * smoothstep(0.55, 0.8, vnoise(vec2(col * 0.02, 3.0)));
 	c = mix(c, c * 0.93, thin);
 	// sun glow just above the horizon
-	float g1 = exp(-pow((col - 162.0) / GLOW_W, 2.0) - pow((row - 92.0) / 20.0, 2.0));
-	float g2 = exp(-pow((col - 162.0) / 40.0, 2.0) - pow((row - 91.0) / 9.0, 2.0));
+	float g1 = exp(-sq((col - 162.0) / GLOW_W) - sq((row - 92.0) / 20.0));
+	float g2 = exp(-sq((col - 162.0) / 40.0) - sq((row - 91.0) / 9.0));
 	c = mix(c, glow_col, clamp(g1 * GLOW_A + g2 * 1.25, 0.0, 1.0));
+	c = mix(c, mix(haze, glow_col, sand_glow(col, row)), smoothstep(94.0, 96.0, row));
 	ALBEDO = clamp(c, 0.0, 1.0);
 }
 """
@@ -113,7 +123,7 @@ varying vec3 wpos;
 """ + COMMON + """
 float height(vec2 p) {
 	// low dune relief along x, flat on the play plane (z > -9); the tone bands carry the look
-	float ramp = smoothstep(-9.0, -60.0, p.y);
+	float ramp = smoothstep(9.0, 60.0, -p.y);
 	float d = fbm(vec2(p.x * 0.010, p.y * 0.045)) * 2.0 - 1.0;
 	return ramp * d * RELIEF * clamp(-p.y * 0.012, 0.15, 1.6);
 }
@@ -137,14 +147,14 @@ void fragment() {
 	// at the row this point has on the default frame, with the band edges warped along x.
 	float s = 40.0 / (40.0 - wpos.z);
 	float row = 200.0 - (eye_y + (wpos.y - eye_y) * s) / 0.05;
-	row += (vnoise(vec2(p.x * 0.02, p.y * 0.05)) - 0.5) * WARP * clamp(-p.y * 0.05, 0.0, 1.0);
-	vec3 c = tone(clamp(row, g_rows[0], g_rows[GN - 1]));
-	float gcol = 160.0 + wpos.x * s / 0.05;
-	float sun = exp(-pow((gcol - 162.0) / 34.0, 2.0) - pow((row - 93.0) / 6.0, 2.0));
-	c = mix(c, GLOW_RGB, clamp(sun * 1.0, 0.0, 1.0));
+	float warp = (vnoise(vec2(p.x * 0.02, p.y * 0.05)) - 0.5) * WARP * clamp(-p.y * 0.05, 0.0, 1.0);
+	vec3 c = tone(row + warp);
+	float gcol = sky_column(wpos, CAMERA_POSITION_WORLD.x, s);
 	float rip = vnoise(vec2(p.x * 0.35, p.y * 2.2)) * 0.5 + vnoise(vec2(p.x * 0.9, p.y * 6.0)) * 0.5;
 	c *= 1.0 + (rip - 0.5) * 0.05;
-	ALBEDO = c;
+	// Lose relief and grain before either the side edge or the far clip plane.
+	c = mix(g_cols[0], c, smoothstep(-560.0, -380.0, p.y));
+	ALBEDO = mix(c, GLOW_RGB, sand_glow(gcol, row));
 }
 """
 
@@ -215,6 +225,8 @@ func _sky() -> void:
 	sm.set_shader_parameter("eye_y", (200.0 - EYE_ROW) * PX)
 	var g: Color = col(SUN_GLOW)
 	sm.set_shader_parameter("glow_col", Vector3(g.r, g.g, g.b))
+	var h: Color = col(GROUND_COLS[0])
+	sm.set_shader_parameter("haze", Vector3(h.r, h.g, h.b))
 	m.material_override = sm
 	add_child(m)
 
@@ -222,11 +234,11 @@ func _sky() -> void:
 func _ground() -> void:
 	var m: MeshInstance3D = MeshInstance3D.new()
 	var p: PlaneMesh = PlaneMesh.new()
-	p.size = Vector2(1400, 700)
+	p.size = Vector2(1800, 620)
 	p.subdivide_width = 180
 	p.subdivide_depth = 120
 	m.mesh = p
-	m.position = Vector3(0, FLOOR_Y, -330) # spans z -680 .. +20, x +-700
+	m.position = Vector3(0, FLOOR_Y, -271) # z -581 .. +39, inside the camera's far plane
 	var sm: ShaderMaterial = ShaderMaterial.new()
 	var sh: Shader = Shader.new()
 	var gl: Color = col(SUN_GLOW)
@@ -242,7 +254,7 @@ func _ground() -> void:
 	sm.set_shader_parameter("g_rows", gr)
 	sm.set_shader_parameter("eye_y", (200.0 - EYE_ROW) * PX)
 	m.material_override = sm
-	m.custom_aabb = AABB(Vector3(-700, -20, -350), Vector3(1400, 60, 700))
+	m.custom_aabb = p.get_aabb().grow(1.0)
 	add_child(m)
 
 
@@ -299,7 +311,7 @@ func _chains() -> void:
 	mesh.radial_segments = 14
 	mesh.rings = 8
 	for side: int in 2:
-		for i: int in 22:
+		for i: int in 28: # past the lower edge even at 0.6 zoom
 			var t: float = float(i) / 9.0 # 0..1 = visible part, beyond = outside the 320 frame
 			var px: float = 47.0 - 47.0 * t * 1.0
 			var row: float = 158.0 + 42.0 * t
