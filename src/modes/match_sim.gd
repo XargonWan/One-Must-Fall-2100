@@ -58,6 +58,8 @@ var training: bool = false
 ## destruction can be performed at any time; the victim is forced into the defeated state.
 var scrap_anytime: bool = false
 var _next_id: int = 1
+## Fight score + flying score texts (score.c chr_score). Index = player. Not part of state_hash().
+var scores: Array[ScoreKeeper] = [ScoreKeeper.new(), ScoreKeeper.new()]
 
 
 func next_object_id() -> int:
@@ -82,6 +84,7 @@ func _init(afs: Array, har_ids: Array, pilots: Array, seed: int = 1, settings: D
 		var h: Har = Har.new(self, afs[i], dirs[i], har_ids[i], i, pilots[i], xs[i], A.FLOOR)
 		hars.append(h)
 		objects.append(h)
+	scores[1].right_side = true
 	hars[0].enemy = hars[1]
 	hars[1].enemy = hars[0]
 	reset_round()
@@ -258,6 +261,9 @@ func step(actions: Array) -> void:
 		objects[i0].dynamic_tick_apply()
 		i0 += 1
 	tick += 1
+	if not training: # arena.c: scrolling score texts tick with the arena
+		scores[0].tick()
+		scores[1].tick()
 	if speed_slowdown_time == 0:
 		speed = speed_slowdown_previous
 	if speed_slowdown_time >= 0:
@@ -370,7 +376,17 @@ func on_har_event(h: Har, ev: int, move: AfFile.AfMove, value: int) -> void:
 				arena_state = ARENA_ENDING
 				state_ticks = 0
 				_defeat_hook(h.player_id)
+		Har.EV_SCRAP:
+			scores[h.player_id].on_scrap()
+		Har.EV_DESTRUCTION:
+			scores[h.player_id].on_destruction()
+		Har.EV_DONE:
+			scores[h.player_id].on_done()
+		Har.EV_RECOVER:
+			# arena_har_recover_hook: the ENEMY of the recovering HAR ends its combo
+			scores[1 - h.player_id].end_combo(h.px())
 		Har.EV_TAKE_HIT, Har.EV_TAKE_HIT_PROJECTILE:
+			_score_take_hit(h, move)
 			events.append({"type": "take_hit", "player": h.player_id, "move": move.id if move != null else -1})
 		Har.EV_BLOCK, Har.EV_BLOCK_PROJECTILE:
 			events.append({"type": "blocked", "player": h.player_id})
@@ -384,9 +400,25 @@ func on_har_event(h: Har, ev: int, move: AfFile.AfMove, value: int) -> void:
 var ai_hooks: Array = [null, null]
 
 
+## arena_har_take_hit_hook: h is the victim. Points only for human attackers (selectable); the
+## victim's own consecutive-hit streak is interrupted at the victim's position.
+func _score_take_hit(h: Har, move: AfFile.AfMove) -> void:
+	if training:
+		return
+	var hitter: int = 1 - h.player_id
+	if move != null and move.points != 0:
+		scores[hitter].hit(move.points if scores[hitter].selectable else 0)
+	scores[h.player_id].interrupt(h.px())
+
+
 func _defeat_hook(loser: int) -> void:
 	var w: int = absi(loser - 1)
 	var wh: Har = hars[w]
+	if not training:
+		scores[w].rounds += 1
+		scores[w].award_streaks()
+		if not player_is_ai[w] and player_is_ai[loser]:
+			scores[w].victory(int(100.0 * maxf(0.0, float(wh.health)) / float(wh.health_max)))
 	if training:
 		win_state = WIN_DONE
 		events.append({"type": "ko", "loser": loser, "winner": w})
