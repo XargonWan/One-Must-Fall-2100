@@ -1,6 +1,6 @@
 # Flail — existing rig playback QA
 
-Tested on develop at `20f40b3`, pose revision `b157627`, Godot 4.7.1, locally supplied FIGHTR7. **No generic playback defect reproduced; visual continuity fails.** No new poses, geometry, effects or imported art. Local review only: `~/.hermes/cache/scratch/flail_anim_review.png`. Columns: AF channel reference, Godot, occupancy difference (red reference, green rig, yellow shared), 50% blend toward next stored index, mirrored rig. Shared pixel scale and pivot; 40:2 uses a lower common crop. Raw poses, not a reconstruction of world motion. The blend column is diagnostic, not necessarily script order.
+Baseline `20f40b3`, pose revision `b157627`, Godot 4.7.1, locally supplied FIGHTR7. **Follow-up: idle support registration and victim blast coverage fixed; rig continuity still fails.** No new poses, geometry, effects or imported art. Local review only: `~/.hermes/cache/scratch/flail_anim_review.png`. Columns: AF channel reference, Godot, occupancy difference (red reference, green rig, yellow shared), 50% blend toward next stored index, mirrored rig. Shared pixel scale and pivot; 40:2 uses a lower common crop. Raw poses, not a reconstruction of world motion. The blend column is diagnostic, not necessarily script order.
 
 ## Coverage and fallback
 
@@ -8,7 +8,7 @@ Tested on develop at `20f40b3`, pose revision `b157627`, Godot 4.7.1, locally su
 - Forced `set_ani` / `dynamic_tick` through `runtime_ground.gd`'s `_show` on each side: 13,144 visible updates, no rejected 3D draws, 2,008 null ticks (5/6:B and 40:Z1000). The long hold of 49 accounts for 10,600 updates. The initial 32 probe walked instead of playing scrap (`bm10`); separately started in training scrap state 60 px from the victim on each side: 32:A–E rendered and advanced to 33. Forced entries do not prove every branch or follow-up.
 - CPU Flail mirror match (sim seed 18, AI seeds 10/16, difficulty 4) finished in 1,630 steps; 3,260 visible fighter updates, zero `_show` failures. This tests rig availability, not image fidelity or object replacement.
 
-## Contact and continuity
+## Contact and continuity (baseline)
 
 `godot --headless -s tools/dev/runtime_ground.gd -- --har=flail --moves=11,10,9,4,26,27,31,39` samples posed wheel support (foot bones), not hands or the whole silhouette. Positive is below logical floor. Both facings agree to 0.001 px. No stable contact band returned, so no automatic pass/fail or zero-floor correction.
 
@@ -29,11 +29,43 @@ Normalized absolute quaternion dots in script order show the chest turning ~140�
 ## Objects and attachments
 
 - **7, 12–14, 55–57 are effect-only**, as is 8. `Har` identifies 7 as oil, 8 as blocking scrape, 12/13/14 as scrap metal/bolt/screw. Maximum channel extents respectively 7×7, 14×25, 17×14, 11×10, 9×7. No body poses needed.
-- 55 and 57 have identical six-frame channel maps (up to 45×45); 56 has six smaller effect frames (up to 22×23). Forced move 40 produced object 55, covered by the explosion preset. 56 also maps to explosion. No primary `m56` or `m57` spawn found; 57 has no explicit replacement. Neither counted as played or as a confirmed live fallback.
+- 55 and 57 have identical six-frame channel maps (up to 45×45); 56 has six smaller effect frames (up to 22×23). Forced move 40 produced object 55, covered by the explosion preset. No primary Flail `m56` or `m57` spawn found; the victim playback below explains why that search missed them.
 - `HarFx.update` at quality 2 produced both body emitters on every forced tick of 26/27/31/39 (26/26/43/28 ticks respectively). The `metal_sparks` trail resolves `x_flail_chain_l/r` and `hand_l/r`; particles use hands. Each chain helper carries zero rigid vertices, each hand 112 and each thigh 256 on both skeletons. Visible pillar links are chest-bound and wheel links thigh-bound. Resolving helper names is not proof of trail alignment; the missing long chain silhouette cannot be repaired by renaming emitters. Repair-only struts are not combat chains. Particle appearance and exact world-space tip alignment remain unverified.
 
 Across all 268 Godot pose dumps, sampled the rigid mesh surfaces at 0.5 px spacing with `har_connectivity.py` helpers and measured nearest distances for pelvis → thigh → shin → foot on each side. Only two pairs exceeded 0.5 px: pelvis → left thigh at 2:1 (2.70 px) and 9:15 (3.41 px). Both are primary script keys. The right upper attachment stayed within 0.21 px; lower joints within 0.25 px on both sides. These are endpoint samples, not blend-time clearance or proof that links never intersect other parts. The separate whole-model connectivity sweep was not used for this verdict.
 
+## Follow-up: idle support (`1375eee`)
+
+Static graph: `~/.hermes/cache/scratch/flail_wheel_contact.png`. Compared baseline and patched `runtime_ground.gd` playback at 2 ms blend intervals plus held ticks (365 samples per facing including the loop seam). Actual opaque idle edges span +5…+7 px. The renderer already found both wheel bones, but the shared +5 ceiling and 1 px width rejected the entire idle before registration. Allowing +7 and 2 px **only for idle** changed just Flail among all 11 loaded idle bands. Attack limits and airborne guards are unchanged.
+
+The lower tip moved from +4.8315…+7.2574 to +5.0000…+7.0000 on both sides. Residual outside the band is now zero, not zero motion. Using the skinned axle cylinder and drum barrel vertex centroids (not the offset bone pivots), peak-to-peak travel in logical px was:
+
+| Track | Lowest tip | Axle centre | Left / right drum centres | Tip depth below supporting drum centre |
+|---|---:|---:|---:|---:|
+| Idle before | 2.43 | 4.99 | 35.94 / 2.30 | 1.58 |
+| Idle after | 2.00 | 4.99 | 35.94 / 2.19 | 1.58 |
+| Walk both | 1.99 | 0.08 | 5.41 / 1.61 | 1.20 |
+
+Tip depth varies as the spiked wheel rotates and tilts. It is not a measure of axle translation. Walking has nearly constant axle height; idle does not. The extreme left drum excursion relative to the axle cannot be corrected by moving the entire model. No wheel lock, axle retargeting or pose edits.
+
+## Follow-up: chain gaps during playback
+
+Sampled the same pelvis and left thigh surfaces on the actual parent-space blended transforms from forced tracks 2 and 9, not the midpoint strip. At 2:1, samples over 0.5 px occurred at 172–224 ms (peak 2.83 px), continuing into 2:2 at 252–260 ms. At 9:15 the peak was 2.67 px at sampled times within 426–446 ms, rising to 2.75 px during 9:16. Other transient gaps occurred at 9:6–7 and 9:9–11. A new target can interrupt a blend before its endpoint, so these values differ from the stored keys. Whole-model registration and mirroring preserve inter-part distances. No generic attachment fix established.
+
+## Follow-up: victim blasts (`ba746c9`)
+
+`Har.take_damage` plays the attacker's footer on the victim's damage track. The victim spawns and owns its blast, so the renderer uses **Flail's** object map. Forced incoming move probes with Flail as player index 1, ticking the victim directly (not natural-input timing):
+
+| Attacker / move | Object | Probe tick | `HarFx.covers` before → after, quality 2 |
+|---|---:|---:|---|
+| Flail 38 | 55 | 1, 2, 3 | yes → yes |
+| Jaguar 20 | 56 | 17 | yes → yes |
+| Katana 34 | 57 | 3 | no → yes |
+| Chronos 35 | 57 | 31 | no → yes |
+| Nova 51 | 57 | 44 | no → yes |
+
+57 now uses the existing explosion preset for Flail only. This verifies object replacement, not particle appearance. Other victims were not changed.
+
 ## Checks
 
-`godot --headless --path . -s tests/unit/test_runner.gd`: 318 tests, 0 failures, no `SCRIPT ERROR`. Negative-input diagnostics and dummy-renderer resource warnings at shutdown remain. No runtime change or new regression test warranted by these results.
+Both new tests failed on the baseline (infinite idle band, empty blast preset). `godot --headless --path . -s tests/unit/test_runner.gd` after both fixes: 320 tests, 0 failures, no `SCRIPT ERROR`. Negative-input diagnostics and dummy-renderer resource warnings at shutdown remain.
