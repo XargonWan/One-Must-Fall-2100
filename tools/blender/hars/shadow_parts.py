@@ -381,7 +381,7 @@ add("fin_dn", "forearm", cone((0, YC(21.5), FR(19.8) + _AD), (0, YC(30.5), FB(25
 # hand: red ball (cols 8-11 rows 16-19) with a star of blue spikes (T, cols 0-12 rows 12-24)
 _hc = (0, YC(9.5), FR(17.5) + _AD)
 add("hand", "hand", tube((0, YC(12.5), _hc[2]), (0, YC(6.5), _hc[2]), [(0, 0.6), (0.15, 1.7), (0.35, 2.3), (0.65, 2.3), (0.85, 1.7), (1, 0.6)],
-                         10, S), both=True)
+                         10, T), both=True)
 for _k, _tip in enumerate(((0, YC(0.0), FT(12.0) + _AD), (0, YC(0.5), FB(24.0) + _AD), (0, YC(1.0), FR(17.5) + _AD),
                            (0, YC(11.5), FT(12.6) + _AD), (0, YC(11.5), FB(22.4) + _AD), (6.4, YC(8.0), FR(17.5) + _AD),
                            (-6.4, YC(8.0), FR(17.5) + _AD))):  # v5: depth spikes 4.6 -> 6.4, the 3/4 fight star rays are longer (MECHLAB side view f05)

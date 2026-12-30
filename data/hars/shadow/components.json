@@ -111,9 +111,9 @@
     "claw_r_down"
    ],
    "faces_per_channel": {
-    "tertiary": 240,
+    "tertiary": 292,
     "primary": 20,
-    "secondary": 196
+    "secondary": 144
    },
    "material": "shadow_arm_r_paint",
    "stats": {}
@@ -161,9 +161,9 @@
     "claw_l_down"
    ],
    "faces_per_channel": {
-    "tertiary": 240,
+    "tertiary": 292,
     "primary": 20,
-    "secondary": 196
+    "secondary": 144
    },
    "material": "shadow_arm_l_paint",
    "stats": {}
