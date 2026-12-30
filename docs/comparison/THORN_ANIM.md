@@ -47,3 +47,68 @@ Fixes are made on the first move of each group and copied to the others.
 | 44 | P jump punch | 0.36 | WRONG | f1-f3: body too low/turned, punching arm not along the sprite's diagonal |
 | 48 | victory | 0.55 | partly wrong | f1 arm low; f3 sprite raises both arms overhead, model holds them horizontal |
 | 49 | defeat (lying) | 0.41 | partly wrong | f0 lying: torso turned up, legs short |
+
+## After fixes
+
+Pipeline (scripts in `~/.hermes/cache/scratch/thorn_anim/`, model geometry unchanged, proxy re-exported from the
+current blend):
+1. `fit_pose_library_3d.py thorn --yaw 45 --tumble --frames ...` multi-start refits of the 45 worst frames; merged where the
+   sheet IoU gained >= 0.04 AND the pelvis/chest orientation stayed within 60 deg of the neighbouring frames (no 180-deg
+   basin flip; 26 of 43 candidates rejected as flips, e.g. 2 f0, 9 f12-f14/f22, 15 f5-f7, 20 f1-f4, 30 f0/f1/f4, 33 f3-f5).
+2. `trace_pose_3d.py` re-trace (`TRACE_NO_BLOBS=1`, continuity solve) of moves 2, 9, 10, 11, 15, 20, 24, 30, 33, 34, 39,
+   43, 44, 48 from that merge; frames taken at >= 0.03 gain with the same flip guard (72 frames).
+3. Hand 2-bone IK (`thorn_kick_overrides.py --only`, targets read on 4x gridded channel maps, `thorn_kick_targets.json`):
+   - limb swaps: crouch kick 18 f2-f3 and high kick 24 f3-f6 now kick with the LEG (thigh/shin/foot to the sprite ankle,
+     stretch 1.09-1.17); sweep 33 f3-f5 both legs (swept leg + planted leg, stretch up to 1.40 on f5).
+     The trace fitted these frames' silhouettes with a folded leg (ankle at the head on 24 f3), so IK wins there.
+   - leg in mouth (foot folded up into the head, `thorn_pose_lint.py`): 2 f2, 3 f1, 20 f0-f1, 34 f0, 41 f0 now stand on
+     both legs. Frames with a limb inside the head sphere: 16 -> 7.
+   - idle 11 f0-f4: existing targets plus `stretch`/`fit_knee` so the knees reach the sprite's wide stance (1.05-1.25).
+4. Copies for shared sprite sets (16/17 <- 15, 19 <- 18, 32 <- 30, 37 <- 36, 50 <- 39).
+5. Ground contact (`tools/dev/pose_ground.gd`, in-game camera) on changed planted frames (|offset| <= 5 px, standing moves
+   only); 37 frames shifted, then 21 of them reverted because the shift lowered the sprite match by > 0.02 (Blender
+   sheets and the in-game lowest-pixel measure disagree by 1-4 px on those, see remaining issues).
+
+| move | before | after | note |
+|---|---|---|---|
+| 1 jump | 0.53 | 0.59 | f3 tuck fixed |
+| 2 stand up | 0.51 | 0.64 | lying/turn frames, f2 leg out of the head |
+| 3 stunned | 0.65 | 0.67 | f1 foot out of the head |
+| 9 damage | 0.50 | 0.58 | f2 upright hit, lying frames f12-f14 lie in profile; f21-f23 still weak |
+| 10 walk | 0.57 | 0.67 | |
+| 11 idle | 0.46 | 0.53 | wider stance; near elbow horn still higher than the sprite's |
+| 15/16/17 spike charge | 0.46 | 0.56 | f5-f6 lunge still crumpled (better fits were 180-deg flips) |
+| 18/19 crouch kick | 0.47 | 0.48 | leg now kicks out (was folded); upper body still offset, IoU flat |
+| 20 uppercut | 0.38 | 0.50 | legs planted, claws higher |
+| 24 high kick | 0.50 | 0.64 | kick done by the leg |
+| 30/32 crouch punch | 0.46 | 0.63 | root height fixed (re-trace) |
+| 33 sweep | 0.47 | 0.63 | legs split wide |
+| 34 spike dash | 0.49 | 0.54 | f0 legs out of the head (IoU 0.64 -> 0.51 accepted: the old fit put a foot in the face) |
+| 36/37 special | 0.49 | 0.54 | |
+| 39/50 jump kick | 0.46 | 0.62 | |
+| 41 kick | 0.56 | 0.58 | f0 leg out of the head |
+| 43 jump kick | 0.42 | 0.63 | root height fixed |
+| 44 jump punch | 0.35 | 0.61 | |
+| 48 victory | 0.55 | 0.65 | |
+| 49 defeat | 0.41 | 0.63 | lies in profile |
+| 4, 5, 6, 23, 29, 35, 38, 40, 42 | unchanged | | ok in the audit |
+| all body frames | 0.491 | 0.576 | |
+
+In game: `pose_strip.gd --colors=0,1,2` for moves 1-6, 9-11, 15, 18, 20, 23, 24, 29, 30, 33-36, 38-44, 48, 49 (rows: pose,
+50% blend, mirrored P2) viewed; no limb through the face in idle/walk/kicks, no 180-deg flips in the blend rows.
+CPU matches with `--log-3d-fallbacks` (Thorn vs Thorn, Thorn vs Jaguar): `3D_FALLBACK_TOTAL 0` both.
+`--fx-test=thorn,34` both facings: 3D model with the spike-dash ghost trail; `--fx-test=thorn,39` fires spike_dash
+(FX_SPAWN logged for both sides).
+
+## Remaining issues (honest)
+
+- 44 f0-f1: the near arm/hand still passes through the head/chest (lint 0.6); the sprite's arm roles are ambiguous there.
+- 15/16/17 f5-f6 (horizontal lunge) and 9 f21-f23 (bounce): the better silhouette fits are 180-deg mirror basins and were
+  rejected; the kept poses read crumpled.
+- 18/19 f2-f3: leg extends correctly but the upper body sits ~5 px high/left of the sprite.
+- 33 f5 kick leg carries a 1.40 limb stretch (sprite leg is that long); judge in game.
+- Idle legs use a per-frame stretch 1.05-1.25; no pop was visible in the strip, but the owner should check it at speed.
+- Ground contact: on 21 changed standing frames (10, 11 f0/f1, 24, 30/32 f3/f4, 33, 36/37 f4, 41 f0, 48) the in-game
+  lowest-pixel measure says the model sits 1-4 px above (or 3-5 px below on idle) the sprite floor while the Blender
+  sheets say it is aligned; those frames were left at the sheet-aligned height. Root cause not found.
+- 42 (punch) limb roles still ambiguous (see THORN_DETAILS.md); 35 unchanged at 0.46 (the only refit put a shin in the torso).
