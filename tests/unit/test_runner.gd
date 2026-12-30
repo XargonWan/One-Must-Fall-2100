@@ -30,6 +30,7 @@ func _init() -> void:
 			if name.begins_with("test_"):
 				_count += 1
 				t.set("failed", false)
+				_reset_static_state()
 				t.call(name)
 				if t.get("failed"):
 					_failures += 1
@@ -38,3 +39,12 @@ func _init() -> void:
 					print("ok   ", f, "::", name)
 	print("%d tests, %d failures" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Tests must not leak static state: back to the 2D-arena camera defaults before every test.
+func _reset_static_state() -> void:
+	var cam: GDScript = load("res://src/presentation/dyn_camera.gd")
+	cam.extra_x = 0.0
+	cam.min_zoom = 1.0
+	cam.win_half_x = 160.0
+	cam.hard_framing = true

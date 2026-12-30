@@ -53,7 +53,7 @@ func test_sell_har_value_and_rules() -> void:
 	var p: Dictionary = _pilot(0, 0)
 	HarEconomy.ensure_hangar(p)
 	assert_eq(HarEconomy.can_sell_har(p, 0), false, "last HAR cannot be sold")
-	p.money = 26000
+	p.money = 40000
 	HarEconomy.buy_har(p, 2)
 	p.hangar[1].arm_power = 1
 	var value: int = (26000 * 85) / 100 + (HarEconomy.HAR_UPGRADE_PRICE[2] * 1 * 2 * 85) / 100
@@ -64,7 +64,7 @@ func test_sell_har_value_and_rules() -> void:
 	assert_eq(int(p.arm_power), 1, "katana levels applied")
 	assert_eq((p.hangar as Array).size(), 1, "one left")
 	assert_eq(int(p.hangar_active), 0, "active reindexed")
-	assert_eq(int(p.money), (20000 * 85) / 100, "jaguar sold at trade value")
+	assert_eq(int(p.money), 40000 - 33800 + (20000 * 85) / 100, "jaguar sold at trade value")
 
 
 func test_tuning_buy_and_sell_levels() -> void:

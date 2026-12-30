@@ -33,7 +33,7 @@ func test_trade_every_pair_matches_formula() -> void:
 
 
 func test_upgrades_lost_and_traded_har_removed() -> void:
-	var p: Dictionary = _pilot(0, 30000)
+	var p: Dictionary = _pilot(0, 40000)
 	p.arm_power = 3
 	HarEconomy.buy_har(p, 2)  # katana
 	p.money = 30000
