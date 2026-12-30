@@ -12,8 +12,11 @@ const MAX_ARM_POWER: Array[int] = [5, 5, 9, 8, 4, 6, 6, 5, 5, 6, 7]
 const MAX_LEG_POWER: Array[int] = [6, 6, 8, 4, 5, 7, 5, 7, 6, 7, 7]
 const MAX_STUN_RES: Array[int] = [8, 6, 8, 6, 7, 6, 6, 7, 7, 7, 6]
 const MAX_ARMOR: Array[int] = [5, 7, 7, 8, 6, 8, 6, 9, 6, 6, 7]
-const HAR_PRICES: Array[int] = [20000, 36000, 26000, 28000, 29000, 32000, 25000, 30000, 24000, 22000, 75000]
-const HAR_UPGRADE_PRICE: Array[int] = [380, 400, 350, 400, 500, 330, 420, 370, 450, 360, 700]
+const HAR_PRICES: Array[int] = [20000, 36000, 26000, 28000, 29000, 32000, 25000, 30000, 24000, 22000, 34000]
+## Nova is a normal HAR in 2100 (2097: price 75000, upgrade 700, repair 1.42 as a boss-only HAR).
+## It now sits in the top price tier with the others (Shadow 36000, Electra 32000).
+const NO_TRADE_IN_PERCENT: int = 130 # 2100 tournament: buying WITHOUT a trade-in costs 2097 x 1.30
+const HAR_UPGRADE_PRICE: Array[int] = [380, 400, 350, 400, 500, 330, 420, 370, 450, 360, 400]
 const UPGRADE_LEVEL_MULTIPLIER: Array[int] = [0, 1, 3, 7, 12, 18, 30, 50, 75, 120]
 const TRAINING_PRICES: Array[int] = [50, 80, 120, 180, 240, 300, 450, 600, 800, 1100, 1500, 2500, 4000, 7000,
 	10000, 14000, 20000, 28000, 40000, 55000, 75000, 100000, 140000, 200000, 300000]
@@ -22,7 +25,7 @@ const STUN_RES_MULTIPLIER: int = 3
 const ARMOR_MULTIPLIER: int = 5
 const RANK_ADDITIONS: Array[int] = [500, 200, 160, 120, 100, 90, 80, 70, 60, 55, 50, 45, 40, 35, 30, 25, 20,
 	17, 15, 14, 13, 12, 11, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 0]
-const REPAIR_COST_MULTIPLIERS: Array[float] = [1.05, 1.1, 1.0, 1.25, 1.12, 1.14, 1.05, 1.1, 1.2, 1.27, 1.42]
+const REPAIR_COST_MULTIPLIERS: Array[float] = [1.05, 1.1, 1.0, 1.25, 1.12, 1.14, 1.05, 1.1, 1.2, 1.27, 1.2]
 
 ## upgrade -> [pilot key, max table, multiplier]
 const UPGRADES: Array = [
@@ -317,12 +320,12 @@ static func trade_in_value(e: Dictionary) -> int:
 
 ## Price of `har` after trading in entry `e`, never below 0.
 static func price_after_trade_in(e: Dictionary, har: int) -> int:
-	return maxi(HAR_PRICES[har] - trade_in_value(e), 0)
+	return maxi(har_price(har, true) - trade_in_value(e), 0)
 
 
 ## Money left after the trade (negative = cannot afford).
 static func money_after_trade_in(p: Dictionary, idx: int, har: int) -> int:
-	return int(p.money) + trade_in_value(p.hangar[idx]) - HAR_PRICES[har]
+	return int(p.money) + trade_in_value(p.hangar[idx]) - har_price(har, true)
 
 
 ## Owned entry idx can be exchanged for `har` (a different model) if the money covers the
@@ -352,12 +355,16 @@ static func trade_in(p: Dictionary, idx: int, har: int) -> int:
 	return idx
 
 
-static func har_price(har: int) -> int:
-	return HAR_PRICES[har]
+## THE single HAR price function. trade_in=false (plain purchase): 2097 price x 1.30, rounded half
+## up to whole $K (all 2097 prices are multiples of 1000, so the result is exact). trade_in=true:
+## the unmodified 2097 table price (credit/difference then computed as 2097, see price_after_trade_in).
+static func har_price(har: int, trade_in: bool = false) -> int:
+	var base: int = HAR_PRICES[har]
+	return base if trade_in else (base * NO_TRADE_IN_PERCENT + 50) / 100
 
 
 static func can_buy_har(p: Dictionary, har: int) -> bool:
-	return har >= 0 and har < HAR_PRICES.size() and int(p.money) >= HAR_PRICES[har]
+	return har >= 0 and har < HAR_PRICES.size() and int(p.money) >= har_price(har)
 
 
 ## Buys a stock HAR (no upgrades, the pilot's colours); returns its hangar index or -1.
@@ -365,7 +372,7 @@ static func buy_har(p: Dictionary, har: int) -> int:
 	if not can_buy_har(p, har):
 		return -1
 	sync_active(p)
-	p.money = int(p.money) - HAR_PRICES[har]
+	p.money = int(p.money) - har_price(har)
 	var e: Dictionary = snapshot(p)
 	e.har_id = har
 	e.damage = 0

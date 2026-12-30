@@ -533,7 +533,7 @@ func _open_trade() -> void:
 func _confirm_trade(har: int) -> void:
 	var p: Dictionary = TournamentRun.pilot()
 	var tv: int = HarEconomy.calculate_trade_value(p)
-	var hv: int = HarEconomy.HAR_PRICES[har]
+	var hv: int = HarEconomy.har_price(har, true)
 	var cur: String = OmfLanguage.get_text(31 + int(p.har_id)).strip_edges()
 	var nw: String = OmfLanguage.get_text(31 + har).strip_edges()
 	var t: String
@@ -1844,7 +1844,7 @@ func _trade_in_confirm(har: int) -> void:
 	if not HarEconomy.can_trade_in(p, idx, har):
 		return
 	var old: Dictionary = p.hangar[idx]
-	trade_ctx = {"old": int(old.har_id), "new": har, "value": HarEconomy.trade_in_value(old), "price": HarEconomy.har_price(har),
+	trade_ctx = {"old": int(old.har_id), "new": har, "value": HarEconomy.trade_in_value(old), "price": HarEconomy.har_price(har, true),
 		"after": HarEconomy.price_after_trade_in(old, har), "money": int(p.money), "left": HarEconomy.money_after_trade_in(p, idx, har),
 		"upgrades": int(HarEconomy.calculate_upgrades_value(old)) > 0}
 	_hangar_confirm(("TRADE IN %s FOR %s?" % [_har_name(int(old.har_id)), _har_name(har)]).to_upper(), func() -> void:
@@ -1988,8 +1988,8 @@ func _dev_paint_presets() -> void:
 	var p: Dictionary = _lab_pilot()
 	if String(p.get("name", "")) != "DEV PILOT" or not OS.get_cmdline_user_args().has("--paint-dev-presets"):
 		return
-	p.paint_presets[0] = {"name": "A", "colors": [3, 7, 9]}
-	p.paint_presets[1] = {"name": "B", "colors": [12, 1, 5]}
+	p.paint_presets[1] = {"name": "A", "colors": [3, 7, 9]}
+	p.paint_presets[2] = {"name": "B", "colors": [12, 1, 5]}
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--paint-hover="):
 			var n: int = int(a.get_slice("=", 1))
@@ -2071,13 +2071,20 @@ func _open_paint(sel_id: int = -1) -> void:
 				var note: String = "PREVIEW. PRESS TO LOAD."
 				if not (pv.blocked as Array).is_empty():
 					note = "PREVIEW. LOCKED COLOURS%s WON'T LOAD." % ("" if int(pv.cost) == 0 else " (BUY FOR $ %sK)" % _fmt(int(pv.cost)))
-				hint = "PRESET %d: %s" % [slot + 1, "EMPTY. USE SAVE TO STORE THE CURRENT PAINT." if p.paint_presets[slot] == null else note])
+				if PaintJob.is_locked(slot):
+					hint = "PILOT'S COLORS: YOUR PILOT'S ORIGINAL HAR COLOURS. LOCKED: CANNOT BE EDITED OR OVERWRITTEN. PRESS TO LOAD."
+				else:
+					hint = "PRESET %d: %s" % [slot, "EMPTY. USE SAVE TO STORE THE CURRENT PAINT." if p.paint_presets[slot] == null else note])
 		pb.draw = func(L: HoloLayout, s: bool) -> void:
 			var e: Variant = p.paint_presets[slot]
 			L.button(pr, "", s, true)
 			if paint_slot == slot and not s:
 				draw_rect(L.r(pr.grow(-0.5)), HoloUi.AMBER, false, maxf(1.0, 0.35 * L.sc))
-			L.text_line(pr.position + Vector2(2, 1.5), "P%d" % (slot + 1), HoloUi.TEXT_DARK if s else HoloUi.GREEN)
+			if PaintJob.is_locked(slot):
+				L.text_line(pr.position + Vector2(2, 1.5), "PILOT'S", HoloUi.TEXT_DARK if s else HoloUi.AMBER)
+				L.text_line(pr.position + Vector2(24, 1.5), "LOCK", HoloUi.TEXT_DARK if s else HoloUi.dim(HoloUi.GREEN_DIM, 0.8))
+			else:
+				L.text_line(pr.position + Vector2(2, 1.5), "P%d" % slot, HoloUi.TEXT_DARK if s else HoloUi.GREEN)
 			if e == null:
 				L.text_line(pr.position + Vector2(14, 1.5), "EMPTY", HoloUi.dim(HoloUi.GREEN_DIM, 0.7))
 			else:
@@ -2086,10 +2093,11 @@ func _open_paint(sel_id: int = -1) -> void:
 				for ch: int in 3:
 					_paint_strip(L, Rect2(pr.position.x + 3, pr.position.y + 7.5 + ch * 2, 32, 1.8), _paint_ramp(int((e as Dictionary).colors[ch]), ch))
 		b.append(pb)
-	b.append(_console_button(0, "SAVE PRESET", func() -> void: _paint_save(), Callable(), "STORE THE CURRENT PAINT IN THE HIGHLIGHTED PRESET SLOT."))
+	b.append(_console_button(0, "SAVE PRESET", func() -> void: _paint_save(), func() -> bool: return not PaintJob.is_locked(paint_slot),
+		"STORE THE CURRENT PAINT IN THE HIGHLIGHTED PRESET SLOT. PILOT'S COLORS IS LOCKED."))
 	b.append(_console_button(1, "LOAD PRESET", func() -> void: _paint_load(paint_slot), func() -> bool: return p.paint_presets[paint_slot] != null,
 		"APPLY THE HIGHLIGHTED PRESET."))
-	b.append(_console_button(2, "DELETE", func() -> void: _paint_delete(), func() -> bool: return p.paint_presets[paint_slot] != null,
+	b.append(_console_button(2, "DELETE", func() -> void: _paint_delete(), func() -> bool: return p.paint_presets[paint_slot] != null and not PaintJob.is_locked(paint_slot),
 		"CLEAR THE HIGHLIGHTED PRESET SLOT."))
 	b.append(_console_button(3, "DONE", func() -> void: _paint_close(), Callable(), "KEEP THE NEW PAINT AND GO BACK."))
 	var sel: int = paint_ch
@@ -2160,9 +2168,11 @@ func _paint_back_to_channel() -> void:
 
 
 func _paint_save() -> void:
-	PaintJob.save_preset(_lab_pilot(), paint_slot)
+	if not PaintJob.save_preset(_lab_pilot(), paint_slot):
+		hint = "PILOT'S COLORS IS LOCKED AND CANNOT BE OVERWRITTEN."
+		return
 	_lab_save()
-	hint = "PAINT SAVED IN PRESET %d." % (paint_slot + 1)
+	hint = "PAINT SAVED IN PRESET %d." % paint_slot
 	queue_redraw()
 
 
@@ -2171,13 +2181,15 @@ func _paint_load(slot: int) -> void:
 	if PaintJob.load_preset(_lab_pilot(), slot):
 		_lab_save()
 		_paint_preview(-1)
-		hint = "PRESET %d LOADED." % (slot + 1)
+		hint = "PILOT'S COLORS LOADED." if PaintJob.is_locked(slot) else "PRESET %d LOADED." % slot
 
 
 func _paint_delete() -> void:
-	PaintJob.delete_preset(_lab_pilot(), paint_slot)
+	if not PaintJob.delete_preset(_lab_pilot(), paint_slot):
+		hint = "PILOT'S COLORS IS LOCKED."
+		return
 	_lab_save()
-	hint = "PRESET %d CLEARED." % (paint_slot + 1)
+	hint = "PRESET %d CLEARED." % paint_slot
 	queue_redraw()
 
 

@@ -61,17 +61,17 @@ func test_inactive_har_trade_keeps_active() -> void:
 
 
 func test_blocked_when_too_poor_or_bad_index() -> void:
-	var p: Dictionary = _pilot(0, 18999)
-	# Nova 75000 - 17000 = 58000 > money
+	var p: Dictionary = _pilot(0, 16999)
+	# Nova 34000 - 17000 = 17000 > money
 	assert_eq(HarEconomy.can_trade_in(p, 0, 10), false, "too poor")
 	assert_eq(HarEconomy.trade_in(p, 0, 10), -1, "refused")
-	assert_eq(int(p.money), 18999, "money untouched")
+	assert_eq(int(p.money), 16999, "money untouched")
 	assert_eq(int(p.har_id), 0, "har untouched")
-	p.money = 58000
+	p.money = 17000
 	assert_eq(HarEconomy.can_trade_in(p, 0, 10), true, "exactly affordable")
 	assert_eq(HarEconomy.can_trade_in(p, 5, 1), false, "bad index")
 	assert_eq(HarEconomy.can_trade_in(p, 0, 99), false, "bad har")
-	assert_eq(HarEconomy.price_after_trade_in({"har_id": 0}, 10), 58000, "price after")
+	assert_eq(HarEconomy.price_after_trade_in({"har_id": 0}, 10), 17000, "price after")
 
 
 func test_save_round_trip() -> void:

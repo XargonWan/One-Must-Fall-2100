@@ -24,19 +24,19 @@ func test_migration_makes_current_har_first_owned() -> void:
 
 
 func test_buy_har_costs_original_price_stock_upgrades() -> void:
-	var p: Dictionary = _pilot(0, 30000)
+	var p: Dictionary = _pilot(0, 40000)
 	p.leg_power = 3
 	assert_eq(HarEconomy.can_buy_har(p, 1), false, "Shadow 36000 too expensive")
 	var i: int = HarEconomy.buy_har(p, 2)
 	assert_eq(i, 1, "appended")
-	assert_eq(int(p.money), 30000 - 26000, "paid HAR_PRICES[2]")
+	assert_eq(int(p.money), 40000 - 33800, "paid 2097 price x1.30")
 	assert_eq(int(p.hangar[1].leg_power), 0, "stock levels")
 	assert_eq(int(p.har_id), 0, "active unchanged")
-	assert_eq(HarEconomy.buy_har(p, 10), -1, "cannot afford Nova")
+	assert_eq(HarEconomy.buy_har(p, 10), -1, "cannot afford Nova (44200)")
 
 
 func test_switch_keeps_each_hars_upgrades() -> void:
-	var p: Dictionary = _pilot(0, 30000)
+	var p: Dictionary = _pilot(0, 40000)
 	p.arm_power = 4
 	HarEconomy.buy_har(p, 2)
 	HarEconomy.switch_har(p, 1)
