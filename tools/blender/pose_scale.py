@@ -31,6 +31,12 @@ def _axis(pb):
 
 def apply_pose_blender(rig, entry, C):
     pose, scale = entry["b"], entry.get("scale") or {}
+    if scale:
+        # a stretched parent would hand a NON-UNIFORM scale to its children; Blender cannot store the resulting shear
+        # in the child's local basis, so pb.matrix came back skewed (Shadow walk: shin off its foot by ~20 deg).
+        # The armature-space matrices below are absolute, so children must not inherit the parent's scale.
+        for pb in rig.pose.bones:
+            pb.bone.inherit_scale = "NONE"
     for pb in rig.pose.bones:
         pb.rotation_mode = "QUATERNION"
         pb.rotation_quaternion = (1, 0, 0, 0)

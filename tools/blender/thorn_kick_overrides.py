@@ -171,8 +171,12 @@ def main(out, har="thorn", targets=None, flag="kick_override", only=None, wing_c
                 d = A - S; D = np.linalg.norm(d)
                 u = d / D
                 Lu1, Lu2 = L1, L2  # unstretched lengths (stored positions)
-                if t.get("stretch") and D > L1 + L2:
-                    sc = min(D / (L1 + L2), STRETCH_CAP)
+                need = D / (L1 + L2)
+                if t.get("fit_knee"):  # opt-in: also stretch so the bent knee/elbow reaches its sprite point
+                    Kt = spx(t["knee" if grp == 0 else "elbow"]); Kt[1] = S[1]
+                    need = max(need, (np.linalg.norm(Kt - S) + np.linalg.norm(A - Kt)) / (L1 + L2))
+                if t.get("stretch") and need > 1.0:
+                    sc = min(need, STRETCH_CAP)
                     L1, L2 = L1 * sc, L2 * sc
                     scale_out[n1] = scale_out[n2] = round(float(sc), 3)
                 D = np.clip(D, abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3)

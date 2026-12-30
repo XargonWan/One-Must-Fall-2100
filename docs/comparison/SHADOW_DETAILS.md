@@ -141,3 +141,16 @@ model (red margins on legs/forearms in idle/walk diffs); no per-frame overrides 
 - Arm red: a FRONT-lower patch at front cols 27-37 (rows 17-20), not an underside strip; the shoulder-side strip is gone.
 - The dark navy in the MECHLAB/review renders is lighting in the offline render. In game (melee HAR page, pilots 0/1/3)
   the T blue is bright and P/S follow each pilot scheme.
+
+### v4 animation pass
+
+- Re-trace on the v4 model (trace_pose_3d, TRACE_NO_BLOBS=1); then tools/blender/shadow_pose_overrides.py (2-bone IK,
+  targets in tools/blender/shadow_kick_targets.json read on the gridded sprites) for idle 11 f0-4, walk 10 f0-4 and
+  kick 42 f0/f3. The fight sprites draw the legs ~1.5x longer than the MECHLAB model (hip->ankle 40 px vs a 26 px
+  chain), so the frames carry per-frame `scale` stretch; `fit_knee` (new, opt-in) sizes it from the sprite hip->knee->ankle
+  polyline so bent front legs reach their knee. Splat IoU: idle 0.69 -> 0.71, walk 0.71 -> 0.68 (legs now yellow, the
+  rest is arm spikes), kick 0.69 -> 0.68 (kick leg reaches). In-game strips: legs intact, no flips.
+- pose_scale.py: stretched parents no longer skew their children in Blender renders (inherit_scale NONE). Godot
+  set_bone_pose cannot hold shear either; in-game strips show no visible skew at these angles, but watch it.
+- NOT fixed: 19 (split sweep) and 20 (fall) need a body/root placement the limb IK cannot do (tried, IoU 0.56 -> 0.41,
+  reverted); 2, 6, 60 left at the trace result (0.03-0.04 below the v2 library).
