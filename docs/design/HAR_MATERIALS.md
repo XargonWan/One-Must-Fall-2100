@@ -199,3 +199,6 @@ Parts: head, mouth, eye, yoke, yoke_tip, chest_shell, chest_v, chest_core, strut
 Decisions from names (the GLB has no semantic tags beyond the names): Flail wheels are the `drum_*` parts (rubber, matte); Pyros has no
 glowing geometry besides the eyes (its fire is a decal + particles), so its "glow" is the emissive eyes and bright-lit gold nozzles; Chronos' crystal is the
 GLOW channel (shader glow branch) and the eyes are emissive; Electra's coils are not named in the model, `crown_*`/`shield_dot` are lifted as emissive (a guess: confirm with the owner).
+
+### Paint channels (Jaguar logos)
+Paint rows map PRIMARY->P, SECONDARY->S, TERTIARY->T. The Jaguar chest emblem and the visor eyes were channel W (white); they are now S so the SECONDARY palette row paints them (owner: "colours not coherent"). Other HARs not audited against the sprites in this pass.

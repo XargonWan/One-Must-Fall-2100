@@ -54,7 +54,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 34,
-    "white": 12,
+    "secondary": 12,
     "primary": 124
    },
    "material": "jaguar_head_paint",
@@ -78,7 +78,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 380,
-    "white": 18,
+    "secondary": 18,
     "primary": 200
    },
    "material": "jaguar_torso_paint",

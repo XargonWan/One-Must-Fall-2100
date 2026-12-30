@@ -1,5 +1,5 @@
 extends TestBase
-## Owner: Jaguar's neck takes the joint colour (channel P), the chest logo takes the eye colour (channel W).
+## Owner: Jaguar's neck takes the joint colour (channel P), the chest logo and eyes take the secondary colour (S, per the 2097 sprite and owner).
 ## Checks the authoring source (tools/blender/hars/jaguar_parts.py), which the GLB is built from.
 
 const SRC: String = "res://tools/blender/hars/jaguar_parts.py"
@@ -21,7 +21,7 @@ func test_neck_uses_joint_channel() -> void:
 	assert_eq(src.contains("def drum(c, r, axis, hl, ch=P"), true, "joints (drum/ball) default to P")
 
 
-func test_logo_uses_eye_channel() -> void:
+func test_logo_and_eyes_are_secondary() -> void:
 	var src: String = FileAccess.get_file_as_string(SRC)
-	assert_eq(_channel_of("emblem"), "W", "logo = eye channel W")
-	assert_eq(src.contains("_ring(*_a)), (_b[0], _ring(*_b))], W))"), true, "eyes are on W")
+	assert_eq(_channel_of("emblem"), "S", "logo = secondary S")
+	assert_eq(src.contains("_ring(*_a)), (_b[0], _ring(*_b))], S))"), true, "eyes are on S")
