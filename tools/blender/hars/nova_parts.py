@@ -143,7 +143,7 @@ for _i in range(9):
 add("ear", "head", yl([(-8.4, 1.9, 2.6), (-9.6, 2.0, 2.7), (-10.2, 1.5, 2.0)], P, FR(8.4), x=-1.2, n=10), both=True)
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.7, 2.4), (FT(10.4), 6.1, -8.2, 8.0, 2.4),
-                       (FT(9.7), 5.9, -8.0, 7.7, 2.4)], P))
+                       (FT(9.7), 5.9, -8.0, 7.7, 2.4)], T))
 # chin vent: painted detail (sprite rows 10-11 T slits), no geometry
 add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(10.2), 2.6, -3.0, 3.6)], T, n=10))
 
@@ -246,7 +246,7 @@ add("toe", "foot", ploft("z", [(Z_SOLE, rect(XL + 10.0, XL + 13.1, -Y_LEG - 3.8,
                               (Z_SOLE + 3.4, rect(XL + 9.4, XL + 12.2, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2))], T), both=True)
 # back glyph as a thin gold plate on the red back (sprite back view: small plate, not a painted blob)
 _bq = [(-4.0, FT(25.0)), (4.0, FT(25.0)), (2.4, FB(30.0)), (-2.4, FB(30.0))]
-add("back_plate", "chest", ploft("x", [(-4.6, _bq), (-6.1, _bq), (-6.5, [(y * 0.85, z) for y, z in _bq])], P))
+add("back_plate", "chest", ploft("x", [(-4.6, _bq), (-6.1, _bq), (-6.5, [(y * 0.85, z) for y, z in _bq])], S))
 # ---------------------------------------------------------------- arms (Z_SHO): red upper arm cols 37-48 rows
 # 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
 # far end), gold fist cols 0-7 rows 15-22

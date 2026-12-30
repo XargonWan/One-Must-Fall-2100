@@ -52,9 +52,9 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1119,
+    "tertiary": 1329,
     "secondary": 327,
-    "primary": 308
+    "primary": 98
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -77,8 +77,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 4780,
-    "secondary": 1105,
-    "primary": 1768
+    "secondary": 1176,
+    "primary": 1697
    },
    "material": "nova_torso_paint",
    "stats": {}
