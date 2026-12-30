@@ -63,22 +63,23 @@ func test_presets_round_trip_through_json() -> void:
 	PaintJob.apply(p, 1, 7)
 	PaintJob.apply(p, 2, 16)
 	PaintJob.save_preset(p, 5)
+	assert_eq(PaintJob.save_preset(p, 0), false, "locked slot cannot be saved")
 	var q: Dictionary = JSON.parse_string(JSON.stringify(p))
 	PaintJob.ensure(q)
-	assert_eq((q.paint_presets as Array).size(), PaintJob.PRESET_SLOTS, "8 slots")
-	assert_eq(q.paint_presets[0], null, "empty slot")
+	assert_eq((q.paint_presets as Array).size(), PaintJob.PRESET_SLOTS, "9 slots")
+	assert_eq(q.paint_presets[1], null, "empty slot")
 	PaintJob.apply(q, 0, 1)
 	assert_eq(PaintJob.load_preset(q, 5), true, "load")
 	assert_eq(PaintJob.colors(q), [3, 7, 16], "colours restored as ints")
-	assert_eq(PaintJob.load_preset(q, 0), false, "empty slot loads nothing")
+	assert_eq(PaintJob.load_preset(q, 1), false, "empty slot loads nothing")
 	PaintJob.delete_preset(q, 5)
 	assert_eq(q.paint_presets[5], null, "deleted")
 
 
 func test_preset_with_unowned_colour_skips_it() -> void:
 	var p: Dictionary = _pilot()
-	p.paint_presets[0] = {"name": "X", "colors": [_sig_of("Angel"), 4, 5]}
-	PaintJob.load_preset(p, 0)
+	p.paint_presets[1] = {"name": "X", "colors": [_sig_of("Angel"), 4, 5]}
+	PaintJob.load_preset(p, 1)
 	assert_eq(PaintJob.colors(p), [16, 4, 5], "locked colour not applied")
 
 
@@ -100,7 +101,7 @@ func test_signature_ramp_and_fight_colours() -> void:
 	var p: Dictionary = _pilot()
 	p.color_1 = id
 	assert_eq(int(TournamentRun.sim_pilot(p).colors[0]), id, "signature id reaches the fight")
-	assert_eq(int(TournamentRun.sim_pilot(p).colors[1]), 0, "16 keeps the old fallback")
+	assert_eq(int(TournamentRun.sim_pilot(p).colors[1]), 16, "16 (photo palette) passes through")
 	var sc: SpriteCache = SpriteCache.new()
 	var alt: PackedColorArray = PackedColorArray()
 	alt.resize(256)
@@ -113,19 +114,19 @@ func test_signature_ramp_and_fight_colours() -> void:
 func test_preset_preview_is_non_destructive() -> void:
 	var p: Dictionary = _pilot(1000)
 	var ang: int = _sig_of("Angel")
-	p.paint_presets[0] = {"name": "A", "colors": [3, 7, 9]}
-	p.paint_presets[1] = {"name": "B", "colors": [ang, 4, 5]}
+	p.paint_presets[1] = {"name": "A", "colors": [3, 7, 9]}
+	p.paint_presets[2] = {"name": "B", "colors": [ang, 4, 5]}
 	var before: String = JSON.stringify(p)
-	var a: Dictionary = PaintJob.preset_preview(p, 0)
+	var a: Dictionary = PaintJob.preset_preview(p, 1)
 	assert_eq(a.colors, [3, 7, 9], "preview returns the preset colours")
 	assert_eq(a.blocked, [], "owned preset has no blocked colours")
-	var b: Dictionary = PaintJob.preset_preview(p, 1)
+	var b: Dictionary = PaintJob.preset_preview(p, 2)
 	assert_eq(b.colors, [ang, 4, 5], "locked preset still previews its colours")
 	assert_eq(b.blocked, [ang], "locked colour reported")
-	assert_eq(PaintJob.preset_preview(p, 2).colors, [], "empty slot previews nothing")
+	assert_eq(PaintJob.preset_preview(p, 3).colors, [], "empty slot previews nothing")
 	assert_eq(JSON.stringify(p), before, "hover leaves pilot untouched (colours, money, unlocks)")
 	assert_eq(PaintJob.colors(p), [16, 16, 16], "applied scheme unchanged after hover/cancel")
 	PaintJob.unlock_for_defeat(p, "Angel")
 	before = JSON.stringify(p)
-	assert_eq(PaintJob.preset_preview(p, 1).cost, PaintJob.price(ang), "for-sale colour shows its price")
+	assert_eq(PaintJob.preset_preview(p, 2).cost, PaintJob.price(ang), "for-sale colour shows its price")
 	assert_eq(JSON.stringify(p), before, "price preview spends nothing")

@@ -8,7 +8,11 @@ extends RefCounted
 
 const DATA_PATH: String = "res://data/tournaments/paint_unlocks.json"
 const PHOTO: int = 16
-const PRESET_SLOTS: int = 8
+## Slot 0 is the locked PILOT'S COLORS preset (the pilot's original colours); 1..8 are user presets.
+const PRESET_SLOTS: int = 9
+const PILOT_SLOT: int = 0
+const PILOT_PRESET_NAME: String = "PILOT'S COLORS"
+const PRESETS_VERSION: int = 2
 enum { LOCKED, FOR_SALE, OWNED }
 
 static var _data: Dictionary = {}
@@ -67,15 +71,19 @@ static func ensure(p: Dictionary) -> void:
 				a.append(int(x))
 		p[k] = a
 	var pr: Array = []
-	var src: Array = p.get("paint_presets", []) if p.get("paint_presets") is Array else []
+	var src: Array = (p.get("paint_presets", []) as Array).duplicate() if p.get("paint_presets") is Array else []
+	if int(p.get("paint_presets_v", 1)) < PRESETS_VERSION:
+		src.push_front(null) # old saves: user presets move down, slot 0 is the locked pilot preset
 	for i: int in PRESET_SLOTS:
 		var e: Variant = src[i] if i < src.size() else null
 		if e is Dictionary and (e as Dictionary).get("colors") is Array and ((e as Dictionary).colors as Array).size() == 3:
-			pr.append({"name": String((e as Dictionary).get("name", "PRESET %d" % (i + 1))),
+			pr.append({"name": String((e as Dictionary).get("name", "PRESET %d" % i)),
 				"colors": ((e as Dictionary).colors as Array).map(func(c: Variant) -> int: return int(c))})
 		else:
 			pr.append(null)
+	pr[PILOT_SLOT] = pilot_preset(p) # always regenerated: never stored data, cannot be tampered with
 	p.paint_presets = pr
+	p.paint_presets_v = PRESETS_VERSION
 
 
 static func state(p: Dictionary, id: int) -> int:
@@ -137,9 +145,29 @@ static func colors(p: Dictionary) -> Array:
 	return [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))]
 
 
-static func save_preset(p: Dictionary, slot: int) -> void:
+## The pilot's original HAR colours: the owner photo's scheme (P1-P6), else the photo palette (16).
+static func original_colors(p: Dictionary) -> Array:
+	var c: Array = MatchSetup.photo_colors(int(p.get("photo_id", -1)))
+	if c.size() == 3:
+		return c.map(func(x: Variant) -> int: return int(x))
+	return [PHOTO, PHOTO, PHOTO]
+
+
+static func pilot_preset(p: Dictionary) -> Dictionary:
+	return {"name": PILOT_PRESET_NAME, "colors": original_colors(p), "locked": true}
+
+
+static func is_locked(slot: int) -> bool:
+	return slot == PILOT_SLOT
+
+
+## Returns false (and does nothing) for the locked slot.
+static func save_preset(p: Dictionary, slot: int) -> bool:
 	ensure(p)
-	p.paint_presets[slot] = {"name": "PRESET %d" % (slot + 1), "colors": colors(p)}
+	if slot < 0 or slot >= PRESET_SLOTS or is_locked(slot):
+		return false
+	p.paint_presets[slot] = {"name": "PRESET %d" % slot, "colors": colors(p)}
+	return true
 
 
 ## Loads a slot; colours the pilot no longer owns (e.g. preset from an older save) are skipped.
@@ -173,9 +201,12 @@ static func preset_preview(p: Dictionary, slot: int) -> Dictionary:
 	return out
 
 
-static func delete_preset(p: Dictionary, slot: int) -> void:
+static func delete_preset(p: Dictionary, slot: int) -> bool:
 	ensure(p)
+	if slot < 0 or slot >= PRESET_SLOTS or is_locked(slot):
+		return false
 	p.paint_presets[slot] = null
+	return true
 
 
 static func _hex(s: Variant, fallback: Color) -> Color:

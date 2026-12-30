@@ -2061,7 +2061,9 @@ func _open_paint(sel_id: int = -1) -> void:
 		b.append(sb)
 	for i: int in PaintJob.PRESET_SLOTS:
 		var slot: int = i
-		var pr: Rect2 = Rect2(PAINT_LEFT.position.x + 3 + (i % 2) * 40, 64 + (i / 2) * 15, 38, 14)
+		# slot 0 (PILOT'S COLORS) is a full-width row; the 8 user presets are 2 x 4 below it
+		var pr: Rect2 = Rect2(PAINT_LEFT.position.x + 3, 62, 78, 10) if i == 0 \
+			else Rect2(PAINT_LEFT.position.x + 3 + ((i - 1) % 2) * 40, 74 + ((i - 1) / 2) * 12.5, 38, 11.5)
 		var pb: Dictionary = _hangar_button(pr, "", func() -> void: _paint_slot_actions(slot), Callable(),
 			func() -> void:
 				paint_slot = slot
@@ -2081,17 +2083,19 @@ func _open_paint(sel_id: int = -1) -> void:
 			if paint_slot == slot and not s:
 				draw_rect(L.r(pr.grow(-0.5)), HoloUi.AMBER, false, maxf(1.0, 0.35 * L.sc))
 			if PaintJob.is_locked(slot):
-				L.text_line(pr.position + Vector2(2, 1.5), "PILOT'S", HoloUi.TEXT_DARK if s else HoloUi.AMBER)
-				L.text_line(pr.position + Vector2(24, 1.5), "LOCK", HoloUi.TEXT_DARK if s else HoloUi.dim(HoloUi.GREEN_DIM, 0.8))
+				L.text_line(pr.position + Vector2(2, 1.2), "PILOT'S COLORS", HoloUi.TEXT_DARK if s else HoloUi.AMBER)
 			else:
-				L.text_line(pr.position + Vector2(2, 1.5), "P%d" % slot, HoloUi.TEXT_DARK if s else HoloUi.GREEN)
+				L.text_line(pr.position + Vector2(2, 1.2), "P%d" % slot, HoloUi.TEXT_DARK if s else HoloUi.GREEN)
 			if e == null:
-				L.text_line(pr.position + Vector2(14, 1.5), "EMPTY", HoloUi.dim(HoloUi.GREEN_DIM, 0.7))
+				L.text_line(pr.position + Vector2(14, 1.2), "EMPTY", HoloUi.dim(HoloUi.GREEN_DIM, 0.7))
 			else:
 				if not (PaintJob.preset_preview(p, slot).blocked as Array).is_empty():
-					L.text_line(pr.position + Vector2(30, 1.5), "$", HoloUi.AMBER)
+					L.text_line(pr.position + Vector2(30, 1.2), "$", HoloUi.AMBER)
 				for ch: int in 3:
-					_paint_strip(L, Rect2(pr.position.x + 3, pr.position.y + 7.5 + ch * 2, 32, 1.8), _paint_ramp(int((e as Dictionary).colors[ch]), ch))
+					if PaintJob.is_locked(slot):
+						_paint_strip(L, Rect2(pr.position.x + 56, pr.position.y + 1.6 + ch * 2.4, 20, 2.0), _paint_ramp(int((e as Dictionary).colors[ch]), ch))
+					else:
+						_paint_strip(L, Rect2(pr.position.x + 3, pr.position.y + 6.2 + ch * 1.6, 32, 1.4), _paint_ramp(int((e as Dictionary).colors[ch]), ch))
 		b.append(pb)
 	b.append(_console_button(0, "SAVE PRESET", func() -> void: _paint_save(), func() -> bool: return not PaintJob.is_locked(paint_slot),
 		"STORE THE CURRENT PAINT IN THE HIGHLIGHTED PRESET SLOT. PILOT'S COLORS IS LOCKED."))
