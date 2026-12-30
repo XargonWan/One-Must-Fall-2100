@@ -210,3 +210,17 @@ from that tumble fit; picked per frame by anim_sheet IoU, then checked in the in
 Not "mostly yellow" yet: 20 f1-f3 (0.56-0.61) and 19 f3/f4/f6 (0.56-0.63) still have red limbs where the sprite's
 legs are longer (same fight-art stretch as above) and the hunched torso is rotated a few degrees off. `prerot` +
 `lock` overrides were not tried in this pass.
+
+### v5 step 3: front foot and hands in idle/walk
+
+- Front foot: the trace left the front foot pointing down-left along the shin; the sprite plants it flat with the toe
+  spike pointing back along the floor. Idle 11 f0-4: front leg (side r) 2-bone override with `stretch` (1.38-1.50,
+  present in all 5 frames so the loop does not pop) and the new use of `level_foot`; walk 10 f0-4: `level_foot` only,
+  on the traced knee/ankle (no stretch: the leg in front changes as the legs cross and a moving stretch pops).
+  anim_sheet IoU idle 0.716 -> 0.711, walk 0.737 -> 0.729; by eye the toe now lies flat (8x close-ups) and the idle
+  front leg reaches the sprite foot. The walk front leg is still ~5 px short of the sprite toe.
+- Hand spikes: MECHLAB front/back stars already match (thin red/green fringe only); the fight 3/4 view shows the
+  depth spikes, which were short: front/back hand spikes 4.6 -> 6.4 px (turntable mean IoU 0.726 -> 0.731, f00 0.831,
+  f05 0.817 unchanged). A trace `tip_r` target for the front claw did not move the hand (splat IoU 0.775 -> 0.778
+  with no visible change), so the front hand stays ~3-4 px short of the sprite's longest spike.
+- In-game pose_strip 11/10 (pose, blend, P2 mirror): no gaps, skew or popping.

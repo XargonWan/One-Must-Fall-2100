@@ -1,5 +1,5 @@
 {
- "_note": "Shadow limb targets read by eye on the gridded fight sprites (reference/local/hars/1/channels/mMM_fFF.png, sprite px col,row; grid_sprite/grid_diff in the scratch dir). Legs: knee+ankle, arms: elbow+hand. Side by proximity. stretch=true lets the chain reach the hand-drawn longer sprite limbs (pose 'scale'). v5 (hip pivot at row 45): kept only the kick extension 42:3 (11:0 scored +0.04 but a lone 1.4-1.5x stretched idle frame pops in the loop); the others read better from trace_pose_3d alone (IoU -0.02..-0.09 with the stretch). v5 (hip pivot at row 45): kept only frames whose override beats the plain trace (11:0, 42:3); the others read better from trace_pose_3d alone (IoU -0.02..-0.09 with the stretch).",
+ "_note": "Shadow limb targets read by eye on the gridded fight sprites (reference/local/hars/1/channels/mMM_fFF.png, sprite px col,row). v5 (hip pivot row 45): idle 11 f0-4 FRONT leg only (side r, stretch 1.38-1.50 in every idle frame so the loop does not pop, level_foot plants the toe flat like the sprite); kick 42:3 extension. Walk frames read better from the plain trace (a stretch that moves between legs as they cross pops).",
  "42:3": {
   "legs": [
    {
@@ -25,6 +25,176 @@
     ],
     "stretch": true,
     "fit_knee": true
+   }
+  ]
+ },
+ "11:0": {
+  "legs": [
+   {
+    "knee": [
+     30,
+     58
+    ],
+    "ankle": [
+     11,
+     71
+    ],
+    "stretch": true,
+    "fit_knee": true,
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "11:1": {
+  "legs": [
+   {
+    "knee": [
+     30,
+     58
+    ],
+    "ankle": [
+     10,
+     71
+    ],
+    "stretch": true,
+    "fit_knee": true,
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "11:2": {
+  "legs": [
+   {
+    "knee": [
+     29,
+     58
+    ],
+    "ankle": [
+     8,
+     71
+    ],
+    "stretch": true,
+    "fit_knee": true,
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "11:3": {
+  "legs": [
+   {
+    "knee": [
+     29,
+     58
+    ],
+    "ankle": [
+     7,
+     70
+    ],
+    "stretch": true,
+    "fit_knee": true,
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "11:4": {
+  "legs": [
+   {
+    "knee": [
+     28,
+     59
+    ],
+    "ankle": [
+     6,
+     68
+    ],
+    "stretch": true,
+    "fit_knee": true,
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "10:0": {
+  "legs": [
+   {
+    "knee": [
+     33.41,
+     58.48
+    ],
+    "ankle": [
+     21.5,
+     64.42
+    ],
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "10:1": {
+  "legs": [
+   {
+    "knee": [
+     30.01,
+     62.52
+    ],
+    "ankle": [
+     19.05,
+     70.06
+    ],
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "10:2": {
+  "legs": [
+   {
+    "knee": [
+     32.88,
+     61.5
+    ],
+    "ankle": [
+     25.95,
+     72.54
+    ],
+    "side": "r",
+    "level_foot": true
+   }
+  ]
+ },
+ "10:3": {
+  "legs": [
+   {
+    "knee": [
+     29.81,
+     61.95
+    ],
+    "ankle": [
+     24.02,
+     73.63
+    ],
+    "side": "l",
+    "level_foot": true
+   }
+  ]
+ },
+ "10:4": {
+  "legs": [
+   {
+    "knee": [
+     26.82,
+     60.47
+    ],
+    "ankle": [
+     14.84,
+     66.26
+    ],
+    "side": "r",
+    "level_foot": true
    }
   ]
  }
