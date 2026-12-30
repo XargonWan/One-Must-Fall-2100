@@ -115,6 +115,27 @@ func test_contact_band_uses_opaque_rows_and_skips_lifts() -> void:
 	assert_eq(HarView3D.contact_band(move), Vector2.INF)
 
 
+func test_idle_accepts_deeper_rolling_contact_without_relaxing_attacks() -> void:
+	var move := AfFile.AfMove.new()
+	move.id = Har.ANIM_IDLE
+	for edge: int in [5, 6, 7]:
+		var sprite := AfFile.AfSprite.new()
+		sprite.y = edge - 1
+		sprite.w = 1
+		sprite.h = 1
+		sprite.pixels = PackedByteArray([1])
+		move.sprites.append(sprite)
+	assert_eq(HarView3D.contact_band(move), Vector2(5, 7))
+	move.id = 41
+	move.category = Har.CAT_HIGH
+	assert_eq(HarView3D.contact_band(move), Vector2.INF)
+	move.id = Har.ANIM_IDLE
+	move.sprites[0].y = 3
+	assert_eq(HarView3D.contact_band(move), Vector2.INF)
+	move.sprites[0].y = 7
+	assert_eq(HarView3D.contact_band(move), Vector2.INF)
+
+
 func _leg_skeleton() -> Skeleton3D:
 	var sk: Skeleton3D = Skeleton3D.new()
 	for nm: String in ["thigh_r", "shin_r", "foot_r"]:

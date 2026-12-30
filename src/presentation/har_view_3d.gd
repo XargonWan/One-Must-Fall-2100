@@ -399,6 +399,10 @@ static func contact_band(move: AfFile.AfMove) -> Vector2:
 		var edge := s.y + 1 + end / s.w
 		lo = minf(lo, edge)
 		hi = maxf(hi, edge)
+	# A planted idle can roll over spike tips (Flail: +5..+7). Keep that
+	# envelope rather than locking to one tip height. Attacks remain stricter.
+	if move.id == Har.ANIM_IDLE:
+		return Vector2(lo, hi) if lo >= 0 and hi <= 7 and hi - lo <= 2 else Vector2.INF
 	return Vector2(lo, hi) if lo >= 0 and hi <= 5 and hi - lo <= 1 else Vector2.INF
 
 
