@@ -564,7 +564,8 @@ func player_run_apply() -> void:
 				cast_shadow = true
 		o_correction_x = frame.get_value(T.OX) if frame.has(T.OX) else 0
 		o_correction_y = frame.get_value(T.OY) if frame.has(T.OY) else 0
-		if frame.has(T.UA) and enemy != null and har != null:
+		# projectiles too (Shadow Grab object 50 holds the enemy), not only HARs
+		if frame.has(T.UA) and enemy != null:
 			var eh: Har = enemy as Har
 			if eh != null:
 				if enemy.anim_id != Har.ANIM_DAMAGE:

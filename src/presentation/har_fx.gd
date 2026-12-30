@@ -166,7 +166,8 @@ func update(sim: MatchSim, rect_of: Callable, owner_of: Callable, har_z: Array, 
 			var r: Rect2 = rect_of.call(o)
 			if r.size == Vector2.ZERO:
 				r = Rect2(o.px() - 4, o.py() - 4, 8, 8)
-			var fr: bool = o.direction == ArenaConst.FACE_RIGHT
+			# `r` tag (sprite flipped) mirrors the drawn facing, e.g. the Shadow Grab image facing the enemy
+			var fr: bool = (o.direction == ArenaConst.FACE_RIGHT) != ((o.flipmode & ArenaConst.FLIP_HORIZONTAL) != 0)
 			var zz: float = float(har_z[p]) + 1.0
 			if o is Har:
 				var h: Har = o as Har
