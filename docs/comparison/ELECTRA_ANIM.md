@@ -28,7 +28,13 @@ Run `godot --headless -s tools/dev/runtime_ground.gd -- --har=electra --moves=11
 
 At 16:1, 44 ms, the right hand reaches +3.26 while the lowest sole is −26.47. This is not a 26 px whole-body hover. Conversely at 17:2, 102 ms, the left foot reaches +21.51 in the blend. The existing registration deliberately fades out for large errors and alternate support. Forcing the silhouette to the floor would conceal the pose issue. No generic renderer fault isolated.
 
-## FX and fallback
+## Follow-up — natural playback in both player slots
+
+- MatchSim, seed 5, one round, starting x=139/181, loser at 1% HP. Punch KO → victory 48 → JF scrap 27 (step 149) → JF2 destruction 28 (186) using mirrored controller inputs. Both slots produced attacker storm 29 (6 ticks each of sprites 0 and 1, 35 null ticks) and victim blasts 56 then 55 ×3. The old HarFx fallback put an 8×8 emitter on null frames. `sprite_timed` now stops flashes without a fade through those gaps. Pyros finishing Electra produced victim blast 57 (previously unmapped) and nested storm 58 in both slots. `test_electra_storm_as_attacker_and_victim` checks ownership, presets and live emitter timing with test rectangles, not rendered pixels.
+- Both directions: back vs punch and down-back vs down+punch entered 5:0 and 6:0 only (`Har.block` substitutes A1). Separately, connecting 34 naturally reached 40 at step 105 in both slots. The JN30 input at 28 was rejected both ways: constraint 24640 includes both Fire/Ice bits, unavailable in Versus (`Har.is_move_chain_allowed`, upstream har.c:2234). Therefore 30 and its BJ50 transition remain **unplayed**, not passes. Objects and null intervals are not sole-contact samples.
+- Local `~/.hermes/cache/scratch/electra_storm_review.png`: static AF channels | rig R | rig L | mask difference, same pivot and scale, no FX. 28:4 leg angles and 28:7/9/10 raised arm and bent knee still differ. No pose edits or original-game frame-timing comparison.
+
+## FX and fallback (earlier pass)
 
 - Exercised `HarFx.update_list` with all 11 body mappings across 164 key/facing cases. Two hand emitters on 1, 22, 23, 28, 30 and four discharge emitters on 48 at key zero on each side. This checks instantiation, not arc timing.
 - `versus_proto.tscn --fixed-fps 60 --quit-after 1500 -- --versus-autostart --versus-mode=2 --versus-hars=4,4 --versus-view=1 --log-3d-fallbacks --fx-log`: zero 3D fallbacks, four flipped/squashed draws in 3D. Saw electric ball, electric shock, sparks, discharge and shock victim (both targets); no unmapped FX logged. Storm not witnessed in this match.

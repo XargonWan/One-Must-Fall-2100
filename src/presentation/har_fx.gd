@@ -74,7 +74,7 @@ static func validate(d: Dictionary) -> PackedStringArray:
 	for pn: String in presets:
 		var p: Dictionary = presets[pn]
 		for k: String in p:
-			if not (k in COMPONENTS or k in ["hide_sprite", "z", "note", "on", "anchor_bone", "anchor_along", "launch"]):
+			if not (k in COMPONENTS or k in ["hide_sprite", "sprite_timed", "z", "note", "on", "anchor_bone", "anchor_along", "launch"]):
 				errs.append("%s: unknown key %s" % [pn, k])
 	for section: String in ["objects", "body"]:
 		for har: String in d.get(section, {}):
@@ -191,6 +191,9 @@ func update(sim: MatchSim, rect_of: Callable, owner_of: Callable, har_z: Array, 
 					_logged["%d:%d" % [p, o.anim_id]] = true
 					print("FX_UNMAPPED %s object anim %d (%s)" % [har_names[p], o.anim_id, o.get_class()])
 				if op != "":
+					# Flash tracks use null sprites for dark intervals, not an 8px emitter.
+					if o.cur_sprite_id < 0 and data.presets[op].get("sprite_timed", false):
+						continue
 					objs.append(["o%d" % o.get_instance_id(), op, p, r, fr, zz + 0.5, p,
 							[o.px(), o.py(), o.anim_id, o.cur_sprite_id, HarView3D.frame_opacity(o)]])
 	update_list(objs, dt)
@@ -328,6 +331,10 @@ func clear() -> void:
 
 
 func _retire(em: Emitter) -> void:
+	if em.cfg.get("sprite_timed", false):
+		em.hide() # No fade across the next flash.
+		em.queue_free()
+		return
 	_dying.append([em, em.stop()])
 
 

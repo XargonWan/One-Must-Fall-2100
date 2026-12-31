@@ -35,7 +35,14 @@ func test_pyros_victim_blast_after_scrap_chain() -> void:
 	_check_footer_blasts(id, id, [57])
 
 
+func test_electra_storm_as_attacker_and_victim() -> void:
+	_check_footer_blasts(4, 4, [56, 55, 55, 55])
+	_check_footer_blasts(3, 4, [57])
+
+
 func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> void:
+	var electra := attacker_id == 4
+	var finishers := [27, 28] if electra else [61, 64]
 	var attack_af := OriginalData.load_af(attacker_id)
 	var victim_af := OriginalData.load_af(victim_id)
 	if attack_af == null or victim_af == null:
@@ -51,7 +58,7 @@ func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> 
 		var ids := [victim_id, victim_id]
 		ids[attacker] = attacker_id
 		var sim := MatchSim.new(afs, ids, pilots, 5, {"rounds": 0})
-		if pyros:
+		if pyros or electra:
 			sim.hars[0].pos_x = Fixedpt.from_int(139)
 			sim.hars[1].pos_x = Fixedpt.from_int(181)
 		var h: Har = sim.hars[attacker]
@@ -65,13 +72,15 @@ func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> 
 		var stage := 0
 		var seen := {}
 		var blasts := []
+		var storm_frames := {}
+		fx.root = Node3D.new()
 		var tick := 0
 		for step: int in 750:
 			if sim.finished:
 				break
 			var mask := 0
 			if sim.arena_state == MatchSim.ARENA_FIGHTING:
-				if pyros:
+				if pyros or electra:
 					mask = ArenaConst.ACT_PUNCH if tick == 0 else 0
 				elif tick < 35:
 					mask = ArenaConst.ACT_RIGHT
@@ -83,7 +92,7 @@ func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> 
 					mask = ArenaConst.ACT_PUNCH | (ArenaConst.ACT_UP if stage == 1 else ArenaConst.ACT_DOWN)
 					stage += 1
 				elif (stage == 0 and h.frame_isset(ScriptTag.JF)) or (not pyros and stage == 1 and h.frame_isset(ScriptTag.JF2)):
-					var move := h.af.get_move(35 if pyros else (61 if stage == 0 else 64))
+					var move := h.af.get_move(35 if pyros else finishers[stage])
 					actions = MoveList.demo_actions(MoveList.parse(move.move_string))
 					stage += 1
 				if not actions.is_empty():
@@ -91,6 +100,16 @@ func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> 
 			sim.step([controllers[0].poll(mask if attacker == 0 else 0),
 				controllers[1].poll(MoveList.mirror(mask) if attacker == 1 else 0)])
 			for obj: SimObject in sim.objects:
+				if obj is Projectile and obj.anim_id in [29, 58] and victim_id == 4:
+					var owner := attacker if electra else victim
+					assert_eq(obj.owner_har(), sim.hars[owner])
+					assert_eq(obj.anim_id, 29 if electra else 58)
+					assert_eq(HarFx.object_preset(fx.data, fx.har_names[owner], obj.anim_id), "electric_storm")
+					var sid := obj.cur_sprite_id
+					storm_frames[sid] = storm_frames.get(sid, 0) + 1
+					fx.update(sim, func(o: SimObject): return Rect2() if o.cur_sprite_id < 0 else Rect2(0, 0, 100, 100),
+						func(o: SimObject): return owner if o == obj else -1, [0, 0], 0.01)
+					assert_eq(fx._live.has("o%d" % obj.get_instance_id()), sid >= 0, "storm on visible frames only")
 				if not obj is Projectile or obj.anim_id not in [55, 56, 57] or seen.has(obj.get_instance_id()):
 					continue
 				seen[obj.get_instance_id()] = true
@@ -99,10 +118,15 @@ func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> 
 					assert_eq(h.anim_id, 39)
 					assert_eq(obj.direction, ArenaConst.FACE_LEFT if victim == 1 else ArenaConst.FACE_RIGHT)
 				else:
-					assert_eq(h.anim_id, 61 if obj.anim_id == 56 else 64)
+					assert_eq(h.anim_id, finishers[0 if obj.anim_id == 56 else 1])
 				assert_eq(HarFx.object_preset(fx.data, fx.har_names[victim], obj.anim_id), "explosion")
 				assert_true(fx.covers(obj, victim))
 				blasts.append(obj.anim_id)
+		fx.root.free()
+		if victim_id == 4:
+			assert_true(storm_frames.has(0) and storm_frames.has(1), str(storm_frames))
+			if electra:
+				assert_eq(storm_frames.get(-1), 35, "storm dark ticks")
 		assert_eq(sim.winner, attacker)
 		assert_true(sim.finished)
 		assert_eq(blasts, expected, "%s attacking from slot %d" % [fx.har_names[attacker], attacker])

@@ -77,6 +77,7 @@
    }
   },
   "electric_storm": {
+   "sprite_timed": true,
    "glow": [
     {
      "color": "#5fc8ff",
@@ -1913,6 +1914,7 @@
    "38": "electric_shock",
    "29": "electric_storm",
    "58": "electric_storm",
+   "57": "explosion",
    "55": "explosion",
    "7": "burning_oil",
    "8": "block_scrape",
