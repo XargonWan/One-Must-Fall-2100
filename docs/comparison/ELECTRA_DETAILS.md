@@ -9,7 +9,7 @@ the measured numbers in `electra_parts.py` now rule.
 |---|---|---|
 | Crown: cream V horns, red V under them, gold face plate | `crown`, `face` | yes (front/back) |
 | Cream torso, blue faceted chest triangle proud of it | `body`, `chest_t` | yes. Body made thinner (side x +5.5..-10) |
-| Lower cream V in two halves with the 1-col slit, in front of the thighs | `pelvis_v` (mirrored halves) | yes (f00); edge pixels still magenta in the diff |
+| Separate cream plates in front of the thighs | `thigh_plate_r/l` on matching thigh bones | split in the fighting stance; no rigid point below the shield |
 | Shoulder spikes, cream arms, red bolt forearms/spear hands | `fin`, `arm_rod`, `fore_rod`, `bolt` | yes |
 | Red legs as the outer bands beside the V, then separate legs with a 1-col gap | `thigh`, `shin` (old `leg_fin` merged in) | yes (f00/f10) |
 | Splayed claw feet: one point forward, one back, one straight down | `toe0-2` thin spikes from the ankle | yes (side) |

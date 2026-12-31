@@ -1,5 +1,23 @@
 # Electra — existing rig playback QA
 
+## Shield and discharge correction (supersedes the corresponding checks below)
+
+Godot component isolation showed that `body_r/l` on the chest formed the two
+rails; `pelvis_v_r/l` formed their fixed point. The arms and legs alone did
+not draw the V. The shell now sits behind the shield and the lower plates
+travel with their respective thighs. No palette or shader change.
+
+27 and 28 have identical AF channel frames for keys 0–10. Both now use the
+same upright, planted poses rather than rolling the chest sideways and
+lifting a leg behind the head. Checked both facings, next-index half blends
+and idle 11 in Godot. Across these 32 keys the largest sampled joint gap
+was 0.06 px; the 22 discharge keys ended at the ground pivot. This is a
+pose-strip check, not a timing or particle playback test. Remaining: 27:1
+and 28:4/7/9/10 still differ in claw reach, leg spread and shoulder shape;
+11 retains its existing crouched leg stance. AF arcs are not in the mesh.
+
+## Earlier playback audit
+
 Tested develop `2527d48`, Godot 4.7.1, local FIGHTR4. **Coverage and reflection passed; contact and pose continuity did not.** No animation, model, preset or renderer changes. Local only: `~/.hermes/cache/scratch/electra_anim_review.png`. Each group shows the AF channel image at its pivot, right and left Godot rig, then right mask difference (yellow overlap, red AF only, green rig only). No particle layer in these strips; the AF can include painted arcs. This compares static frames, not original-game timing.
 
 ## Coverage and visual checks

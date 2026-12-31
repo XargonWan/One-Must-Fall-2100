@@ -4,7 +4,7 @@ Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image ri
 Front view f00 at frame (85, 8), side view f05 at frame (145, 6) (side row s = front row s - 2), turntable axis
 column 155.61 (electra_hull.npz).
 Electra is sharp and flat-faceted: a cream V crown with a red nose wedge, a blue inverted-triangle chest with
-up-swept shoulder fins over a larger cream inverted triangle (flanks + pelvis V), cream tapering arm rods ending
+up-swept shoulder fins over separate cream thigh plates, cream tapering arm rods ending
 in red lightning-bolt forearms, and red spike legs with outer fins and splayed pointed feet.
 Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
 """
@@ -146,16 +146,24 @@ def _sh_front(r):
 
 
 add("chest_t", "chest", loft("z", [(FB(r) if r == 45 else FT(r), _rr(xf, xb, YL(c0), YR(c1))) for r, c0, c1, xf, xb in _SH], T))
-# cream flanks: the sprite shows cream only OUTSIDE the blue outline (3 px bands rows 24-45) but ~10 px deep in side
-# view (cols 3-13), so the body is two smooth flank shells beside the shield (inner edge tucked 1 px under it)
-# instead of a full slab (which hid the blue plate from the back and buried it in the side view)
-_FL = [(23, 52.0, 56.2), (30, 55.0, 59.4), (35, 57.0, 62.4), (40, 59.5, 67.3), (45.5, 61.0, 70.6)]
-add("body", "chest", loft("z", [(FB(r) if r == 45.5 else FT(r), _rr(XF(3.5), XB(13), YL(c0), YL(c1))) for r, c0, c1 in _FL], S),
-    both=True)
-# lower V (S): rows 46-61, two halves with the 1-col slit (col 72) down the middle, in front of the thighs
-add("pelvis_v", "pelvis", loft("z", [
-    (FB(61), _rr(XF(5), XB(9), -0.9, -0.3)),
-    (FT(52), _rr(XF(2.5), XB(10), YL(65), -0.3)),
+# The fight views show an uninterrupted shield, not two raised rails framing it.
+# Keep the supporting shell behind the face and narrow it into the hip joint.
+add("body", "chest", loft("z", [
+    (FT(23), _rr(1.0, -4.5, -14, 14)),
+    (FT(33), _rr(-0.4, -4.0, -8, 8)),
+    (FT(42), _rr(-1.6, -3.8, -4, 4)),
+    (FT(47), _rr(-1.8, -3.6, -3, 3)),
+], S))
+add("hip_bridge", "pelvis", loft("z", [
+    (FT(42), _rr(-1.5, -3.9, -3, 3)),
+    (FT(47), _rr(1.5, -3.9, -7, 7)),
+    (FT(50), _rr(1.0, -3.0, -6, 6)),
+], S))
+# The two cream points meet in the straight MECHLAB stance. They separate
+# with the legs in the AF: each covers its own thigh, not the pelvis.
+add("thigh_plate", "thigh", loft("z", [
+    (FB(61), _rr(XF(5), XB(9), -4.5, -3.9)),
+    (FT(52), _rr(XF(2.5), XB(10), YL(61), -0.3)),
     (FT(45.5), _rr(XF(2), XB(10), YL(61), -0.3)),
 ], S), both=True)
 # applique: the sprite's single dark dot on the shield (row 19.5, col 71) as a thin plate 0.4 px above the surface

@@ -72,7 +72,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 112,
-    "secondary": 152,
+    "secondary": 70,
     "fixed": 14
    },
    "material": "electra_torso_paint",
@@ -90,7 +90,7 @@
     "hip_skirt"
    ],
    "faces_per_channel": {
-    "secondary": 68
+    "secondary": 34
    },
    "material": "electra_pelvis_paint",
    "stats": {}
@@ -134,6 +134,7 @@
     "foot_r"
    ],
    "faces_per_channel": {
+    "secondary": 34,
     "primary": 92
    },
    "material": "electra_leg_r_paint",
@@ -178,6 +179,7 @@
     "foot_l"
    ],
    "faces_per_channel": {
+    "secondary": 34,
     "primary": 92
    },
    "material": "electra_leg_l_paint",
@@ -245,27 +247,27 @@
    "faces": 98
   },
   "7": {
-   "name": "body_r",
+   "name": "body",
    "bone": "chest",
    "component": "torso",
-   "faces": 66
+   "faces": 50
   },
   "8": {
-   "name": "body_l",
-   "bone": "chest",
-   "component": "torso",
-   "faces": 66
-  },
-  "9": {
-   "name": "pelvis_v_r",
+   "name": "hip_bridge",
    "bone": "pelvis",
    "component": "pelvis",
    "faces": 34
   },
+  "9": {
+   "name": "thigh_plate_r",
+   "bone": "thigh_r",
+   "component": "leg_r",
+   "faces": 34
+  },
   "10": {
-   "name": "pelvis_v_l",
-   "bone": "pelvis",
-   "component": "pelvis",
+   "name": "thigh_plate_l",
+   "bone": "thigh_l",
+   "component": "leg_l",
    "faces": 34
   },
   "11": {
