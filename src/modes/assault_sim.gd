@@ -49,7 +49,10 @@ var engaged: Array[int] = []
 var end_ticks: int = 0
 var _last_spawn: int = -1000
 var _spawn_side: int = 0
+var multi_hit: bool = true ## false = plain OMF (one victim per hit window), kept for comparison/tests
 var _lane_only: Dictionary = {}
+var _hit_sets: Dictionary = {} ## attacker id -> {anim, victims: {id: true}} of the current hit window
+var _holding: Dictionary = {} ## attacker id -> victim id while a grab holds it
 var _rng: OmfRandom
 
 
@@ -336,16 +339,73 @@ func _call_collide() -> void:
 			var ha: Har = a as Har
 			if ha.health < 0 or (b is Har and (b as Har).health < 0):
 				continue
+			if b is Har:
+				_collide_pair(ha, b as Har)
+				continue
 			var ea: SimObject = ha.enemy
 			var eb: SimObject = b.enemy
-			if b is Har:
-				ha.enemy = b
-				b.enemy = ha
-			else:
-				ha.enemy = (b as Projectile).owner
+			ha.enemy = (b as Projectile).owner
 			ha.on_collide(b)
 			ha.enemy = ea
 			b.enemy = eb
+
+
+## One attack hits EVERY enemy it touches, not only the first: OMF keeps one `damage_done` flag per attacker
+## (one victim per hit window), so here each attacker remembers which victims the current hit window already
+## connected with and the flag is lifted for the others. Grabs/throws stay single: while a HAR holds a victim, or
+## its move is a CAT_CLOSE one that already connected, it cannot touch anyone else. Both directions of the pair
+## are handled because Har.on_collide runs a's attack and, when it misses, b's attack on a.
+func _collide_pair(x: Har, y: Har) -> void:
+	var ex: SimObject = x.enemy
+	var ey: SimObject = y.enemy
+	x.enemy = y
+	y.enemy = x
+	if not multi_hit:
+		x.on_collide(y)
+		x.enemy = ex
+		y.enemy = ey
+		return
+	var roles: Array = [[x, y], [y, x]]
+	var forced: Array[bool] = [false, false]
+	var disabled_orig: Array[bool] = [x.hit_pixels_disabled, y.hit_pixels_disabled]
+	for r: int in 2:
+		var a: Har = roles[r][0]
+		var v: Har = roles[r][1]
+		var st: Dictionary = _hit_sets.get(a.player_id, {"anim": -1, "victims": {}})
+		_hit_sets[a.player_id] = st
+		var holding: int = int(_holding.get(a.player_id, -1))
+		if holding >= 0 and hars[holding].throw_duration <= 0:
+			_holding.erase(a.player_id)
+			holding = -1
+		if a.can_hit or (a.anim_id != st.anim and holding < 0):
+			st.victims.clear()
+		st.anim = a.anim_id
+		var victims: Dictionary = st.victims
+		var mv: AfFile.AfMove = a.af.get_move(a.anim_id)
+		var grab: bool = mv != null and mv.category == Har.CAT_CLOSE
+		if holding >= 0 and holding != v.player_id:
+			a.hit_pixels_disabled = true # holding someone: grabs are single
+		elif grab and not victims.is_empty() and not victims.has(v.player_id):
+			a.hit_pixels_disabled = true
+		elif a.damage_done and not victims.is_empty() and not victims.has(v.player_id):
+			a.damage_done = false # this window already hit someone else: this victim is still fair game
+			forced[r] = true
+	x.on_collide(y)
+	for r: int in 2:
+		var a: Har = roles[r][0]
+		var v: Har = roles[r][1]
+		var st: Dictionary = _hit_sets[a.player_id]
+		if a.damage_done and not st.victims.has(v.player_id) and not a.hit_pixels_disabled:
+			st.victims[v.player_id] = true
+			var mv: AfFile.AfMove = a.af.get_move(a.anim_id)
+			if v.throw_duration > 0 and mv != null and mv.category == Har.CAT_CLOSE:
+				_holding[a.player_id] = v.player_id
+		elif forced[r] and not a.damage_done:
+			a.damage_done = true # nothing new was touched: keep the window closed
+	x.hit_pixels_disabled = disabled_orig[0]
+	y.hit_pixels_disabled = disabled_orig[1]
+	x.enemy = ex
+	y.enemy = ey
 
 
 ## Keeps fighters from standing inside one another (OMF push_players, generalised to the crowd).

@@ -459,3 +459,75 @@ func test_ko_on_the_asteroid_tows_the_ship_to_a_port() -> void:
 	DirAccess.remove_absolute(CampaignRun.path_for("TESTPILOT"))
 	CampaignRun.save_dir = old_dir
 	CampaignRun.s = old_s
+
+
+## Runs one move of HAR `hid` (AF move id `mid`) against three standing enemies at x offsets `offs`;
+## returns how many lost health. `multi` false = plain OMF (one victim per hit window).
+func _hits(hid: int, mid: int, offs: Array, multi: bool) -> int:
+	var af: AfFile = OriginalData.load_af(hid)
+	var m: Dictionary = AssaultMission.load_mission()
+	var pp: Dictionary = AssaultMission.player_pilot()
+	pp.har_id = hid
+	var sim: AssaultSim = AssaultSim.new(af, hid, pp, m, [], _loader, 3)
+	sim.multi_hit = multi
+	var me: Har = sim.hars[0]
+	me.pos_x = Fixedpt.from_int(300)
+	sim.cam_x = 200
+	var entry: Dictionary = AssaultMission.generic_entry(m.generic, OmfRandom.new(1), -1)
+	var foes: Array[Har] = []
+	for k: int in 3:
+		var e: Har = Har.new(sim, OriginalData.load_af(0), A.FACE_LEFT, 0, 1 + k, AssaultMission.enemy_pilot(entry, m, 1), 300 + int(offs[k]), A.FLOOR)
+		e.lane = me.lane
+		sim.hars.append(e)
+		sim.objects.append(e)
+		sim.god_mode.append(false)
+		sim.entries[1 + k] = {"name": "T"}
+		foes.append(e)
+	var hp0: Array = foes.map(func(e: Har) -> int: return e.health)
+	var seq: Array[int] = []
+	for g: Dictionary in MoveList.build(af):
+		for mv: Dictionary in g.moves:
+			if int(mv.id) == mid:
+				seq = MoveList.demo_actions(mv)
+	var c: InputController = InputController.new()
+	for t: int in 120:
+		for k: int in 3:
+			if foes[k].health >= 0 and t < 60:
+				foes[k].pos_x = Fixedpt.from_int(300 + int(offs[k]))
+				foes[k].pos_y = Fixedpt.from_int(A.FLOOR)
+		sim.step([c.poll(seq[t] if t < seq.size() else 0)])
+	var n: int = 0
+	for k: int in 3:
+		if foes[k].health < hp0[k]:
+			n += 1
+	return n
+
+
+func test_one_kick_hits_every_enemy_in_front_but_a_grab_holds_one() -> void:
+	if OriginalData.load_af(0) == null:
+		print("     (skipped: FIGHTR*.AF not available)")
+		return
+	# Jaguar (har 0): move 41 = standing kick, 15 = leap special, THROW = the throw
+	assert_eq(_hits(0, 41, [36, 48, 60], false), 1, "plain OMF: a kick hits only the first enemy")
+	assert_eq(_hits(0, 41, [36, 48, 60], true), 3, "ASSAULT: the same kick hits all three")
+	assert_eq(_hits(0, 41, [36, 37, 38], true), 3, "even when they overlap")
+	# a throw stays single (find the Jaguar's first CAT_CLOSE move)
+	var af: AfFile = OriginalData.load_af(0)
+	var throw_id: int = -1
+	for mid: int in range(15, 70):
+		var mv: AfFile.AfMove = af.get_move(mid)
+		if mv != null and mv.category == Har.CAT_CLOSE and mv.move_string != "" and mv.move_string != "!":
+			throw_id = mid
+			break
+	assert_true(throw_id > 0, "Jaguar has a throw")
+	assert_eq(_hits(0, throw_id, [36, 37, 38], true), 1, "a throw only ever takes one enemy")
+
+
+func test_movement_moves_damage_everything_they_touch() -> void:
+	if OriginalData.load_af(0) == null:
+		print("     (skipped: FIGHTR*.AF not available)")
+		return
+	# Jaguar leap (15), Pyros charge (har 3, move 20 "P65656"), Thorn rush (har 2, move 16), Katana dash (har 5, move 22)
+	for c: Array in [[0, 15, "Jaguar leap"], [3, 20, "Pyros charge"], [2, 16, "Thorn rush"], [5, 22, "Katana dash"]]:
+		assert_eq(_hits(int(c[0]), int(c[1]), [40, 70, 100], true), 3, c[2] + " hits all three on its way")
+	assert_true(_hits(0, 15, [40, 70, 100], false) < 3, "plain OMF would have stopped at the first")

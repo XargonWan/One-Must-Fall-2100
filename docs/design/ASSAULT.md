@@ -46,6 +46,17 @@ the style of the ESA/NASA minor-planet lists). Data: `data/assault/2034vf9.json`
 - The enemy brain (`AssaultAi`) walks into the player's lane, attacks only with the closest
   `ATTACK_TOKENS` (2) enemies at a time and adapts its reach after a miss; dizzy enemies mash buttons.
 
+## Hits: one attack touches everyone
+
+OMF keeps one `damage_done` flag per attacker (one victim per hit window). `AssaultSim._collide_pair` keeps a
+victim set per attacker and hit window, so a kick/punch/charge/leap/flight damages **every** enemy its hit pixels
+touch (also overlapping ones, also while moving through a crowd). **Grabs stay single**: a CAT_CLOSE move that
+connected, or a HAR holding a victim (`throw_duration`), cannot touch anyone else. Projectiles stay one victim each.
+This is the same rule as Ikemen GO (`HitDef.hitonce`: 0 = hits every target in range, default 1 only for throws, which
+drop all other targets on connect; src/char.go hitDetection/hitPrecheck). `AssaultSim.multi_hit = false` restores plain
+OMF. Dev matrix of every move of every HAR vs three enemies: `tools/dev/assault_multihit_probe.gd`. Moves that still
+touch fewer than three are geometry (a flip kick or Gargoyle's flight arcs over the third enemy) or grab-like.
+
 ## Controls
 
 | Action | Keyboard P1 | Pad |
