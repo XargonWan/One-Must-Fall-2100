@@ -49,6 +49,7 @@ var view_banner: float = 0.0
 var view3d: HarView3D
 var arena3d: ArenaView3D # 3D arena backdrop instead of the BK picture (default ON, --arena3d=off / Settings ARENA 3D)
 var _arena3d_on: bool = false
+var _arena_rect: Rect2 # Same shaken frame for the arena, HARs and offscreen texture replay.
 var _arena2_fx: Arena2Fx
 var _no_hud: bool = false # dev --no-hud: skip the fight HUD (arena colour measurements)
 var _guides: bool = false # dev --arena-guides: 1 px magenta playfield guides (walls 20/300, floor 190, corners) for overlay checks
@@ -631,7 +632,7 @@ const ARENA3D_EXTRA_X: float = 400.0
 ## (any aspect), the dynamic camera's 320x200 frame for the 2D BK.
 func _view_rect() -> Rect2:
 	if arena3d != null and phase == PHASE_FIGHT and not _cap_hide:
-		return ArenaView3D.window_rect(size, dyncam.transform())
+		return _arena_rect
 	return _world_rect()
 
 
@@ -785,13 +786,13 @@ func _draw() -> void:
 	var base_xf: Transform2D = Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale())
 	draw_set_transform_matrix(base_xf * _world_xf())
 	if announce_hd != null:
-		announce_hd.begin(Transform2D(0.0, Vector2(_scale(), _scale()), 0.0, _origin() + shake * _scale()))
+		announce_hd.begin(base_xf)
 		announce_hd.queue_redraw()
 	if arena3d != null and phase == PHASE_FIGHT:
-		var avis: Rect2 = _view_rect()
+		_arena_rect = ArenaView3D.window_rect(size, _world_xf(), shake)
 		_fit_3d_viewports()
-		arena3d.set_view(avis)
-		draw_texture_rect(arena3d.viewport.get_texture(), avis, false)
+		arena3d.set_view(_arena_rect)
+		draw_texture_rect(arena3d.viewport.get_texture(), _arena_rect, false)
 	elif bg_tex != null:
 		draw_texture(bg_tex, Vector2.ZERO)
 	else:

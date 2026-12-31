@@ -89,10 +89,12 @@ static func fit_scale(win: Vector2) -> float:
 ## The whole WINDOW in logical px (320x200 centred by `fit_scale`; wider windows add lateral logical
 ## space, 4:3 adds vertical), mapped back through the dynamic camera's world transform `xf`
 ## (logical -> logical) into the camera's pre-transform space. The 3D layers are drawn over this rect.
-static func window_rect(win: Vector2, xf: Transform2D = Transform2D.IDENTITY) -> Rect2:
+## Hit shake is applied after zoom, in logical screen pixels. Include it in the inverse so
+## the cameras reveal new scenery instead of shifting the texture off the window edge.
+static func window_rect(win: Vector2, xf: Transform2D = Transform2D.IDENTITY, shake: Vector2 = Vector2.ZERO) -> Rect2:
 	var s: float = fit_scale(win)
 	var w: Rect2 = Rect2(-(win - Vector2(320, 200) * s) * 0.5 / s, win / s)
-	return xf.affine_inverse() * w
+	return xf.translated(shake).affine_inverse() * w
 
 
 ## Pixel budget: phones keep (at most) 1.2x the old 1280x800 pixel count once the window has more

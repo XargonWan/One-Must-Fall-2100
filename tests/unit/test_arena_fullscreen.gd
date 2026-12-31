@@ -35,6 +35,20 @@ func _har_u(p: Vector2, vis: Rect2) -> Vector2:
 			0.5 - ((200.0 - p.y) * View.PX - (200.0 - c.y) * View.PX) / size)
 
 
+func test_hit_shake_keeps_the_whole_window_covered() -> void:
+	for w: Array in WINDOWS:
+		var win: Vector2 = w[1]
+		var scale: float = View.fit_scale(win)
+		for zoom: float in [0.7, 1.0, 1.25]:
+			var xf := Transform2D(0.0, Vector2.ONE * zoom, 0.0, Vector2(17, -8))
+			for shake: Vector2 in [Vector2(3, -5), Vector2(-4, 2)]:
+				var vis: Rect2 = View.window_rect(win, xf, shake)
+				var origin := (win - Vector2(320, 200) * scale) * 0.5 + shake * scale
+				var screen := Transform2D(0.0, Vector2.ONE * scale, 0.0, origin) * xf * vis
+				assert_eq(screen.position.length() < 0.01 and screen.end.distance_to(win) < 0.01,
+					true, "%s: shake %s exposes a border: %s" % [w[0], shake, screen])
+
+
 func test_visible_width_follows_the_aspect() -> void:
 	for w: Array in WINDOWS:
 		var win: Vector2 = w[1]
