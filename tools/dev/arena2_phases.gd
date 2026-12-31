@@ -22,7 +22,6 @@ func _run() -> void:
 	if not view.setup(root, 2):
 		quit(1)
 		return
-	var cache: SpriteCache = SpriteCache.new()
 	var sprite: Sprite2D = Sprite2D.new()
 	sprite.centered = false
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -37,20 +36,18 @@ func _run() -> void:
 		for tick: int in range(obj.anim.total_ticks() + 1):
 			if obj.dead or obj.frame_idx != last:
 				last = obj.frame_idx
-				var draws: Array = player.draw_list()
-				sprite.visible = not draws.is_empty()
+				var frame: Dictionary = player.indexed_frame(obj)
+				sprite.visible = not frame.is_empty()
 				if sprite.visible:
-					var d: Array = draws[0]
-					cache.setup(player.frame_palette(obj), PackedColorArray(), [])
-					sprite.texture = cache.texture(-1, "bk", id, d[1], move.sprites[d[1]], int(d[3]))
+					sprite.texture = frame.texture
 					sprite.scale = Vector2(view.viewport.size) / Vector2(320, 200)
-					sprite.position = d[2] * sprite.scale
+					sprite.position = frame.position * sprite.scale
 				await RenderingServer.frame_post_draw
 				var path: String = out.path_join("id%02d_t%02d.png" % [id, tick])
 				if view.viewport.get_texture().get_image().save_png(path) != OK:
 					quit(1)
 					return
-				print(id, " tick=", tick, " draws=", draws)
+				print(id, " tick=", tick, " draws=", player.draw_list())
 			player.step()
 	view.free_view()
 	quit()

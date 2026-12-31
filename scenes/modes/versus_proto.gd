@@ -14,6 +14,7 @@ const DynCamera = preload("res://src/presentation/dyn_camera.gd")
 const HarFx = preload("res://src/presentation/har_fx.gd")
 const Crowd = preload("res://src/audio/crowd.gd")
 const PauseMenu = preload("res://scenes/modes/pause_menu.gd")
+const Arena2Fx = preload("res://src/presentation/arena2_fx.gd")
 const BASE: Vector2 = Vector2(320, 200)
 const MENU_SCENE: String = "res://scenes/ui/main_menu.tscn"
 const LOCAL_UI: String = "res://assets/ui/unlicensed/"
@@ -48,6 +49,7 @@ var view_banner: float = 0.0
 var view3d: HarView3D
 var arena3d: ArenaView3D # 3D arena backdrop instead of the BK picture (default ON, --arena3d=off / Settings ARENA 3D)
 var _arena3d_on: bool = false
+var _arena2_fx: Arena2Fx
 var _no_hud: bool = false # dev --no-hud: skip the fight HUD (arena colour measurements)
 var _guides: bool = false # dev --arena-guides: 1 px magenta playfield guides (walls 20/300, floor 190, corners) for overlay checks
 var _arena3d_zoom: float = 0.0 # dev --arena3d-zoom=Z: fixed wide/zoom frame to show the lateral extension
@@ -183,6 +185,7 @@ func _choose_mode() -> void:
 
 func _start_fight() -> void:
 	_load_match_data()
+	_arena2_fx = Arena2Fx.new(bk) if arena == 2 and bk != null else null
 	if afs[0] == null or afs[1] == null:
 		phase = PHASE_NO_DATA
 		return
@@ -794,6 +797,13 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(0, 0, 320, 200), Color(0.08, 0.1, 0.16))
 		draw_rect(Rect2(0, A.FLOOR, 320, 10), Color(0.2, 0.18, 0.15))
+	if _arena2_fx != null and phase == PHASE_FIGHT and sim.arena_state == MatchSim.ARENA_FIGHTING:
+		var cue: Vector2i = Arena2Fx.cue(sim.state_ticks, int(Settings.get_value("graphics/particles")),
+			bool(sim.match_settings.hazards) and bool(Settings.get_value("gameplay/hazards")), bool(Settings.get_value("graphics/glow")))
+		if cue.x != 0:
+			var frame: Dictionary = _arena2_fx.sample(cue)
+			if not frame.is_empty():
+				draw_texture(frame.texture, frame.position)
 	if _guides and phase == PHASE_FIGHT:
 		ArenaView3D.draw_guides(self)
 	match phase:

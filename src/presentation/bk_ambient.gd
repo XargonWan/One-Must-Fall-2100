@@ -165,6 +165,18 @@ func frame_palette(o: Obj) -> PackedColorArray:
 	return pal
 
 
+## Snapshot a single-track overlay for live presentation and the static phase probe.
+func indexed_frame(o: Obj) -> Dictionary:
+	var draws: Array = draw_list()
+	if o.dead or draws.is_empty() or objs.size() != 1:
+		return {}
+	var d: Array = draws[0]
+	var cache: SpriteCache = SpriteCache.new()
+	cache.setup(frame_palette(o), PackedColorArray(), [])
+	var tex: Texture2D = cache.texture(-1, "bk", o.anim_id, o.sprite, bk.anims[o.anim_id].sprites[o.sprite], int(o.flip))
+	return {"texture": tex, "position": d[2]} if tex != null else {}
+
+
 ## [anim_id, sprite_idx, top-left logical position, flip, glow, layer] for every visible object.
 func draw_list() -> Array:
 	var out: Array = []

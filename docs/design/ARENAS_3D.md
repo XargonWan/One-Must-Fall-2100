@@ -168,7 +168,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 | 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
 | 0  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides 0.00 px, nine region means within 3/255 per channel. See Arena 0 below. |
 | 1  | **prototype: measured colours, awaiting owner approval.** Tunnel coverage pass: 7 guides 0.00 px; 9 fighter-free regions within 6/255 (worst 4.44). See Arena 1 below. |
-| 2  | **Prototype: two technical passes, awaiting owner approval.** Seven guides 0.00 px. All 13 arena-only means within 6/255 of stored targets. Forced BK phases tested separately; no fight scheduler. |
+| 2  | **Prototype: two technical passes, awaiting owner approval.** Seven guides 0.00 px. All 13 arena-only means within 6/255 of stored targets. Live cosmetic lightning and glow verified; no gameplay hazards. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
@@ -406,7 +406,13 @@ Desktop Compatibility renderer: seven guide offsets 0.00 logical px at 1280×800
 
 Bare 1280×800 viewport (no fighters or shadows), inclusive regions below versus `arena2_region_colours.json` hex2d: 12/13 → 13/13 within 6/255, worst 5.89 on left edge. Right edge RGB delta (+5.9,+6.1,+7.1) → (+5.0,+4.7,+4.9). Not a new matched-mask or per-row test. Three stationary samples six frames apart were identical: no procedural animation. No BK lightning, glow or hazard trigger verified; `MatchSim` has no arena hazard scheduler. The sprite inventory describes source data, not verified playback.
 
-### Arena 2 forced phase check
+### Arena 2 live cosmetic effects
+
+`versus_proto` draws the existing local BK overlays behind fighters, using the same `BkAmbient.indexed_frame` as the probe. `arena2_fx.gd` samples fighting-state ticks only: first cue at 80, then every 160 (320 on LOW), cycling 3, 12, 4, 1, 5, 2. This deliberately replaces the upstream random roll for visuals only. No sim RNG, collision, damage, sound or whole-scene palette changes. Either match or global HAZARDS off, or EFFECTS / SPARKS off, suppresses playback. GLOW off skips ID 12. The inactive HAZARDS menu row is unchanged. No playback during announcements before fighting or after KO; each new fighting state starts at zero.
+
+Two-player Versus, 1280×800 at fixed 60 fps with normal camera and HUD, no forced FX: bolt 3 at fighting ticks 80/83/86, glow at 241/244, both clear by 89/247 respectively. Compared with HAZARDS off, the top 330 screen rows changed by 8,840 pixels at 83, 13,348 at 241 and zero at 77/89/239/247. Some glow is behind the HUD. HP held at 212/206. Pausing for 30 rendered frames held fighting tick 83, then playback resumed. Round reset checked by unit test, not a second live round.
+
+### Arena 2 forced phase check (before live integration)
 
 The stationary arena is static by design. Upstream `scene.c` bootstraps only tracks selected by `arena_startup` in `arena.c`; Arena 2 does not opt in. Track 0 (floor corners, probability 1, repeat 0) is not evidence of automatic playback. IDs 1–5 and 12 have zero damage but probability 1000: `arena_spawn_hazard` rolls them only during fighting with hazards enabled. IDs 20/21 (damage 20) and 22 have probability 0, not random startup tracks. No hazards were enabled or added to MatchSim.
 
