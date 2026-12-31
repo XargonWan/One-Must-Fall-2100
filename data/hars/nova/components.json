@@ -52,9 +52,9 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1014,
-    "primary": 230,
-    "fixed": 2518
+    "tertiary": 1012,
+    "primary": 168,
+    "fixed": 3054
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4974,
+    "tertiary": 4988,
     "secondary": 1206,
-    "primary": 1759
+    "primary": 1745
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -119,8 +119,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 1889,
-    "secondary": 235,
-    "primary": 600
+    "secondary": 234,
+    "primary": 601
    },
    "material": "nova_arm_r_paint",
    "stats": {}
@@ -166,9 +166,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1883,
+    "tertiary": 1881,
     "secondary": 244,
-    "primary": 597
+    "primary": 599
    },
    "material": "nova_arm_l_paint",
    "stats": {}
@@ -358,61 +358,61 @@
    "name": "pod_r",
    "bone": "head",
    "component": "head",
-   "faces": 258
+   "faces": 322
   },
   "24": {
    "name": "pod_l",
    "bone": "head",
    "component": "head",
-   "faces": 258
+   "faces": 322
   },
   "25": {
    "name": "pod_lens_r",
    "bone": "head",
    "component": "head",
-   "faces": 104
+   "faces": 66
   },
   "26": {
    "name": "pod_lens_l",
    "bone": "head",
    "component": "head",
-   "faces": 104
+   "faces": 66
   },
   "27": {
    "name": "ear_r",
    "bone": "head",
    "component": "head",
-   "faces": 98
+   "faces": 66
   },
   "28": {
    "name": "ear_l",
    "bone": "head",
    "component": "head",
-   "faces": 98
+   "faces": 66
   },
   "29": {
    "name": "petal_r",
    "bone": "head",
    "component": "head",
-   "faces": 290
+   "faces": 308
   },
   "30": {
    "name": "petal_l",
    "bone": "head",
    "component": "head",
-   "faces": 290
+   "faces": 308
   },
   "31": {
    "name": "hspike_r",
    "bone": "head",
    "component": "head",
-   "faces": 354
+   "faces": 578
   },
   "32": {
    "name": "hspike_l",
    "bone": "head",
    "component": "head",
-   "faces": 354
+   "faces": 578
   },
   "33": {
    "name": "chin",

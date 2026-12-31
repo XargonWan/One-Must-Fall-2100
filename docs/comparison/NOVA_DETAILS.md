@@ -590,3 +590,19 @@ Shoulder plate: model plate hw 28.6 px (row 12.6 top edge), same as the sprite's
 - Compared with `tools/dev/har_topdown.gd --headonly=1 --toppitch=50 --topyaw=-72 --topdist=3.1 --topy=3.7` (other bones collapsed) against `reference/local/hd/nova/wiki/NovaHead.png`.
 - Wider flatter faceted dome (hw ~12), two large glossy dark-red crescent fins (new fixed `RED` channel, same for every palette), navy pods (new fixed `NAVY` channel) with a steel ring + lens disc tilted forward-down, longer navy spikes, navy chin block, horns removed, eye slits flush and navy. Head raised 1.8 rows (`HEAD_UP`) to stand above the shoulder plate.
 - Known gaps: the newsroom pods are shorter and point more toward the camera (lens discs visible); ours show the ring edge; dome is palette-coloured, not steel-violet; turntable IoU not re-measured (`--nofit` build).
+
+## Head step 7: pods forward-facing, measured deviation table (owner verdict on step 6: "awful")
+Camera as step 6 (`har_topdown.gd --move=11 --headonly=1 --toppitch=50 --topyaw=-72 --topdist=3.1 --topy=3.7`; note `--headonly` only collapses the body for a library move, not `--move=rest`; front panel `--frontfov=22 --fronty=3.9 --frontdist=6 --frontyaw=-72`). Sheets `~/.hermes/cache/scratch/review/nova_head6_r1..r3.png` (r3 = committed). Numbers are bounding boxes read off yellow 40 px grid overlays of the 640x400 renders, normalised by the dome width (ref ~160 px, ours ~155 px; eyeballed to ~10 px, not segmented: the reference background grid defeats colour masks).
+
+| Part | Newsroom ref (norm.) | Ours step 6 (c2f1f55) | Ours step 7 (r3) |
+|---|---|---|---|
+| dome | 1.0 wide, violet-grey faceted shell, big top facets | 1.06, palette blue | ~1.0, palette blue (colour not fixable: palette channel) |
+| fins | V converging at the chin, each 0.70x0.47 / 0.47x0.64, dome visible between | 0.41x0.78 / 0.53x0.75, parallel to the dome sides | V converging at the front, back ends spread, narrower than ref, dome visible |
+| pods | lens ellipse ~0.4-0.45 wide, axis points at the camera (disc ellipse ratio ~0.55), body 0.8 long | long blades, disc ellipse ratio ~0.2 (edge-on) | short fat cylinders (len ~0.55, dia ~0.45), yaw 22 deg, ratio ~0.45, lens discs clearly visible |
+| spikes | base ~0.3 thick, tip leaves the frame, sweep back/up | thin (base ~0.2) | base ~0.3, same sweep |
+| chin | dark block under the fins, ~0.45 wide | present | unchanged |
+| eyes | none visible | flush navy slits | unchanged |
+
+Changes (geometry only, names/bones/channels kept): `pod`, `pod_lens`, `ear` rebuilt as short fat cylinders rotated about the head pivot (`POD_YAW` 22, `POD_PITCH` 0; 35/-10 was tried first and showed the discs too edge-on, ratio ~0.25); `petal` fins re-routed so the front tips converge and the back ends spread; `hspike` base thicker. Round 2 (wider fins) hid the dome and was dropped.
+Measured: parts_overlay turntable IoU views 0/3/5/10 .832/.798/.772/.808 before and after (identical to 3 decimals); head-band rows 0-14 IoU before .520/.678/.683/.635, after .509/.655/.732/.614 (max drop .023). Pose strips m11/m42/m1: head parts follow the head, nothing detaches.
+Honest read: pods and fin layout are now close in structure; still far in colour (palette blue/teal vs steel-violet dome, teal lens vs dark lens), the reference is a 3/4 view and ours is symmetric, fins are smaller and flatter, dome facets are not as pronounced.

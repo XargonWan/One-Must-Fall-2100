@@ -162,28 +162,37 @@ add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), 
 _pz = FRH(8.0)
 
 
-def _pod_c(y):
-    """pod axis at |y|: (z, x) drifting down and forward with |y| (tilt ~22 deg, newsroom pods point forward-down)."""
-    d = abs(y) - 8.0
-    return _pz - 0.40 * d, -1.5 + 1.0 * d
+POD_YAW = 22.0  # pod axis: degrees off the front axis (towards outside)
+POD_PITCH = 0.0
+POD_C = (-1.0, -9.6, _pz)  # (x, y, z) pod centre (head pivot frame)
 
 
-_PY = (-8.0, -9.0, -10.8, -12.6, -14.2)
-_PR = (4.2, 4.9, 5.0, 5.0, 5.0)
-add("pod", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 16, 2.2)) for y, r in zip(_PY, _PR)], NAVY), both=True)
-# lens end: light ring (violet-grey metal) around the disc, then a dark recessed lens
-add("pod_lens", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 16, 2.2)) for y, r in (
-    (-14.1, 5.0), (-15.1, 5.1), (-15.5, 4.1))], STEEL), both=True)
-add("ear", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 16, 2.2)) for y, r in (
-    (-15.0, 3.7), (-15.7, 3.8), (-16.0, 2.8))], P), both=True)
+def _pod_xf(V, c=POD_C):
+    """rotate a pod built along local -y (outward) so it points forward-out (yaw) and slightly down (pitch)."""
+    import numpy as np
+    ph, yw = math.radians(-POD_PITCH), math.radians(90.0 - POD_YAW)
+    Rx = np.array([[1, 0, 0], [0, math.cos(ph), -math.sin(ph)], [0, math.sin(ph), math.cos(ph)]])
+    Rz = np.array([[math.cos(yw), -math.sin(yw), 0], [math.sin(yw), math.cos(yw), 0], [0, 0, 1]])
+    return (np.asarray(V, float) @ (Rz @ Rx).T + np.asarray(c)).tolist()
+
+
+def _pod_part(secs, ch):
+    V, F, C = ploft("y", [(t, ering(0.0, 0.0, rz, rx, 16, 2.2)) for t, rz, rx in secs], ch)
+    return _pod_xf(V), F, C
+
+
+# short fat cylinder (length ~55 % of the dome width, diameter ~45 %), lens disc end facing forward-out
+add("pod", "head", _pod_part([(5.0, 4.3, 4.3), (4.0, 5.2, 5.2), (-4.0, 5.2, 5.2), (-5.4, 5.0, 5.0)], NAVY), both=True)
+add("pod_lens", "head", _pod_part([(-5.3, 5.1, 5.1), (-6.3, 5.3, 5.3), (-6.7, 4.4, 4.4)], STEEL), both=True)
+add("ear", "head", _pod_part([(-6.4, 3.9, 3.9), (-7.1, 4.0, 4.0), (-7.4, 3.0, 3.0)], P), both=True)
 # glossy dark RED crescent fins (fixed RED channel): broad plates over the dome top, front tips forward, leaning outward
-_fin = [(7.0, -3.2, FTH(5.6), 0.3, 0.4), (4.5, -4.6, FTH(4.1), 1.8, 0.8), (1.0, -6.0, FTH(3.6), 2.6, 0.9),
-        (-3.0, -6.6, FTH(3.9), 2.8, 0.9), (-6.5, -6.4, FTH(5.0), 2.2, 0.8), (-9.0, -5.6, FTH(6.4), 0.4, 0.4)]
+_fin = [(7.0, -1.4, FTH(5.6), 0.5, 0.5), (4.5, -3.2, FTH(4.1), 2.2, 0.9), (1.0, -5.6, FTH(3.6), 3.0, 1.0),
+        (-3.0, -7.6, FTH(3.9), 3.0, 1.0), (-6.5, -8.6, FTH(5.0), 2.4, 0.9), (-9.0, -8.2, FTH(6.4), 0.5, 0.5)]
 add("petal", "head", ploft("x", [(x, ering(y, z, hy, hz, 12)) for x, y, z, hy, hz in _fin], RED), both=True)
 # long thin NAVY spikes from behind the pods, sweeping out and back (length > head width)
 add("hspike", "head", ploft("x", [
-    (-2.0, ering(-8.0, FRH(8.6), 2.2, 2.2, 8)), (-7.0, ering(-13.0, FRH(8.3), 1.9, 1.9, 8)),
-    (-12.0, ering(-19.5, FRH(8.0), 1.2, 1.2, 8)), (-17.0, ering(-26.0, FRH(7.7), 0.6, 0.6, 8)),
+    (-2.0, ering(-8.0, FRH(8.6), 3.2, 3.2, 8)), (-7.0, ering(-13.0, FRH(8.3), 2.6, 2.6, 8)),
+    (-12.0, ering(-19.5, FRH(8.0), 1.6, 1.6, 8)), (-17.0, ering(-26.0, FRH(7.7), 0.6, 0.6, 8)),
     (-21.0, ering(-31.5, FRH(7.4), 0.1, 0.1, 8))], NAVY), both=True)
 # chin block: dark navy box at the front under the fins (newsroom: block between the pods)
 add("chin", "head", zl([(FTH(13.2), 8.0, 0.0, 5.0, 4.0), (FTH(11.8), 8.6, 0.0, 5.4, 4.0), (FTH(9.2), 8.4, 0.0, 5.2, 4.0)], NAVY))
