@@ -70,3 +70,28 @@ wide (fight idle is a 3/4 drawing, so X widths come from it and the MECHLAB side
 (3) the flame hands are shorter/fewer streamers than the original's long fingers; (4) shoulders form a flatter
 yoke than the original's rounded block. Turntable >= 0.85 not reached; thin arms make IoU very sensitive.
 In-game: ~/.hermes/cache/scratch/refine_pyros.png (+ refine_pyros_b.png standing).
+
+## Arms and hands 2026-12-31
+
+Owner: "Pyros: hands and arms are wrong" (in-game the hand read as a gold cannon barrel with a claw ring, the lower rod ended in an
+orange funnel). Read on the MECHLAB turntable (views 0, 3, 5, 10), vs_front, HD fight frames:
+
+| segment | channel | front view (px) | what it is |
+|---|---|---|---|
+| upper arm (shoulder to wrist) | S (cream) | 7 thick x 28 long (cols 29-55, rows 16-22) | one plain round tube, no elbow bulge |
+| hand | P (red) | 11 tall x 29 long (cols 0-28, rows 14-24) | a SHEAF of parallel round red fingers (about 9: centre + ring), flush at the wrist, ragged staggered tips over the last 3-4 px, slight fan; no barrel, no socket, no gold |
+| lower rod | S | 4 thick, ends in a red round cap 8 tall x 5 long (cols 37-41) | a rounded knob, not a funnel |
+
+Rebuilt (`pyros_parts.py` v6, names/bones kept): `cuff` = rounded wrist cuff r 5.9 (replaces the barrel), `blade0..8` = nine round
+tapered fingers r 1.4 on a ring r 3.9 (+ centre), 0.2 px gaps, rounded tips, splay 0.05; `nozzle` = rounded cup r 4.0, 5.4 long (rod
+lengthened to col 40 so it enters the cup 2 px, connector re-seated). Measured with `tools/comparison/pyros_arm_measure.py`:
+
+| front view 0 | sprite | before | after |
+|---|---|---|---|
+| upper arm thickness x length | 7 x 28 | 7 x 28 (1.00 / 1.00) | 7 x 27 (1.00 / 0.96) |
+| hand thickness x length | 11 x 29 | 10 x 31 (0.91 / 1.07) | 12 x 30 (1.09 / 1.03) |
+| hand-region IoU views 0 / 3 / 5 / 10 | | .777 / .701 / .880 / .768 | .813 / .700 / .926 / .765 |
+| turntable IoU mean (views 0,3,5,10) | | 0.854 | 0.861 |
+
+Connectivity: 0 floating, 0 rest gaps, 0 bad posed. 380 unit tests, 0 failures. Remaining: the fingers are one-colour round rods, the sprite
+has dark inter-finger shading (texture), tips are less ragged, and view 3 (3/4) shows small gaps between fingers.

@@ -114,8 +114,7 @@
    ],
    "faces_per_channel": {
     "secondary": 502,
-    "primary": 384,
-    "fixed": 48
+    "primary": 732
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -138,8 +137,7 @@
    ],
    "faces_per_channel": {
     "secondary": 502,
-    "primary": 384,
-    "fixed": 48
+    "primary": 732
    },
    "material": "pyros_arm_l_paint",
    "stats": {}
@@ -157,9 +155,9 @@
     "lowerfist_l"
    ],
    "faces_per_channel": {
-    "secondary": 328,
+    "secondary": 358,
     "primary": 168,
-    "fixed": 96
+    "fixed": 48
    },
    "material": "pyros_equipment_lowerarm_l_paint",
    "stats": {}
@@ -177,9 +175,9 @@
     "lowerfist_r"
    ],
    "faces_per_channel": {
-    "secondary": 328,
+    "secondary": 358,
     "primary": 168,
-    "fixed": 96
+    "fixed": 48
    },
    "material": "pyros_equipment_lowerarm_r_paint",
    "stats": {}
@@ -294,123 +292,195 @@
    "name": "lower_rod_r",
    "bone": "x_pyros_lowerarm_r",
    "component": "equipment_lowerarm_r",
-   "faces": 252
+   "faces": 282
   },
   "10": {
    "name": "lower_rod_l",
    "bone": "x_pyros_lowerarm_l",
    "component": "equipment_lowerarm_l",
-   "faces": 252
+   "faces": 282
   },
   "11": {
    "name": "nozzle_r",
    "bone": "x_pyros_lowerhand_r",
    "component": "equipment_lowerarm_r",
-   "faces": 264
+   "faces": 216
   },
   "12": {
    "name": "nozzle_l",
    "bone": "x_pyros_lowerhand_l",
    "component": "equipment_lowerarm_l",
-   "faces": 264
+   "faces": 216
   },
   "13": {
    "name": "cuff_r",
    "bone": "forearm_r",
    "component": "arm_r",
-   "faces": 288
+   "faces": 192
   },
   "14": {
    "name": "cuff_l",
    "bone": "forearm_l",
    "component": "arm_l",
-   "faces": 288
+   "faces": 192
   },
   "15": {
    "name": "blade0_r",
    "bone": "forearm_r",
    "component": "arm_r",
-   "faces": 48
+   "faces": 60
   },
   "16": {
    "name": "blade0_l",
    "bone": "forearm_l",
    "component": "arm_l",
-   "faces": 48
+   "faces": 60
   },
   "17": {
    "name": "blade1_r",
    "bone": "forearm_r",
    "component": "arm_r",
-   "faces": 48
+   "faces": 60
   },
   "18": {
    "name": "blade1_l",
    "bone": "forearm_l",
    "component": "arm_l",
-   "faces": 48
+   "faces": 60
   },
   "19": {
    "name": "blade2_r",
    "bone": "forearm_r",
    "component": "arm_r",
-   "faces": 48
+   "faces": 60
   },
   "20": {
    "name": "blade2_l",
    "bone": "forearm_l",
    "component": "arm_l",
-   "faces": 48
+   "faces": 60
   },
   "21": {
+   "name": "blade3_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 60
+  },
+  "22": {
+   "name": "blade3_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 60
+  },
+  "23": {
+   "name": "blade4_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 60
+  },
+  "24": {
+   "name": "blade4_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 60
+  },
+  "25": {
+   "name": "blade5_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 60
+  },
+  "26": {
+   "name": "blade5_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 60
+  },
+  "27": {
+   "name": "blade6_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 60
+  },
+  "28": {
+   "name": "blade6_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 60
+  },
+  "29": {
+   "name": "blade7_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 60
+  },
+  "30": {
+   "name": "blade7_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 60
+  },
+  "31": {
+   "name": "blade8_r",
+   "bone": "forearm_r",
+   "component": "arm_r",
+   "faces": 60
+  },
+  "32": {
+   "name": "blade8_l",
+   "bone": "forearm_l",
+   "component": "arm_l",
+   "faces": 60
+  },
+  "33": {
    "name": "eye_r",
    "bone": "head",
    "component": "head",
    "faces": 66
   },
-  "22": {
+  "34": {
    "name": "eye_l",
    "bone": "head",
    "component": "head",
    "faces": 66
   },
-  "23": {
+  "35": {
    "name": "conn_nozzle_lower_rod_r",
    "bone": "x_pyros_lowerhand_r",
    "component": "equipment_lowerarm_r",
    "faces": 38
   },
-  "24": {
+  "36": {
    "name": "conn_nozzle_lower_rod_l",
    "bone": "x_pyros_lowerhand_l",
    "component": "equipment_lowerarm_l",
    "faces": 38
   },
-  "25": {
+  "37": {
    "name": "conn_waist_lower_rod_r",
    "bone": "x_pyros_lowerarm_r",
    "component": "equipment_lowerarm_r",
    "faces": 38
   },
-  "26": {
+  "38": {
    "name": "conn_waist_lower_rod_l",
    "bone": "x_pyros_lowerarm_l",
    "component": "equipment_lowerarm_l",
    "faces": 38
   },
-  "27": {
+  "39": {
    "name": "conn_head_chest",
    "bone": "chest",
    "component": "torso",
    "faces": 38
   },
-  "28": {
+  "40": {
    "name": "conn_robe_waist",
    "bone": "spine",
    "component": "torso",
    "faces": 38
   },
-  "29": {
+  "41": {
    "name": "conn_waist_chest",
    "bone": "chest",
    "component": "torso",

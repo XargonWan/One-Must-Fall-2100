@@ -177,7 +177,7 @@ add("rod", "upperarm", ploft("y", [
 # (the sprites show them crossing there and swinging freely), so each rod starts at the middle (y -1) and its bone
 # head sits at y +-2; the pose pass (fit_pyros_tubes.py) aims every tube at the flame jets of the original frames.
 Z_ST = FR(36.5)
-add("lower_rod", "x_pyros_lowerarm", tube_y(-1.0, YL(44.0), Z_ST, X_LOW, 1.9, S, 10), both=True)
+add("lower_rod", "x_pyros_lowerarm", tube_y(-1.0, YL(40.0), Z_ST, X_LOW, 1.9, S, 10), both=True)
 def revolve(axis, centre, profile, n=20):
     """Closed solid of revolution about a line along `axis` through `centre` = (a, b): profile [(t, r, ch)]; ch of the
     segment from point i to i+1. First/last points should sit on the axis (r 0) so the solid is watertight."""
@@ -215,47 +215,75 @@ def _coords_y(axis, t, a, b):
 # HOLLOW flame nozzle (v4): thin tube wall flaring into a bell, rim lip, then a real bored opening 5.5 px deep with a
 # dark interior (channel BORE) closed at the bottom. Authored right side, y negative = outwards.
 BORE = 7
+# v6 (sprite: red round cap 8 px tall x 5 long on the end of the cream rod, NOT a funnel): a rounded cup r 4.0, rod
+# enters its back face (1.7 px), shallow dark bore in the front face.
 NOZ = [
-    (-30.6, 0.0, P),
-    (-30.6, 2.3, P),
-    (-33.0, 2.5, P),
-    (-34.8, 3.3, P),
-    (-36.3, 4.4, P),
-    (-37.5, 5.0, P),     # outer rim
-    (-37.7, 4.8, P),
-    (-37.7, 4.1, BORE),  # inner rim edge: bore starts
-    (-36.2, 3.9, BORE),
-    (-34.0, 3.4, BORE),
-    (-32.2, 2.9, BORE),
-    (-32.0, 0.0, BORE),
+    (-32.0, 0.0, P),
+    (-32.0, 2.6, P),
+    (-33.2, 3.5, P),
+    (-34.6, 3.95, P),
+    (-36.0, 4.0, P),
+    (-37.0, 3.5, P),
+    (-37.4, 2.6, P),
+    (-37.4, 1.6, BORE),
+    (-36.4, 1.5, BORE),
+    (-36.4, 0.0, BORE),
 ]
 add("nozzle", "x_pyros_lowerhand", revolve("y", (Z_ST, X_LOW), NOZ, 24), both=True)
 
-# v5 (owner: "the hands are a kind of TUBE, NARROWER AT THE BASE, with the POINTS at the far end"; read on the HD fight
-# frames and the original sprites at 8x): the hand is ONE gold barrel, a short wrist collar + neck pinched to
-# r 3.5 at the red rod, then widening steadily to r 5.5 at the far end; the end face is a bored SOCKET (dark recess
-# ~2.7 px deep) and out of it stand THREE thin round gold pins/points stacked vertically (top, middle, bottom; middle
-# the longest). No five blades, no cone-with-fan. Round primitive + smooth shading; ribs/facets are texture.
+# v6 (owner 2026-12-31 "hands and arms are wrong"; MECHLAB turntable): the hand is a SHEAF of round red (P) fingers, 11 px
+# tall x 29 long (cols 0-28 of the front view, ragged staggered ends; the fight sprites show strips fanning out), not
+# a barrel with pins. A rounded wrist cuff (r 5.9) takes the cream (S) upper arm; out of its front face come NINE round
+# tapered fingers (one centre + eight on a ring, r 1.4, 0.2 px gaps, slight splay), tips rounded, lengths staggered.
 GAUNT = [
-    (-46.0, 0.0, P),
-    (-46.0, 3.9, P),     # wrist collar over the rod end
-    (-47.3, 4.0, P),
-    (-48.4, 3.6, P),     # neck: narrowest point of the hand
-    (-50.5, 4.5, P),
-    (-54.0, 4.8, P),
-    (-62.0, 5.1, P),
-    (-69.0, 5.4, P),     # barrel (1.7x the rod) widens slightly to its far end
-    (-71.0, 5.4, P),     # outer rim
-    (-71.2, 5.1, P),
-    (-71.2, 4.5, BORE),  # socket opening
-    (-68.4, 4.3, BORE),
-    (-68.4, 0.0, BORE),
+    (-45.2, 0.0, P),
+    (-45.2, 3.2, P),
+    (-46.0, 4.9, P),
+    (-47.2, 5.7, P),
+    (-48.4, 5.9, P),
+    (-49.4, 5.7, P),
+    (-50.0, 5.2, P),
+    (-50.3, 4.4, P),
+    (-50.3, 0.0, P),
 ]
 add("cuff", "forearm", revolve("y", (Z_ARM, X_ARM), GAUNT, 24), both=True)
-PINS = ((-3.0, -75.6), (0.0, -77.0), (3.0, -75.6))   # (z offset, tip y)
-for _k, (_dz, _ty) in enumerate(PINS):
-    add(f"blade{_k}", "forearm", revolve("y", (Z_ARM + _dz, X_ARM), [
-        (-68.0, 0.0, P), (-68.0, 1.05, P), (_ty + 2.4, 1.05, P), (_ty + 0.8, 0.6, P), (_ty, 0.0, P)], 12), both=True)
+F_RING, F_R, F_ROOT, F_SPLAY = 3.9, 1.4, -49.2, 0.05
+
+
+def finger(cz, cx, dz, dx, tip, r=F_R, n=12):
+    """Round finger from the cuff face (y F_ROOT) to `tip` (y<0), axis drifting outwards by (dz, dx) per px."""
+    prof = [(F_ROOT, 0.0), (F_ROOT, r), (tip + 6.0, r - 0.1), (tip + 3.0, r * 0.78), (tip + 1.0, r * 0.45), (tip, 0.0)]
+    V, F, C = [], [], []
+    for t, rr in prof:
+        d = F_ROOT - t
+        for k in range(n):
+            ang = 2 * math.pi * k / n
+            V.append(_coords_y("y", t, cz + dz * d + rr * math.cos(ang), cx + dx * d + rr * math.sin(ang)))
+    for i in range(len(prof) - 1):
+        for k in range(n):
+            k2 = (k + 1) % n
+            F.append([i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k])
+            C.append(P)
+    F2, C2 = [], []
+    for f, c in zip(F, C):
+        out = []
+        for q in f:
+            if not out or V[q] != V[out[-1]]:
+                out.append(q)
+        if len(out) > 1 and V[out[0]] == V[out[-1]]:
+            out.pop()
+        if len(out) >= 3:
+            F2.append(out)
+            C2.append(c)
+    return _orient(V, F2, C2)
+
+
+_TIPS = (-74.4, -72.6, -74.0, -72.2, -74.2, -72.8, -73.8, -72.4)
+add("blade0", "forearm", finger(Z_ARM, X_ARM, 0.0, 0.0, -74.6), both=True)
+for _k in range(8):
+    _a = 2 * math.pi * _k / 8 + math.pi / 8
+    _cz, _cx = Z_ARM + F_RING * math.cos(_a), X_ARM + F_RING * math.sin(_a)
+    add(f"blade{_k + 1}", "forearm", finger(_cz, _cx, F_SPLAY * math.cos(_a), F_SPLAY * math.sin(_a), _TIPS[_k]), both=True)
 
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).
@@ -314,7 +342,7 @@ def _conn(c, r, axis, hl, ch, sides=12, e=0.1):
 
 # right side authored (y<0), mirrored by both=True; (host bone, axis, t0, t1, cross-section centre, radius, channel, both)
 CONNECTORS = {
-    'conn_nozzle_lower_rod': ('x_pyros_lowerhand', 'y', -31.35, -27.9, (17.6, 1.0), 1.2, S, True),
+    'conn_nozzle_lower_rod': ('x_pyros_lowerhand', 'y', -33.0, -27.9, (17.6, 1.0), 1.2, S, True),
     'conn_waist_lower_rod': ('x_pyros_lowerarm', 'z', 13.346, 18.746, (1.0, -5.468), 0.45, S, True),
     'conn_head_chest': ('chest', 'z', 40.475, 45.875, (1.15, -0.3), 1.6, T, False),
     'conn_robe_waist': ('spine', 'z', 4.436, 9.836, (0.3, -0.3), 1.6, P, False),
