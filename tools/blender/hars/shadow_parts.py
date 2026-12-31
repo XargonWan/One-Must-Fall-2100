@@ -193,7 +193,7 @@ def egg_ring(row, w, fr, bk):
 
 # egg-shaped smooth dome: widest near the top, tapering to a rounded point at the chin end
 _EGG = [(0.0, 0.8), (0.6, 3.0), (1.6, 5.0), (3.2, 6.4), (5.0, 6.7), (7.0, 6.0), (9.0, 4.7), (10.8, 3.2), (12.2, 1.7), (12.9, 0.7)]
-add("head", "head", solid([egg_ring(r, w, w * 0.93, w * 1.02) for r, w in _EGG], T))
+add("head", "head", solid([egg_ring(r, w * 1.2, w * 1.1, w * 1.2) for r, w in _EGG], T))
 # black face block in front of the dome with two round pale eyes
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
                            for row, front, back, width in [(4.5, 7.4, 3.0, 3.4), (6.0, 8.0, 3.0, 4.0),
@@ -271,9 +271,10 @@ for _k, (_r, _c) in enumerate(BACK_STUDS):
 _p, _n = chest_pt(32.8, 0.0, back=True)
 add("stud_back", "chest", dome(_p, _n, 1.6))
 # studs along the flanks (front view cols 52-57 / 76-81, rows 21-38: they ring the triangle's edge)
-for _k, _r in enumerate((26.0, 29.0, 32.0, 35.0)):  # HD: 4 per flank edge in the lower 60%, 3 rows pitch  # v3: sprite edge S at rows 25-26, 29-30, 33, 36-37
+for _k, _r in enumerate((26.0, 29.5, 33.0, 36.5)):  # regular rows, two columns (front/back of the flank) as in the HD side view
     _cx, _rf, _rb, _hw = chest_at(_r)
-    add(f"studs{_k}", "chest", dome((_cx, -_hw - 0.2, FR(_r)), (0.15, -1, 0), 1.6), both=True)
+    for _c, _dx in enumerate((-1.9, 1.9)):
+        add(f"studs{_k}{_c}", "chest", dome((_cx + _dx, -_hw - 0.2, FR(_r)), (0.15, -1, 0), 1.6), both=True)
 # shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)
 # v3: the sprite bolt is 5-6 px wide and 3 rows tall above the shoulder line (rows 9-11 cols 45-50): bigger dome
 add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 4.0, n=18, h=0.4), both=True)
