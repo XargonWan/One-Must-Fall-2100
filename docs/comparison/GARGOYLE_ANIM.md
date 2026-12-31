@@ -23,6 +23,12 @@ Tested develop 8ced195 plus dd2ef8b, Godot 4.7.1. No geometry, pose, paint, AF o
 
 Idle B→A at 526 ms (22 ms into blend) exceeded the attack fit-error fade cutoff of 8 px. Shared `HarView3D._register_feet` now retains full correction only for grounded idle with a finite band. Attack fade, airborne bypass and release on exit are unchanged. Regression failed before, passed after; 318 tests, zero failures or script errors. This stabilizes support, **not** both feet or upper-body motion: the root still compensates for a large leg swing. No stable AF band means no pass/fail for the other rows.
 
+## Victim FX follow-up (05a3c2d)
+
+With Gargoyle at 1% starting HP, mirrored KO and finisher inputs produced six victim-owned 56s during Shadow 61, then one 55 during 64; Pyros 35 with two follow-ups produced one 57 during 39. All four matches finished. Only 57 lacked a mapping: the shared `_check_footer_blasts` regression failed preset and coverage checks on both sides before the fix. After binding the existing explosion preset: 377 tests, zero failures or script errors.
+
+`~/.hermes/cache/scratch/gargoyle_fx_live.png`: Godot 4.7.1 Versus `_update_3d` viewport, target emitter hidden / normal / absolute difference, fourth live sample. Both facings show small sparks high on 56, a low flash on 55 (partly cropped at the viewport edge), and a glow behind the wing on 57. Adjacent draws without a sim step can still differ in incidental particles. Diagnostic background, not a full arena or an original-game timing comparison; probe reported resource leaks on exit.
+
 ## Wings, pose differences and FX
 
 - Mirroring keeps the same near wing. The wing reads as a broad fan in 22:2 and 24:2 where AF is nearly edge-on. The hook and kicking foot overlap in 41:2; 48:1 shows substantially less bilateral spread. No design changes requested. In 32, consecutive global rotations reach ~171° on wings (0→1) and ~172° on pelvis (3→4); half blends turn edge-on. These are stored pose discontinuity risks, not evidence of a left-facing renderer error.
