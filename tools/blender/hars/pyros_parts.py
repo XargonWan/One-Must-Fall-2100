@@ -247,23 +247,59 @@ GAUNT = [
     (-50.3, 0.0, P),
 ]
 add("cuff", "forearm", revolve("y", (Z_ARM, X_ARM), GAUNT, 24), both=True)
-F_RING, F_R, F_ROOT, F_SPLAY = 3.6, 1.7, -49.2, 0.05
+F_ROOT = -49.2
 
 
-def finger(cz, cx, dz, dx, tip, r=F_R, n=12):
-    """Round finger from the cuff face (y F_ROOT) to `tip` (y<0), axis drifting outwards by (dz, dx) per px."""
-    prof = [(F_ROOT, 0.0), (F_ROOT, r), (tip + 6.0, r - 0.1), (tip + 3.0, r * 0.78), (tip + 1.0, r * 0.45), (tip, 0.0)]
-    V, F, C = [], [], []
-    for t, rr in prof:
-        d = F_ROOT - t
+# v7 (owner: the original hand is ONE solid fluted block = a star cross-section extruded along the arm): nine rounded
+# lobes with shallow V grooves between them around a full solid core, lobe tips ending at staggered lengths.
+N_LOBE, H_R, H_GROOVE, H_CORE = 9, 5.3, 0.28, 3.9
+_TIPS = [-72.6, -69.4, -71.6, -68.6, -72.9, -70.0, -71.8, -69.0, -71.0]
+
+
+def _lobe_r(th):
+    """Radius of the star profile: rounded lobes, rounded groove bottoms (groove depth H_GROOVE of the radius)."""
+    c = 0.5 + 0.5 * math.cos(N_LOBE * th)
+    return H_R * (1.0 - H_GROOVE * (1.0 - c ** 0.6))
+
+
+def _tip_at(th):
+    """Smoothly staggered lobe end (interpolates the per-lobe tips)."""
+    u = (th % (2 * math.pi)) / (2 * math.pi) * N_LOBE
+    i = int(u) % N_LOBE
+    f = u - int(u)
+    f = f * f * (3 - 2 * f)
+    return _TIPS[i] * (1 - f) + _TIPS[(i + 1) % N_LOBE] * f
+
+
+def fluted_hand(n=72):
+    ys = [F_ROOT + 0.0, -52.0, -60.0, -66.0] + [-66.0 - 0.5 * i for i in range(1, 14)]
+    rings = []
+    for y in ys:
+        ring = []
         for k in range(n):
-            ang = 2 * math.pi * k / n
-            V.append(_coords_y("y", t, cz + dz * d + rr * math.cos(ang), cx + dx * d + rr * math.sin(ang)))
-    for i in range(len(prof) - 1):
+            th = 2 * math.pi * k / n
+            tip = _tip_at(th + math.pi / N_LOBE)
+            d = y - tip                      # >0 behind the lobe end
+            R = _lobe_r(th)
+            s = 1.0 if d >= 2.0 else (math.sqrt(max(0.0, 1.0 - (1.0 - d / 2.0) ** 2)) if d > 0 else 0.0)
+            rc = H_CORE * (1.0 if y > -66.0 else math.sqrt(max(0.0, 1.0 - ((-66.0 - y) / 4.0) ** 2)))
+            r = max(R * s, rc) if y > -72.9 else 0.0
+            ring.append(r)
+        rings.append((y, ring))
+    rings.append((-73.0, [0.0] * n))
+    V, F, C = [], [], []
+    for y, ring in rings:
+        for k, r in enumerate(ring):
+            th = 2 * math.pi * k / n
+            V.append(_coords_y("y", y, Z_ARM + r * math.cos(th), X_ARM + r * math.sin(th)))
+    V.append(_coords_y("y", F_ROOT, Z_ARM, X_ARM))
+    ctr = len(V) - 1
+    for i in range(len(rings) - 1):
         for k in range(n):
             k2 = (k + 1) % n
-            F.append([i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k])
-            C.append(P)
+            F.append([i * n + k, i * n + k2, (i + 1) * n + k2, (i + 1) * n + k]); C.append(P)
+    for k in range(n):
+        F.append([ctr, (k + 1) % n, k]); C.append(P)
     F2, C2 = [], []
     for f, c in zip(F, C):
         out = []
@@ -273,18 +309,11 @@ def finger(cz, cx, dz, dx, tip, r=F_R, n=12):
         if len(out) > 1 and V[out[0]] == V[out[-1]]:
             out.pop()
         if len(out) >= 3:
-            F2.append(out)
-            C2.append(c)
+            F2.append(out); C2.append(c)
     return _orient(V, F2, C2)
 
 
-_TIPS = (-74.0, -72.4, -73.6, -71.8, -74.2, -72.6, -73.4, -72.0)
-add("blade0", "forearm", finger(Z_ARM, X_ARM, 0.0, 0.0, -74.6, r=2.0), both=True)
-for _k in range(8):
-    _a = 2 * math.pi * _k / 8 + math.pi / 8
-    _cz, _cx = Z_ARM + F_RING * math.cos(_a), X_ARM + F_RING * math.sin(_a)
-    add(f"blade{_k + 1}", "forearm", finger(_cz, _cx, F_SPLAY * math.cos(_a), F_SPLAY * math.sin(_a), _TIPS[_k]), both=True)
-
+add("blade0", "forearm", fluted_hand(), both=True)
 
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).

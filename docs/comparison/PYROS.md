@@ -151,3 +151,5 @@ sat fully inside the creases but was invisible in the shaded 3/4 render, so it w
 removed; the staggered tips stay. Sheet before(7883a7c) | after: `~/.hermes/cache/scratch/review/pyros_hands4_shaded.png`:
 after = clean red tubes with staggered pointed tips, no blue. har_chan_metric mean mismatch 28.8% -> 27.1% (mean IoU .863);
 connectivity 0 floating / 0 rest gaps / 0 posed bad; unit suite 400 tests, 0 failures.
+
+2026-12-31 v7 hand: the nine separate fingers are replaced by ONE solid fluted block (9-lobe star cross-section extruded along the arm, groove depth 28% of r 5.3, full solid core, staggered rounded lobe ends, channel P). Measured vs MECHLAB turntable (views 0/3/5/10): hand-region IoU .794/.769/.903/.841 (before .818/.735/.929/.767); hand thickness ratio 1.00 (was 1.09), length 1.00; channel mismatch 27.3%; har_connectivity pyros 0 floating / 0 rest gaps / 0 posed bad; unit suite 402 tests 0 failures. Judged by eye: reads as a fluted star extrusion; the nose faceting at the staggered ends is coarse.
