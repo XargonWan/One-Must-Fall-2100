@@ -19,6 +19,7 @@ var top_fov: float = 40.0
 var top_dist: float = 9.0
 var top_y: float = 3.0
 var front_fov: float = 40.0
+var head_only: bool = false  # --headonly=1: collapse every bone except head/neck (head comparison renders)
 var arms_deg: float = 0.0  # >0 with --move=rest: swing arms down by this angle about the shoulder (neutral hanging pose)
 
 
@@ -52,6 +53,16 @@ func _initialize() -> void:
 			top_dist = float(a.substr(10))
 		elif a.begins_with("--topy="):
 			top_y = float(a.substr(7))
+		elif a.begins_with("--headonly="):
+			head_only = a.substr(11) == "1"
+		elif a.begins_with("--headpitch="):
+			top_pitch = float(a.substr(12))
+		elif a.begins_with("--headyaw="):
+			top_yaw = float(a.substr(10))
+		elif a.begins_with("--headdist="):
+			top_dist = float(a.substr(11))
+		elif a.begins_with("--headfov="):
+			top_fov = float(a.substr(10))
 		elif a.begins_with("--tag="):
 			tag = a.substr(6)
 		elif a.begins_with("--colors="):
@@ -100,7 +111,13 @@ func _run() -> void:
 		fr.sort_custom(func(a: String, b: String) -> bool: return int(a) < int(b))
 		if not (lib[m] as Dictionary).has(frame_id):
 			frame_id = fr[0]
-		HarView3D.set_globals(sk, HarView3D.pose_globals(sk, view._rest[0], lib[m][frame_id]))
+		var pg: Array = HarView3D.pose_globals(sk, view._rest[0], lib[m][frame_id])
+		if head_only:
+			for bi: int in sk.get_bone_count():
+				if not (sk.get_bone_name(bi) in ["head", "neck"]):
+					var t: Transform3D = pg[bi]
+					pg[bi] = Transform3D(Basis().scaled(Vector3.ONE * 0.0001), t.origin)
+		HarView3D.set_globals(sk, pg)
 	view.models[1].visible = false
 	view.models[0].visible = true
 	view.models[0].position = Vector3.ZERO

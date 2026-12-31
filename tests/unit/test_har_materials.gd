@@ -39,6 +39,8 @@ func test_channel_classification() -> void:
 	assert_eq(HarMaterials.channel_of(Color(0.34, 0.34, 0.34)), "STEEL", "grey steel")
 	assert_eq(HarMaterials.channel_of(Color(0.1, 0.1, 0.1)), "BORE", "dark grey")
 	assert_eq(HarMaterials.channel_of(Color(0, 0, 0)), "BLACK", "black")
+	assert_eq(HarMaterials.channel_of(Color(0.34, 0, 0)), "RED", "fixed red")
+	assert_eq(HarMaterials.channel_of(Color(0, 0, 0.34)), "NAVY", "fixed navy")
 	assert_eq(HarMaterials.channel_of(Color(0.22, 1, 0)), "GLOW", "glow")
 
 

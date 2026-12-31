@@ -9,7 +9,7 @@ the recolour channels keep driving the paint colour; no model, silhouette or geo
   are analytic terms added on top of that banded colour (spec, fake env reflection, clear-coat, wear). Works on
   Compatibility, Forward+ and mobile alike.
 - Vertex colour `COLOR_0` of the GLB selects the channel: R = primary (P), G = secondary (S), B = tertiary (T),
-  white = W (eyes/logo, fixed white), mid grey ~0.34 = STEEL (fixed light metal), dark grey ~0.1 = BORE (hollow interior),
+  white = W (eyes/logo, fixed white), mid grey ~0.34 = STEEL (fixed light metal), dark grey ~0.1 = BORE (hollow interior), (0.34, 0, 0) = RED (fixed dark glossy red, Nova head fins), (0, 0, 0.34) = NAVY (fixed dark navy, Nova pods/spikes),
   black = fixed dark metal, (0.22,1,0) = GLOW (shared crystal/eye glow). Ramps come from the player palette (`HarView3D.ramp_image`).
 - HARs are drawn by `HarView3D` (fight), `HarStage3D` (melee/mechlab/hangar/paint turntables) and `MenuCity3D` (main menu); all
   build their material through `HarView3D.make_material` (or the equivalent in `HarView3D.setup`).

@@ -1,6 +1,6 @@
 // HAR runtime recolour (OMF palette remap in 3D).
 // The model's COLOR_0 'paint' mask selects the channel: R primary, G secondary, B tertiary,
-// black = fixed metal, mid grey (~0.34 linear) = STEEL (light fixed metal, Jaguar joints), dark grey (~0.1) = BORE (hollow nozzle interior), white = fixed white (eyes), (0.5, 1, 0) = GLOW (r arrives ~0.22 after the sRGB->linear glTF export): the shared crystal/eye material
+// black = fixed metal, mid grey (~0.34 linear) = STEEL (light fixed metal, Jaguar joints), dark grey (~0.1) = BORE (hollow nozzle interior), white = fixed white (eyes), (0.34, 0, 0) = RED (dark glossy red, Nova fins), (0, 0, 0.34) = NAVY (dark navy, Nova pods), (0.5, 1, 0) = GLOW (r arrives ~0.22 after the sRGB->linear glTF export): the shared crystal/eye material
 // (secondary hue, translucent-looking facets with a fresnel rim and a soft inner glow, never shaded dark). Each channel is a 16-shade ramp taken from the same player palette
 // the sprites use (arena palette + ALTPALS ranges), indexed by a quantised lambert term so
 // the result keeps the original's banded palette shading instead of smooth PBR.
@@ -104,6 +104,14 @@ void fragment() {
 	if (m > 0.04 && m < 0.2 && abs(paint.r - paint.g) < 0.02 && abs(paint.g - paint.b) < 0.02) {
 		// BORE: the dark inside of a hollow nozzle/tube end (barely lit, never player colours)
 		c = vec3(0.012, 0.010, 0.012) * (0.6 + 0.4 * k);
+	}
+	if (m > 0.2 && m < 0.5 && paint.g < 0.05 && paint.b < 0.05) {
+		// RED: fixed dark glossy red (Nova head fins), never player colours
+		c = vec3(0.34, 0.012, 0.02) * (0.45 + 0.75 * k);
+	}
+	if (m > 0.2 && m < 0.5 && paint.r < 0.05 && paint.g < 0.05) {
+		// NAVY: fixed dark navy (Nova pods/spikes), never player colours
+		c = vec3(0.025, 0.045, 0.15) * (0.5 + 0.7 * k);
 	}
 	if (m > 0.2 && m < 0.5 && abs(paint.r - paint.g) < 0.02 && abs(paint.g - paint.b) < 0.02) {
 		// STEEL: fixed light metal (joint balls), same for every paint scheme: metal ramp lifted to its bright half

@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, STEEL, T, adder, rect  # noqa: E402
+from sculpt_clean import NAVY, P, RED, S, STEEL, T, adder, rect  # noqa: E402
 from sculpt_clean import loft as _loft  # noqa: E402
 from sculpt_paint import ering, paint, ploft  # noqa: E402
 
@@ -101,16 +101,27 @@ def yl(secs, ch, z, x=0.5, n=12, p=2.0):
 # ---------------------------------------------------------------- head: round helmet rows 2-12 (hw 7-8), crest on
 # top (rows 2-3 cols 67-74), red face + gold ear lenses painted; V horns from the helmet sides up-out to the tips
 # at row 0 cols 56 / 84
-_HEAD = [  # redrawn (head step 3): sprite dome is narrow on top (rows 3-4 hw ~4.5, 11 px at row 5, 18 px at rows 9-10), no crest blob
-    (FT(12.0), 4.6, -6.8, 6.0, 2.4),
-    (FT(10.0), 6.0, -8.0, 8.2, 2.4),
-    (FT(8.0), 6.2, -8.4, 7.8, 2.4),
-    (FT(6.0), 5.8, -8.2, 6.0, 2.2),
-    (FT(4.2), 4.8, -6.8, 5.0, 2.2),
-    (FT(2.9), 3.0, -4.6, 3.4, 2.2),
+HEAD_UP = 1.8  # head step 6: dome, pods, fins and spikes sit this many sprite rows higher so the big head stands above the shoulder plate
+
+
+def FTH(r):
+    return FT(r - HEAD_UP)
+
+
+def FRH(r):
+    return FR(r - HEAD_UP)
+
+
+_HEAD = [  # head step 6 (newsroom NovaHead render): WIDE shallow faceted dome (hw ~10.8 ~ pod length), crest bump on top
+    (FTH(12.0), 4.6, -6.8, 8.4, 2.4),
+    (FTH(10.0), 6.5, -9.0, 11.8, 2.4),
+    (FTH(8.0), 7.0, -9.4, 12.1, 2.4),
+    (FTH(6.0), 6.4, -8.6, 11.4, 2.2),
+    (FTH(4.5), 5.6, -7.6, 9.2, 2.2),
+    (FTH(3.5), 4.2, -6.2, 6.9, 2.2),
 ]
 add("head", "head", zl(_HEAD, T, n=10))
-add("crest", "head", zl([(FT(3.6), 0.2, -4.6, 2.2, 3.0), (FT(2.4), -1.8, -4.4, 1.6, 3.0), (FT(1.2), -2.8, -4.0, 1.0, 3.0)], T, n=8))
+add("crest", "head", zl([(FTH(3.6), 0.2, -4.6, 2.2, 3.0), (FTH(2.4), -1.8, -4.4, 1.6, 3.0), (FTH(1.2), -2.8, -4.0, 1.0, 3.0)], T, n=8))
 
 
 def _head_x(y, z):
@@ -125,57 +136,57 @@ def _head_x(y, z):
 
 
 # horns: flat swept blades (sprite view 0: tip row 0 col 56/84, base on the helmet sides rows 6-9), rooted in the helmet
-_hp = [(-13.4, FT(0.8)), (-12.3, FT(0.8)), (-6.0, FT(8.0)), (-5.6, FT(9.8)), (-10.4, FT(9.8))]
+_hp = [(-13.4, FTH(0.8)), (-12.3, FTH(0.8)), (-6.0, FTH(8.0)), (-5.6, FTH(9.8)), (-10.4, FTH(9.8))]
 # x thickness 3.0 -> 4.0 px (side view rows 0-6: sprite 27 horn px vs model 14)
-add("horn", "head", ploft("x", [(-3.1, [(y * 0.97, z) for y, z in _hp]), (-2.5, _hp), (-0.2, _hp),
-                                 (0.9, [(y * 0.97, z) for y, z in _hp])], T), both=True)
+# (horns removed in head step 6: the newsroom head has fins and spikes only)
 
 # EYES: sprite view 0 shows two slanted RED (S) slits, outer top row 4 (cols 18-19 / 26-28) to inner bottom row 8-9
 # (cols 20-22 / 25-26), a V converging down on the T nose ridge; no glow/colour difference in the sprite, so plain S.
 # Built as a chain of small lenses sitting on the helmet surface (follow its curvature).
 for _i in range(9):
     _u = _i / 8.0
-    _y, _z = -(4.8 - 3.2 * _u), FR(4.4 + 4.2 * _u)
+    _y, _z = -(4.8 - 3.2 * _u), FRH(4.4 + 4.2 * _u)
     _xs = _head_x(_y, _z)
     _r = 0.95 - 0.2 * _u  # head step 4: subtle flush slits (the HD refs show no ribbed eye chains)
     add(f"eye{_i}", "head", ploft("x", [
-        (_xs - 0.9, ering(_y, _z, _r, 0.8, 8)), (_xs - 0.05, ering(_y, _z, _r, 0.8, 8)),
-        (_xs + 0.1, ering(_y, _z, _r * 0.95, 0.8, 8))], S), both=True)
+        (_xs - 0.9, ering(_y, _z, _r, 0.8, 8)), (_xs - 0.25, ering(_y, _z, _r, 0.8, 8)),
+        (_xs + 0.1, ering(_y, _z, _r * 0.95, 0.8, 8))], NAVY), both=True)
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
-add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.7, 2.4), (FT(10.4), 6.1, -8.2, 8.0, 2.4),
-                       (FT(9.7), 5.9, -8.0, 7.7, 2.4)], T))
+add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
+                       (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
 # chin vent: painted detail (sprite rows 10-11 T slits), no geometry
 add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(10.2), 2.6, -3.0, 3.6)], T, n=10))
 # ---- head step 5 (wiki NovaHead top view only; the END1 ending crop is ANOTHER pilot/HAR and is not used): faceted dome,
 # two LARGE curved petal fins over the dome (front-up to back), two big side pods (length ~ dome width, forward-down
 # tilt ~15 deg) with a round lens end, two long thin dark spikes behind the pods.
-_pz = FR(7.0)
+_pz = FRH(8.0)
 
 
 def _pod_c(y):
-    """pod axis at |y|: (z, x) drifting down and forward with |y| (tilt ~15 deg)."""
-    d = abs(y) - 4.0
-    return _pz - 0.22 * d, -1.5 + 0.5 * d
+    """pod axis at |y|: (z, x) drifting down and forward with |y| (tilt ~22 deg, newsroom pods point forward-down)."""
+    d = abs(y) - 8.0
+    return _pz - 0.40 * d, -1.5 + 1.0 * d
 
 
-_PY = (-4.0, -6.0, -9.5, -13.0, -15.6)
-_PR = (3.2, 4.4, 4.6, 4.6, 4.6)
-add("pod", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 14, 2.2)) for y, r in zip(_PY, _PR)], BORE), both=True)
-add("pod_lens", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 14, 2.2)) for y, r in (
-    (-15.4, 4.6), (-16.4, 4.8), (-17.0, 3.9))], STEEL), both=True)
-# gold ear lens = the cap disc on each pod end (sprite P)
-add("ear", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 14, 2.2)) for y, r in (
-    (-16.3, 3.0), (-17.1, 3.1), (-17.4, 2.0))], P), both=True)
-# red petal fins (P: the game has no fixed-red channel): big crescents over the dome, tip forward-up, leaning outward
-add("petal", "head", ploft("x", [
-    (5.0, ering(-2.2, FT(6.0), 0.15, 0.5, 10)), (3.2, ering(-3.2, FT(4.6), 1.1, 2.8, 10)),
-    (0.5, ering(-4.4, FT(3.2), 1.6, 4.2, 10)), (-2.5, ering(-4.7, FT(3.5), 1.4, 3.9, 10)),
-    (-5.0, ering(-4.0, FT(4.8), 0.9, 2.8, 10)), (-7.2, ering(-3.0, FT(6.2), 0.15, 0.5, 10))], P), both=True)
-# long thin dark spikes from behind the pods, sweeping out and back, length ~ head width
+_PY = (-8.0, -9.0, -10.8, -12.6, -14.2)
+_PR = (4.2, 4.9, 5.0, 5.0, 5.0)
+add("pod", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 16, 2.2)) for y, r in zip(_PY, _PR)], NAVY), both=True)
+# lens end: light ring (violet-grey metal) around the disc, then a dark recessed lens
+add("pod_lens", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 16, 2.2)) for y, r in (
+    (-14.1, 5.0), (-15.1, 5.1), (-15.5, 4.1))], STEEL), both=True)
+add("ear", "head", ploft("y", [(y, ering(*_pod_c(y), r, r * 1.05, 16, 2.2)) for y, r in (
+    (-15.0, 3.7), (-15.7, 3.8), (-16.0, 2.8))], P), both=True)
+# glossy dark RED crescent fins (fixed RED channel): broad plates over the dome top, front tips forward, leaning outward
+_fin = [(7.0, -3.2, FTH(5.6), 0.3, 0.4), (4.5, -4.6, FTH(4.1), 1.8, 0.8), (1.0, -6.0, FTH(3.6), 2.6, 0.9),
+        (-3.0, -6.6, FTH(3.9), 2.8, 0.9), (-6.5, -6.4, FTH(5.0), 2.2, 0.8), (-9.0, -5.6, FTH(6.4), 0.4, 0.4)]
+add("petal", "head", ploft("x", [(x, ering(y, z, hy, hz, 12)) for x, y, z, hy, hz in _fin], RED), both=True)
+# long thin NAVY spikes from behind the pods, sweeping out and back (length > head width)
 add("hspike", "head", ploft("x", [
-    (-2.0, ering(-5.0, FR(6.8), 1.8, 1.8, 8)), (-6.0, ering(-9.0, FR(6.4), 1.5, 1.5, 8)),
-    (-10.0, ering(-13.5, FR(6.0), 0.9, 0.9, 8)), (-14.0, ering(-18.0, FR(5.6), 0.45, 0.45, 8)),
-    (-17.0, ering(-21.5, FR(5.3), 0.1, 0.1, 8))], BORE), both=True)
+    (-2.0, ering(-8.0, FRH(8.6), 2.2, 2.2, 8)), (-7.0, ering(-13.0, FRH(8.3), 1.9, 1.9, 8)),
+    (-12.0, ering(-19.5, FRH(8.0), 1.2, 1.2, 8)), (-17.0, ering(-26.0, FRH(7.7), 0.6, 0.6, 8)),
+    (-21.0, ering(-31.5, FRH(7.4), 0.1, 0.1, 8))], NAVY), both=True)
+# chin block: dark navy box at the front under the fins (newsroom: block between the pods)
+add("chin", "head", zl([(FTH(13.2), 8.0, 0.0, 5.0, 4.0), (FTH(11.8), 8.6, 0.0, 5.4, 4.0), (FTH(9.2), 8.4, 0.0, 5.2, 4.0)], NAVY))
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,

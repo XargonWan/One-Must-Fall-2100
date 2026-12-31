@@ -36,3 +36,13 @@ func test_every_har_has_all_three_paint_channels() -> void:
 		root.free()
 		for ch: String in n:
 			assert_eq(int(n[ch]) >= MIN_VERTS, true, "%s paint channel %s has %d vertices (>= %d)" % [har, ch, n[ch], MIN_VERTS])
+
+
+func test_nova_has_fixed_red_and_navy_channels() -> void:
+	var res: Resource = load("res://assets/hars/nova/models/nova.glb")
+	var root: Node = (res as PackedScene).instantiate()
+	var n: Dictionary = {"RED": 0, "NAVY": 0}
+	_count(root, n)
+	root.free()
+	for ch: String in n:
+		assert_eq(int(n[ch]) >= MIN_VERTS, true, "nova fixed channel %s has %d vertices (>= %d)" % [ch, n[ch], MIN_VERTS])

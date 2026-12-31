@@ -58,7 +58,7 @@ static func configure(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("material_quality", float(quality()))
 
 
-## Paint channel letter of a vertex colour (see har_recolor.gdshader): P/S/T/W/STEEL/BORE/BLACK/GLOW.
+## Paint channel letter of a vertex colour (see har_recolor.gdshader): P/S/T/W/STEEL/BORE/RED/NAVY/BLACK/GLOW.
 static func channel_of(c: Color) -> String:
 	var m: float = maxf(c.r, maxf(c.g, c.b))
 	if m > 0.5:
@@ -68,6 +68,10 @@ static func channel_of(c: Color) -> String:
 			return "GLOW"
 		return "P" if c.r >= m else ("S" if c.g >= m else "T")
 	var grey: bool = absf(c.r - c.g) < 0.02 and absf(c.g - c.b) < 0.02
+	if m > 0.2 and c.g < 0.05 and c.b < 0.05 and c.r >= m:
+		return "RED"
+	if m > 0.2 and c.r < 0.05 and c.g < 0.05 and c.b >= m:
+		return "NAVY"
 	if grey and m > 0.2:
 		return "STEEL"
 	if grey and m > 0.04:
