@@ -3,6 +3,98 @@
 ## animation (sim_object player_run_apply). Regression: `ua` used to run only for HAR objects.
 extends TestBase
 const A = preload("res://src/simulation/arena_const.gd")
+const HarFx = preload("res://src/presentation/har_fx.gd")
+
+
+func test_clone_lifts_and_restores_contact_shadow() -> void:
+	var host := Node.new()
+	var view := HarView3D.new()
+	view.setup(host, ["shadow", "shadow"], PackedColorArray(), "")
+	if view.blobs[0] != null:
+		var mat: ShaderMaterial = view.blobs[0].material_override
+		for hide: float in [1.0, 0.5, 0.0]:
+			view.blob_hide[0] = hide
+			view.update(0, 60, A.FLOOR, true, Har.ANIM_IDLE, 0, true, 0)
+			assert_eq(mat.get_shader_parameter("opacity"), 1.0 - hide)
+	host.free()
+
+
+func test_shadow_air_and_finisher_clones() -> void:
+	if OriginalData.load_af(1) == null or OriginalData.load_af(0) == null:
+		return
+	var fx := HarFx.new()
+	fx.data = HarFx.load_data()
+	fx.har_names.append("shadow")
+	fx.view = HarView3D.new()
+	fx.view.poses.append(HarView3D.load_poses("shadow"))
+	for dir: int in [1, -1]:
+		for mid: int in [44, 61, 64]:
+			_check_clones(fx, mid, dir)
+
+
+func _check_clones(fx: HarFx, mid: int, dir: int) -> void:
+	var af := OriginalData.load_af(1)
+	var pil := {"power": 10, "agility": 10, "endurance_level": 10}
+	var sim := MatchSim.new([af, OriginalData.load_af(0)], [1, 0], [pil, pil], 5)
+	var c := InputController.new()
+	var d := InputController.new()
+	for t in 2000:
+		if sim.arena_state == MatchSim.ARENA_FIGHTING:
+			break
+		sim.step([c.poll(0), d.poll(0)])
+	sim.scrap_anytime = mid != 44 # training finishers only
+	var h: Har = sim.hars[0]
+	var v: Har = sim.hars[1]
+	var hp := v.health
+	h.pos_x = Fixedpt.from_int(160 - dir * 100)
+	v.pos_x = Fixedpt.from_int(160 + dir * 100)
+	var actions: Array[int] = [0, 0, 0]
+	if mid == 44:
+		actions.append(A.ACT_UP)
+	actions.append_array(MoveList.demo_actions(MoveList.parse(af.moves[mid].move_string)))
+	var seen := {}
+	var started := false
+	var reacted := false
+	for t in 120:
+		var mask := actions[t] if t < actions.size() else 0
+		sim.step([c.poll(mask if dir == 1 else MoveList.mirror(mask)), d.poll(0)])
+		started = started or h.anim_id == mid
+		reacted = reacted or v.anim_id == Har.ANIM_DAMAGE
+		for o: SimObject in sim.objects:
+			if not o is Projectile or o.anim_id not in [34, 35, 62, 63, 65]:
+				continue
+			if o.cur_sprite_id < 0:
+				assert_true(not fx.covers(o, 0), "no replacement without a pose")
+				if o.anim_id == 34:
+					assert_eq([(o.px() - h.px()) * dir, o.py()], [39, 81], "air clone spawn")
+				continue
+			if not seen.has(o.anim_id):
+				seen[o.anim_id] = [o.direction * dir, (o.px() - h.px()) * dir, o.py()]
+				fx.quality = 0
+				assert_true(not fx.covers(o, 0), "FX off preserves sprite")
+				fx.quality = 2
+				assert_true(fx.covers(o, 0), "clone %d replaces sprite" % o.anim_id)
+				var view: Object = fx.view
+				fx.view = null
+				assert_true(not fx.covers(o, 0), "no model view preserves sprite")
+				fx.view = view
+			assert_true(fx.view.has_pose(0, o.anim_id, o.cur_sprite_id), "visible clone pose")
+	assert_true(started and reacted, "move %d and victim reaction" % mid)
+	assert_eq(hp - v.health, 31 if mid == 44 else 0)
+	match mid:
+		44:
+			# First visible frame is one velocity step beyond the spawn point.
+			assert_eq(seen.get(34), [1, 52, 86])
+			assert_eq(seen.get(35), [1, 169, 131])
+			assert_eq(h.anim_id, Har.ANIM_IDLE)
+		61:
+			assert_eq(seen.get(62), [1, 148, 190])
+			assert_eq(seen.get(63), [-1, 237, 190])
+		64:
+			assert_eq(seen.get(65), [1, 200, 190])
+	for o: SimObject in sim.objects:
+		o.enemy = null
+		o.world = null
 
 
 func test_shadow_grab_timeout_and_punch_release_both_facings() -> void:

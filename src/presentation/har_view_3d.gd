@@ -68,11 +68,12 @@ var _blend_t0: Array[int] = [0, 0]
 const BLOB_CODE: String = """shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 uniform float strength = 0.4;
+uniform float opacity = 1.0;
 uniform float softness = 0.55;
 void fragment() {
 	float d = length(UV * 2.0 - 1.0);
 	ALBEDO = vec3(0.0, 0.02, 0.01);
-	ALPHA = strength * (1.0 - smoothstep(1.0 - softness, 1.0, d));
+	ALPHA = opacity * strength * (1.0 - smoothstep(1.0 - softness, 1.0, d));
 }
 """
 static var _blob_shader: Shader
@@ -319,7 +320,8 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		blob.visible = true
 		blob.position = Vector3(m.position.x, (200.0 - ArenaConst.FLOOR) * PX, -6.0)
 		blob.scale = Vector3.ONE * lerpf(1.0, 0.55, air)
-		blob.transparency = 1.0 - (1.0 - air * 0.6) * (1.0 - blob_hide[i])
+		# Compatibility ignores GeometryInstance3D.transparency. Fade in the shader on every renderer.
+		(blob.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - air * 0.6) * (1.0 - blob_hide[i]))
 	# models face +X; mirror (not rotate) for the left-facing side so near/far limbs stay as the sprites draw them
 	# and turn it by the library's yaw toward the camera (three-quarter view of the original sprites);
 	# the pivot is the ground point, so feet stay on the ground line

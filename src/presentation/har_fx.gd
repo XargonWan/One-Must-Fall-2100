@@ -115,7 +115,9 @@ func covers(o: SimObject, player: int) -> bool:
 	if quality <= 0 or o is Har or player < 0 or player >= har_names.size():
 		return false
 	var pn: String = object_preset(data, har_names[player], o.anim_id)
-	return pn != "" and bool((data.presets[pn] as Dictionary).get("hide_sprite", true))
+	if pn == "" or not data.presets[pn].get("hide_sprite", true):
+		return false
+	return not data.presets[pn].has("clone") or (view != null and view.has_pose(player, o.anim_id, o.cur_sprite_id))
 
 
 ## Called once per rendered frame. `objs` = [[key, preset, player, rect (logical px), face_right, z]].
@@ -190,7 +192,7 @@ func update(sim: MatchSim, rect_of: Callable, owner_of: Callable, har_z: Array, 
 					print("FX_UNMAPPED %s object anim %d (%s)" % [har_names[p], o.anim_id, o.get_class()])
 				if op != "":
 					objs.append(["o%d" % o.get_instance_id(), op, p, r, fr, zz + 0.5, p,
-							[o.px(), o.py(), o.anim_id, o.cur_sprite_id]])
+							[o.px(), o.py(), o.anim_id, o.cur_sprite_id, HarView3D.frame_opacity(o)]])
 	update_list(objs, dt)
 	_update_ground_shadows(dt)
 
@@ -401,6 +403,7 @@ class Emitter:
 	var clone: Node3D # 3D shadow copy of the owner's model posed like the object's frame (Shadow images)
 	var clone_sk: Skeleton3D
 	var clone_mat: ShaderMaterial
+	var clone_opacity := 1.0
 	var clone_key: String = ""
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -624,7 +627,7 @@ class Emitter:
 			_build_rings()
 		_tick_bones(dt)
 		if clone_mat != null:
-			clone_mat.set_shader_parameter("alpha", float((cfg.clone as Dictionary).get("alpha", 0.7)) * fade)
+			clone_mat.set_shader_parameter("alpha", float((cfg.clone as Dictionary).get("alpha", 0.7)) * fade * clone_opacity)
 
 	## Bone-attached components: particles at bones (optionally aimed along the bone), motion trails,
 	## arcs crawling over the skeleton, translucent ghost copies of the model.
@@ -815,14 +818,16 @@ class Emitter:
 						bone_arc_mesh.surface_add_vertex(vv)
 		bone_arc_mesh.surface_end()
 
-	## Poses the clone like the sim object's frame: info = [x, y, anim id, sprite id] (pose library of the
+	## Poses the clone like the sim object's frame: info = [x, y, anim id, sprite id, opacity] (pose library of the
 	## owner's HAR, same placement/mirroring as HarView3D.update).
 	func pose_clone(info: Array) -> void:
 		if not cfg.has("clone") or fx.view == null or target < 0:
 			return
-		var lib: Dictionary = fx.view.poses[target]
-		var mv: Variant = lib.get(str(info[2]))
-		var pose: Variant = (mv as Dictionary).get(str(info[3])) if mv is Dictionary else null
+		if not fx.view.has_pose(target, info[2], info[3]):
+			if clone != null:
+				clone.visible = false
+			return
+		var pose: Dictionary = fx.view.poses[target][str(info[2])][str(info[3])]
 		if clone == null:
 			clone = (fx.view.models[target] as Node3D).duplicate() as Node3D
 			clone_mat = ShaderMaterial.new()
@@ -835,9 +840,7 @@ class Emitter:
 				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(clone)
 			clone_sk = clone.find_child("Skeleton3D", true, false) as Skeleton3D
-		clone.visible = pose is Dictionary
-		if not clone.visible:
-			return
+		clone.visible = true
 		# peels off the owner's ground shadow: starts flat at his feet, rises into the pose while it travels
 		var rise: float = clampf(t / float((cfg.clone as Dictionary).get("rise", 0.3)), 0.0, 1.0)
 		var e: float = rise * rise * (3.0 - 2.0 * rise)
@@ -852,7 +855,7 @@ class Emitter:
 			clone_key = key
 			var rest: Array = HarView3D.rest_of(clone_sk)
 			HarView3D.apply_pose(clone_sk, rest, pose)
-		clone_mat.set_shader_parameter("alpha", float((cfg.clone as Dictionary).get("alpha", 0.7)) * fade)
+		clone_opacity = float(info[4]) if info.size() > 4 else 1.0
 
 	# translucent copies of the target model frozen in its pose, fading out behind it (Shadow images)
 	func _tick_ghosts(dt: float) -> void:
