@@ -451,11 +451,17 @@ All rows/columns are logical px of the UNZOOMED default frame (`--arena3d-zoom=1
 ### 3D implementation (`scenes/arenas/arena_3_3d.gd`)
 
 - Camera: same frustum rig as arenas 0, 1 and 4, eye at the vanishing row 111 (the parallel wall-floor lines of the default frame meet there). Guides: 7 / 7 at 0.00 px, default frame.
-- Depth layers: side walls x = +-8.43 m from z = -28.7 to +39.5 (the lines of the original give x = -8.43 / -8.42 at both ends); back wall folds into a V from the wall ends to the apex z = -41; flat ceiling at y 12.4; floor at 0.5 m with the lava grate |x| < 6.2, z > -21.9 and the pale rim around it; three cylinders (r 0.6 / 0.8 / 0.6, base ring, capital) at (+-7.7, -28.7) and (0, -40.9); a dark ground outside the walls fills the lowest corners of wide frames.
+- Side walls x = ±8.43 m run from z = -28.7 to +39.5; the back V ends at z = -41. Ceiling y = 12.4, floor y = 0.5, grate |x| < 6.2 and z > -21.9. Pillars now stand at (±7.7, -28.4) and (0, -38.9) so their rings clear the V and side walls.
 - Colour: each surface reads a row table (hex numbers sampled from the in-game frame, `data/arenas/arena3_region_colours.json`) at the row the point has on the default frame, times procedural marble streaks, seams at the measured columns / heights, alcoves, and the dot lattice. The tables were corrected in a closed loop (3D frame vs 2D frame, same masks) so the rendered row means equal the measured ones; the horizontal ledges of the back wall live in the table only.
 - No original pixel is stored: shapes, shaders and hex numbers only.
 
-### Arena 3 measured colours (default frame 1280x800 unzoomed, no HUD, hex = region mean, fighters and shadows masked in both frames)
+### Arena 3 technical pass — prototype, awaiting owner approval
+
+- Matched rim, grate and wall vertices to remove T-junctions; removed hidden outside floor strips. Near-wall lighting now follows physical height instead of flattening into horizontal stripes. No change to camera or playfield; seven guides at 0.00 logical px.
+- Desktop Compatibility renderer: no magenta clear pixels detected before or after at 3840×1080/1, 2560×1080/0.72, 5760×1080/0.6 or in 48 sampled 2560×720 live DynCamera frames (synthetic targets centre → left → right → left). At 1.25 zoom the centre shaft moved 524 screen pixels between extremes versus about 606 for the nearer shafts; all returned to their first left positions.
+- Bare arena viewport at 1280×800 (no fighters or shadows), inclusive JSON regions versus stored `hex2d` means: 15/16 → 16/16 within 6/255, worst channel 4.43. Lowering the grate base G/B changed rows 173–182 from (+1.9, +9.1, +8.5) to (+1.9, −2.4, −3.0). This is not a fresh matched-mask or per-row comparison. Hazard timing and phone performance not tested.
+
+### Arena 3 historical measured colours before the technical pass (including JSON `hex3d` and exceptions)
 
 | region (logical rows) | 2D original | 3D | delta R/G/B |
 |---|---|---|---|
@@ -490,7 +496,7 @@ Still different from the original (honest list):
 - The lava dot lattice is regular (1.5 x 2.6 m, staggered); the original's dots vary in size and have a dark mesh pattern in between; near rows 195-199 our yellow dots are a row off.
 - Pillars are plain cylinders with a ring base and capital, the original has a flared foot and a rounder capital; their highlight is a measured horizontal profile, not a painted one.
 - Left and right walls share the geometry; the measured colours differ slightly per side (right wall +4 R on the top band, tables are separate), no other asymmetry was found (checked left / right separately).
-- Lateral extension is an invention (owner brief): the side walls, rim, ceiling and ground continue towards the camera.
+- Lateral extension is procedural: the side walls, rim, ceiling and grate continue towards the camera.
 
 ## Camera: the player's robot is never hidden (hard framing)
 
