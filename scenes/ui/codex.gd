@@ -36,6 +36,13 @@ var _touches: Dictionary = {}
 var _pinch_d: float = 0.0
 var _hits: Array = [] # [Rect2, Callable] rebuilt each draw
 var _px: Vector2i = Vector2i(640, 640)
+var _cards: Control # clipped child that paints the cards of the info panel
+var _lay: Dictionary = {} # {cards, rects, total, s, body} of the last draw
+var _scroll: float = 0.0 # drawn offset (eases to _scroll_to)
+var _scroll_to: float = 0.0
+var _scroll_key: String = ""
+var _scroll_touch: int = -1
+var _scroll_drag: bool = false
 
 
 func _ready() -> void:
@@ -48,6 +55,11 @@ func _ready() -> void:
 	stage = HarStage3D.new()
 	stage.spin = true
 	add_child(stage)
+	_cards = Control.new()
+	_cards.clip_contents = true
+	_cards.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_cards.draw.connect(_paint_cards)
+	add_child(_cards)
 	_set_category(0)
 	var tc: Node = get_node_or_null("/root/TouchOverlay") # this screen handles raw touch gestures itself
 	if tc != null:
@@ -129,7 +141,20 @@ func _process(delta: float) -> void:
 		view.hold(clampf(yd, -1.0, 1.0), clampf(pd, -1.0, 1.0), clampf(zd, -1.0, 1.0), delta)
 		view.step(delta)
 		stage.set_view(view.yaw, view.pitch, view.zoom, _px)
+	_scroll = lerpf(_scroll, _scroll_to, minf(1.0, delta * 18.0))
+	if absf(_scroll - _scroll_to) < 0.3:
+		_scroll = _scroll_to
 	queue_redraw()
+	_cards.queue_redraw()
+
+
+func _body_rect() -> Rect2:
+	return _lay.get("body", Rect2()) as Rect2
+
+
+func _scroll_by(dy: float) -> void:
+	var max_s: float = maxf(0.0, float(_lay.get("total", 0.0)) - _body_rect().size.y)
+	_scroll_to = clampf(_scroll_to + dy, 0.0, max_s)
 
 
 func _unhandled_input(_event: InputEvent) -> void:
@@ -146,17 +171,27 @@ func _gui_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.pressed:
 				_drag = (l.view as Rect2).has_point(mb.position) and not help_open
+				_scroll_drag = _body_rect().has_point(mb.position) and not help_open
 				if mb.double_click and _drag:
 					view.reset()
 				elif not _drag:
 					_click(mb.position)
 			else:
 				_drag = false
+				_scroll_drag = false
+		elif mb.pressed and _body_rect().has_point(mb.position) and not help_open:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_scroll_by(-56.0 * float(l.s))
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_scroll_by(56.0 * float(l.s))
 		elif mb.pressed and (l.view as Rect2).has_point(mb.position) and not help_open:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 				view.zoom_by(1.0)
 			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 				view.zoom_by(-1.0)
+	elif event is InputEventMouseMotion and _scroll_drag:
+		_scroll_by(-(event as InputEventMouseMotion).relative.y)
+		_scroll = _scroll_to
 	elif event is InputEventMouseMotion and _drag:
 		var mm: InputEventMouseMotion = event
 		view.drag(mm.relative.x, -mm.relative.y, maxf(get_process_delta_time(), 0.001))
@@ -166,6 +201,8 @@ func _gui_input(event: InputEvent) -> void:
 		var st: InputEventScreenTouch = event
 		if st.pressed:
 			_touches[st.index] = st.position
+			if _touches.size() == 1 and _body_rect().has_point(st.position) and not help_open:
+				_scroll_touch = st.index
 			_pinch_d = _touch_dist()
 			if _touches.size() == 1 and not (CodexLayout.compute(size).view as Rect2).has_point(st.position):
 				_click(st.position)
@@ -173,11 +210,16 @@ func _gui_input(event: InputEvent) -> void:
 				view.reset()
 		else:
 			_touches.erase(st.index)
+			if st.index == _scroll_touch:
+				_scroll_touch = -1
 			_pinch_d = _touch_dist()
 	elif event is InputEventScreenDrag and not help_open:
 		var sd: InputEventScreenDrag = event
 		_touches[sd.index] = sd.position
-		if _touches.size() == 2:
+		if sd.index == _scroll_touch:
+			_scroll_by(-sd.relative.y)
+			_scroll = _scroll_to
+		elif _touches.size() == 2:
 			var d: float = _touch_dist()
 			if _pinch_d > 1.0 and d > 1.0:
 				view.zoom_by(log(d / _pinch_d) / log(CodexView.ZOOM_STEP))
@@ -228,6 +270,8 @@ func _input(event: InputEvent) -> void:
 			JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER: _cycle(-1)
 			JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER: _cycle(1)
 			JOY_BUTTON_A: tab = (tab + 1) % TABS.size()
+			JOY_BUTTON_DPAD_UP: _scroll_by(-80.0 * float(_lay.get("s", 1.0)))
+			JOY_BUTTON_DPAD_DOWN: _scroll_by(80.0 * float(_lay.get("s", 1.0)))
 			JOY_BUTTON_Y: view.reset()
 			JOY_BUTTON_X: view.toggle_auto()
 			JOY_BUTTON_START: help_open = not help_open
@@ -268,10 +312,11 @@ func _draw() -> void:
 	if cat != 0:
 		_draw_locked(l, s, cats[cat], st)
 	else:
-		_draw_list(l.list, s)
+		if (l.list as Rect2).size.x > 0.0:
+			_draw_list(l.list, s)
 		_draw_view(l.view, s)
 		_draw_info(l.info, s)
-	HoloUi.hint_bar(self, size, s, HINTS)
+	HoloUi.hint_bar(self, size, minf(s, HoloUi.scale(size)), HINTS) # portrait: s grows with the width, the hint bar keeps its own scale
 	if help_open:
 		_draw_help(l.help, s)
 
@@ -322,13 +367,107 @@ func _draw_info(r: Rect2, s: float) -> void:
 	var tw: float = (r.size.x - 24 * s - 2 * 6 * s) / TABS.size()
 	for i: int in TABS.size():
 		_chip(Rect2(r.position.x + 12 * s + i * (tw + 6 * s), r.position.y + 20 * s, tw, 26 * s), TABS[i], s, i == tab, func() -> void: tab = i)
-	var body: Rect2 = Rect2(r.position.x + 16 * s, r.position.y + 60 * s, r.size.x - 32 * s, r.size.y - 76 * s)
-	var txt: String = ""
-	if tab == 0:
-		txt = CodexData.story_block(pg)
+	var body: Rect2 = Rect2(r.position.x + 12 * s, r.position.y + 58 * s, r.size.x - 24 * s, r.size.y - 70 * s)
+	var cw: float = body.size.x - 8.0 * s # room for the scrollbar
+	var cards: Array = CodexCards.build(pg, _raw_page(), CodexData.state(), tab)
+	var cols: int = CodexCards.columns_for(size, cw, s)
+	var hs: Array = cards.map(func(c: Dictionary) -> float: return CodexCards.card_height(c, (cw - CodexCards.GAP * s * (cols - 1)) / cols, s))
+	var pl: Dictionary = CodexCards.place(hs, cw, CodexCards.GAP * s, cols)
+	var key: String = "%d|%d|%d" % [view.index, tab, cat]
+	if key != _scroll_key:
+		_scroll_key = key
+		_scroll = 0.0
+		_scroll_to = 0.0
+	_lay = {"cards": cards, "rects": pl.rects, "total": pl.total, "s": s, "body": body, "cols": cols}
+	_scroll_by(0.0) # re-clamp after a resize
+	_cards.position = body.position
+	_cards.size = body.size
+	_cards.visible = not help_open
+
+
+## Child control paint: every card in its column, offset by the scroll, plus the scrollbar.
+func _paint_cards() -> void:
+	if _lay.is_empty() or cat != 0:
+		return
+	var s: float = float(_lay.s)
+	var ci: Control = _cards
+	var cards: Array = _lay.cards
+	for i: int in cards.size():
+		var r: Rect2 = (_lay.rects[i] as Rect2)
+		r.position.y -= _scroll
+		if r.end.y < 0.0 or r.position.y > ci.size.y:
+			continue
+		_paint_card(ci, cards[i], r, s)
+	var total: float = float(_lay.total)
+	if total > ci.size.y + 1.0:
+		var track: Rect2 = Rect2(ci.size.x - 3.0 * s, 0.0, 2.0 * s, ci.size.y)
+		ci.draw_rect(track, HoloUi.dim(HoloUi.GREEN, 0.12))
+		var th: float = maxf(track.size.y * ci.size.y / total, 24.0 * s)
+		var ty: float = (track.size.y - th) * _scroll / maxf(total - ci.size.y, 1.0)
+		ci.draw_rect(Rect2(track.position.x, ty, track.size.x, th), HoloUi.dim(HoloUi.GREEN, 0.8))
+
+
+func _paint_card(ci: CanvasItem, c: Dictionary, r: Rect2, s: float) -> void:
+	var locked: bool = String(c.status) == CodexCards.LOCKED
+	var col: Color = HoloUi.GREEN_DIM if locked else HoloUi.GREEN
+	HoloUi.panel(ci, r, s * 0.6, "", col, Color(0.0, 0.05, 0.03, 0.85))
+	var pad: float = CodexCards.pad(s)
+	var hh: float = CodexCards.head_h(s)
+	# status chip (right of the header bar)
+	var label: String = String(c.status)
+	var cpx: int = int(11 * s)
+	var lw: float = HoloUi.font().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, cpx).x
+	var gl: float = 14.0 * s if locked else 0.0
+	var chip: Rect2 = Rect2(r.end.x - pad - lw - gl - 14 * s, r.position.y + (hh - 20 * s) * 0.5 + 1 * s, lw + gl + 14 * s, 20 * s)
+	if locked:
+		MenuHud.glow_line(ci, MenuHud.cut_rect(chip, 4 * s), HoloUi.dim(col, 0.7), maxf(1.0, s))
+		var lx: float = chip.position.x + 7 * s
+		var ly: float = chip.position.y + 9 * s
+		ci.draw_rect(Rect2(lx, ly, 8 * s, 6 * s), col) # padlock body
+		ci.draw_arc(Vector2(lx + 4 * s, ly), 3 * s, PI, TAU, 8, col, maxf(1.0, 1.2 * s)) # shackle
+		HoloUi.text(ci, Vector2(lx + 12 * s, chip.position.y + 14 * s), label, cpx, col)
 	else:
-		txt = CodexData.stats_block(pg, _raw_page(), CodexData.state())
-	HoloUi.paragraph(self, body, txt, int(15 * s), HoloUi.GREEN)
+		ci.draw_colored_polygon(MenuHud.cut_rect(chip, 4 * s), HoloUi.GREEN)
+		HoloUi.text(ci, Vector2(chip.position.x + 7 * s, chip.position.y + 14 * s), label, cpx, HoloUi.TEXT_DARK)
+	HoloUi.text(ci, Vector2(r.position.x + pad, r.position.y + hh * 0.66), String(c.title), int(14 * s),
+			col if locked else HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, chip.position.x - r.position.x - pad - 8 * s)
+	var sy: float = r.position.y + hh
+	ci.draw_line(Vector2(r.position.x + pad, sy), Vector2(r.end.x - pad, sy), HoloUi.dim(col, 0.45), maxf(1.0, s))
+	var x: float = r.position.x + pad
+	var w: float = r.size.x - 2.0 * pad
+	var y: float = sy + pad
+	var px: int = int(CodexCards.BODY_PX * s)
+	var f: Font = HoloUi.font()
+	match String(c.kind):
+		"text":
+			for line: String in TextFit.wrap_lines(f, String(c.body), px, w):
+				ci.draw_string(f, Vector2(x, y + px), line, HORIZONTAL_ALIGNMENT_LEFT, w, px, HoloUi.GREEN)
+				y += px * CodexCards.LINE_H
+		"stats":
+			for row: Dictionary in c.rows:
+				var rh: float = CodexCards.row_h(row, s)
+				var rpx: int = int(14 * s)
+				if bool(row.section):
+					HoloUi.text(ci, Vector2(x, y + 15 * s), String(row.label), int(12 * s), HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, w)
+				elif float(row.num) >= 0.0:
+					HoloUi.text(ci, Vector2(x, y + 15 * s), String(row.label), rpx, HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, w * 0.6)
+					HoloUi.text(ci, Vector2(x, y + 15 * s), String(row.value), rpx, HoloUi.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, w)
+					HoloUi.bar(ci, Rect2(x, y + 19 * s, w, 7 * s), float(row.num), maxf(CodexCards.STAT_MAX, float(row.num)), HoloUi.GREEN, 20)
+				elif String(row.value) != "":
+					HoloUi.text(ci, Vector2(x, y + 15 * s), String(row.label), rpx, HoloUi.GREEN_DIM, HORIZONTAL_ALIGNMENT_LEFT, w * 0.4)
+					HoloUi.text(ci, Vector2(x + w * 0.4, y + 15 * s), String(row.value), rpx, HoloUi.GREEN, HORIZONTAL_ALIGNMENT_RIGHT, w * 0.6)
+				else:
+					HoloUi.text(ci, Vector2(x + 8 * s, y + 15 * s), String(row.label), rpx, HoloUi.GREEN, HORIZONTAL_ALIGNMENT_LEFT, w - 8 * s)
+				y += rh
+		_:
+			for k: int in 2: # redacted look: two rows of short dashes
+				var bw: float = w * (1.0 if k == 0 else 0.62)
+				var dx: float = 0.0
+				while dx < bw:
+					ci.draw_rect(Rect2(x + dx, y + 5 * s, minf(12 * s, bw - dx), 4 * s), HoloUi.dim(col, 0.3))
+					dx += 17.0 * s
+				y += 14.0 * s
+			HoloUi.text(ci, Vector2(x, y + 8 * s + 11 * s), "> " + String(c.hint), int(13 * s), HoloUi.dim(HoloUi.AMBER, 0.75), HORIZONTAL_ALIGNMENT_LEFT, w)
 
 
 func _draw_help(r: Rect2, s: float) -> void:

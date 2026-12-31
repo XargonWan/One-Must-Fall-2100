@@ -183,3 +183,36 @@ func test_gargoyle_and_nova_are_mkii() -> void:
 		if String(p.id) == "nova":
 			var s: String = String(CodexData.robot_page(p).story)
 			assert_true(s.contains("MKII") and s.contains("re-adapted"), "nova MKII")
+
+
+func test_cards_layout_columns_and_no_overlap() -> void:
+	var pg: Dictionary = CodexData.robot_page(_robots()[0])
+	var raw: Dictionary = _robots()[0]
+	var st: Dictionary = {"pilots_met": [], "events": []}
+	assert_eq(CodexCards.build(pg, raw, st, 0).size(), 2, "story + description cards")
+	var cards: Array = CodexCards.build(pg, raw, st, 1)
+	assert_true(cards.size() >= 2 and String(cards[0].kind) == "stats", "stats card first, then details")
+	for c: Dictionary in cards.slice(1):
+		assert_eq(String(c.status), CodexCards.LOCKED, "details locked at start: %s" % c.id)
+		assert_true(String(c.hint) != "", "locked card has a hint line")
+	assert_eq(CodexCards.hint_of_rule({"when": {"event": "tournament_won", "har": "jaguar"}}), "WIN A TOURNAMENT WITH THIS HAR", "rule hint")
+	assert_eq(CodexCards.parse_row("POWER: 7").num, 7.0, "numeric row gets a bar")
+	assert_true(float(CodexCards.parse_row("Jaguar Leap").num) < 0.0, "move rows have no bar")
+	for sz: Vector2 in SIZES + [Vector2(720, 1280), Vector2(1280, 720), Vector2(2400, 1080)]:
+		var l: Dictionary = CodexLayout.compute(sz)
+		var s: float = l.s
+		var inner: float = (l.info as Rect2).size.x - 32.0 * s
+		var cols: int = CodexCards.columns_for(sz, inner, s)
+		assert_eq(cols, 2 if (sz.x / sz.y >= 1.6 and (inner - CodexCards.GAP * s) * 0.5 >= CodexCards.MIN_COL_W * s) else 1, "columns at %s" % sz)
+		if sz.x / sz.y >= 1.6:
+			assert_eq(cols, 2, "two columns at aspect >= 1.6 (%s)" % sz)
+		if sz.x / sz.y < 1.2:
+			assert_eq(cols, 1, "one column on narrow/portrait (%s)" % sz)
+		var hs: Array = cards.map(func(c: Dictionary) -> float: return CodexCards.card_height(c, (inner - CodexCards.GAP * s * (cols - 1)) / cols, s))
+		var pl: Dictionary = CodexCards.place(hs, inner, CodexCards.GAP * s, cols)
+		var rs: Array = pl.rects
+		for i: int in rs.size():
+			assert_true(Rect2(0, 0, inner + 0.01, 1e6).encloses(rs[i]), "card %d inside the panel width at %s" % [i, sz])
+			for j: int in range(i + 1, rs.size()):
+				assert_true(not (rs[i] as Rect2).intersects(rs[j]), "cards %d/%d do not overlap at %s" % [i, j, sz])
+	assert_true((CodexLayout.compute(Vector2(720, 1280)).info as Rect2).size.x > 600.0, "portrait info panel is full width")
