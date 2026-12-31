@@ -187,7 +187,7 @@ def _almond(side, cy, cz, ch):
 
 # sunglass lenses (owner): two big dark rounded oval lenses side by side on the FRONT face, slightly wrap-around
 def _lens(grow=1.0, back=0.0, ch=NAVY):
-    cy, cz, hy, hz = -4.9, FTH(7.0), 3.9 * grow, 2.5 * grow
+    cy, cz, hy, hz = -4.9, FTH(9.0), 3.9 * grow, 2.5 * grow
     xs = [(-0.8 - back, 1.0), (0.3 - back, 1.0), (0.9 - back, 0.9), (1.2 - back, 0.7)]
     out = []
     for dx, sc in xs:
@@ -207,9 +207,8 @@ def _lens(grow=1.0, back=0.0, ch=NAVY):
     return _o(out, F, [ch] * len(F))
 
 
-# lens = very dark navy, pale steel rim (slightly larger, set 0.35 behind) so the oval reads from the front
+# lens = very dark navy only (owner: rims deleted, lenses moved down 2 rows)
 add("eye0", "head", _lens(), both=True)
-add("eye_rim", "head", _lens(1.14, 0.35, STEEL), both=True)
 # mouth (owner): dark block (chin) with two big flat rounded RABBIT BUCK TEETH side by side; no white circles
 for _sg in (-1, 1):
     _zc = FTH(11.3)
