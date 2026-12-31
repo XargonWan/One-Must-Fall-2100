@@ -34,6 +34,10 @@ At 16:1, 44 ms, the right hand reaches +3.26 while the lowest sole is −26.47. 
 - Both directions: back vs punch and down-back vs down+punch entered 5:0 and 6:0 only (`Har.block` substitutes A1). Separately, connecting 34 naturally reached 40 at step 105 in both slots. The JN30 input at 28 was rejected both ways: constraint 24640 includes both Fire/Ice bits, unavailable in Versus (`Har.is_move_chain_allowed`, upstream har.c:2234). Therefore 30 and its BJ50 transition remain **unplayed**, not passes. Objects and null intervals are not sole-contact samples.
 - Local `~/.hermes/cache/scratch/electra_storm_review.png`: static AF channels | rig R | rig L | mask difference, same pivot and scale, no FX. 28:4 leg angles and 28:7/9/10 raised arm and bent knee still differ. No pose edits or original-game frame-timing comparison.
 
+## Rendered storm check — ef1ce8e
+
+Replayed the controller sequences above in both slots using Godot 4.7.1 Compatibility, `versus_proto._update_3d`, 1280×800 HarView3D viewport, particle quality 2. Local `~/.hermes/cache/scratch/electra_storm_live.png`: fight layer then isolated effect per side. Isolation is an extra render without advancing MatchSim; for 29 it leaves **all** storm emitters visible, including any fading ones. At steps 221 and 252 both sides show lightning; at 224 and 258 all four isolated captures have max alpha 0. Orange victim effects in the fight layer are separate. Pyros vs Electra shows victim blast 57 at steps 256/257 (P1/P2 attacking) and nested storm 58 at 261/262. No additional rendering defect confirmed. This is a fixed-step layer check, not an arena composite or original-game timing comparison.
+
 ## FX and fallback (earlier pass)
 
 - Exercised `HarFx.update_list` with all 11 body mappings across 164 key/facing cases. Two hand emitters on 1, 22, 23, 28, 30 and four discharge emitters on 48 at key zero on each side. This checks instantiation, not arc timing.
