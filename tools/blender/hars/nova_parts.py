@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import NAVY, P, RED, S, STEEL, T, VIOLET, adder, rect  # noqa: E402
+from sculpt_clean import NAVY, P, RED, S, STEEL, T, VIOLET, W, adder, rect  # noqa: E402
 from sculpt_clean import loft as _loft  # noqa: E402
 from sculpt_paint import ering, paint, ploft  # noqa: E402
 
@@ -186,9 +186,9 @@ def _almond(side, cy, cz, ch):
 
 
 # sunglass lenses (owner): two big dark rounded oval lenses side by side on the FRONT face, slightly wrap-around
-def _lens():
-    cy, cz, hy, hz = -4.9, FTH(7.0), 3.9, 2.5
-    xs = [(-0.8, 1.0), (0.3, 1.0), (0.9, 0.9), (1.2, 0.7)]
+def _lens(grow=1.0, back=0.0, ch=NAVY):
+    cy, cz, hy, hz = -4.9, FTH(7.0), 3.9 * grow, 2.5 * grow
+    xs = [(-0.8 - back, 1.0), (0.3 - back, 1.0), (0.9 - back, 0.9), (1.2 - back, 0.7)]
     out = []
     for dx, sc in xs:
         for j in range(16):
@@ -204,15 +204,17 @@ def _lens():
     F.append([15 - j for j in range(16)])
     F.append([(len(xs) - 1) * 16 + j for j in range(16)])
     from sculpt_clean import _orient as _o
-    return _o(out, F, [NAVY] * len(F))
+    return _o(out, F, [ch] * len(F))
 
 
+# lens = very dark navy, pale steel rim (slightly larger, set 0.35 behind) so the oval reads from the front
 add("eye0", "head", _lens(), both=True)
+add("eye_rim", "head", _lens(1.14, 0.35, STEEL), both=True)
 # mouth (owner): dark block (chin) with two big flat rounded RABBIT BUCK TEETH side by side; no white circles
 for _sg in (-1, 1):
     _zc = FTH(11.3)
     add("tooth_r" if _sg < 0 else "tooth_l", "head", ploft("x", [
-        (8.0, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0)), (9.4, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0))], NAVY))
+        (8.0, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0)), (9.4, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0))], W))
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
@@ -288,21 +290,26 @@ def _ax_part(secs, ch, O, a):
     return out, F, C
 
 
-_TUBE_D = (0.55, -0.83, 0.0)
-_TUBE_L, _TUBE_R = 8.0, 4.6
-_TUBE_O = (4.0 - 0.55 * _TUBE_L, -12.0 + 0.83 * _TUBE_L, _pz)  # back end of the tube
-add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, 3.5), (_TUBE_L - 2.0, 3.5), (_TUBE_L - 2.0, 0.05)],
+_TUBE_D = (0.45, -0.72, 0.42)  # forward-out and tilted up so the open end faces the camera
+_TUBE_L, _TUBE_R = 12.0, 8.7  # scale round: diameter x1.9, length x1.5
+_TUBE_WALL = 0.25 * _TUBE_R
+_TUBE_IN = _TUBE_R - _TUBE_WALL
+_TUBE_O = (-1.5, -11.0, _pz - 7.5)  # back end of the tube
+add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _TUBE_IN), (_TUBE_L - 3.0, _TUBE_IN), (_TUBE_L - 3.0, 0.05)],
                                 NAVY, _TUBE_O, _TUBE_D), both=True)
-add("ant_lens", "head", _ax_part([(_TUBE_L - 2.3, 3.5), (_TUBE_L - 1.9, 3.5), (_TUBE_L - 1.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
-_CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.0, _pz + 3.0)
-add("ant_cone", "head", _ax_part([(-1.5, 1.7), (0.0, 1.6), (23.0, 0.05)], NAVY, _CO, (-0.40, -0.85, 0.35)), both=True)
+add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
+_CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.5, _TUBE_O[2] + 0.35 * _TUBE_R)
+add("ant_cone", "head", _ax_part([(-1.5, 0.4 * _TUBE_R), (0.0, 0.4 * _TUBE_R), (27.0, 0.05)], NAVY, _CO, (-0.40, -0.85, 0.35)), both=True)
 # glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
 # sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
 # surface 0.4 above it (base end sunk 0.6 into the dome)
+FIN_L, FIN_W = 2.0 * 0.95 * DR * 0.78, 1.8 * 0.42 * DR  # x2 in width; length x2 clamped to the oval chord
+
+
 def _leaf():
     from sculpt_clean import _orient as _o
-    L, W, TH = 0.95 * DR, 0.42 * DR, 0.8
-    bx, by = DCX - 7.0, -7.5
+    L, W, TH = FIN_L, FIN_W, 0.8
+    bx, by = DCX - 6.5, -10.0
     ty = -0.05 * DR
     dy = ty - by
     dx = math.sqrt(L * L - dy * dy)
@@ -319,6 +326,9 @@ def _leaf():
             u = -1 + 2 * j / (NC - 1)
             x = bx + ux * L * t + nx_ * w * u
             y = by + uy * L * t + ny_ * w * u
+            _k = math.hypot((x - DCX) / DAX, y / DR)
+            if _k > 0.96:  # clamp onto the oval
+                x, y = DCX + (x - DCX) * 0.96 / _k, y * 0.96 / _k
             z = _dome_h(x, y) + off + 0.25 * u * u
             rowt.append((x, y, z + TH))
             rowb.append((x, y, z))
