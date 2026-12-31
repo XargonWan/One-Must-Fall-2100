@@ -66,6 +66,7 @@ func _initialize() -> void:
 		elif a.begins_with("--tag="):
 			tag = a.substr(6)
 		elif a.begins_with("--colors="):
+			colors = []  # replace the default list, do not append to it
 			for c: String in a.substr(9).split(","):
 				colors.append(int(c))
 	var pal: PackedColorArray = PackedColorArray()

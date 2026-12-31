@@ -110,3 +110,12 @@ IoU unchanged (0.861 mean); har_connectivity pyros 0/0/0/0.13 (unchanged); unit 
 Review sheet (sprite | before | after): by eye the tongues are pointed and swept with a visible lighter core and darker
 edge, but the shade steps are only ~2-3 ramp bands so at game scale the two-tone reads subtly; the lead tongue on the
 robe can look large. Not tested: in-game at 1x.
+
+## Paint-channel audit (arms/hands/rod caps): no swap found
+Per-part sprite channel vote (turntable views 0/3/5/10, har_chan_metric by-part buffer): upper-arm rods S 91-93%, lower
+rods S 98%, nozzle caps P 89-99%, cuffs P 88-99%, all nine fingers P 64-100%. These are exactly the channels
+`pyros_parts.py` uses, so no part channel was changed (mismatch stays 27.2%, IoU 0.861). The red-shaft/teal-hand look
+comes from the palette: sprite S = game SECONDARY, P = game TERTIARY; with the default palette (blue/red/teal) secondary
+is red and tertiary teal, while the sprite's own palette has secondary cream and tertiary red. Real remaining mismatch:
+the body flames are sprite P (game tertiary: robe 50% P, chest 27% P) but the flame decal is recoloured by the PRIMARY
+ramp (lighter shade of the body colour), so they never take the tertiary colour. Not changed (shader/texture change).
