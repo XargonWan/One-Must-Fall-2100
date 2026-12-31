@@ -94,8 +94,13 @@ void fragment() {
 	vec3 c;
 	float f = 1.0;
 	if (ARMODE == 0) { // night sky: dark navy with wavy lighter streaks
-		c = tone(clamp(row, 0.0, 126.0), clamp(col, 0.0, 319.0));
 		float w = fbm(vec2(wpos.x * 0.07 + 0.3 * sin(wpos.y * 0.4), wpos.y * 0.45));
+		// Bend long streaks outside the measured frame instead of extruding
+		// each boundary pixel across the entire ultrawide sky.
+		float wing = smoothstep(150.0, 340.0, abs(col - 160.0));
+		float offset = wing * (w - 0.5) * 14.0;
+		c = tone(clamp(row + offset, 0.0, 126.0), col);
+
 		f = 1.0 + (w - 0.5) * 0.5;
 	} else { // floor: grey-blue tiles, dark joints parallel to the corridor
 		c = tone(clamp(row, 122.0, 199.0), clamp(col, 0.0, 319.0));
@@ -124,6 +129,9 @@ void fragment() {
 	float d = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	vec3 c = mix(edge, core, smoothstep(0.12, 0.9, d));
 	float k = 1.0 - 0.13 * clamp(-wpos.z / 41.0, 0.0, 1.0);
+	// The right scaffold is less illuminated. Keep the falloff in world
+	// space so a camera pan never sweeps a shadow over the steel.
+	k *= 1.0 - 0.16 * smoothstep(6.0, 9.0, wpos.x);
 	ALBEDO = clamp(c * gain * k, 0.0, 1.0);
 }
 """

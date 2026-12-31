@@ -168,7 +168,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 | 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
 | 0  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides 0.00 px, nine region means within 3/255 per channel. See Arena 0 below. |
 | 1  | **prototype: measured colours, awaiting owner approval.** Tunnel coverage pass: 7 guides 0.00 px; 9 fighter-free regions within 6/255 (worst 4.44). See Arena 1 below. |
-| 2  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_2_3d.tscn/.gd`; 12 of 13 region means within 6/255 per channel (worst 5.9), one listed exception (right edge, worst 7.4), table `data/arenas/arena2_region_colours.json`, element list + differences in "Arena 2" below. 7 guides 0.00 px. |
+| 2  | **Prototype: two technical passes, awaiting owner approval.** Seven guides 0.00 px. All 13 arena-only means within 6/255 of stored targets. Ambient playback unverified; see Arena 2. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
@@ -397,7 +397,16 @@ All rows/columns are logical px of the UNZOOMED default frame (`--arena3d-zoom=1
 - Colour: sky and floor read hex row tables (3 column bands each: left / centre / right, plus the right edge cols 295-319 for the sky) at the row the point has on the default frame (`data/arenas/arena2_region_colours.json`), times procedural streaks (sky) and joint lines (floor, 3 m spacing parallel to the corridor); props use a dark-edge / bright-core shading with the measured pole, rope and steel colours. The tables were corrected in a closed loop (3D frame vs 2D frame, same masks) so the rendered band means equal the measured ones.
 - No original pixel is stored: shapes, shaders and hex numbers only.
 
-### Arena 2 measured colours (default frame 1280x800 unzoomed, no HUD, hex = region mean, fighters masked by rectangles in both frames)
+### Arena 2 technical passes
+
+1. Rope segments share end rings. Steel has flat normals and capped ends, the rail returns to the front posts instead of floating behind them, and pole shafts no longer duplicate the corner posts or extend inside the flares.
+2. The right scaffold dims with world x, independent of pan. Outer sky streaks bend with procedural noise instead of extending each colour band straight across the wings. Camera, floor and simulation unchanged.
+
+Desktop Compatibility renderer: seven guide offsets 0.00 logical px at 1280×800. No exposed magenta clear colour at 3840×1080/1, 2560×1080/.72, 5760×1080/.6 or across 48 samples at 2560×720. Synthetic feet drove live DynCamera centre → left → right → left; near posts moved faster than the rear beam and the two settled left captures at 1.25 were identical. Not a match or a phone test.
+
+Bare 1280×800 viewport (no fighters or shadows), inclusive regions below versus `arena2_region_colours.json` hex2d: 12/13 → 13/13 within 6/255, worst 5.89 on left edge. Right edge RGB delta (+5.9,+6.1,+7.1) → (+5.0,+4.7,+4.9). Not a new matched-mask or per-row test. Three stationary samples six frames apart were identical: no procedural animation. No BK lightning, glow or hazard trigger verified; `MatchSim` has no arena hazard scheduler. The sprite inventory describes source data, not verified playback.
+
+### Arena 2 historical measured colours before these passes (including JSON hex3d and exception)
 
 | region (logical rows, columns) | 2D original | 3D | delta R/G/B |
 |---|---|---|---|
