@@ -1,3 +1,6 @@
+> **NOTE (owner): the END1.BK ending close-up (`reference/local/hd/nova/ending/*`) is NOT Nova (another pilot/HAR). Do not use it.**
+> The only HD head reference is `reference/local/hd/nova/wiki/NovaHead.png`. Parts derived from the ending (`brow`, `neck_rib`, `visor0/1`) were removed (head step 5).
+
 # Nova: rebuilt to match the sprites (owner method, Jaguar quality bar)
 
 Model: `tools/blender/hars/nova_parts.py` (built from scratch in main; cylinders, superellipse lofts, a bow-tie
@@ -574,3 +577,11 @@ Added on `head` (names/bones/channels of existing parts kept): `pod` + `pod_lens
 Render: `har_topdown.gd` needs `WAYLAND_DISPLAY=wayland-1` and a `godot --headless --import` after rebuilding the glb (stale import showed the old model); it does draw the pilot palette (blue/teal), not grey. Sheet `~/.hermes/cache/scratch/review/nova_head3_front.png`.
 Measured: turntable IoU .829/.787/.784/.820 -> .821/.789/.778/.818 (views 0/3/5/10, max drop .006); head band rows 0-14 IoU .635/.711/.850/.705 -> .606/.723/.809/.698 (accepted cost). Connectivity nova (0,0,0). Unit tests 379, 0 failures. Pose strips 11/42/1: head parts move with the head, nothing detaches.
 Honest read: the top view is clearly closer to the wiki (pods, leaf fins, back spikes present); the front is only marginally closer (still palette blue/teal, not black; red eye slits remain visibly ribbed; the wide shoulder plate hides the lower head). Open: black face colouring (paint), notched side blocks of the ending, pods are axis-aligned (not tilted forward).
+
+## Head step 5: wiki-only head (ending crop dropped)
+
+Removed `brow`, `neck_rib`, `visor0/1` (all from the ending close-up). Head dome now 10-sided (faceted). `petal`: two large crescent fins over the dome (tip forward-up, 4.2 px high, leaning out), channel P. `pod`: 4.6 px radius cylinders, y 4..15.6 (length ~ dome width), axis tilted ~12 deg forward-down, channel BORE (fixed dark, same for every scheme) with `pod_lens` STEEL (fixed light disc) and the gold `ear` cap. `hspike`: thin BORE spikes from behind the pods, 21 px long, sweeping out/back.
+Fixed colour: the game has no fixed-RED channel (fixed ones: W white, STEEL light grey, BORE/black dark). The wiki fins are red because that HAR's fixed paint is red; here they stay P (they follow the pilot palette, the sprite fins are P too). A real fixed red would need a new channel in `har_recolor.gdshader` (not done).
+Render: `har_topdown.gd --move=rest --frame=0 --frontfov=22 --fronty=4.1 --frontdist=6 --topfov=14 --topy=3.5 --toppitch=80 --topyaw=-60`; sheet `~/.hermes/cache/scratch/review/nova_head4_r4.png` (wiki | our top | our front). Remaining differences: pods near-black (BORE) not navy, fins teal (palette) not red, our dome smaller relative to the pods and the shoulder plate hides the pods' lower half in the front view; wiki dome is a smooth steel-violet shell.
+Measured (parts_overlay, views 0/3/5/10): IoU .821/.789/.778/.818 -> .811/.792/.781/.812. Connectivity nova (0,0,0, worst 0.13). Unit tests 379, 0 failures. Pose strips m11/m42/m1: head parts follow the head, nothing detaches.
+Shoulder plate: model plate hw 28.6 px (row 12.6 top edge), same as the sprite's shoulder line (rows 14-16, width 86..223 of the 320 frame = hw ~28 at the arms); it reads wider in front renders because it is a flat prism seen head-on. No change made.
