@@ -100,15 +100,16 @@ def yl(secs, ch, z, x=0.5, n=12, p=2.0):
 # ---------------------------------------------------------------- head: round helmet rows 2-12 (hw 7-8), crest on
 # top (rows 2-3 cols 67-74), red face + gold ear lenses painted; V horns from the helmet sides up-out to the tips
 # at row 0 cols 56 / 84
-_HEAD = [  # narrower than the first pass: sprite helmet T+S rows 4-9 is cols 18-29 (hw ~6-7.5), horns carry the width
+_HEAD = [  # redrawn (head step 3): sprite dome is narrow on top (rows 3-4 hw ~4.5, 11 px at row 5, 18 px at rows 9-10), no crest blob
     (FT(12.0), 4.6, -6.8, 6.0, 2.4),
-    (FB(9.0), 6.2, -8.4, 8.0, 2.4),
-    (FB(5.5), 6.8, -9.4, 9.8, 2.4),
-    (FT(3.0), 6.2, -8.8, 11.0, 2.4),
-    (FT(0.9), 3.2, -5.4, 8.0, 2.4),
+    (FT(10.0), 6.0, -8.0, 8.2, 2.4),
+    (FT(8.0), 6.2, -8.4, 7.8, 2.4),
+    (FT(6.0), 5.8, -8.2, 6.0, 2.2),
+    (FT(4.2), 4.8, -6.8, 5.0, 2.2),
+    (FT(2.9), 3.0, -4.6, 3.4, 2.2),
 ]
 add("head", "head", zl(_HEAD, T))
-add("crest", "head", zl([(FT(2.0), 4.0, -4.6, 4.4, 3.0), (FT(0.2), 2.8, -3.6, 3.4, 3.0)], T, n=8))
+add("crest", "head", zl([(FT(3.6), 0.2, -4.6, 2.2, 3.0), (FT(2.4), -1.8, -4.4, 1.6, 3.0), (FT(1.2), -2.8, -4.0, 1.0, 3.0)], T, n=8))
 
 
 def _head_x(y, z):
@@ -123,7 +124,7 @@ def _head_x(y, z):
 
 
 # horns: flat swept blades (sprite view 0: tip row 0 col 56/84, base on the helmet sides rows 6-9), rooted in the helmet
-_hp = [(-14.4, FT(-0.6)), (-12.6, FT(0.6)), (-5.4, FT(9.6)), (-4.4, FT(8.4)), (-8.2, FT(3.4))]
+_hp = [(-13.4, FT(0.8)), (-12.3, FT(0.8)), (-6.0, FT(8.0)), (-5.6, FT(9.8)), (-10.4, FT(9.8))]
 # x thickness 3.0 -> 4.0 px (side view rows 0-6: sprite 27 horn px vs model 14)
 add("horn", "head", ploft("x", [(-3.1, [(y * 0.97, z) for y, z in _hp]), (-2.5, _hp), (-0.2, _hp),
                                  (0.9, [(y * 0.97, z) for y, z in _hp])], T), both=True)
@@ -207,8 +208,17 @@ add("spike", "chest", ploft("x", [(-4.5, _ring(-6.0, FR(26.0), 2.2)), (-5.9, _ri
 # upper edge sweeping to col 57 at the helmet side (row 12). Thin plate (x +-1.0, bevelled rim), mirrored.
 # thickened to the sprite's fuller fan (R2: sprite 992 px vs model 683 in the bay head region, turntable fin P area
 # 90 % view 0 / 48 % view 3): lower edge 0.3-0.6 px down, upper edge 0.3 px up at the inner end, plate 2.2 px thick in x
-_fp = [(YL(22.5), FT(2.4)), (YL(57.0), FT(11.4) + 0.3), (YL(57.0), FB(12.8) - 0.3), (YL(40.0), FB(8.4) - 0.6),
-       (YL(24.5), FB(4.4) - 0.3)]
+# redrawn (head step 3, sprite view 0 P mask cols 110-143 rows 4-14): a flat swept plate, blunt tip 4 rows high at col 110,
+# straight inner-top edge down to the helmet side (col 143, row 12.6) and a lower edge that runs to the root at row 14.6;
+# both long edges bow slightly outward (curved fin, wiki NovaHead), 9 samples each
+def _bow(p0, p1, k, n=8):
+    (y0, z0), (y1, z1) = p0, p1
+    return [(y0 + (y1 - y0) * i / n, z0 + (z1 - z0) * i / n + k * math.sin(math.pi * i / n)) for i in range(n + 1)]
+
+
+_fp = (_bow((YL(23.8), FT(4.0)), (YL(57.0), FT(12.6)), 0.7)
+       + [(YL(57.0), FT(14.6))]
+       + _bow((YL(41.0), FT(14.6)), (YL(23.8), FT(8.0)), -0.6)[:-1])
 _fc = (sum(p[0] for p in _fp) / len(_fp), sum(p[1] for p in _fp) / len(_fp))
 
 

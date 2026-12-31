@@ -52,9 +52,9 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1329,
-    "secondary": 327,
-    "primary": 98
+    "tertiary": 1113,
+    "primary": 91,
+    "secondary": 324
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 5001,
-    "secondary": 1201,
-    "primary": 1717
+    "tertiary": 4991,
+    "secondary": 1206,
+    "primary": 1742
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,8 +118,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1899,
-    "secondary": 226,
+    "tertiary": 1891,
+    "secondary": 234,
     "primary": 599
    },
    "material": "nova_arm_r_paint",
@@ -166,9 +166,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1892,
-    "secondary": 234,
-    "primary": 598
+    "tertiary": 1883,
+    "secondary": 244,
+    "primary": 597
    },
    "material": "nova_arm_l_paint",
    "stats": {}
@@ -226,25 +226,25 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 756
+   "faces": 522
   },
   "2": {
    "name": "crest",
    "bone": "head",
    "component": "head",
-   "faces": 58
+   "faces": 74
   },
   "3": {
    "name": "horn_r",
    "bone": "head",
    "component": "head",
-   "faces": 110
+   "faces": 106
   },
   "4": {
    "name": "horn_l",
    "bone": "head",
    "component": "head",
-   "faces": 110
+   "faces": 106
   },
   "5": {
    "name": "eye0_r",
@@ -448,13 +448,13 @@
    "name": "fin_r",
    "bone": "x_nova_fin_r",
    "component": "torso",
-   "faces": 662
+   "faces": 672
   },
   "39": {
    "name": "fin_l",
    "bone": "x_nova_fin_l",
    "component": "torso",
-   "faces": 662
+   "faces": 672
   },
   "40": {
    "name": "chest_plate",
