@@ -147,14 +147,28 @@ _hp = [(-13.4, FTH(0.8)), (-12.3, FTH(0.8)), (-6.0, FTH(8.0)), (-5.6, FTH(9.8)),
 # EYES: sprite view 0 shows two slanted RED (S) slits, outer top row 4 (cols 18-19 / 26-28) to inner bottom row 8-9
 # (cols 20-22 / 25-26), a V converging down on the T nose ridge; no glow/colour difference in the sprite, so plain S.
 # Built as a chain of small lenses sitting on the helmet surface (follow its curvature).
-for _i in range(9):
-    _u = _i / 8.0
-    _y, _z = -(4.8 - 3.2 * _u), FRH(4.4 + 4.2 * _u)
-    _xs = _head_x(_y, _z)
-    _r = 0.95 - 0.2 * _u  # head step 4: subtle flush slits (the HD refs show no ribbed eye chains)
-    add(f"eye{_i}", "head", ploft("x", [
-        (_xs - 0.9, ering(_y, _z, _r, 0.8, 8)), (_xs - 0.25, ering(_y, _z, _r, 0.8, 8)),
-        (_xs + 0.1, ering(_y, _z, _r * 0.95, 0.8, 8))], NAVY), both=True)
+def _almond(side, cy, cz, ch):
+    """one almond lens (spindle, flattened in depth) slanted down towards the nose, centred at (cy, cz) on the front."""
+    import numpy as np
+    ang = math.radians(32.0)
+    a = np.array([0.0, math.cos(ang), -math.sin(ang)])
+    xs = _head_x(cy, cz)
+    O = np.array([xs - 0.5, cy, cz]) - a * 3.2
+    u = np.array([1.0, 0.0, 0.0])
+    v = np.cross(u, a)
+    secs = [(0.0, 0.05), (1.2, 1.0), (3.2, 1.35), (5.2, 1.0), (6.4, 0.05)]
+    V, F, C = ploft("y", [(t, ering(0.0, 0.0, r, r, 16, 2.2)) for t, r in secs], ch)
+    out = [(O + x * 0.4 * u + t * a + z * v).tolist() for x, t, z in V]
+    return out, F, C
+
+
+add("eye0", "head", _almond(1, -3.9, FRH(6.4), NAVY), both=True)
+# front mask (ending close-up / buck teeth): two joined rounded plates side by side at the front-bottom of the helmet
+for _sg in (-1, 1):
+    _zc = FTH(11.5)
+    add("tooth_r" if _sg < 0 else "tooth_l", "head", ploft("x", [
+        (8.3, ering(_sg * 2.0, _zc, 1.3, 1.5, 12)), (8.9, ering(_sg * 2.0, _zc, 2.2, 2.6, 12)),
+        (9.6, ering(_sg * 2.0, _zc, 2.0, 2.4, 12))], STEEL))
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
