@@ -296,3 +296,8 @@ block in front and two round eye spheres; shoulder studs are flat wide discs (`d
 at the shoulders/elbows; colour/size not clearly wrong). Flank stud columns and a bigger egg not done (T4: larger head lowered IoU).
 
 - Round 1: head rings scaled 1.2x wide (front 1.1x); flank studs now 4 rows x 2 columns (x +-1.9, pitch 3.5) per side as in the HD side view. Connectivity 0/0/0. Not measured: same-camera sheets, IoU, unit suite.
+
+## Head and studs round 2 (verification)
+Round 1 verified: unit suite 399/0 failures; connectivity 0 floating/0 rest gaps/0 bad states. Same-camera sheet showed the 1.2x head too big
+vs torso (head/collar ~0.35 vs HD 0.27), so the egg is back to ~1.0x (0.97/1.04 front/back). Turntable IoU views 0/3/5/10/12 (before a529898 .844/.835/.855/.819/.841):
+round 1 .837/.828/.840/.817/.842 -> round 2 .844/.830/.847/.820/.845. Open: collar narrower than HD (~0.74x), head sits lower, black face not visible in 3/4, flank columns still dense.

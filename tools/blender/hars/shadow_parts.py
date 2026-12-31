@@ -193,7 +193,7 @@ def egg_ring(row, w, fr, bk):
 
 # egg-shaped smooth dome: widest near the top, tapering to a rounded point at the chin end
 _EGG = [(0.0, 0.8), (0.6, 3.0), (1.6, 5.0), (3.2, 6.4), (5.0, 6.7), (7.0, 6.0), (9.0, 4.7), (10.8, 3.2), (12.2, 1.7), (12.9, 0.7)]
-add("head", "head", solid([egg_ring(r, w * 1.2, w * 1.1, w * 1.2) for r, w in _EGG], T))
+add("head", "head", solid([egg_ring(r, w * 1.0, w * 0.97, w * 1.04) for r, w in _EGG], T))
 # black face block in front of the dome with two round pale eyes
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
                            for row, front, back, width in [(4.5, 7.4, 3.0, 3.4), (6.0, 8.0, 3.0, 4.0),
