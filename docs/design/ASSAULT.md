@@ -3,10 +3,10 @@
 Side-scrolling beat-'em-up on top of the unchanged OMF fight rules ("Streets of Rage" style). Not in the main
 menu yet: for now it is the always-available, repeatable **test mission** on the Campaign MISSIONS page.
 
-## Test mission: Assault on Mining Spot AX32
+## Test mission: Assault on Mining Spot 2034 VF9
 
-Location: Mining Spot AX32 on the near-Earth asteroid **2034 VF9** (an invented provisional designation in
-the style of the ESA/NASA minor-planet lists). Data: `data/assault/ax32.json`.
+Location: the mining spot on the near-Earth asteroid **2034 VF9** (an invented provisional designation in
+the style of the ESA/NASA minor-planet lists). Data: `data/assault/2034vf9.json`.
 
 - The map is a very long asteroid (6400 px, ~20 screens) in space: Earth and the Sun on the sky, mining
   derricks, habitat domes, tank farms, conveyors, flood-lights, regolith with craters and rails.

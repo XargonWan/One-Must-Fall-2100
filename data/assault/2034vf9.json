@@ -1,10 +1,10 @@
 {
   "_comment": "ASSAULT mode mission definition (docs/design/ASSAULT.md). Enemies are scaled: pilot stats and HP are divided by stat_divisor. Generic pilots (pirates, HYDRA, WAR) may appear any number of times; named pilots only once per run.",
-  "id": "ax32",
-  "title": "Assault on Mining Spot AX32",
+  "id": "2034vf9",
+  "title": "Assault on Mining Spot 2034 VF9",
   "asteroid": "2034 VF9",
-  "location": "Asteroid 2034 VF9, Mining Spot AX32",
-  "briefing": "Mining Spot AX32 on the near-Earth asteroid 2034 VF9 has been taken over. Cut through the defenders along the whole length of the rock and reach the far end of the gantry.",
+  "location": "Mining Spot 2034 VF9, near-Earth asteroid",
+  "briefing": "The mining spot on the near-Earth asteroid 2034 VF9 has been taken over. Cut through the defenders along the whole length of the rock and reach the far end of the gantry.",
   "length": 6400,
   "lanes": 40,
   "stat_divisor": 3,
@@ -12,13 +12,86 @@
   "lock_waves": true,
   "first_wave_x": 380,
   "wave_spacing": 470,
-  "wave_size": [2, 4],
+  "wave_size": [
+    2,
+    4
+  ],
   "unique_chance": 40,
   "generic": {
-    "pirate": {"name": "Pirate", "weight": 3, "colors": [9, 10, 4], "hars": [0, 1, 2, 4, 6], "portraits": ["pirate_m", "pirate_f"]},
-    "hydra": {"name": "HYDRA", "weight": 2, "colors": [3, 12, 9], "hars": [2, 8, 9, 10], "portraits": ["gltiched"]},
-    "war": {"name": "WAR", "weight": 2, "colors": [1, 7, 6], "hars": [3, 5, 7, 10], "portraits": ["WAR_pilot"]}
+    "pirate": {
+      "name": "Pirate",
+      "weight": 3,
+      "colors": [
+        9,
+        10,
+        4
+      ],
+      "hars": [
+        0,
+        1,
+        2,
+        4,
+        6
+      ],
+      "portraits": [
+        "pirate_m",
+        "pirate_f"
+      ]
+    },
+    "hydra": {
+      "name": "HYDRA",
+      "weight": 2,
+      "colors": [
+        3,
+        12,
+        9
+      ],
+      "hars": [
+        2,
+        8,
+        9,
+        10
+      ],
+      "portraits": [
+        "gltiched"
+      ]
+    },
+    "war": {
+      "name": "WAR",
+      "weight": 2,
+      "colors": [
+        1,
+        7,
+        6
+      ],
+      "hars": [
+        3,
+        5,
+        7,
+        10
+      ],
+      "portraits": [
+        "WAR_pilot"
+      ]
+    }
   },
-  "generic_stats": [8, 8, 8],
-  "unique_pool": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 24, 26]
+  "generic_stats": [
+    8,
+    8,
+    8
+  ],
+  "unique_pool": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    24,
+    26
+  ]
 }

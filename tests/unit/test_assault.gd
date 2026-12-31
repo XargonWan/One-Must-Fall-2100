@@ -18,7 +18,7 @@ func _sim(seed: int = 5, mission_over: Dictionary = {}) -> AssaultSim:
 
 func test_mission_name_and_asteroid() -> void:
 	var m: Dictionary = AssaultMission.load_mission()
-	assert_eq(m.title, "Assault on Mining Spot AX32", "title")
+	assert_eq(m.title, "Assault on Mining Spot 2034 VF9", "title")
 	assert_true(String(m.asteroid).length() > 4, "asteroid designation")
 	assert_true(int(m.length) >= 5000, "very long map")
 
@@ -240,8 +240,8 @@ func test_deterministic() -> void:
 func test_campaign_missions_page_lists_the_test_mission() -> void:
 	var rows: Array = AssaultRun.rows({})
 	assert_eq(rows.size(), 1, "one mission row")
-	assert_eq(rows[0].label, "Assault on Mining Spot AX32", "label")
-	assert_eq(rows[0].action, "mission:ax32", "action")
+	assert_eq(rows[0].label, "Assault on Mining Spot 2034 VF9", "label")
+	assert_eq(rows[0].action, "mission:2034vf9", "action")
 	assert_true(bool(rows[0].enabled), "always enabled")
 	# campaign.gd cannot compile under -s (autoloads), so check the source: the tab must not be hard-disabled
 	var src: String = FileAccess.get_file_as_string("res://scenes/campaign/campaign.gd")

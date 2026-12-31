@@ -7,7 +7,7 @@ class_name AssaultMission
 extends RefCounted
 
 const DIR: String = "res://data/assault/%s.json"
-const DEFAULT_ID: String = "ax32"
+const DEFAULT_ID: String = "2034vf9"
 
 
 static func load_mission(id: String = DEFAULT_ID) -> Dictionary:
