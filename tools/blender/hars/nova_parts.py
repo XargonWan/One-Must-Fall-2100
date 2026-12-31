@@ -177,12 +177,22 @@ add("abdomen", "spine", zl([
 # hip skirts: angled blue side plates rows 36-50, outer edge col 49 (rows 37-43) -> col 56 (row 50), inner edge
 # over the thigh (col 61), flaring out; side x 8.7..-3.3
 add("skirt", "thigh", ploft("z", [
-    (FB(50.4), rect(-0.8, 4.4, YL(58.5), YL(60.5), 0.8)),
-    (FB(46.0), rect(-1.4, 5.2, YL(54.0), YL(61.0), 1.0)),
-    (FB(42.5), rect(-1.6, 5.6, YL(50.8), YL(61.5), 1.2)),
-    (FT(37.5), rect(-1.6, 5.2, YL(50.5), YL(62.0), 1.2)),
+    (FB(50.4), rect(-0.8, 4.4, YL(58.0), YL(60.5), 0.8)),
+    (FB(47.5), rect(-1.2, 5.0, YL(57.5), YL(61.0), 1.0)),
+    (FB(44.5), rect(-1.6, 5.4, YL(53.5), YL(61.5), 1.4)),
+    (FT(44.0), rect(-1.7, 5.6, YL(51.5), YL(61.8), 1.6)),
+    (FT(42.5), rect(-1.7, 5.6, YL(49.6), YL(61.8), 1.6)),
+    (FT(39.5), rect(-1.7, 5.4, YL(50.0), YL(62.0), 1.6)),
     (FT(36.2), rect(-1.2, 4.4, YL(51.5), YL(62.0), 0.8)),
 ], T), both=True)
+# groin piece: rounded wedge between the legs under the abdomen (sprite front: the waist plate ends in a V at row ~44)
+add("groin", "spine", zl([(FB(40.0), 3.0, -3.0, 1.6, 2.4), (FB(39.0), 5.0, -4.4, 4.4, 2.4), (FB(38.0), 6.2, -5.8, 6.6, 2.4),
+                           (FT(38.5), 6.4, -6.0, 7.0, 2.4)], T, n=14))
+# hip joint balls (sprite side views show a round ball at the hip): sphere on the thigh bone, centre = bone pivot
+_HB = 4.3
+add("hip_ball", "thigh", ploft("z", [(Z_HIPL + _HB * math.sin(math.radians(a)),
+                                      ering(XL, -Y_LEG, _HB * math.cos(math.radians(a)), _HB * math.cos(math.radians(a)), 14, 2.0))
+                                     for a in (-80, -55, -28, 0, 28, 55, 80)], T), both=True)
 
 # rear spikes: two red cones on the back of the chest, pointing back-up (sprite side view)
 def _ring(y, z, r, n=8):
@@ -365,7 +375,7 @@ PARTS = [(n, b, ([[v[0] + (0.8 if b.startswith(_LOWER) else X_UP), v[1], v[2]] f
          for n, b, (V, F, C) in PARTS]
 BONES = {b: tuple((h[0] + (0.8 if b.startswith(_LOWER) else X_UP), h[1], h[2]) for h in ht) for b, ht in BONES.items()}
 _PAINTED = {"head", "crest", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
-            "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece", "knee"}
+            "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece", "knee", "groin", "hip_ball"}
 _PAINTED |= {n + s for n in list(_PAINTED) for s in ("_r", "_l")}
 PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={**{n: "TSP" for n in _PAINTED},
                                                     **{n + s: "T" for n in ("head", "neck") for s in ("", "_r", "_l")},
