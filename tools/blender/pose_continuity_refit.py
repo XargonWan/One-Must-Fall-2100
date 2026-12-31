@@ -57,9 +57,10 @@ def start_from(M, Lb, fr):
     return {b: to_ang(M, Lb.local(Rw, b)) for b in M.fit}
 
 
-def init(har, proxy, yaw, tumble):
+def init(har, proxy, yaw, tumble, roll=False):
     fp._init(har, proxy, yaw, {})
     fp.TUMBLE = tumble
+    fp.ROLL = roll  # chest/spine/pelvis roll grid: frees the spine curl (jump)
     S["L"] = pc.Lib(har)
     S["har"] = har
 
@@ -95,6 +96,13 @@ def job(a):
     for fr in nbs:
         starts.append((start_from(M, Lb, fr), "align"))
     if mode == "fall":
+        # lying-body starts: the stored limb shapes with the pelvis (hip pivot) rolled about the view axis by 60..120 deg both
+        # ways (prone/supine is decided by the score against the sprite), plus the generic start set
+        base = start_from(M, Lb, cur) if cur else {b: [0.0, 0.0, 0.0] for b in M.fit}
+        for k in (-120, -105, -90, -75, -60, 60, 75, 90, 105, 120):
+            a = {b: list(v) for b, v in base.items()}
+            a["pelvis"][0] += math.radians(k)
+            starts.append((a, "align"))
         starts += fp.starts_for(M, None, None)
     fp.GUARD = guard_for(M, Lb, nbs, lam) if nbs and lam > 0 else None
     ang, off, iou = fp.fit_frame(M, ch, starts)
@@ -154,7 +162,7 @@ def main(argv):
     old_j = {(m, f): jump_to(Lb, Lb.lib["poses"][str(m)][str(f)], [Lb.lib["poses"][str(m)][str(n)] for n in nb])
              for m, f, nb, *_ in jobs}
     acc = 0
-    with Pool(int(opt["--jobs"]), initializer=init, initargs=(har, proxy, yaw, "--tumble" in argv)) as pool:
+    with Pool(int(opt["--jobs"]), initializer=init, initargs=(har, proxy, yaw, "--tumble" in argv, "--roll" in argv)) as pool:
         for move, frame, ent in pool.imap_unordered(job, jobs, chunksize=1):
             nb = next(j[2] for j in jobs if j[0] == move and j[1] == frame)
             lib = Lb.lib["poses"][str(move)]
@@ -163,6 +171,9 @@ def main(argv):
             ok = (nj < oj - 5 and ent["iou"] >= oi - float(opt["--iou-loss"])) or ent["iou"] >= oi + max(0.02, float(opt["--iou-gain"]))
             if opt["--mode"] == "fall":
                 ok = ent["iou"] > oi
+            if opt["--mode"] == "gain":  # IoU must rise >= 0.02 and the rate <= 100 deg/tick (1-tick frames: jump <= 100)
+                tk = min(dict(pl[move]).get(n, 1) for n in nb + [frame]) if nb else 1
+                ok = ent["iou"] >= oi + 0.02 and nj <= max(100.0 * tk, 0.0)
             print(f"m{move} f{frame}: IoU {oi:.3f}->{ent['iou']:.3f} maxjump {oj:.0f}->{nj:.0f} {'ACCEPT' if ok else 'keep'}", flush=True)
             if ok and "--dry" not in argv:
                 lib[str(frame)] = ent

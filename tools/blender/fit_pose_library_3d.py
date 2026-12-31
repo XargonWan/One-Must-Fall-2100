@@ -220,7 +220,7 @@ def fit_frame(M, ch, starts):
         cands.append((score(a, off), a, off))
     cands.sort(key=lambda c: -c[0])
     best_all = None
-    for best, ang, off in cands[:(5 if TUMBLE else 3)]:
+    for best, ang, off in cands[:(8 if TUMBLE else 3)]:
         ang = {b: list(v) for b, v in ang.items()}
         for b1, b2 in CHAINS:  # coarse in-plane chain search (kicks/punches)
             if b1 not in ang or b2 not in ang:
