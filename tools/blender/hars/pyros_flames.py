@@ -1,18 +1,19 @@
-"""Pyros painted flames as a smooth texture (decal mask) instead of per-face colour.
+"""Pyros painted flames as a smooth texture (decal mask), a faithful HD copy of the SPRITE's flames.
 
 The chest, belt and robe (parts `chest`, `waist`, `robe`, all lofts from sculpt_paint.ploft) carry a UV layout
 that is exactly their loft grid (u = ring column j/N around, v = ring k up), each part in its own atlas rect with
-T texels per grid cell and a black pad around it. The flame mask is baked from the same sprite votes the old
-vertex paint used (share of primary-colour votes per quad), but as a *soft* field: grid-domain gaussian blur
-(physical, ~1 quad), cubic upsample to texel resolution, smoothstep threshold = clean antialiased flame tongues.
-R = coverage, G = heat (distance inside the flame, drives a core-to-edge gradient in har_recolor.gdshader).
-The shader colours the mask with the PRIMARY ramp over the tertiary body, so the game's paint scheme still applies.
+T texels per grid cell and a black pad around it. Every texel is projected into the 20 turntable views (visible,
+facing weighted) and reads the sprite's P (tertiary) / T pixels bilinearly: the vote map is smoothed ~0.5 sprite px and
+thresholded at 50% with an antialiased edge, so the flame outlines are the original's jagged tongues, only sharp.
+R = coverage, G = shade band of the sprite flame (sprite palette index minus its broad lighting trend; the shader shifts
+the flame ramp (sprite channel P = the game's tertiary colour) by (G - 0.45) * 5 steps). No invented shapes, no outline.
 
     layout(parts)  -> ({part: dict(N, rings, x, y, w, h)}, atlas_h)   (no sprites needed: Blender build hook)
-    bake(parts, out_png)                                               (needs the git-ignored turntable sprites)
+    bake(parts, out_png, ax)                                           (needs the git-ignored turntable sprites)
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from math import ceil
@@ -57,16 +58,54 @@ def corner_uv(rect, atlas_h, rows, cols):
     return u, v
 
 
-def soft_votes(parts, ax, har="pyros"):
-    """{part: share of primary-colour votes per face (0..1)} from the turntable sprites; None without sprites."""
+CH_IDX = "reference/local/turntable/{har}/f{k:02d}_idx.json"
+SIGMA_PX = 0.55   # smoothing of the sprite vote map (sprite pixels) before the contour threshold
+BAND_SIGMA = 3.0  # cells: the broad lighting trend removed from the sprite shade (what stays = flame bands)
+BAND_CLAMP = (-2.0, 2.5)   # shade bands (ramp steps) kept, G = 0.45 + band / 5 (shader shift = (G - 0.45) * 5)
+
+
+def _grid_points(V, N, R, rect):
+    """Surface position of every texel centre of the rect: bilinear on the loft grid (u wraps), and a normal."""
+    h, w = rect["h"], rect["w"]
+    Vg = np.asarray(V, float).reshape(R, N, 3)
+    col = (np.arange(w) + 0.5) / T
+    ring = (R - 1) - (np.arange(h) + 0.5) / T
+    c0 = np.floor(col).astype(int)
+    fc = (col - c0)[None, :, None]
+    r0 = np.clip(np.floor(ring).astype(int), 0, R - 2)
+    fr = (ring - r0)[:, None, None]
+    c0, c1 = c0 % N, (c0 + 1) % N
+    P = ((1 - fr) * ((1 - fc) * Vg[r0][:, c0] + fc * Vg[r0][:, c1]) +
+         fr * ((1 - fc) * Vg[r0 + 1][:, c0] + fc * Vg[r0 + 1][:, c1]))
+    du = Vg[r0][:, c1] - Vg[r0][:, c0]
+    dv = Vg[r0 + 1][:, c0] - Vg[r0][:, c0]
+    nor = np.cross(du, dv)
+    nor /= np.maximum(np.linalg.norm(nor, axis=2, keepdims=True), 1e-9)
+    return P, nor
+
+
+def sprite_maps(parts, ax, har="pyros"):
+    """Per flame part, per texel: (P share 0..1 among P/T sprite pixels, P shade index, weight) read straight from
+    the turntable sprites (bilinear at texel resolution, no per-face quantisation). None without sprites."""
+    from scipy import ndimage
     views = SP._load_views(har)
     if views is None:
         return None
+    rects, _H = layout(parts)
+    idxs = {}
+    for k, (fx, fy, g) in views.items():
+        d = json.loads((SP.ROOT / CH_IDX.format(har=har, k=k)).read_text())
+        idxs[k] = np.asarray(d["idx"], float).reshape(d["h"], d["w"])
+    tex = {}
     pts = []
-    for _n, _b, (V, F, _C) in parts:
+    for n, _b, (V, F, _C) in parts:
         Va = np.asarray(V, float)
         pts.append(Va)
         pts.append(np.array([Va[f].mean(0) for f in F]))
+        if n in rects:
+            N, R = rects[n]["N"], rects[n]["rings"]
+            tex[n] = _grid_points(V, N, R, rects[n])
+            pts.append(tex[n][0].reshape(-1, 3))
     pts = np.concatenate(pts)
     zb = {}
     for k in views:
@@ -76,163 +115,43 @@ def soft_votes(parts, ax, har="pyros"):
         ok = (ix >= 0) & (ix < 640) & (iy >= 0) & (iy < 400)
         np.maximum.at(buf, (iy[ok], ix[ok]), Z[ok])
         zb[k] = buf
-    res = {}
-    for n, _b, (V, F, C) in parts:
-        if n not in NAMES:
-            continue
-        Va = np.asarray(V, float)
-        cen = np.array([Va[f].mean(0) for f in F])
-        nor = np.array([np.cross(Va[f[2]] - Va[f[0]], Va[f[-1]] - Va[f[1]]) if len(f) == 4 else
-                        np.cross(Va[f[1]] - Va[f[0]], Va[f[2]] - Va[f[0]]) for f in F])
-        nor /= np.maximum(np.linalg.norm(nor, axis=1, keepdims=True), 1e-9)
-        votes = np.zeros((len(F), 4))
+    out = {}
+    for n, (P, nor) in tex.items():
+        h, w = P.shape[:2]
+        Pf, Nf = P.reshape(-1, 3), nor.reshape(-1, 3)
+        num = np.zeros(len(Pf)); den = np.zeros(len(Pf)); shn = np.zeros(len(Pf)); shd = np.zeros(len(Pf))
         for k, (fx, fy, g) in views.items():
-            sc = nor @ SP._toward(k)
-            X, Y, Z = SP._project(cen, k, ax)
+            sc = Nf @ SP._toward(k)
+            X, Y, Z = SP._project(Pf, k, ax)
             ix2, iy2 = np.floor(X * 2).astype(int), np.floor(Y * 2).astype(int)
             inb = (ix2 >= 0) & (ix2 < 640) & (iy2 >= 0) & (iy2 < 400)
-            vis = np.zeros(len(F), bool)
+            vis = np.zeros(len(Pf), bool)
             vis[inb] = Z[inb] >= zb[k][iy2[inb], ix2[inb]] - 1.2
-            px, py = np.floor(X - fx).astype(int), np.floor(Y - fy).astype(int)
-            h, w = g.shape
-            for dx in (-1, 0, 1):
-                for dy in (-1, 0, 1):
-                    qx, qy = px + dx, py + dy
-                    ins = (qx >= 0) & (qx < w) & (qy >= 0) & (qy < h)
-                    chv = np.zeros(len(F), int)
-                    chv[ins] = g[qy[ins], qx[ins]]
-                    use = (sc > 0.2) & vis & (chv > 0)
-                    wt = np.where(use, np.clip(sc, 0, 1) ** 4.0, 0.0) * (1.0 if dx == dy == 0 else 0.35)
-                    for c in (1, 3):
-                        votes[:, c] += np.where(chv == c, wt, 0.0)
-        tot = votes[:, 1] + votes[:, 3]
-        auth = np.array([1.0 if c == 1 else 0.0 for c in C])
-        res[n] = np.where(tot > 0, votes[:, 1] / np.maximum(tot, 1e-9), auth)
-    return res
-
-
-SS = 4            # supersampling of the decal rasteriser (anti-aliased edges)
-SWEEP = 1.0       # tongues lean towards +u (all the same way, hot-rod style)
-BODY_G, CORE_G, LINE_G = 0.5, 1.0, 0.0   # heat channel: shader shifts the primary ramp by (G - 0.45) * 5 shades
-LINE_W = 2.6      # outline width in texels
-
-
-def _bez(p0, p1, p2, p3, n=40):
-    t = np.linspace(0, 1, n)[:, None]
-    p0, p1, p2, p3 = (np.asarray(q, float) for q in (p0, p1, p2, p3))
-    return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
-
-
-def tongue(uc, v0, hgt, wid, lean, px, py):
-    """Hot-rod flame tongue polygon in texel coords: base centred on uc at row v0 (width wid, height hgt, both
-    physical px), tip leaning by `lean` * hgt towards +u. Convex leading edge, concave trailing edge, thin curled tip.
-    """
-    H = hgt / py
-    W = wid / px
-    L = lean * hgt / px
-    a = _bez((uc - W / 2, v0), (uc - W / 2 - 0.05 * W, v0 - 0.45 * H), (uc + 0.30 * L, v0 - 0.78 * H),
-             (uc + L, v0 - H))
-    b = _bez((uc + L, v0 - H), (uc + 0.80 * L + 0.10 * W, v0 - 0.62 * H), (uc + W / 2 + 0.10 * L, v0 - 0.40 * H),
-             (uc + W / 2, v0))
-    return np.concatenate([a, b[1:]])
-
-
-def decal(region, px, py):
-    """Replace the sprite orange `region` (bool [h, w], u wraps) by car-flame decal tongues.
-
-    Region -> per column top/bottom, a smooth base band at the valley line, tongues (bezier polygons) at the
-    region's peaks, a cluster of 2-3 shorter tongues behind each tall one, a lighter core tongue and a dark outline.
-    Returns (coverage, heat) float32 [h, w], anti-aliased (SS x supersampled).
-    """
-    from PIL import Image, ImageDraw
-    from scipy import ndimage, signal
-    h, w = region.shape
-    cell = float(T)
-    cols = region.any(axis=0)
-    top = np.where(cols, region.argmax(axis=0), h).astype(float)
-    bot = np.where(cols, h - 1 - region[::-1].argmax(axis=0), -1).astype(float)
-    if not cols.any():
-        return np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
-    # fill the invalid columns so the filters below do not see 'h'
-    valid = cols.copy()
-    ts = ndimage.gaussian_filter1d(np.where(valid, top, np.nan_to_num(np.nanmean(np.where(valid, top, np.nan)))),
-                                   0.8 * cell, mode="wrap")
-    ts = np.where(valid, ts, top)
-    bs = ndimage.gaussian_filter1d(np.where(valid, bot, h - 1), 1.0 * cell, mode="wrap")
-    # base band: a smooth strip along the bottom edge (~30% of the tallest local flame), tongues rise out of it
-    hc = np.where(valid, bs - ts, 0.0)
-    hloc = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(hc, int(8 * cell), mode="wrap"), 2.0 * cell, mode="wrap")
-    v0 = np.minimum(bs - 0.30 * hloc, ts + 0.0 * cell + 1e9)
-    v0 = np.where(valid, np.maximum(v0, ts), ts)
-    # peaks (wrap: search on 3 copies)
-    sig = np.where(valid, -ts, -h)
-    pk, _ = signal.find_peaks(np.tile(sig, 3), prominence=0.7 * cell, distance=int(2.5 * cell))
-    pk = pk[(pk >= w) & (pk < 2 * w)] - w
-    big = np.zeros((h * SS, w * SS), np.uint8)
-    core = np.zeros_like(big)
-    img = Image.fromarray(big)
-    cimg = Image.fromarray(core)
-    dr, dc = ImageDraw.Draw(img), ImageDraw.Draw(cimg)
-
-    def poly(d, pts, off):
-        d.polygon([((x + off) * SS, y * SS) for x, y in pts], fill=255)
-
-    # base band: columns of valid runs, between valley line and bottom
-    for off in (-w, 0, w):
-        idx = np.nonzero(valid)[0]
-        runs = np.split(idx, np.nonzero(np.diff(idx) > 1)[0] + 1)
-        for r in runs:
-            if len(r) < 2:
+            wt = np.where((sc > 0.2) & vis, np.clip(sc, 0, 1) ** 4.0, 0.0)
+            if not wt.any():
                 continue
-            up = [(float(u) + e, float(v0[u])) for u in r for e in (0.0, 1.0)]
-            dn = [(float(u) + e, float(bs[u])) for u in r[::-1] for e in (1.0, 0.0)]
-            poly(dr, up + dn, off)
-    rng = np.random.RandomState(7)
-    for u in pk:
-        hgt = (v0[u] - ts[u]) * py * 1.05
-        if hgt < 1.0 * cell * py:
-            continue
-        wid = min(max(0.5 * hgt, 3.0 * cell * px), 6.0 * cell * px)
-        for off in (-w, 0, w):
-            poly(dr, tongue(u, v0[u] + 0.6 * cell, hgt, wid, 0.55 * SWEEP, px, py), off)
-            poly(dc, tongue(u + 0.04 * wid / px, v0[u] + 0.2 * cell, 0.62 * hgt, 0.42 * wid, 0.55 * SWEEP, px, py), off)
-        # trailing cluster behind the lead tongue (-u side): shorter, slimmer
-        k = 1
-        for frac, wf in ((0.62, 0.8), (0.38, 0.65)):
-            if hgt * frac < 2.0 * cell * py:
-                break
-            uc = u - 0.85 * k * wid / px * (0.8 + 0.1 * rng.rand())
-            hk = hgt * frac * (0.92 + 0.16 * rng.rand())
-            vb = v0[int(uc) % w] + 0.6 * cell
-            for off in (-w, 0, w):
-                poly(dr, tongue(uc, vb, hk, wid * wf, 0.55 * SWEEP, px, py), off)
-                if k == 1:
-                    poly(dc, tongue(uc + 0.04 * wid / px, vb - 0.4 * cell, 0.6 * hk, 0.4 * wid * wf, 0.55 * SWEEP, px, py), off)
-            k += 1
-    m = np.asarray(img, np.float32) / 255.0
-    c = np.asarray(cimg, np.float32) / 255.0
-    cov = m.reshape(h, SS, w, SS).mean(axis=(1, 3))
-    core = (c * m).reshape(h, SS, w, SS).mean(axis=(1, 3))
-    # outline: distance from the coverage edge (wrap in u, replicate in v so rect borders carry no outline)
-    inside = cov > 0.5
-    pad = int(LINE_W * 3)
-    t3 = np.concatenate([inside] * 3, axis=1)
-    t3 = np.pad(t3, ((pad, pad), (0, 0)), mode="edge")
-    dist = ndimage.distance_transform_edt(t3)[pad: pad + h, w: 2 * w]
-    dist = dist - 0.5 + (cov - 0.5)  # sub-texel: AA coverage pulls the line edge smoothly
-    line = np.clip((dist - LINE_W) / 1.0, 0.0, 1.0)
-    cn = np.where(cov > 0, core / np.maximum(cov, 1e-6), 0.0)
-    heat = BODY_G + (CORE_G - BODY_G) * np.clip(cn, 0, 1)
-    heat = LINE_G + (heat - LINE_G) * line
-    return cov.astype(np.float32), heat.astype(np.float32)
+            isp = (g == 1).astype(float)
+            ist = ((g == 1) | (g == 3)).astype(float)
+            ish = isp * idxs[k]
+            # pixel centres are at +0.5: texel (X - fx) lies in pixel floor(X - fx)
+            co = [Y - fy - 0.5, X - fx - 0.5]
+            a = ndimage.map_coordinates(isp, co, order=1, mode="constant")
+            b = ndimage.map_coordinates(ist, co, order=1, mode="constant")
+            s = ndimage.map_coordinates(ish, co, order=1, mode="constant")
+            num += wt * a; den += wt * b; shn += wt * s; shd += wt * a
+        share = np.where(den > 1e-6, num / np.maximum(den, 1e-9), 0.0)
+        shade = np.where(shd > 1e-6, shn / np.maximum(shd, 1e-9), np.nan)
+        out[n] = (share.reshape(h, w), shade.reshape(h, w), (den > 1e-6).reshape(h, w))
+    return out
 
 
 def bake(parts, out_png, ax, har="pyros"):
+    """R = flame coverage (sprite P region, smooth AA contour), G = shade band of the sprite flame."""
     from PIL import Image
     from scipy import ndimage
     rects, H = layout(parts)
-    soft = soft_votes(parts, ax, har)
-    if soft is None:
+    maps = sprite_maps(parts, ax, har)
+    if maps is None:
         print("pyros_flames: no turntable sprites, mask not baked")
         return None
     atlas_a = np.zeros((H, ATLAS_W), np.float32)
@@ -241,26 +160,33 @@ def bake(parts, out_png, ax, har="pyros"):
         if n not in rects:
             continue
         r = rects[n]
-        N, R = r["N"], r["rings"]
-        g = soft[n][: (R - 1) * N].reshape(R - 1, N)  # [ring k, column j]; k = 0 lowest
-        g = g[::-1]                                    # image rows: top = highest ring
-        g = ndimage.gaussian_filter(g, sigma=(0.75, 0.75), mode=("nearest", "wrap"))
-        gp = np.pad(g, ((2, 2), (2, 2)), mode="wrap")
-        up = ndimage.zoom(gp, T, order=3, mode="nearest", grid_mode=True)
-        up = np.clip(up[2 * T: 2 * T + r["h"], 2 * T: 2 * T + r["w"]], 0.0, 1.0)
-        a = np.clip((up - 0.42) / 0.16, 0.0, 1.0)
+        share, shade, seen = maps[n]
+        Va = np.asarray(V, float).reshape(r["rings"], r["N"], 3)
+        cw = np.linalg.norm(Va - np.roll(Va, -1, axis=1), axis=2).mean() / T    # px per texel
+        sig = SIGMA_PX / cw
+        # texels no view saw (hidden under the belt/arms): take the nearest seen texel instead of a hole
+        ind = ndimage.distance_transform_edt(~seen, return_distances=False, return_indices=True)
+        share = share[tuple(ind)]
+        shade = np.where(np.isnan(shade), np.nan, shade)
+        wrap = ("nearest", "wrap")
+        sm = ndimage.gaussian_filter(share, sigma=sig, mode=wrap)
+        a = np.clip((sm - 0.5) / 0.1 + 0.5, 0.0, 1.0)          # AA contour at the 50% vote line (~1.5 texel edge)
         a = a * a * (3 - 2 * a)
-        lab, nl = ndimage.label(a > 0.5)  # drop tiny specks (< ~4 cells)
+        lab, nl = ndimage.label(a > 0.5)   # drop specks smaller than ~2 x 2 sprite pixels
         if nl:
             area = ndimage.sum(np.ones_like(a), lab, index=np.arange(1, nl + 1))
-            keep = np.concatenate([[False], area >= 4 * T * T])
-            a = a * keep[lab]
-        Va = np.asarray(V, float).reshape(R, N, 3)
-        cw = np.linalg.norm(Va - np.roll(Va, -1, axis=1), axis=2).mean()   # physical cell width / height (px)
-        ch = np.linalg.norm(Va[1:] - Va[:-1], axis=2).mean()
-        a, heat = decal(a > 0.5, cw / T, ch / T)
+            a = a * np.concatenate([[False], area >= 4.0 / (cw * cw)])[lab]
+        # shade band: sprite P shade minus its broad (lighting) trend, only where the sprite shows flame
+        ok = (a > 0.05) & ~np.isnan(shade)
+        s0 = np.where(ok, shade, 0.0)
+        bs = BAND_SIGMA * T
+        trend = ndimage.gaussian_filter(s0, bs, mode=wrap) / np.maximum(ndimage.gaussian_filter(ok.astype(float), bs, mode=wrap), 1e-6)
+        band = ndimage.gaussian_filter(np.where(ok, s0 - trend, 0.0), sig, mode=wrap) / np.maximum(
+            ndimage.gaussian_filter(ok.astype(float), sig, mode=wrap), 1e-6)
+        band = np.clip(band, *BAND_CLAMP)
+        heat = np.where(ok, 0.45 + band / 5.0, 0.5)
+        x0, y0, w, h = r["x"], r["y"], r["w"], r["h"]
         for atl, val in ((atlas_a, a), (atlas_h, heat)):
-            x0, y0, w, h = r["x"], r["y"], r["w"], r["h"]
             atl[y0: y0 + h, x0: x0 + w] = val
             atl[y0: y0 + h, x0 - PAD: x0] = val[:, w - PAD:]        # u wraps: pad with the opposite edge so
             atl[y0: y0 + h, x0 + w: x0 + w + PAD] = val[:, :PAD]    # filtering at the seam stays continuous

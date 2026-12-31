@@ -230,3 +230,8 @@ mismatch did not rise. Channel-mismatch % (mean of 4 views) before -> after:
 Not changed (guesses/open): small stud/spike parts (15-25 px) and Gargoyle's wing parts; Shadow knee (left 63% P, right 58% T: mixed).
 Test: `tests/unit/test_har_paint_channels.gd` (all 11 GLBs carry P, S and T on >= 50 vertices; headless has no renderer). Pixel version:
 `tools/dev/har_chan_render.gd` printed >= 690 px per channel for all 11 HARs.
+
+## Pyros flame decal
+`assets/hars/pyros/models/pyros_decal.png` (R coverage, G shade band) is sampled in `har_recolor.gdshader` on tertiary-painted
+fragments only (other HARs have no decal: black default). The ramp it blends in is row 0, i.e. the colour of sprite channel P, which
+is the game's TERTIARY colour; the body (sprite T) is the game's primary. Test: `test_pyros_flame_decal_is_the_sprite_mask`.

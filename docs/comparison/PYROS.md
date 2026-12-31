@@ -119,3 +119,20 @@ comes from the palette: sprite S = game SECONDARY, P = game TERTIARY; with the d
 is red and tertiary teal, while the sprite's own palette has secondary cream and tertiary red. Real remaining mismatch:
 the body flames are sprite P (game tertiary: robe 50% P, chest 27% P) but the flame decal is recoloured by the PRIMARY
 ramp (lighter shade of the body colour), so they never take the tertiary colour. Not changed (shader/texture change).
+
+## Flame colour: audit correction, and the flames as a faithful HD copy
+Correction of the channel audit above: the flames ARE already recoloured with the game's tertiary colour. In the shader the
+"primary" ramp row is the one of the SPRITE channel P, which the engine fills with the game's TERTIARY colour (sprite T = game
+primary = the body). Rendered with `har_topdown --colors=P,S,T`: palette 0,1,2 gives a blue body and teal flames (2 = tertiary),
+palette 8,1,6 a grey body and orange flames. Nothing to change in `har_recolor.gdshader` (a first attempt that swapped the
+rows inverted body and flames and was reverted).
+
+Owner: "make the flames as in the ORIGINAL, only in HD": the stylised tongues of 8eb245c are gone. `pyros_flames.bake` now projects
+every decal texel (16 per loft cell) into the 20 turntable views (visible, facing-weighted), reads the sprite's P/T pixels
+bilinearly (`sprite_maps`), smooths ~0.55 sprite px, thresholds at 50% with an antialiased edge (specks < 2x2 px dropped, texels
+no view sees take the nearest seen one). G = sprite palette index of the flame minus its broad lighting trend (sigma 3 cells,
+clamped -2..+2.5 shades), so the sprite's lighter/darker flame bands survive as the shader's shade shift. Coverage 645.6k texels vs
+644.7k of the old blob (same area, same places), but with sprite-pixel detail instead of per-quad votes. Review sheet
+`~/.hermes/cache/scratch/review/pyros_flames2.png` (sprite | old blob | 8eb245c | new): same flame positions as the sprite
+(hem of the robe, belt, chest); the new edges are jagged like the sprite, softer bands inside; limits: the chest rect's lower
+edge is ragged where the belt hides the sprite, and the bands are subtle at game scale.

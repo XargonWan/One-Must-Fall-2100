@@ -106,3 +106,30 @@ func test_part_rules_glob_and_conn_ignored() -> void:
 func test_part_id_alpha() -> void:
 	assert_eq(HarMaterials.part_id_of(1.0), 0, "alpha 1.0 = untagged")
 	assert_eq(HarMaterials.part_id_of(12.0 / 255.0), 12, "id round trip")
+
+
+func test_pyros_flame_decal_is_the_sprite_mask() -> void:
+	# The flames recolour with the ramp of sprite channel P (= the game's TERTIARY colour; the body is sprite T = game
+	# primary), so the shader/mask contract is only: R coverage, G shade band. The mask is baked from the sprite
+	# (tools/blender/hars/pyros_flames.py): the robe's flames are at its hem, not its top (a flipped UV would invert it).
+	var img: Image = Image.load_from_file(ProjectSettings.globalize_path("res://assets/hars/pyros/models/pyros_decal.png"))
+	assert_eq(img != null and img.get_width() == 2048, true, "decal atlas loads")
+	if img == null:
+		return
+	var top: float = 0.0
+	var bottom: float = 0.0
+	var gmin: float = 1.0
+	var gmax: float = 0.0
+	for y: int in range(900, 1420, 4):
+		for x: int in range(30, 1400, 4):
+			var c: Color = img.get_pixel(x, y)
+			if y < 1160:
+				top += c.r
+			else:
+				bottom += c.r
+			if c.r > 0.9:
+				gmin = minf(gmin, c.g)
+				gmax = maxf(gmax, c.g)
+	assert_eq(bottom > 2.0 * top, true, "robe flames sit at the hem (top %.0f, bottom %.0f)" % [top, bottom])
+	assert_eq(gmax - gmin > 0.15, true, "flame shade bands vary inside the coverage (%.2f..%.2f)" % [gmin, gmax])
+	assert_eq(img.get_pixel(1000, 1460).r < 0.01, true, "no-decal UV row stays black")
