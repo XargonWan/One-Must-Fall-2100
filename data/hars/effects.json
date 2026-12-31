@@ -524,6 +524,7 @@
    }
   },
   "missile_trail": {
+   "sprite_timed": true,
    "glow": [
     {
      "color": "#ffb050",

@@ -21,6 +21,13 @@ Normalized parent-relative shortest rotations in primary script order: 9:13→14
 
 No stable AF band, **unscored**: 10 −4.58…+1.35, 24 −6.18…+3.15, 42 +0.44…+10.87, 4 −21.95, 31 −6.33…+3.14, 32 −22.43…+4.03, 33 −6.41…+2.91, 48 −1.34…+4.13 px. Recheck crouch and walk first. Damage 9, air 40 and descending 34 are not planted tests; forcing 34 without landing physics runs past the floor.
 
+## Live FX follow-up — supersedes the forced-launch coverage below
+
+Local `~/.hermes/cache/scratch/nova_fx_live.png`: attacker P1 | P2, each full arena plus 4× absolute difference hiding only the indicated emitter. Godot 4.7.1 Wayland, arena 0, 1280×720. Scratch SceneTree fed mirrored InputController masks to MatchSim, stepped the winner camera at 14 ms and called versus_proto `_update_3d` and redraw. Counts are whole-frame luma deltas >12; unrelated moving particles can contribute. Not a keyboard or original-game timing comparison.
+
+- Jump at fighting tick 0, queue move 40's demo inputs at 2. Both aerial 36 launches flashed on first visible tick (sim 110), tips (159.44/160.56, 70.93). The muzzle is subtle but visible and the trail follows the missile. Before: an extra glow at the unadjusted 8×8 fallback one tick before any missile sprite. Enabled existing `sprite_timed` on `missile_trail` (also used by 35); now 17 rather than 18 trail updates each, starting on the same 32×20 rect as the missile. No new hand identity or pose checks; standing 35 not re-rendered here.
+- 1% HP Nova, input KO and finishers from either side. Pyros 39 spawned victim 57 but logged FX_UNMAPPED; now `explosion`, visible on both sides. Shadow 61 spawned six victim 56s (edge partly clipped), 64 spawned one 55. At sample 4 the winner camera ends at x≈239 / starts at x≈81 while 55 spans 257–302 / 17–62. Only bottom-edge noise (8/23 pixels); same state at zoom 1 clearly shows the floor blast (12,570/13,984). Not a missing emitter. Camera unchanged.
+
 ## Missile origin and tracking
 
 - Both sides, forced MatchSim with `HarFx.launch_point` on the current rig (unblended, logical px relative to fighter, ± right/left): 22:1 → 35 tip (±54.96, −54.80), sim (±34, −57); airborne 40:2 → 36 tip (±49.44, −48.07), sim (±37, −53) relative to moving pilot. At age 6 the latter tip was (±36.99, −51.13). Both objects survived to age 12. The rig's reach difference matters; don't move collision coordinates to compensate.

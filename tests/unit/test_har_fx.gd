@@ -308,6 +308,44 @@ func test_bone_emitter_presets_resolve_for_every_har() -> void:
 				assert_eq(found > 0, true, "%s/%s: %s.%s bones %s exist in the GLB" % [har, k, pn, key, str((cfg[key] as Dictionary).bones)])
 
 
+func test_nova_air_missile_waits_for_sprite_before_trailing() -> void:
+	var af := OriginalData.load_af(10)
+	if af == null:
+		return
+	for p: int in 2:
+		var sim := MatchSim.new([af, af], [10, 10], [{}, {}])
+		var fx := HarFx.new()
+		fx.setup(Node3D.new(), ["nova", "nova"], PackedColorArray(), 2)
+		var controller := InputController.new()
+		var actions := MoveList.demo_actions(MoveList.parse(af.get_move(40).move_string))
+		var tick := 0
+		var seen := {}
+		for step: int in 300:
+			var mask := 0
+			if sim.arena_state == MatchSim.ARENA_FIGHTING:
+				if tick == 0:
+					mask = ArenaConst.ACT_UP
+				elif tick >= 2 and not actions.is_empty():
+					mask = actions.pop_front()
+				tick += 1
+			var input := controller.poll(mask if p == 0 else MoveList.mirror(mask))
+			sim.step([input, []] if p == 0 else [[], input])
+			for o: SimObject in sim.objects:
+				if not o is Projectile or o.anim_id != 36:
+					continue
+				var visible := o.cur_sprite_id >= 0
+				seen[visible] = true
+				fx.update(sim, func(_obj): return Rect2(), func(obj): return p if obj == o else -1, [0, 0], 0.014)
+				assert_eq(fx._live.has("o%d" % o.get_instance_id()), visible, "no detached pre-launch glow")
+			if tick > 45:
+				break
+		assert_true(seen.has(false) and seen.has(true), str(seen))
+		fx.root.get_parent().free()
+		for obj: SimObject in sim.objects:
+			obj.enemy = null
+			obj.world = null
+
+
 ## Nova's missiles launch visually from the model's arm cannons (hand bones), not the simulated spawn point.
 func test_nova_missile_launch_bones_resolve_in_glb() -> void:
 	var d: Dictionary = HarFx.load_data()
