@@ -4,6 +4,7 @@ class_name CampaignRun
 extends RefCounted
 
 const VERSION: int = 1
+const THEME := "res://assets/audio/campaign/outer_space.ogg"
 static var save_dir: String = "user://campaign/"
 static var s: Dictionary = {}
 static var loading: bool = false

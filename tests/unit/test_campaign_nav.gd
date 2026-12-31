@@ -109,6 +109,22 @@ func test_saturn_round_trip_and_traffic() -> void:
 	assert_eq(s.money, 2340)
 
 
+func test_lanes_clear_planetary_orbits() -> void:
+	var chart := Nav.map_data(_new())
+	var centres := {}
+	for body in chart.locations: centres[body.id] = body.pos * Vector2(704, 386)
+	var limits := {"sun":64, "mercury":16, "venus":27, "mars":20, "uranus":36, "neptune":34}
+	for pair in [["earth", "luna"], ["jupiter", "ganymede"], ["saturn", "enceladus"]]:
+		limits[pair[0]] = centres[pair[0]].distance_to(centres[pair[1]])
+	for lane in chart.routes:
+		var route: Dictionary = Nav.cfg.routes[lane.id]
+		for id in limits:
+			if id in [route.from, route.to]: continue
+			for i in range(1, lane.points.size()):
+				var point := Geometry2D.get_closest_point_to_segment(centres[id], lane.points[i-1] * Vector2(704, 386), lane.points[i] * Vector2(704, 386))
+				assert_true(point.distance_to(centres[id]) + 0.01 >= limits[id], lane.id + " / " + id)
+
+
 func test_map_speed_and_save() -> void:
 	var s := _new()
 	var start := Nav.map_data(s)

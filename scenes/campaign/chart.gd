@@ -168,8 +168,13 @@ func _orbits() -> void:
 			points.append(project(sun + Vector2.from_angle(TAU * i / 160.0) * CampaignNav.ORBIT_PLANE * radius))
 		draw_polyline(points, Color(0.65, 0.81, 0.94, 0.19), maxf(1, unit), true)
 	for pair in [["earth", "luna"], ["jupiter", "ganymede"], ["saturn", "enceladus"]]:
-		var parent := project(centres[pair[0]])
-		draw_arc(parent, parent.distance_to(project(centres[pair[1]])), 0, TAU, 96, Color(0.62, 0.86, 0.95, 0.24), 1.0, true)
+		# Keep orbital boundaries in chart coordinates even on ultrawide displays.
+		var plane := Vector2(704, 386)
+		var radius: float = ((centres[pair[1]] - centres[pair[0]]) * plane).length()
+		var orbit := PackedVector2Array()
+		for i in 97:
+			orbit.append(project(centres[pair[0]] + Vector2.from_angle(TAU * i / 96.0) * radius / plane))
+		draw_polyline(orbit, Color(0.62, 0.86, 0.95, 0.24), 1.0, true)
 
 
 func _draw() -> void:

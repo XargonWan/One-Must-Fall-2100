@@ -48,8 +48,7 @@ func _ready() -> void:
 		_return.call_deferred()
 		return
 	TouchOverlay.set_suppressed(true) # Direct touch targets instead of a D-pad over the options.
-	if ResourceLoader.exists(Music.resolve(Music.MENU_THEME)):
-		UiKit.play_music(self, Music.MENU_THEME)
+	UiKit.play_music(self, CampaignRun.THEME)
 	player = PilotPortraits.for_tournament({"photo_id": state.photo}, true)
 	_refresh()
 
