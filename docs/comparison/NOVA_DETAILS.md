@@ -567,3 +567,10 @@ Rendered with `har_topdown.gd --move=rest --frame=0 --frontfov=22 --fronty=4.1 -
 Change: new `brow` (two slanted bars meeting at the nose, mirrored, on `head`) and `neck_rib` (3 stepped rings on `neck`, mostly hidden under the shoulder plate). Side pods, top red fins and lens cylinders NOT built: the head is ~16 px wide in the sprite and the 4 turntable views have no such volume.
 Measured: turntable IoU .829/.787/.784/.821 -> .829/.787/.784/.820 (no drop > 0.02). Connectivity nova (0,0,0). Unit tests 379, 0 failures.
 Open: brow overhangs the helmet sides slightly in the top view; neck ribs invisible from the front; colours (black face, tan facets) are paint, not checked in the grey render.
+
+## Head redrawn from the HD references (step 4)
+
+Added on `head` (names/bones/channels of existing parts kept): `pod` + `pod_lens` (T cylinders on both helmet sides, axis drifting forward with |y|, dark lens disc at the outer end, the gold `ear` lens is the cap), `petal` (two curved leaf fins rising from the top-back, P), `hspike` (two long thin dark spikes sweeping back/out, T), `visor0/1` (two slanted facet panels on the dome front-top, T). `eye0-8` made subtle (smaller, flush, no cone cap).
+Render: `har_topdown.gd` needs `WAYLAND_DISPLAY=wayland-1` and a `godot --headless --import` after rebuilding the glb (stale import showed the old model); it does draw the pilot palette (blue/teal), not grey. Sheet `~/.hermes/cache/scratch/review/nova_head3_front.png`.
+Measured: turntable IoU .829/.787/.784/.820 -> .821/.789/.778/.818 (views 0/3/5/10, max drop .006); head band rows 0-14 IoU .635/.711/.850/.705 -> .606/.723/.809/.698 (accepted cost). Connectivity nova (0,0,0). Unit tests 379, 0 failures. Pose strips 11/42/1: head parts move with the head, nothing detaches.
+Honest read: the top view is clearly closer to the wiki (pods, leaf fins, back spikes present); the front is only marginally closer (still palette blue/teal, not black; red eye slits remain visibly ribbed; the wide shoulder plate hides the lower head). Open: black face colouring (paint), notched side blocks of the ending, pods are axis-aligned (not tilted forward).

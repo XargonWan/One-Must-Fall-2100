@@ -136,12 +136,12 @@ for _i in range(9):
     _u = _i / 8.0
     _y, _z = -(4.8 - 3.2 * _u), FR(4.4 + 4.2 * _u)
     _xs = _head_x(_y, _z)
-    _r = 1.35 - 0.3 * _u
+    _r = 0.95 - 0.2 * _u  # head step 4: subtle flush slits (the HD refs show no ribbed eye chains)
     add(f"eye{_i}", "head", ploft("x", [
-        (_xs - 0.9, ering(_y, _z, _r, 0.95, 8)), (_xs + 0.05, ering(_y, _z, _r, 0.95, 8)),
-        (_xs + 0.5, ering(_y, _z, _r * 0.55, 0.5, 8))], S), both=True)
+        (_xs - 0.9, ering(_y, _z, _r, 0.8, 8)), (_xs - 0.05, ering(_y, _z, _r, 0.8, 8)),
+        (_xs + 0.1, ering(_y, _z, _r * 0.95, 0.8, 8))], S), both=True)
 # ear lenses: gold (P) discs on the helmet sides (sprite P rows 6-11 flanking the face), rooted in the helmet
-add("ear", "head", yl([(-8.4, 1.9, 2.6), (-9.6, 2.0, 2.7), (-10.2, 1.5, 2.0)], P, FR(8.4), x=-1.2, n=10), both=True)
+add("ear", "head", yl([(-8.4, 1.9, 2.6), (-9.6, 2.0, 2.7), (-12.6, 1.5, 2.0)], P, FR(8.6), x=-0.6, n=10), both=True)
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.7, 2.4), (FT(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FT(9.7), 5.9, -8.0, 7.7, 2.4)], T))
@@ -156,6 +156,32 @@ add("brow", "head", ploft("x", [(_bx - 1.2, _bw), (_bx + 0.8, _bw)], T), both=Tr
 # ribbed neck (ending close-up: blue-lit ribs under the chin): three thin stepped rings
 add("neck_rib", "neck", zl([(z + d, 2.6 + e, -3.0 - e, 3.6 + e) for z in (FT(13.6), FT(12.9), FT(12.2))
                             for d, e in ((-0.2, 0.0), (-0.1, 0.5), (0.1, 0.5), (0.2, 0.0))], T, n=10))
+
+
+# ---- head step 4 (HD refs: wiki NovaHead top view + ending close-up): side pods with dark lens discs, two curved red
+# petal fins rising from the top-back, two long dark back-swept spikes, panelled visor facets on the dome.
+# side pods: cylinders on the helmet sides pointing sideways-forward (x centre drifts forward with |y|), dark lens disc
+# at the outer end (the gold `ear` lens sits in the disc)
+_pz = FR(8.6)
+add("pod", "head", ploft("y", [(y, ering(_pz, xc, rz, rx, 14, 2.2)) for y, xc, rz, rx in (
+    (-5.0, -1.8, 2.6, 3.2), (-6.6, -1.4, 3.2, 3.8), (-9.0, -0.6, 3.4, 4.0), (-11.0, 0.3, 3.4, 4.0))], T), both=True)
+add("pod_lens", "head", ploft("y", [(y, ering(_pz, xc, rz, rx, 14, 2.2)) for y, xc, rz, rx in (
+    (-10.9, 0.3, 3.5, 4.1), (-11.5, 0.4, 3.6, 4.2), (-12.0, 0.45, 3.0, 3.5))], T), both=True)
+# red curved petal fins: thin crescents standing on the dome top-back, leaning outward (P, head bone)
+add("petal", "head", ploft("x", [
+    (-1.2, ering(-2.6, FT(3.4), 2.0, 0.7, 10)), (-3.0, ering(-3.2, FT(2.6), 2.2, 0.45, 10)),
+    (-5.0, ering(-3.6, FT(1.3), 2.0, 0.4, 10)), (-6.8, ering(-3.9, FT(0.5), 1.2, 0.3, 10)),
+    (-7.6, ering(-4.0, FT(0.3), 0.3, 0.15, 10))], P), both=True)
+# long dark spikes sweeping back/out from the rear of the dome
+add("hspike", "head", ploft("x", [
+    (-5.0, ering(-4.4, FR(6.4), 1.5, 1.5, 8)), (-8.0, ering(-6.0, FR(6.6), 1.0, 1.0, 8)),
+    (-11.0, ering(-8.0, FR(6.9), 0.5, 0.5, 8)), (-13.0, ering(-9.5, FR(7.1), 0.12, 0.12, 8))], T), both=True)
+# panelled visor facets on the front-top of the dome: a centre rib and two slanted side panels
+_vz = lambda r: FR(r)
+for _k, (_y0, _y1) in enumerate(((-4.0, -0.5), (0.5, 4.0))):
+    _q = [(_y0, _vz(3.4)), (_y1, _vz(3.4)), (_y1 * 0.8, _vz(4.7)), (_y0 * 0.8, _vz(4.7))]
+    _vx = _head_x(0.0, _vz(4.0)) - 0.3
+    add(f"visor{_k}", "head", ploft("x", [(_vx - 1.0, _q), (_vx + 0.3, _q)], T))
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
