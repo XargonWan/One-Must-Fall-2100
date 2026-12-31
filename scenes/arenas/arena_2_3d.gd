@@ -1,6 +1,6 @@
 ## 3D redraw of arena 2 (blue scaffolding), docs/design/ARENAS_3D.md. Own procedural geometry and shaders: only the colour
 ## numbers below were sampled from the original frame (hex means), no original pixel is stored.
-## Play plane z = 0, 1 logical px = 0.05 m, floor line = row 190 = y 0.5 m. Real depth: a corridor of blue poles (r 0.17,
+## Play plane z = 0, 1 logical px = 0.05 m, floor line = row 190 = y 0.5 m. Real depth: a corridor of blue poles (r 0.09,
 ## x = +-6.9 m, every 8.25 m in z from +33 to the end wall at z = -41.25) joined by rope swags, a row of four posts and a grey
 ## cross beam at the far end (y 11.6), grey A-frame ladders behind the poles, a tiled floor to z = -203 and a night sky plane.
 ## The corridor simply continues towards the camera and two more pole rows stand outside it, so a wide frame shows more scaffold.
@@ -244,7 +244,12 @@ func _sky_floor() -> void:
 
 ## Tube (or square beam: sides 4) from a to b, appended to the arrays of one mesh.
 func _tube(v: PackedVector3Array, n: PackedVector3Array, a: Vector3, b: Vector3, r: float, sides: int, rot: float = 0.0, r2: float = -1.0) -> void:
-	var ax: Vector3 = (b - a).normalized()
+	# Ropes follow a vertical parabola. Sweep a fixed ring along each bay
+	# so adjacent sections share vertices rather than leaving open elbows.
+	var axis: Vector3 = b - a
+	if sides == 5:
+		axis.y = 0.0
+	var ax: Vector3 = axis.normalized()
 	var ref: Vector3 = Vector3.FORWARD if absf(ax.dot(Vector3.FORWARD)) < 0.9 else Vector3.RIGHT
 	var u: Vector3 = ax.cross(ref).normalized()
 	var w: Vector3 = ax.cross(u).normalized()
@@ -256,6 +261,11 @@ func _tube(v: PackedVector3Array, n: PackedVector3Array, a: Vector3, b: Vector3,
 		var rb: float = r if r2 < 0.0 else r2
 		var q: Array = [a + d0 * r, b + d0 * rb, b + d1 * rb, a + d1 * r]
 		var nn: Array = [d0, d0, d1, d1]
+		if sides == 4:
+			nn.fill((d0 + d1).normalized())
+			# Close the steel ends at ladder peaks and crossbar overhangs.
+			v.append_array(PackedVector3Array([a, q[0], q[3], b, q[2], q[1]]))
+			n.append_array(PackedVector3Array([-ax, -ax, -ax, ax, ax, ax]))
 		for k: int in [0, 1, 2, 0, 2, 3]:
 			v.append(q[k])
 			n.append(nn[k])
@@ -297,10 +307,10 @@ func _poles() -> void:
 	var n: PackedVector3Array = PackedVector3Array()
 	for x: float in _rows_x():
 		for z: float in _pole_zs():
-			_tube(v, n, Vector3(x, FLOOR_Y, z), Vector3(x, POLE_TOP, z), POLE_R, 12)
+			_tube(v, n, Vector3(x, FLOOR_Y + 1.3, z), Vector3(x, POLE_TOP, z), POLE_R, 12)
 			_tube(v, n, Vector3(x, FLOOR_Y, z), Vector3(x, FLOOR_Y + 1.3, z), POLE_R * 2.3, 12, 0.0, POLE_R)
 	# end wall: four posts between the corner poles, up to the cross beam
-	for x: float in BACK_X:
+	for x: float in BACK_X.slice(1, -1):
 		_tube(v, n, Vector3(x, FLOOR_Y, END_Z), Vector3(x, BEAM_Y, END_Z), POLE_R, 12)
 	_mesh(v, n, _prop_material(POLE_EDGE, POLE_CORE, "pole"))
 
@@ -348,7 +358,10 @@ func _steel() -> void:
 	var v: PackedVector3Array = PackedVector3Array()
 	var n: PackedVector3Array = PackedVector3Array()
 	_tube(v, n, Vector3(-POLE_X - 0.2, BEAM_Y, END_Z), Vector3(POLE_X + 0.2, BEAM_Y, END_Z), 0.22, 4, PI / 4.0)
-	_tube(v, n, Vector3(-POLE_X - 0.2, RAIL_Y, RAIL_Z), Vector3(POLE_X + 0.2, RAIL_Y, RAIL_Z), 0.07, 4, PI / 4.0)
+	_tube(v, n, Vector3(-POLE_X, RAIL_Y, RAIL_Z), Vector3(POLE_X, RAIL_Y, RAIL_Z), 0.07, 4, PI / 4.0)
+	# Return the floating rail to the front posts; the gap opens on pans.
+	for x: float in [-POLE_X, POLE_X]:
+		_tube(v, n, Vector3(x, RAIL_Y, RAIL_Z), Vector3(x, RAIL_Y, 0), 0.07, 4, PI / 4.0)
 	for x: float in [-5.2, 0.4, 5.2]:
 		_a_frame(v, n, x, END_Z - 6.0, 11.8, 1.3)
 	for s: float in [-1.0, 1.0]:
