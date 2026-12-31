@@ -50,7 +50,7 @@
    "faces_per_channel": {
     "tertiary": 270,
     "fixed": 170,
-    "secondary": 132
+    "secondary": 116
    },
    "material": "shadow_head_paint",
    "stats": {}
@@ -234,13 +234,13 @@
    "name": "eye_r",
    "bone": "head",
    "component": "head",
-   "faces": 66
+   "faces": 58
   },
   "4": {
    "name": "eye_l",
    "bone": "head",
    "component": "head",
-   "faces": 66
+   "faces": 58
   },
   "5": {
    "name": "neck",

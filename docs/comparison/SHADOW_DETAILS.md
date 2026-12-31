@@ -266,3 +266,25 @@ Validation: unit suite 394 tests, 0 failures; `har_connectivity --hars shadow` s
 0.35 px), which is identical at HEAD before this change (pre-existing, from the widened hood opening). Turntable IoU and
 pose strips for moves 11/42 were not re-measured (the tree had other chats' uncommitted src edits). Not done: stud
 positions on the chest/shoulder from a measured HD count.
+
+### Stud inventory from the 3 HD screenshots (owner review round 2)
+
+Sheet `~/.hermes/cache/scratch/review/shadow_cmp.png` (orig | ours, same views: front T-pose, 3/4, side) and
+`shadow_cmp_after.png`. Counted by eye on the HD images (torso width W = collar width; y down from the collar):
+
+| Region | Original (HD) | Ours before | Ours after |
+|---|---|---|---|
+| shoulder tips | 2 large flat domes (~0.1 W) on the collar corners | 2 | 2 (unchanged) |
+| upper chest | 2 just inside the shoulders (+-0.38 W, 0.15 H), 2 at (+-0.22 W, 0.35 H) | 4 | 4 |
+| chest centre | 3 in a V: (-0.12 W, 0.5 H), (+0.12 W, 0.5 H), (0, 0.68 H) | 3 | 3 |
+| flank edge (front view) | 4 per side, lower 60% of the torso, ~0.08 W, partly hidden behind the edge | 7 per side, dense from the collar down | 4 per side (rows 26-35, 3 row pitch) |
+| side view green box | 2 columns x 4 rows (front-edge and back-edge flank studs) + 1-2 outside the box | one dense clump | 4 per edge, still reads as a clump (pitch too small at this scale) |
+| back | not visible in the 3 screenshots | unchanged | unchanged |
+| hood | hemisphere dome, level rim, black face under it; owner: rim must come to a point | thin crescent with 3.8 row tip | unchanged |
+| eyes | round pale-blue sphere ~0.15 of the head width, on the black face (visible in views 2 and 3) | slanted oval 1.9x0.8 | round-ish lens 1.25x1.1, tilt -8 deg, embedded 1.3 px (hidden by the hood in the front view) |
+
+Hood-mask gap: the mask was 1-1.5 px narrower than the hood opening; widened rings (front 6.8/6.4, half-width 5.5/5.2) so the
+two overlap. `har_connectivity --hars shadow`: 0 floating, 0 rest gaps, 0 bad states (worst 0.18) - was 1 floating group.
+Turntable chan_metric IoU before -> after (views 0/3/5/10/12): .839/.835/.853/.822/.839 -> .844/.835/.855/.819/.841 (mean .838 -> .839).
+Unit suite: 395 tests, 0 failures. Not done: 2x4 column layout in the side view, back studs (no HD view of the back), pose strips for moves 11/42, the hood tip itself (the HD hood has a level rim; the
+"point" request is not visible in the screenshots beyond the arrow).
