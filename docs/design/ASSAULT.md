@@ -1,0 +1,68 @@
+# ASSAULT mode
+
+Side-scrolling beat-'em-up on top of the unchanged OMF fight rules ("Streets of Rage" style). Not in the main
+menu yet: for now it is the always-available, repeatable **test mission** on the Campaign MISSIONS page.
+
+## Test mission: Assault on Mining Spot AX32
+
+Location: Mining Spot AX32 on the near-Earth asteroid **2034 VF9** (an invented provisional designation in
+the style of the ESA/NASA minor-planet lists). Data: `data/assault/ax32.json`.
+
+- The map is a very long asteroid (6400 px, ~20 screens) in space: Earth and the Sun on the sky, mining
+  derricks, habitat domes, tank farms, conveyors, flood-lights, regolith with craters and rails.
+- The player walks **left / right / up / down** (depth lanes, 40 px band; lane 0 = far edge).
+- Enemy HARs enter from **both sides** in waves (2-4 per wave, at most `max_alive` = 4 at once). A wave locks
+  the screen until it is cleared (`lock_waves`), then a flashing GO >> cue appears.
+- Win: reach the far right end of the map, where a green holo sign shows
+
+  ```
+  GO
+  >>
+  ```
+
+  in the style of the menus (MenuHud green, cut corners, glow). Lose: the player's HAR is KO'd.
+- Reaching the sign needs no kill count; defeated enemies are only shown as "HOSTILES DOWN n / total".
+
+## Enemies
+
+- Every enemy is a pilot with a HAR; the HAR is painted with the **pilot's colours**.
+- **Generic pilots** (pirates, HYDRA, WAR; colours/HAR pools in the mission file) can appear any number of times.
+  **Named pilots** (the 10 original pilots, Imani, Akari) appear **at most once per run**.
+- **Scaled enemies**: pilot stats (power, agility, endurance) are divided by `stat_divisor` (3, integer, min 1)
+  and so is their HP (`vitality_percent` = 33). Damage/stun are not scaled directly: they follow the
+  (reduced) power through the normal OMF formulas.
+- The enemy brain (`AssaultAi`) walks into the player's lane, attacks only with the closest
+  `ATTACK_TOKENS` (2) enemies at a time and adapts its reach after a miss; dizzy enemies mash buttons.
+
+## Controls
+
+| Action | Keyboard P1 | Pad |
+|---|---|---|
+| Walk / change lane | arrows (up/down = depth) | d-pad / left stick |
+| Punch / kick | A / S | X,Y / A,B |
+| **Jump** (own button: up is lane walking) | **D** | **shoulder buttons / right trigger** |
+| Pause | ESC | Start |
+
+P2 has `p2_jump` (U) for later co-op. Touch controls have no jump button yet.
+
+## Architecture
+
+- `AssaultSim` (`src/modes/assault_sim.gd`) extends `MatchSim` with N fighters. `Har.enemy` is retargeted every
+  tick and swapped to the real attacker around each collision pair (OMF damage/throw maths read `enemy_har()` as
+  "the other fighter"); collisions only happen between the two teams and within `LANE_TOL` (10) depth px;
+  walls are the whole map (`MatchSim.wall_left/right`, used by `Har`, `SimObject`, `Projectile`). Jump input is
+  fed as `ACT_UP` via `InputSetup.held_assault`. Deterministic (integer maths, seeded `OmfRandom`).
+- `AssaultMission` builds the roster/waves from the mission JSON and the player's pilot from the Campaign
+  profile (active HAR, upgrades, colours; always full integrity, nothing is written back to the save).
+- `scenes/modes/assault.gd`: procedural parallax space/asteroid background, one shared `HarView3D` (new
+  `add_fighter` / `remove_fighter` slots, per-fighter floor line and depth), HUD in the holo style.
+- `AssaultRun`: hand-over from the Campaign cockpit (and back).
+
+Dev: `godot --path . res://scenes/modes/assault.tscn -- --assault-bot --assault-seed=3 --assault-x=6190
+--assault-hp=2`, headless probe `tools/dev/assault_probe.gd`, cockpit probe `tools/dev/campaign_missions_probe.tscn`.
+
+## Known gaps
+
+- Special-move 3D effects (`HarFx`) are not hooked up (projectiles fall back to nothing); sprite fallbacks are off.
+- No boss, no pickups, no co-op, no touch jump button, no dedicated music (plays the Campaign theme).
+- Enemy balance is a first pass (scripted bots lose to waves 2-3; a human dodging in lanes does much better).

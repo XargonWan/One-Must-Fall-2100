@@ -9,9 +9,9 @@ const A = preload("res://src/simulation/arena_const.gd")
 static func ensure() -> void:
 	var keys: Dictionary = {
 		"p1_up": [KEY_UP], "p1_down": [KEY_DOWN], "p1_left": [KEY_LEFT], "p1_right": [KEY_RIGHT],
-		"p1_punch": [KEY_A, KEY_ENTER, KEY_KP_ENTER], "p1_kick": [KEY_S],
+		"p1_punch": [KEY_A, KEY_ENTER, KEY_KP_ENTER], "p1_kick": [KEY_S], "p1_jump": [KEY_D],
 		"p2_up": [KEY_I], "p2_down": [KEY_K], "p2_left": [KEY_J], "p2_right": [KEY_L],
-		"p2_punch": [KEY_O], "p2_kick": [KEY_P],
+		"p2_punch": [KEY_O], "p2_kick": [KEY_P], "p2_jump": [KEY_U],
 	}
 	for action: String in keys:
 		if InputMap.has_action(action):
@@ -34,13 +34,17 @@ static func ensure() -> void:
 			"kick":
 				_add_pad(action, dev, JOY_BUTTON_A, -1, 0)
 				_add_pad(action, dev, JOY_BUTTON_B, -1, 0)
-
+			"jump": # ASSAULT only: up/down walk the depth lanes, so jumping has its own button
+				_add_pad(action, dev, JOY_BUTTON_RIGHT_SHOULDER, -1, 0)
+				_add_pad(action, dev, JOY_BUTTON_LEFT_SHOULDER, -1, 0)
+				_add_pad(action, dev, -1, JOY_AXIS_TRIGGER_RIGHT, 1.0)
 
 static func _add_pad(action: String, dev: int, button: int, axis: int, axis_value: float) -> void:
-	var b: InputEventJoypadButton = InputEventJoypadButton.new()
-	b.device = dev
-	b.button_index = button as JoyButton
-	InputMap.action_add_event(action, b)
+	if button >= 0:
+		var b: InputEventJoypadButton = InputEventJoypadButton.new()
+		b.device = dev
+		b.button_index = button as JoyButton
+		InputMap.action_add_event(action, b)
 	if axis >= 0:
 		var m: InputEventJoypadMotion = InputEventJoypadMotion.new()
 		m.device = dev
@@ -60,6 +64,17 @@ static func held(p: int) -> int:
 	if Input.is_action_pressed(pre + "punch"): h |= A.ACT_PUNCH
 	if Input.is_action_pressed(pre + "kick"): h |= A.ACT_KICK
 	return h
+
+
+## ASSAULT held mask: up/down are depth-lane walking (returned separately in `lane`), the jump button
+## becomes ACT_UP for the HAR (so diagonal jumps work with left/right). Returns {act, lane}.
+static func held_assault(p: int) -> Dictionary:
+	var h: int = held(p)
+	var pre: String = "p%d_" % (p + 1)
+	var lane: int = (1 if (h & A.ACT_DOWN) != 0 else 0) - (1 if (h & A.ACT_UP) != 0 else 0)
+	h &= ~(A.ACT_UP | A.ACT_DOWN)
+	if Input.is_action_pressed(pre + "jump"): h |= A.ACT_UP
+	return {"act": h, "lane": lane}
 
 
 ## Menu-style action for a pressed event: [player, ACT_*] or [] (controller_cmd semantics:

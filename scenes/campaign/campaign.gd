@@ -87,7 +87,6 @@ func _save() -> bool:
 
 
 func _available(i: int) -> bool:
-	if PAGES[i] == "missions": return false
 	if PAGES[i] == "market": return state.travel.is_empty() and serviced
 	if PAGES[i] == "storage":
 		return state.travel.is_empty() and serviced
@@ -141,6 +140,8 @@ func _refresh() -> void:
 		rows = []
 	elif PAGES[page] == "reputation":
 		rows = CampaignNav.options(state, "reputation")
+	elif PAGES[page] == "missions":
+		rows = AssaultRun.rows(state)
 	else:
 		rows = CampaignFleet.options(state, PAGES[page])
 	cursor = clampi(cursor, 0, maxi(0, rows.size() - 1))
@@ -261,6 +262,12 @@ func _accept() -> void:
 			if rows[i].destination == dest:
 				cursor = i
 				break
+		return
+	elif action.begins_with("mission:"):
+		# ASSAULT test mission: always available and repeatable, nothing is written to the profile
+		if _save():
+			leaving = true
+			AssaultRun.start_campaign(state, action.get_slice(":", 1))
 		return
 	elif action == "wait":
 		wait_minutes = 5
