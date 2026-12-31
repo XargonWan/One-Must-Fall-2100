@@ -129,6 +129,8 @@ void fragment() {
 	if (ARMODE == 0) { // lava grate: dark mesh with glowing dots on a staggered lattice (rows ~5 px apart near the camera)
 		float fade = smoothstep(160.0, 170.0, row);
 		c = toneA(min(row, 192.0)) * mix(1.0, 0.8, fade);
+		// Reduce the grey pedestal under the red emitters, not the emitters themselves.
+		c.gb *= 1.0 - 0.49 * smoothstep(171.0, 175.0, row) * (1.0 - smoothstep(181.0, 185.0, row));
 		float pz = (wpos.z - 0.5) / 2.6;
 		float iz = floor(pz + 0.5);
 		float fz = (pz - iz) * 2.6;
@@ -142,14 +144,15 @@ void fragment() {
 	} else if (ARMODE == 5) { // pale stone rim along the side walls
 		c = toneA(min(row, 199.0)); // below the default frame the rim keeps the row-199 tone
 		f = 1.0 + (fbm(wpos.xz * 0.9) - 0.5) * 0.25;
-	} else if (ARMODE == 9) { // ground outside the side walls (only visible in the lowest corners of a wide frame): the wall foot tone
-		c = toneA(168.0);
 	} else if (ARMODE == 8) { // pale stone rim behind the grate
 		c = toneA(row);
 		f = 1.0 + (fbm(wpos.xz * 0.9) - 0.5) * 0.25;
 	} else if (ARMODE == 1 || ARMODE == 2) { // side walls: marble panels, dark seams, alcove
 		bool left = ARMODE == 1;
-		c = toneA(min(row, 168.0)); // the wall foot is row 186 at col 0 (157 at col 62): the table rows below 168 are rim / shadow
+		// Continue the light bands at constant physical height in the near bays.
+		// Projecting all the way to the eye pinches them into horizontal stripes.
+		float wall_row = mix(row, (10.0 - wpos.y) / 0.05, smoothstep(-2.0, 6.0, wpos.z));
+		c = toneA(min(wall_row, 168.0));
 		float sz = (wpos.z - SEAMZ0) / SEAMSTEP;
 		float dz = (sz - floor(sz + 0.5)) * SEAMSTEP;
 		float sm = seam1(dz, 0.3);
@@ -162,8 +165,7 @@ void fragment() {
 		c = wpos.x < 0.0 ? toneA(row) : toneB(row);
 		float sm = 0.0;
 		for (int k = 0; k < 4; k++) { sm = max(sm, seam1(col - b_cols_s[k], 1.2)); }
-		float hs = max(seam1(wpos.y - 4.4, 0.3), seam1(wpos.y - 9.5, 0.35));
-		f = marble(col * 0.1, wpos.y, 7.0) * (1.0 - 0.4 * sm) * 1.06; // the horizontal ledges are in the row table (hs kept for reference: no double darkening)
+		f = marble(col * 0.1, wpos.y, 7.0) * (1.0 - 0.4 * sm) * 1.06;
 		float al = max(alcove(col, wpos.y, ALCB_L, ALCBH_L, 1.5), alcove(col, wpos.y, ALCB_R, ALCBH_R, 1.5));
 		c = mix(c * f, alc_col, al);
 		f = 1.0;
@@ -294,19 +296,18 @@ func _poly(pts: Array, mat: Material) -> MeshInstance3D:
 func _floor() -> void:
 	var fz: float = 39.5
 	_poly([Vector3(-LAVA_X, FLOOR_Y, fz), Vector3(LAVA_X, FLOOR_Y, fz), Vector3(LAVA_X, FLOOR_Y, LAVA_Z), Vector3(-LAVA_X, FLOOR_Y, LAVA_Z)], _material(FLOOR_ROWS, FLOOR_COLS, FLOOR_ROWS, FLOOR_COLS, 0, "floor"))
-	_poly([Vector3(-WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(0.0, FLOOR_Y, APEX_Z), Vector3(WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(WALL_X, FLOOR_Y, LAVA_Z), Vector3(-WALL_X, FLOOR_Y, LAVA_Z)], _material(RIMB_ROWS, RIMB_COLS, RIMB_ROWS, RIMB_COLS, 8, "rim"))
+	# Match the three front edges exactly so the grate corners aren't T-junctions.
+	_poly([Vector3(0.0, FLOOR_Y, APEX_Z), Vector3(WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(WALL_X, FLOOR_Y, LAVA_Z), Vector3(LAVA_X, FLOOR_Y, LAVA_Z), Vector3(-LAVA_X, FLOOR_Y, LAVA_Z), Vector3(-WALL_X, FLOOR_Y, LAVA_Z), Vector3(-WALL_X, FLOOR_Y, SIDE_END_Z)], _material(RIMB_ROWS, RIMB_COLS, RIMB_ROWS, RIMB_COLS, 8, "rim"))
 	_poly([Vector3(-WALL_X, FLOOR_Y, LAVA_Z), Vector3(-LAVA_X, FLOOR_Y, LAVA_Z), Vector3(-LAVA_X, FLOOR_Y, fz), Vector3(-WALL_X, FLOOR_Y, fz)], _material(RIML_ROWS, RIML_COLS, RIML_ROWS, RIML_COLS, 5, "rim"))
-	_poly([Vector3(WALL_X, FLOOR_Y, LAVA_Z), Vector3(WALL_X + 40.0, FLOOR_Y, LAVA_Z), Vector3(WALL_X + 40.0, FLOOR_Y, fz), Vector3(WALL_X, FLOOR_Y, fz)], _material(WR_ROWS, WR_COLS, WR_ROWS, WR_COLS, 9, "wr"))
-	_poly([Vector3(-WALL_X - 40.0, FLOOR_Y, LAVA_Z), Vector3(-WALL_X, FLOOR_Y, LAVA_Z), Vector3(-WALL_X, FLOOR_Y, fz), Vector3(-WALL_X - 40.0, FLOOR_Y, fz)], _material(WL_ROWS, WL_COLS, WL_ROWS, WL_COLS, 9, "wl"))
 	_poly([Vector3(LAVA_X, FLOOR_Y, LAVA_Z), Vector3(WALL_X, FLOOR_Y, LAVA_Z), Vector3(WALL_X, FLOOR_Y, fz), Vector3(LAVA_X, FLOOR_Y, fz)], _material(RIMR_ROWS, RIMR_COLS, RIMR_ROWS, RIMR_COLS, 5, "rim"))
 
 
-## Side walls at x = +-WALL_X from z = -28.7 to +30, the back wall folds into a V towards the apex.
+## Split at the same depth as the rim so both sides share its floor vertices.
 func _walls() -> void:
 	var ml: ShaderMaterial = _material(WL_ROWS, WL_COLS, WL_ROWS, WL_COLS, 1, "wl")
 	var mr: ShaderMaterial = _material(WR_ROWS, WR_COLS, WR_ROWS, WR_COLS, 2, "wr")
-	_poly([Vector3(-WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(-WALL_X, FLOOR_Y, 39.5), Vector3(-WALL_X, TOP_Y, 39.5), Vector3(-WALL_X, TOP_Y, SIDE_END_Z)], ml)
-	_poly([Vector3(WALL_X, FLOOR_Y, 39.5), Vector3(WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(WALL_X, TOP_Y, SIDE_END_Z), Vector3(WALL_X, TOP_Y, 39.5)], mr)
+	for x: float in [-WALL_X, WALL_X]:
+		_poly([Vector3(x, TOP_Y, SIDE_END_Z), Vector3(x, FLOOR_Y, SIDE_END_Z), Vector3(x, FLOOR_Y, LAVA_Z), Vector3(x, FLOOR_Y, 39.5), Vector3(x, TOP_Y, 39.5)], ml if x < 0 else mr)
 	var mb: ShaderMaterial = _material(BKL_ROWS, BKL_COLS, BKR_ROWS, BKR_COLS, 3, "back")
 	_poly([Vector3(-WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(0.0, FLOOR_Y, APEX_Z), Vector3(0.0, TOP_Y, APEX_Z), Vector3(-WALL_X, TOP_Y, SIDE_END_Z)], mb)
 	_poly([Vector3(0.0, FLOOR_Y, APEX_Z), Vector3(WALL_X, FLOOR_Y, SIDE_END_Z), Vector3(WALL_X, TOP_Y, SIDE_END_Z), Vector3(0.0, TOP_Y, APEX_Z)], mb)
@@ -335,7 +336,7 @@ func _pillar(x: float, z: float, r: float, rows: Array, cols: Array, g: float) -
 	add_child(mi)
 	var base: CylinderMesh = CylinderMesh.new()
 	base.top_radius = r * 1.2
-	base.bottom_radius = r * 1.45
+	base.bottom_radius = r * 1.45 if x == 0.0 else r * 1.2
 	base.height = 0.8
 	base.radial_segments = 32
 	base.rings = 1
@@ -345,7 +346,7 @@ func _pillar(x: float, z: float, r: float, rows: Array, cols: Array, g: float) -
 	bi.position = Vector3(x, FLOOR_Y + 0.4, z)
 	add_child(bi)
 	var capm: CylinderMesh = CylinderMesh.new()
-	capm.top_radius = r * 1.4
+	capm.top_radius = r * 1.4 if x == 0.0 else r * 1.2
 	capm.bottom_radius = r * 1.1
 	capm.height = 0.7
 	capm.radial_segments = 32
@@ -359,9 +360,10 @@ func _pillar(x: float, z: float, r: float, rows: Array, cols: Array, g: float) -
 
 ## Three red lacquer columns: left / right at the ends of the side walls, one at the apex of the back wall.
 func _pillars() -> void:
-	_pillar(-PIL_X, SIDE_END_Z, PIL_R, PL_ROWS, PL_COLS, 1.0)
-	_pillar(PIL_X, SIDE_END_Z, PIL_R, PR_ROWS, PR_COLS, 1.0)
-	_pillar(0.0, APEX_Z + 0.1, CEN_R, PC_ROWS, PC_COLS, 1.0)
+	# Clear both faces of the V even at the widest ring during an oblique pan.
+	_pillar(-PIL_X, SIDE_END_Z + 0.3, PIL_R, PL_ROWS, PL_COLS, 1.0)
+	_pillar(PIL_X, SIDE_END_Z + 0.3, PIL_R, PR_ROWS, PR_COLS, 1.0)
+	_pillar(0.0, APEX_Z + 2.1, CEN_R, PC_ROWS, PC_COLS, 1.0)
 
 
 ## Dev: ArenaView3D.GUIDE_RECTS as cyan unshaded boxes ON the play plane (z = 0).
