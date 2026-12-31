@@ -308,22 +308,34 @@ func test_bone_emitter_presets_resolve_for_every_har() -> void:
 				assert_eq(found > 0, true, "%s/%s: %s.%s bones %s exist in the GLB" % [har, k, pn, key, str((cfg[key] as Dictionary).bones)])
 
 
-func test_nova_air_missile_waits_for_sprite_before_trailing() -> void:
+class LaunchFx extends HarFx:
+	# Model tip beyond the old 16 px proximity threshold, as on Nova 22:1.
+	func launch_point(_i: int, face_right: bool, _lc: Dictionary) -> Vector2:
+		return Vector2(179 if face_right else 140, 135)
+
+
+func test_nova_missile_launch_timing() -> void:
+	_check_nova_launch(22, 35)
+	_check_nova_launch(40, 36)
+
+
+func _check_nova_launch(move: int, missile: int) -> void:
 	var af := OriginalData.load_af(10)
 	if af == null:
 		return
 	for p: int in 2:
 		var sim := MatchSim.new([af, af], [10, 10], [{}, {}])
-		var fx := HarFx.new()
-		fx.setup(Node3D.new(), ["nova", "nova"], PackedColorArray(), 2)
+		var arena := Node3D.new()
+		var fx := LaunchFx.new()
+		fx.setup(arena, ["nova", "nova"], PackedColorArray(), 2)
 		var controller := InputController.new()
-		var actions := MoveList.demo_actions(MoveList.parse(af.get_move(40).move_string))
+		var actions := MoveList.demo_actions(MoveList.parse(af.get_move(move).move_string))
 		var tick := 0
 		var seen := {}
 		for step: int in 300:
 			var mask := 0
 			if sim.arena_state == MatchSim.ARENA_FIGHTING:
-				if tick == 0:
+				if tick == 0 and move == 40:
 					mask = ArenaConst.ACT_UP
 				elif tick >= 2 and not actions.is_empty():
 					mask = actions.pop_front()
@@ -331,16 +343,19 @@ func test_nova_air_missile_waits_for_sprite_before_trailing() -> void:
 			var input := controller.poll(mask if p == 0 else MoveList.mirror(mask))
 			sim.step([input, []] if p == 0 else [[], input])
 			for o: SimObject in sim.objects:
-				if not o is Projectile or o.anim_id != 36:
+				if not o is Projectile or o.anim_id != missile:
 					continue
 				var visible := o.cur_sprite_id >= 0
 				seen[visible] = true
 				fx.update(sim, func(_obj): return Rect2(), func(obj): return p if obj == o else -1, [0, 0], 0.014)
 				assert_eq(fx._live.has("o%d" % o.get_instance_id()), visible, "no detached pre-launch glow")
+				var offset := fx.launch_offset(o, p, sim.tick)
+				assert_eq(fx.launch_offset(o, p, sim.tick), offset, "same offset for sprite and FX")
+				assert_eq(fx._dying.size(), int(visible), "one muzzle flash from first visible tick")
 			if tick > 45:
 				break
 		assert_true(seen.has(false) and seen.has(true), str(seen))
-		fx.root.get_parent().free()
+		arena.free()
 		for obj: SimObject in sim.objects:
 			obj.enemy = null
 			obj.world = null

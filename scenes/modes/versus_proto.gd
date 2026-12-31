@@ -863,41 +863,12 @@ func _sprite_rect(o: SimObject, s: AfFile.AfSprite) -> Array:
 	return [Rect2(Vector2(x, y) + _launch_offset(o), Vector2(w, h)), flip]
 
 
-const LAUNCH_TICKS: int = 12
-var _launch_flash: Dictionary = {}
-var _launch_off: Dictionary = {} # projectile instance id -> sim tick it was first drawn
-
-
-## Visual-only start offset of a launched projectile: the sim spawns it at the ORIGINAL object offset (gameplay
-## unchanged) while the 3D model's launcher (preset `launch.bones`) sits elsewhere, so the sprite/effects start at
-## the launcher bone tip and slide to the simulated position over LAUNCH_TICKS. Muzzle flash at the bone tip.
 func _launch_offset(o: SimObject) -> Vector2:
 	if not (o is Projectile) or har_fx == null or view_mode != VIEW_3D or view3d == null \
 			or "--fx-no-launch" in OS.get_cmdline_user_args(): # the flag: A/B screenshots against the old spawn point
 		return Vector2.ZERO
-	var id: int = o.get_instance_id()
-	var born: int = int(_launch_off.get(id, sim.tick))
-	var k: float = 1.0 - float(sim.tick - born) / float(LAUNCH_TICKS)
-	if k <= 0.0:
-		_launch_off[id] = born
-		return Vector2.ZERO
 	var p: int = _owner_player(o)
-	var pn: String = HarFx.object_preset(har_fx.data, HAR_NAMES[har_ids[p]].to_lower(), o.anim_id) if p >= 0 else ""
-	var lc: Dictionary = (har_fx.data.presets[pn] as Dictionary).get("launch", {}) if pn != "" else {}
-	if lc.is_empty():
-		_launch_off[id] = born - LAUNCH_TICKS
-		return Vector2.ZERO
-	var pt: Vector2 = har_fx.launch_point(p, o.direction == A.FACE_RIGHT, lc) # live: the arm is still swinging up
-	if pt == Vector2.INF:
-		return Vector2.ZERO
-	# muzzle flash once the arm has swung up to the muzzle (or after 6 ticks at the latest)
-	if not _launch_flash.has(id) and (pt.distance_to(Vector2(o.px(), o.py())) < 16.0 or sim.tick - born >= 6):
-		_launch_flash[id] = true
-		har_fx.oneshot(str(lc.get("flash", "")), pt.x, pt.y, 1.0, 1.5)
-		if har_fx.log_unmapped:
-			print("FX_LAUNCH tick=%d (+%d) point=%s sim=%s" % [sim.tick, sim.tick - born, pt, Vector2(o.px(), o.py())])
-	_launch_off[id] = born
-	return (pt - Vector2(o.px(), o.py())) * k
+	return har_fx.launch_offset(o, p, sim.tick) if p >= 0 else Vector2.ZERO
 
 
 func _owner_player(o: SimObject) -> int:

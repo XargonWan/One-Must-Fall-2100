@@ -28,6 +28,7 @@ var _live: Dictionary = {} # key -> Emitter
 var _dying: Array = [] # [Emitter, seconds left]
 var log_unmapped: bool = "--fx-log" in OS.get_cmdline_user_args() # dev: print sprite-fallback effect objects
 var _logged: Dictionary = {}
+var _launch_ticks: Dictionary = {} # Projectile instance -> first visible tick.
 var view: Object # HarView3D (skeletons/models of both fighters) for bone-attached components
 var _pending_scale: float = 0.0 # burst scale handed to the next Emitter (read in its _init)
 var _prev_health: Array[int] = [-1, -1]
@@ -303,6 +304,30 @@ func burst(x: float, y: float, damage: int, blocked: bool, z: float, attacker: S
 	return oneshot(pn, x, y, k, z)
 
 
+## The visual starts at the tip, not the sim pivot. Both sprite and FX passes
+## request this offset; fire the flash only on the first visible lookup.
+func launch_offset(o: Projectile, p: int, tick: int) -> Vector2:
+	const SLIDE_TICKS := 12
+	var id := o.get_instance_id()
+	var age := tick - int(_launch_ticks.get(id, tick))
+	if age >= SLIDE_TICKS or o.current_sprite() == null:
+		return Vector2.ZERO
+	var pn := object_preset(data, har_names[p], o.anim_id)
+	var lc: Dictionary = data.presets[pn].get("launch", {}) if pn != "" else {}
+	if lc.is_empty():
+		return Vector2.ZERO
+	var tip := launch_point(p, o.direction == ArenaConst.FACE_RIGHT, lc)
+	if tip == Vector2.INF:
+		return Vector2.ZERO
+	var pivot := Vector2(o.px(), o.py())
+	if not _launch_ticks.has(id):
+		_launch_ticks[id] = tick
+		oneshot(str(lc.get("flash", "")), tip.x, tip.y, 1.0, 1.5)
+		if log_unmapped:
+			print("FX_LAUNCH tick=%d (+%d) point=%s sim=%s" % [tick, age, tip, pivot])
+	return (tip - pivot) * (1.0 - float(age) / SLIDE_TICKS)
+
+
 ## One-shot preset flash at a logical-px point (impact sparks, muzzle flashes).
 func oneshot(pn: String, x: float, y: float, k: float, z: float) -> bool:
 	if root == null or quality <= 0 or not (data.get("presets", {}) as Dictionary).has(pn):
@@ -322,6 +347,7 @@ func oneshot(pn: String, x: float, y: float, k: float, z: float) -> bool:
 
 
 func clear() -> void:
+	_launch_ticks.clear()
 	for k: String in _live:
 		(_live[k] as Node).queue_free()
 	_live.clear()
