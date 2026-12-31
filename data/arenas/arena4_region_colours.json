@@ -29,16 +29,17 @@
    ]
   },
   "sky_horizon": {
+   "mask": "Outer 52 logical columns on each side, inclusive rows",
    "rows": [
     72,
     88
    ],
-   "hex2d": "#f17636",
-   "hex3d": "#f37b34",
+   "hex2d": "#e85829",
+   "hex3d": "#e85929",
    "delta": [
-    1.3,
-    5.0,
-    -2.4
+    -0.2,
+    0.3,
+    -0.2
    ]
   },
   "sun": {
@@ -120,12 +121,14 @@
    ]
   },
   "chains": {
-   "hex2d": "#333433",
-   "hex3d": "#373736",
+   "mask": "Outer 52 logical columns on each side, inclusive rows, R < 100 in each frame independently",
+   "rows": [150, 199],
+   "hex2d": "#323334",
+   "hex3d": "#333334",
    "delta": [
-    4.1,
-    3.1,
-    3.6
+    0.9,
+    -0.4,
+    -0.1
    ]
   }
  }

@@ -200,6 +200,25 @@ Hazard timing is not testable: local metadata lists damage on ids 0 and 14, but 
 arena hazard scheduler and the configuration row is inactive. Dust is cosmetic. Mobile performance
 and owner acceptance remain open.
 
+### Arena 4 colour follow-up
+
+The two exceptions above compared different masks. Re-measured both paths in Versus at
+1280×800, zoom 1, HUD and touch controls off. Use x 0–51 and 268–319 (clear of fighters,
+shadows and announcements), y 72–88 for sky and 150–199 for chains, inclusive. For chains
+select red <100 independently in each frame to exclude sand and highlights despite the
+different silhouettes. Pool native pixels before rounding. These masks supersede the two
+historical entries below; the JSON now records them.
+
+| Mean RGB difference /255 vs 2D | Before | After |
+|---|---|---|
+| Horizon | +3.6 +18.3 +3.9 | −0.2 +0.3 −0.2 |
+| Chain bodies | +6.8 +5.5 +5.8 | +0.9 −0.4 −0.1 |
+
+Only edge colours and chain body tone changed. Each side separately stays within 6;
+the right chain remains brighter under the existing directional shading. This checks means,
+not spiral shape or painted streaks. Seven guides at 0.00 px; repeated the wide checks
+above and 48 isolated pan samples without uncovered black pixels.
+
 ### Arena 4 measured colours before the technical pass (default frame, 1280x800, fighter-free columns, hex = region mean)
 
 Measured with the dev measure script M (not committed: it reads the original frame; the committed result is the

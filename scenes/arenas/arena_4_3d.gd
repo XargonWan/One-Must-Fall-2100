@@ -22,11 +22,11 @@ const GROUND_COLS: Array[String] = ["#f8cf6e", "#e1bd64", "#bd9c45", "#e3bd5a", 
 const HAZE: String = "#f8cf6e"
 const SUN_GLOW: String = "#fff9de"
 ## Horizontal sky falloff: colour ratio edge/centre measured at the outer 30 px of the left / right edge,
-## per row zone (rows are zone centres); 1.0 at x 52..268.
+## per row zone. Horizon stops compensate for the smooth blend over the outer 56 px.
 const EDGE_ROWS: Array = [12.0, 32.5, 49.5, 64.5, 80.5]
-const EDGE_L: Array = [[1.0, 0.98, 1.0], [1.025, 1.013, 1.111], [1.076, 1.179, 1.563], [0.95, 0.696, 0.867], [0.903, 0.573, 0.663]]
-const EDGE_R: Array = [[0.99, 0.94, 0.99], [0.891, 0.629, 0.583], [0.853, 0.593, 0.039], [0.913, 0.605, 0.738], [0.853, 0.471, 0.463]]
-const CHAIN_DARK: String = "#383838"
+const EDGE_L: Array = [[1.0, 0.98, 1.0], [1.025, 1.013, 1.111], [1.076, 1.179, 1.563], [0.95, 0.65, 0.80], [0.875, 0.33, 0.53]]
+const EDGE_R: Array = [[0.99, 0.94, 0.99], [0.891, 0.629, 0.583], [0.853, 0.593, 0.039], [0.895, 0.43, 0.55], [0.82, 0.21, 0.36]]
+const CHAIN_DARK: String = "#323232"
 
 const COMMON: String = """
 uniform vec3 g_cols[GN];
