@@ -66,6 +66,13 @@ Sampled the same pelvis and left thigh surfaces on the actual parent-space blend
 
 57 now uses the existing explosion preset for Flail only. This verifies object replacement, not particle appearance. Other victims were not changed.
 
+## Live victim blasts: Arena 0 composite
+
+Scratch `flail_fx_live.png` (attacker P1 | P2): 1280×720 Versus render with HUD, 3D arena and mirrored controller inputs, not forced damage. Seed 5, Flail at 1% starting HP. Shadow walked 35 ticks then kicked, entered 61 at JF and 64 at JF2; Pyros punched from x=139/181, entered 35 at JF and chained up/down punches at JN. All four matches finished. The probe stepped the camera manually (14 ms, speed 2), not a realtime replay.
+
+- **56 and 57 visible both ways.** Six victim-owned 56s during Shadow 61 (42 emitter updates per side); one 57 during Pyros 39 (8 updates). On update four, hiding just the emitter changed over 2,000 pixels in each blast region on the final composite (luma difference >20/255). Adjacent draws can include other moving particles; counts are not isolated blast areas.
+- **55 runs but leaves the winner shot.** Shadow 64, eight emitter updates per side. At update four the 45×45 logical blast occupied x=257–302 versus camera right edge 239.49, or x=17–62 versus left edge 80.95. At the same sim tick, changing only the camera to 1× restored both blasts. Emitter on/off differences above 8% grey in the corresponding lower 350×150 corner: 0/0 pixels zoomed, 7,296/9,057 wide. The blast spans y=168–213, so even at 1× the bottom extends below the 200-high frame. Neither crop establishes a viewport regression. No camera, FX or sim changes.
+
 ## Checks
 
 Both new tests failed on the baseline (infinite idle band, empty blast preset). `godot --headless --path . -s tests/unit/test_runner.gd` after both fixes: 320 tests, 0 failures, no `SCRIPT ERROR`. Negative-input diagnostics and dummy-renderer resource warnings at shutdown remain.
