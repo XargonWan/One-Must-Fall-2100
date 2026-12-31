@@ -123,11 +123,11 @@ def cone(base, tip, r, n=10, ch=S, sink=0.6):
     return tube(base - d * sink, tip, [(0, r), (0.12, r), (0.55, 0.52 * r), (0.9, 0.16 * r), (1.0, 0.04 * r)], n, ch)
 
 
-def dome(c, nrm, r, ch=S, n=7):
+def dome(c, nrm, r, ch=S, n=7, h=1.0):
     """Protruding round bolt head: a squashed half-sphere on the surface point c, normal nrm."""
     c, nrm = np.asarray(c, float), np.asarray(nrm, float) / np.linalg.norm(nrm)
     prof = [(0, r * 0.95), (0.35, r), (0.62, r * 0.86), (0.84, r * 0.55), (1.0, r * 0.12)]
-    return tube(c - nrm * 0.5 * r, c + nrm * 0.95 * r, prof, n, ch)
+    return tube(c - nrm * 0.5 * r * h, c + nrm * 0.95 * r * h, prof, n, ch)
 
 
 def sel_ring(cx, cy, z, rf, rb, ry, n=16, e=2.6):
@@ -187,12 +187,17 @@ _HOOD = [  # front x, rear x, half-width, front row, rear row
     (4.6, -4.9, 4.6, 2.9, 3.8),
     (1.0, -1.6, 1.4, 1.45, 1.45),
 ]
-add("head", "head", solid([hood_ring(*row, tip=_TIP[i]) for i, row in enumerate(_HOOD)],
-                          band_ch=[T] * 8 + [BORE] * 3))
-# The tapered mask sits behind the projecting lip; lenses are rooted in its cheeks.
+def egg_ring(row, w, fr, bk):
+    return sel_ring(0, 0, FT(row), fr, bk, w, 28, 2.0)
+
+
+# egg-shaped smooth dome: widest near the top, tapering to a rounded point at the chin end
+_EGG = [(0.0, 0.8), (0.6, 3.0), (1.6, 5.0), (3.2, 6.4), (5.0, 6.7), (7.0, 6.0), (9.0, 4.7), (10.8, 3.2), (12.2, 1.7), (12.9, 0.7)]
+add("head", "head", solid([egg_ring(r, w, w * 0.93, w * 1.02) for r, w in _EGG], T))
+# black face block in front of the dome with two round pale eyes
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
-                           for row, front, back, width in [(3, 3.6, 3.5, 3.5), (6, 6.8, 5, 5.5),
-                                                           (8.5, 6.4, 5, 5.2), (11.8, 3.4, 3.6, 3.4)]], BORE))
+                           for row, front, back, width in [(4.5, 7.4, 3.0, 3.4), (6.0, 8.0, 3.0, 4.0),
+                                                           (8.5, 7.4, 3.0, 3.6), (10.5, 5.2, 2.5, 2.4)]], BORE))
 def eye_slit(c, nrm, a, b, slant_deg, ch=S, n=14):
     """Slanted oval lens: half-axes a (wide) x b (tall), tilted slant_deg, lying on the mask surface."""
     c, nrm = np.asarray(c, float), np.asarray(nrm, float)
@@ -210,7 +215,7 @@ def eye_slit(c, nrm, a, b, slant_deg, ch=S, n=14):
     return solid(rings, ch)
 
 
-add("eye", "head", eye_slit((4.45, -2.65, FT(8.1)), (1, -0.65, -0.15), 1.25, 1.1, -8), both=True)
+add("eye", "head", eye_slit((7.7, -2.0, FT(6.2)), (1, -0.3, 0), 1.25, 1.25, 0), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
@@ -271,7 +276,7 @@ for _k, _r in enumerate((26.0, 29.0, 32.0, 35.0)):  # HD: 4 per flank edge in th
     add(f"studs{_k}", "chest", dome((_cx, -_hw - 0.2, FR(_r)), (0.15, -1, 0), 1.6), both=True)
 # shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)
 # v3: the sprite bolt is 5-6 px wide and 3 rows tall above the shoulder line (rows 9-11 cols 45-50): bigger dome
-add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 2.6, n=14), both=True)
+add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 4.0, n=18, h=0.4), both=True)
 # gold crescent / V emblem low on the belly (rows 29-38 cols 59-75), horns up, red stud in the notch
 _V = [(YC(60.0), 29.0), (YC(61.5), 29.0), (YC(63.0), 33.0), (YC(64.5), 35.3), (YC(68.5), 35.3), (YC(70.0), 33.0),
       (YC(71.5), 29.0), (YC(73.0), 29.0), (YC(74.2), 34.0), (YC(72.5), 38.2), (YC(60.5), 38.2), (YC(58.8), 34.0)]

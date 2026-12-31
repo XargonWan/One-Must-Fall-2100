@@ -288,3 +288,9 @@ two overlap. `har_connectivity --hars shadow`: 0 floating, 0 rest gaps, 0 bad st
 Turntable chan_metric IoU before -> after (views 0/3/5/10/12): .839/.835/.853/.822/.839 -> .844/.835/.855/.819/.841 (mean .838 -> .839).
 Unit suite: 395 tests, 0 failures. Not done: 2x4 column layout in the side view, back studs (no HD view of the back), pose strips for moves 11/42, the hood tip itself (the HD hood has a level rim; the
 "point" request is not visible in the screenshots beyond the arrow).
+
+## Head dome / shoulder discs (round 1)
+Head is now a closed egg dome (widest near the top, tapering to a rounded point at the chin end) with a black BORE face
+block in front and two round eye spheres; shoulder studs are flat wide discs (`dome(..., h=0.4)`, r 4). Connectivity: 0 floating,
+0 rest gaps, 0 bad poses; unit suite 396/0 failures. Red blades: not changed (they match the sprite's pale spikes
+at the shoulders/elbows; colour/size not clearly wrong). Flank stud columns and a bigger egg not done (T4: larger head lowered IoU).

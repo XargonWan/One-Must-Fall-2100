@@ -48,8 +48,8 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 270,
-    "fixed": 170,
+    "tertiary": 266,
+    "fixed": 74,
     "secondary": 116
    },
    "material": "shadow_head_paint",
@@ -69,7 +69,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 162,
-    "secondary": 1078,
+    "secondary": 1110,
     "primary": 158
    },
    "material": "shadow_torso_paint",
@@ -222,7 +222,7 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 354
+   "faces": 254
   },
   "2": {
    "name": "mask",
@@ -438,13 +438,13 @@
    "name": "sho_stud_r",
    "bone": "chest",
    "component": "torso",
-   "faces": 58
+   "faces": 74
   },
   "38": {
    "name": "sho_stud_l",
    "bone": "chest",
    "component": "torso",
-   "faces": 58
+   "faces": 74
   },
   "39": {
    "name": "crescent",
