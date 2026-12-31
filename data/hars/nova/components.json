@@ -52,7 +52,7 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "fixed": 6484,
+    "fixed": 4836,
     "white": 84,
     "tertiary": 312
    },
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4957,
+    "tertiary": 4974,
     "secondary": 1206,
-    "primary": 1776
+    "primary": 1759
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,8 +118,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1870,
-    "secondary": 255,
+    "tertiary": 1891,
+    "secondary": 234,
     "primary": 599
    },
    "material": "nova_arm_r_paint",
@@ -166,8 +166,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1870,
-    "secondary": 257,
+    "tertiary": 1883,
+    "secondary": 244,
     "primary": 597
    },
    "material": "nova_arm_l_paint",
@@ -226,7 +226,7 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 1586
+   "faces": 2018
   },
   "2": {
    "name": "eye0_r",
@@ -268,37 +268,37 @@
    "name": "antenna_r",
    "bone": "head",
    "component": "head",
-   "faces": 1094
+   "faces": 650
   },
   "9": {
    "name": "antenna_l",
    "bone": "head",
    "component": "head",
-   "faces": 1094
+   "faces": 650
   },
   "10": {
    "name": "ant_lens_r",
    "bone": "head",
    "component": "head",
-   "faces": 310
+   "faces": 162
   },
   "11": {
    "name": "ant_lens_l",
    "bone": "head",
    "component": "head",
-   "faces": 310
+   "faces": 162
   },
   "12": {
    "name": "ant_cone_r",
    "bone": "head",
    "component": "head",
-   "faces": 802
+   "faces": 354
   },
   "13": {
    "name": "ant_cone_l",
    "bone": "head",
    "component": "head",
-   "faces": 802
+   "faces": 354
   },
   "14": {
    "name": "petal_r",

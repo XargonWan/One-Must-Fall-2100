@@ -121,7 +121,7 @@ _HEAD = [  # head step 6 (newsroom NovaHead render): WIDE shallow faceted dome (
     (FTH(3.5), 4.2, -6.2, 6.9, 2.2),
 ]
 # head step A (owner: ONE smooth oval head, no dome/rim split): egg-shaped ellipsoid wider than tall, fixed steel-violet.
-DR = 11.5          # half width (y)
+DR = 14.95          # half width (y)
 DAX = 8.5          # half depth (x)
 DCX = -1.2
 DHZ = 4.8          # half height
@@ -187,7 +187,7 @@ def _almond(side, cy, cz, ch):
 
 # sunglass lenses (owner): two big dark rounded oval lenses side by side on the FRONT face, slightly wrap-around
 def _lens(grow=1.0, back=0.0, ch=NAVY):
-    cy, cz, hy, hz = -4.9, FTH(9.0), 3.9 * grow, 2.5 * grow
+    cy, cz, hy, hz = -5.6, FTH(9.0), 3.9 * grow, 2.5 * grow
     xs = [(-0.8 - back, 1.0), (0.3 - back, 1.0), (0.9 - back, 0.9), (1.2 - back, 0.7)]
     out = []
     for dx, sc in xs:
@@ -290,26 +290,26 @@ def _ax_part(secs, ch, O, a):
 
 
 _TUBE_D = (0.45, -0.72, 0.42)  # forward-out and tilted up so the open end faces the camera
-_TUBE_L, _TUBE_R = 12.0, 8.7  # scale round: diameter x1.9, length x1.5
+_TUBE_L, _TUBE_R = 10.0, 5.9  # prop round: diameter x1.3, length x1.25
 _TUBE_WALL = 0.25 * _TUBE_R
 _TUBE_IN = _TUBE_R - _TUBE_WALL
-_TUBE_O = (-1.5, -11.0, _pz - 7.5)  # back end of the tube
+_TUBE_O = (-1.5, -12.5, _pz + 6.0)  # back end of the tube
 add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _TUBE_IN), (_TUBE_L - 3.0, _TUBE_IN), (_TUBE_L - 3.0, 0.05)],
                                 NAVY, _TUBE_O, _TUBE_D), both=True)
 add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
 _CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.5, _TUBE_O[2] + 0.35 * _TUBE_R)
-add("ant_cone", "head", _ax_part([(-1.5, 0.4 * _TUBE_R), (0.0, 0.4 * _TUBE_R), (27.0, 0.05)], NAVY, _CO, (-0.40, -0.85, 0.35)), both=True)
+add("ant_cone", "head", _ax_part([(-1.5, 0.4 * _TUBE_R), (0.0, 0.4 * _TUBE_R), (24.0, 0.05)], NAVY, _CO, (-0.40, -0.85, 0.35)), both=True)
 # glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
 # sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
 # surface 0.4 above it (base end sunk 0.6 into the dome)
-FIN_L, FIN_W = 2.0 * 0.95 * DR * 0.78, 1.8 * 0.42 * DR  # x2 in width; length x2 clamped to the oval chord
+FIN_L, FIN_W = 2.0 * 0.95 * 11.5 * 0.78, 0.65 * 1.8 * 0.42 * 11.5  # x2 in width; length x2 clamped to the oval chord
 
 
 def _leaf():
     from sculpt_clean import _orient as _o
     L, W, TH = FIN_L, FIN_W, 0.8
-    bx, by = DCX - 6.5, -10.0
-    ty = -0.05 * DR
+    bx, by = DCX - 6.5, -0.85 * DR
+    ty = -0.1 * DR
     dy = ty - by
     dx = math.sqrt(L * L - dy * dy)
     ux, uy = dx / L, dy / L
