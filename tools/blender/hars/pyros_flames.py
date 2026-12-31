@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+from math import ceil
 
 import numpy as np
 
@@ -110,6 +111,122 @@ def soft_votes(parts, ax, har="pyros"):
     return res
 
 
+SS = 4            # supersampling of the decal rasteriser (anti-aliased edges)
+SWEEP = 1.0       # tongues lean towards +u (all the same way, hot-rod style)
+BODY_G, CORE_G, LINE_G = 0.5, 1.0, 0.0   # heat channel: shader shifts the primary ramp by (G - 0.45) * 5 shades
+LINE_W = 2.6      # outline width in texels
+
+
+def _bez(p0, p1, p2, p3, n=40):
+    t = np.linspace(0, 1, n)[:, None]
+    p0, p1, p2, p3 = (np.asarray(q, float) for q in (p0, p1, p2, p3))
+    return (1 - t) ** 3 * p0 + 3 * (1 - t) ** 2 * t * p1 + 3 * (1 - t) * t ** 2 * p2 + t ** 3 * p3
+
+
+def tongue(uc, v0, hgt, wid, lean, px, py):
+    """Hot-rod flame tongue polygon in texel coords: base centred on uc at row v0 (width wid, height hgt, both
+    physical px), tip leaning by `lean` * hgt towards +u. Convex leading edge, concave trailing edge, thin curled tip.
+    """
+    H = hgt / py
+    W = wid / px
+    L = lean * hgt / px
+    a = _bez((uc - W / 2, v0), (uc - W / 2 - 0.05 * W, v0 - 0.45 * H), (uc + 0.30 * L, v0 - 0.78 * H),
+             (uc + L, v0 - H))
+    b = _bez((uc + L, v0 - H), (uc + 0.80 * L + 0.10 * W, v0 - 0.62 * H), (uc + W / 2 + 0.10 * L, v0 - 0.40 * H),
+             (uc + W / 2, v0))
+    return np.concatenate([a, b[1:]])
+
+
+def decal(region, px, py):
+    """Replace the sprite orange `region` (bool [h, w], u wraps) by car-flame decal tongues.
+
+    Region -> per column top/bottom, a smooth base band at the valley line, tongues (bezier polygons) at the
+    region's peaks, a cluster of 2-3 shorter tongues behind each tall one, a lighter core tongue and a dark outline.
+    Returns (coverage, heat) float32 [h, w], anti-aliased (SS x supersampled).
+    """
+    from PIL import Image, ImageDraw
+    from scipy import ndimage, signal
+    h, w = region.shape
+    cell = float(T)
+    cols = region.any(axis=0)
+    top = np.where(cols, region.argmax(axis=0), h).astype(float)
+    bot = np.where(cols, h - 1 - region[::-1].argmax(axis=0), -1).astype(float)
+    if not cols.any():
+        return np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    # fill the invalid columns so the filters below do not see 'h'
+    valid = cols.copy()
+    ts = ndimage.gaussian_filter1d(np.where(valid, top, np.nan_to_num(np.nanmean(np.where(valid, top, np.nan)))),
+                                   0.8 * cell, mode="wrap")
+    ts = np.where(valid, ts, top)
+    bs = ndimage.gaussian_filter1d(np.where(valid, bot, h - 1), 1.0 * cell, mode="wrap")
+    # base band: a smooth strip along the bottom edge (~30% of the tallest local flame), tongues rise out of it
+    hc = np.where(valid, bs - ts, 0.0)
+    hloc = ndimage.gaussian_filter1d(ndimage.maximum_filter1d(hc, int(8 * cell), mode="wrap"), 2.0 * cell, mode="wrap")
+    v0 = np.minimum(bs - 0.30 * hloc, ts + 0.0 * cell + 1e9)
+    v0 = np.where(valid, np.maximum(v0, ts), ts)
+    # peaks (wrap: search on 3 copies)
+    sig = np.where(valid, -ts, -h)
+    pk, _ = signal.find_peaks(np.tile(sig, 3), prominence=0.7 * cell, distance=int(2.5 * cell))
+    pk = pk[(pk >= w) & (pk < 2 * w)] - w
+    big = np.zeros((h * SS, w * SS), np.uint8)
+    core = np.zeros_like(big)
+    img = Image.fromarray(big)
+    cimg = Image.fromarray(core)
+    dr, dc = ImageDraw.Draw(img), ImageDraw.Draw(cimg)
+
+    def poly(d, pts, off):
+        d.polygon([((x + off) * SS, y * SS) for x, y in pts], fill=255)
+
+    # base band: columns of valid runs, between valley line and bottom
+    for off in (-w, 0, w):
+        idx = np.nonzero(valid)[0]
+        runs = np.split(idx, np.nonzero(np.diff(idx) > 1)[0] + 1)
+        for r in runs:
+            if len(r) < 2:
+                continue
+            up = [(float(u) + e, float(v0[u])) for u in r for e in (0.0, 1.0)]
+            dn = [(float(u) + e, float(bs[u])) for u in r[::-1] for e in (1.0, 0.0)]
+            poly(dr, up + dn, off)
+    rng = np.random.RandomState(7)
+    for u in pk:
+        hgt = (v0[u] - ts[u]) * py * 1.05
+        if hgt < 1.0 * cell * py:
+            continue
+        wid = min(max(0.5 * hgt, 3.0 * cell * px), 6.0 * cell * px)
+        for off in (-w, 0, w):
+            poly(dr, tongue(u, v0[u] + 0.6 * cell, hgt, wid, 0.55 * SWEEP, px, py), off)
+            poly(dc, tongue(u + 0.04 * wid / px, v0[u] + 0.2 * cell, 0.62 * hgt, 0.42 * wid, 0.55 * SWEEP, px, py), off)
+        # trailing cluster behind the lead tongue (-u side): shorter, slimmer
+        k = 1
+        for frac, wf in ((0.62, 0.8), (0.38, 0.65)):
+            if hgt * frac < 2.0 * cell * py:
+                break
+            uc = u - 0.85 * k * wid / px * (0.8 + 0.1 * rng.rand())
+            hk = hgt * frac * (0.92 + 0.16 * rng.rand())
+            vb = v0[int(uc) % w] + 0.6 * cell
+            for off in (-w, 0, w):
+                poly(dr, tongue(uc, vb, hk, wid * wf, 0.55 * SWEEP, px, py), off)
+                if k == 1:
+                    poly(dc, tongue(uc + 0.04 * wid / px, vb - 0.4 * cell, 0.6 * hk, 0.4 * wid * wf, 0.55 * SWEEP, px, py), off)
+            k += 1
+    m = np.asarray(img, np.float32) / 255.0
+    c = np.asarray(cimg, np.float32) / 255.0
+    cov = m.reshape(h, SS, w, SS).mean(axis=(1, 3))
+    core = (c * m).reshape(h, SS, w, SS).mean(axis=(1, 3))
+    # outline: distance from the coverage edge (wrap in u, replicate in v so rect borders carry no outline)
+    inside = cov > 0.5
+    pad = int(LINE_W * 3)
+    t3 = np.concatenate([inside] * 3, axis=1)
+    t3 = np.pad(t3, ((pad, pad), (0, 0)), mode="edge")
+    dist = ndimage.distance_transform_edt(t3)[pad: pad + h, w: 2 * w]
+    dist = dist - 0.5 + (cov - 0.5)  # sub-texel: AA coverage pulls the line edge smoothly
+    line = np.clip((dist - LINE_W) / 1.0, 0.0, 1.0)
+    cn = np.where(cov > 0, core / np.maximum(cov, 1e-6), 0.0)
+    heat = BODY_G + (CORE_G - BODY_G) * np.clip(cn, 0, 1)
+    heat = LINE_G + (heat - LINE_G) * line
+    return cov.astype(np.float32), heat.astype(np.float32)
+
+
 def bake(parts, out_png, ax, har="pyros"):
     from PIL import Image
     from scipy import ndimage
@@ -138,10 +255,10 @@ def bake(parts, out_png, ax, har="pyros"):
             area = ndimage.sum(np.ones_like(a), lab, index=np.arange(1, nl + 1))
             keep = np.concatenate([[False], area >= 4 * T * T])
             a = a * keep[lab]
-        inside = a > 0.5
-        tiled = np.concatenate([inside, inside, inside], axis=1)  # wrap in u
-        dist = ndimage.distance_transform_edt(tiled)[:, r["w"]: 2 * r["w"]]
-        heat = np.clip(dist / (1.7 * T), 0.0, 1.0) ** 0.8
+        Va = np.asarray(V, float).reshape(R, N, 3)
+        cw = np.linalg.norm(Va - np.roll(Va, -1, axis=1), axis=2).mean()   # physical cell width / height (px)
+        ch = np.linalg.norm(Va[1:] - Va[:-1], axis=2).mean()
+        a, heat = decal(a > 0.5, cw / T, ch / T)
         for atl, val in ((atlas_a, a), (atlas_h, heat)):
             x0, y0, w, h = r["x"], r["y"], r["w"], r["h"]
             atl[y0: y0 + h, x0: x0 + w] = val

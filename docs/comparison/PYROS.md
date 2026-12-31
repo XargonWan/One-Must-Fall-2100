@@ -95,3 +95,18 @@ lengthened to col 40 so it enters the cup 2 px, connector re-seated). Measured w
 
 Connectivity: 0 floating, 0 rest gaps, 0 bad posed. 380 unit tests, 0 failures. Remaining: the fingers are one-colour round rods, the sprite
 has dark inter-finger shading (texture), tips are less ragged, and view 3 (3/4) shows small gaps between fingers.
+
+## Flames as decals
+Owner: "make the flames more like car decals". `pyros_flames.py` no longer thresholds the blurred sprite votes; `decal()`
+reads the sprite orange region per part (chest/waist/robe loft rects) as a per-column top/bottom profile and redraws it:
+a smooth base band along the bottom edge (~30% of the local flame height), a bezier tongue at every profile peak
+(convex leading edge, concave trailing edge, thin tip leaning towards +u, same way everywhere), 1-2 shorter tongues
+behind each tall one (clusters of 2-3), rasterised 4x supersampled (anti-aliased, no noise). Same two channels as before:
+R = coverage, G = shade offset of the PRIMARY ramp (`har_recolor.gdshader`: shift = (G-0.45)*5): body 0.5, lighter core
+tongue 1.0, thin dark outline 0.0, so recolouring by the primary paint channel is unchanged. Texture only (png), no mesh change.
+Measured: decal area 647k -> 514k texels, IoU with the old mask 0.65 (11% of the new area is outside the old mask: swept
+tips); har_chan_metric unchanged by construction (27.2% mean; it projects vertex channels, flames are T there); silhouette
+IoU unchanged (0.861 mean); har_connectivity pyros 0/0/0/0.13 (unchanged); unit suite 394 tests, 0 failures.
+Review sheet (sprite | before | after): by eye the tongues are pointed and swept with a visible lighter core and darker
+edge, but the shade steps are only ~2-3 ramp bands so at game scale the two-tone reads subtly; the lead tongue on the
+robe can look large. Not tested: in-game at 1x.
