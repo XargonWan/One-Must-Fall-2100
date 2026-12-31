@@ -19,6 +19,7 @@ const STYLE = {
 	"saturn": [39, "b48252", "fff4c9", 0.042, -27],
 	"uranus": [26, "4098ae", "c0ffff", -0.032, 82],
 	"neptune": [25, "123490", "8ebcff", 0.034, 28],
+	"vf9": [3, "5a4c42", "c4a98e", 0.012, 12],
 	"iolo": [4], "relay": [10], "haven": [10],
 }
 var focus_id := ""
@@ -210,7 +211,10 @@ func _draw() -> void:
 			var globe := _sphere(body.id)
 			globe.size = bounds.size * (2.2 if body.id == "saturn" else 1.08)
 			globe.position = p - globe.size / 2
-			draw_arc(p, r + 6 * unit, 0, TAU, 80, Color(H.GREEN, 0.35), unit, true)
+			if body.get("mission", false): # active mission target: amber ring
+				draw_arc(p, r + 9 * unit, 0, TAU, 48, H.AMBER, 2 * unit, true)
+			else:
+				draw_arc(p, r + 6 * unit, 0, TAU, 80, Color(H.GREEN, 0.35), unit, true)
 	for body: Dictionary in data.locations:
 		var p := project(body.pos)
 		if not Rect2(Vector2.ZERO, size).has_point(p): continue

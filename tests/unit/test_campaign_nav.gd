@@ -94,6 +94,7 @@ func test_dock_work_is_not_available() -> void:
 func test_saturn_round_trip_and_traffic() -> void:
 	var s := _new()
 	for id in Nav.cfg.routes:
+		if Nav.cfg.routes[id].activity.is_empty(): continue # mission routes carry no civil traffic
 		assert_true(s.npcs.any(func(ship): return ship.route == id), id)
 	s.location = "ganymede"
 	s.ship.power = 1

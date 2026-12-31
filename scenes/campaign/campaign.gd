@@ -264,10 +264,26 @@ func _accept() -> void:
 				break
 		return
 	elif action.begins_with("mission:"):
-		# ASSAULT test mission: always available and repeatable, nothing is written to the profile
-		if _save():
-			leaving = true
-			AssaultRun.start_campaign(state, action.get_slice(":", 1))
+		# Missions: accept plots their route (nothing starts yet), BEGIN is offered once docked at the place.
+		var verb := action.get_slice(":", 1)
+		var id := action.get_slice(":", 2)
+		if verb == "start":
+			if _save():
+				leaving = true
+				AssaultRun.start_campaign(state, id)
+			return
+		var msg := "" if verb == "show" else AssaultRun.apply(state, verb, id)
+		if verb != "show": _save()
+		if verb in ["accept", "show"]:
+			_select(0)
+			var place := CampaignNav.mission_location(state)
+			for i in rows.size():
+				if rows[i].get("destination", "") == place and place != "":
+					cursor = i
+					break
+		else:
+			_refresh()
+		notice = msg
 		return
 	elif action == "wait":
 		wait_minutes = 5

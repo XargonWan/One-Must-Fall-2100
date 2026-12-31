@@ -14,5 +14,18 @@ func _ready() -> void:
 	if cockpit.comms != null:
 		cockpit.comms.queue_free()
 		cockpit.comms = null
-	cockpit.call("_select", cockpit.PAGES.find("missions"))
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if "--accepted" in args or "--docked" in args:
+		cockpit.state.merge({"mission": "2034vf9"}, true)
+		if "--docked" in args:
+			cockpit.state.location = "vf9"
+		cockpit.call("_refresh")
+		cockpit.call("_select", 0)
+		var place: String = CampaignNav.mission_location(cockpit.state)
+		for i in cockpit.rows.size():
+			if cockpit.rows[i].get("destination", "") == place or cockpit.rows[i].action.begins_with("mission:start"):
+				cockpit.cursor = i
+				break
+	else:
+		cockpit.call("_select", cockpit.PAGES.find("missions"))
 	print("page=", cockpit.page, " rows=", cockpit.rows.size(), " avail=", cockpit._available(7), " enc=", cockpit.state.encounter, " create=", CampaignRun.s.name)

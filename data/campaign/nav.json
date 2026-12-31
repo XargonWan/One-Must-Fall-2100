@@ -9,7 +9,8 @@
     "enceladus": {"name":"Enceladus", "type":"moon", "parent":"saturn", "pos":[0.722,0.835], "faction":"synth", "port":false, "info":"SyntH surface colony"},
     "relay": {"name":"Atlas Relay", "type":"space station", "pos":[0.414,0.232], "faction":"civilian", "port":true},
     "haven": {"name":"Haven Station", "type":"space station", "pos":[0.766,0.65], "faction":"colonial", "port":true},
-    "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"luna", "pos":[0.204,0.442], "port":true, "faction":"colonial", "economy":"production"}
+    "iolo": {"name":"Iolo Colony", "type":"colony", "parent":"luna", "pos":[0.204,0.442], "port":true, "faction":"colonial", "economy":"production"},
+    "vf9": {"name":"2034 VF9", "type":"asteroid", "pos":[0.372,0.52], "port":false, "mission":"2034vf9", "info":"Mining Spot, occupied"}
   },
   "background": {
     "sun":{"name": "Sun", "pos": [0.5,0.5], "locked": true, "info": "Central star of the Solar System."},
@@ -21,6 +22,7 @@
     "neptune":{"name": "Neptune", "pos": [0.99,0.524], "locked": true, "info": "Outermost planet of the Solar System."}
   },
   "routes": {
+    "vf9_run":{"from":"earth","to":"vf9","name":"Mining run","via":[],"distance":14,"minutes":45,"cost":12,"security":"Low","activity":{}},
     "earth_relay":{"from":"earth","to":"relay","name":"Atlas approach","via":[[0.323,0.367]],"distance":38,"minutes":165,"cost":88,"security":"High","activity":{"civilian":1,"war":1}},
     "relay_jovian":{"from":"relay","to":"ganymede","name":"Jovian lane","via":[[0.54,0.19]],"distance":41,"minutes":175,"cost":92,"security":"Medium","activity":{"pirate":1}},
     "earth_haven":{"from":"earth","to":"haven","name":"Haven arc","via":[[0.339,0.654],[0.445,0.683],[0.501,0.679],[0.554,0.644],[0.591,0.621],[0.713,0.632]],"distance":49,"minutes":210,"cost":96,"security":"Medium","activity":{"civilian":1}},

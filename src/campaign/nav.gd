@@ -14,6 +14,7 @@ static func init(s: Dictionary) -> void:
 		"seed": int(cfg.seed), "rep": {}, "travel": {},
 		"encounter": {}, "npcs": [], "destination": "", "route": ""})
 	for key in cfg.factions.keys() + cfg.locations.keys():
+		if cfg.locations.get(key, {}).has("mission"): continue
 		s.rep[key] = int(cfg.factions.get(key, {}).get("initial", 0))
 	populate_routes(s)
 
@@ -44,6 +45,27 @@ static func _allowed(s: Dictionary, item: Dictionary) -> bool:
 	return true
 
 
+## Mission places (nav.json `mission`: mission id) exist on the chart only while that mission is active, or
+## while the ship is docked there (so it can always fly back). Routes follow their endpoints.
+static func visible_location(s: Dictionary, id: String) -> bool:
+	var m: String = cfg.locations[id].get("mission", "")
+	return m == "" or str(s.get("mission", "")) == m or s.location == id
+
+
+static func visible_route(s: Dictionary, id: String) -> bool:
+	var r: Dictionary = cfg.routes[id]
+	return visible_location(s, r.from) and visible_location(s, r.to)
+
+
+## Nav location id of the active mission ("" without one).
+static func mission_location(s: Dictionary) -> String:
+	var m: String = str(s.get("mission", ""))
+	for id in cfg.locations:
+		if m != "" and cfg.locations[id].get("mission", "") == m:
+			return id
+	return ""
+
+
 static func _links(s: Dictionary, origin: String) -> Dictionary:
 	var links := {}
 	for id in cfg.routes:
@@ -51,6 +73,8 @@ static func _links(s: Dictionary, origin: String) -> Dictionary:
 		if origin != r.from and origin != r.to:
 			continue
 		var dest: String = r.to if origin == r.from else r.from
+		if not visible_route(s, id):
+			continue
 		if _allowed(s, r) and _allowed(s, cfg.locations[dest]):
 			links[id] = dest
 	return links
@@ -81,6 +105,9 @@ static func _row(label: String, action: String, detail: String, enabled := true)
 static func flights(s: Dictionary) -> Array:
 	var rows := []
 	if not s.travel.is_empty() or not s.encounter.is_empty(): return rows
+	var begin: Dictionary = AssaultRun.begin_row(s)
+	if not begin.is_empty():
+		rows.append(begin)
 	var operational: bool = s.hars.any(CampaignFleet.ready)
 	var pending: Dictionary = {}
 	for h: Dictionary in s.hars:
@@ -124,6 +151,7 @@ static func options(s: Dictionary, page: String) -> Array:
 	var rows := []
 	if page == "reputation":
 		for key in cfg.factions.keys() + cfg.locations.keys():
+			if cfg.locations.get(key, {}).has("mission"): continue
 			var info: Dictionary = cfg.factions.get(key, cfg.locations.get(key, {}))
 			var stance := standing(s, key)
 			rows.append(_row("%s %+d" % [info.name, int(s.rep.get(key, 0))], "", stance, false))
@@ -366,14 +394,16 @@ static func map_data(s: Dictionary) -> Dictionary:
 	var result := {"locations": [], "routes": [], "orion": _point(origin.pos), "angle": 0.0,
 		"npcs": [], "status": "Docked at " + str(origin.name)}
 	for id in cfg.locations:
+		if not visible_location(s, id): continue
 		var loc: Dictionary = cfg.locations[id]
-		result.locations.append({"id": id, "name": loc.name, "pos": _point(loc.pos)})
+		result.locations.append({"id": id, "name": loc.name, "pos": _point(loc.pos), "mission": loc.has("mission")})
 	for body in cfg.background:
 		var item: Dictionary = cfg.background[body].duplicate()
 		item.id = body
 		item.pos = _point(item.pos)
 		result.locations.append(item)
 	for id in cfg.routes:
+		if not visible_route(s, id): continue
 		var r: Dictionary = cfg.routes[id]
 		if not _paths.has(id):
 			var curve := Curve2D.new()

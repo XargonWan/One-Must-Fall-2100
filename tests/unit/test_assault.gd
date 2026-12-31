@@ -237,16 +237,64 @@ func test_deterministic() -> void:
 	assert_eq(hashes[0], hashes[1], "same inputs -> same state")
 
 
-func test_campaign_missions_page_lists_the_test_mission() -> void:
-	var rows: Array = AssaultRun.rows({})
-	assert_eq(rows.size(), 1, "one mission row")
-	assert_eq(rows[0].label, "Assault on Mining Spot 2034 VF9", "label")
-	assert_eq(rows[0].action, "mission:2034vf9", "action")
-	assert_true(bool(rows[0].enabled), "always enabled")
-	# campaign.gd cannot compile under -s (autoloads), so check the source: the tab must not be hard-disabled
+func _camp() -> Dictionary:
+	var s: Dictionary = {"name": "TEST MISSION", "photo": 0, "seed": 1, "time": 0, "location": "earth"}
+	CampaignFleet.init(s)
+	CampaignNav.init(s)
+	return s
+
+
+func test_mission_route_only_exists_while_active() -> void:
+	var s: Dictionary = _camp()
+	var vis: Callable = func(d: Dictionary) -> Array: return CampaignNav.map_data(d).locations.map(func(l: Dictionary) -> String: return l.id)
+	assert_true(not ("vf9" in vis.call(s)), "asteroid hidden before accepting")
+	assert_true(not CampaignNav.flights(s).any(func(r: Dictionary) -> bool: return r.action == "fly:vf9_run"), "no route before accepting")
+	assert_true(not CampaignNav.map_data(s).routes.any(func(r: Dictionary) -> bool: return r.id == "vf9_run"), "route not drawn")
+	assert_eq(CampaignNav.map_data(s).locations.size(), 15, "the normal chart is unchanged")
+	assert_true(not CampaignNav.options(s, "reputation").any(func(r: Dictionary) -> bool: return r.label.begins_with("2034")), "no reputation row")
+	var rows: Array = AssaultRun.rows(s)
+	assert_eq(rows.size(), 1, "one accept row")
+	assert_eq(rows[0].action, "mission:accept:2034vf9", "accept, not start")
+	assert_true(not AssaultRun.begin_row(s).size() > 0, "nothing to begin yet")
+	AssaultRun.apply(s, "accept", "2034vf9")
+	assert_true("vf9" in vis.call(s), "asteroid appears")
+	assert_true(CampaignNav.flights(s).any(func(r: Dictionary) -> bool: return r.action == "fly:vf9_run" and r.destination == "vf9"), "route offered from Earth")
+	assert_true(CampaignNav.map_data(s).routes.any(func(r: Dictionary) -> bool: return r.id == "vf9_run"), "route drawn")
+	assert_eq(CampaignNav.mission_location(s), "vf9", "mission place")
+	assert_true(AssaultRun.begin_row(s).is_empty(), "cannot begin from Earth")
+	assert_eq(AssaultRun.rows(s)[0].action, "mission:show:2034vf9", "active row")
+	assert_eq(AssaultRun.rows(s)[1].action, "mission:abandon:2034vf9", "abandon row")
+	AssaultRun.apply(s, "abandon", "2034vf9")
+	assert_true(not ("vf9" in vis.call(s)), "abandoning removes the route")
+
+
+func test_fly_to_the_asteroid_then_begin_and_fly_back() -> void:
+	var s: Dictionary = _camp()
+	s.npcs = []
+	AssaultRun.apply(s, "accept", "2034vf9")
+	CampaignNav.depart(s, "fly:vf9_run")
+	assert_true(not s.travel.is_empty(), "left Earth")
+	CampaignNav.advance(s, 500)
+	assert_eq(s.location, "vf9", "docked at the asteroid")
+	var begin: Dictionary = AssaultRun.begin_row(s)
+	assert_eq(begin.action, "mission:start:2034vf9", "BEGIN offered at the place")
+	assert_true(CampaignNav.flights(s)[0].action == begin.action, "BEGIN is the first navigation row")
+	# winning completes the mission, the way home stays open
+	s.erase("mission")
+	assert_true(AssaultRun.begin_row(s).is_empty(), "nothing to begin once completed")
+	assert_true(CampaignNav.flights(s).any(func(r: Dictionary) -> bool: return r.action == "fly:vf9_run" and r.destination == "earth"), "can always fly back")
+	CampaignNav.depart(s, "fly:vf9_run")
+	CampaignNav.advance(s, 500)
+	assert_eq(s.location, "earth", "back at Earth")
+	assert_true(not ("vf9" in CampaignNav.map_data(s).locations.map(func(l: Dictionary) -> String: return l.id)), "hidden again")
+
+
+func test_cockpit_wires_missions() -> void:
+	# campaign.gd cannot compile under -s (autoloads), so check the source
 	var src: String = FileAccess.get_file_as_string("res://scenes/campaign/campaign.gd")
 	assert_true(not ('PAGES[i] == "missions": return false' in src), "MISSIONS tab is open")
-	assert_true('AssaultRun.rows(state)' in src and 'action.begins_with("mission:")' in src, "cockpit wires the mission row")
+	assert_true('AssaultRun.rows(state)' in src and 'action.begins_with("mission:")' in src, "cockpit wires the mission rows")
+	assert_true('verb == "start"' in src, "only the start verb launches the scene")
 
 
 func test_campaign_profile_provides_the_players_har() -> void:

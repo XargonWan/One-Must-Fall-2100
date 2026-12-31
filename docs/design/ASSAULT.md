@@ -5,7 +5,7 @@ menu yet: for now it is the always-available, repeatable **test mission** on the
 
 ## Test mission: Assault on Mining Spot 2034 VF9
 
-Location: the mining spot on the near-Earth asteroid **2034 VF9** (an invented provisional designation in
+Location: the mining spot on the near-Earth asteroid **2034 VF9** (nav location `vf9`) (an invented provisional designation in
 the style of the ESA/NASA minor-planet lists). Data: `data/assault/2034vf9.json`.
 
 - The map is a very long asteroid (6400 px, ~20 screens) in space: Earth and the Sun on the sky, mining
@@ -22,6 +22,18 @@ the style of the ESA/NASA minor-planet lists). Data: `data/assault/2034vf9.json`
 
   in the style of the menus (MenuHud green, cut corners, glow). Lose: the player's HAR is KO'd.
 - Reaching the sign needs no kill count; defeated enemies are only shown as "HOSTILES DOWN n / total".
+
+## Mission flow in the Campaign (generic for every mission)
+
+1. **MISSIONS** tab: ACCEPT makes the mission active (`state.mission`). It does not start anything: it plots the
+   route. NAVIGATION opens with the new route selected and the chart shows the mission place with an amber ring.
+2. Mission places and their routes (`nav.json`: location field `mission`) exist only while the mission is active, or
+   while the ship is docked there (so it can always fly back): `CampaignNav.visible_location/visible_route`.
+   Here: asteroid 2034 VF9 near Earth, route "Mining run" (14 LY, 45 min, $12).
+3. Fly the route like any other flight. Docked at the place, NAVIGATION lists **BEGIN: Assault on Mining Spot 2034 VF9**
+   as its first row; that starts the scene.
+4. Winning completes the mission (accept it again to repeat); a KO keeps it active for a retry. ABANDON removes the route.
+   Nothing changes in HAR integrity, money or reputation.
 
 ## Enemies
 
