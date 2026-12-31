@@ -241,3 +241,68 @@ The four rest gaps (elbow 0.50, wrist 0.52, shoulder 0.88, hip>abdomen 0.86 px) 
 
 ## Elbow ring lowered (owner: "abbassa leggermente")
 The red elbow ring hugged the top of the forearm cone. Sprite view 0 (turntable f00.json): ring rows 14-16 (centre 15.0), forearm 13-18 (15.5), upper-arm end ~15.9, so the ring was 0.55-0.9 px high in the model (ring z 38.8 = Z_SHO, forearm start centre 38.3, upper-arm end ~37.9). `ELB_DZ = 0.9`: the elbow drum and its two connectors (z 38.823 -> 37.923) moved down; radius, length and the neighbours' end rings are unchanged. Wrist NOT changed: the ball already sits 0.9 below Z_SHO (forearm end centre 15.75, sprite wrist 16.0). Checks: `har_clip_check.py --check` min depth 0.70 (elbow), overlaps 1.00, `joints_identical True` (the baseline JAG_MODE=old uses the same elbow position, so connector_margins.json is unchanged); connectivity floating 0 / rest gaps 0 / bad 0; turntable IoU views 0/3/5/10 61b7170 -> lowered: 0.8819->0.8824, 0.8616->0.8616, 0.8856->0.8856, 0.8513->0.8532.
+
+
+## Pose continuity pilot (parent-relative jumps, falls)
+Tools: `tools/blender/pose_continuity.py jaguar [--vs-bak]` (played order from the AF animation strings, cyclic 10/11 wrap; per-bone max
+parent-relative rotation between consecutive played frames, before = `poses.json.bak`) and `tools/blender/pose_continuity_refit.py`
+(refit selected frames with the normal silhouette fit + a continuity penalty vs both played neighbours; `--mode fall --tumble` adds
+lying-body starts, `--mode gain --roll` frees spine/chest curl).
+- Step 1 result (honest): the representation/twist freedom does NOT help. q vs -q is already ignored by the jump metric (|w|) and a twist
+  about the bone axis that keeps every proxy point within 0.05 px was found for 0 bone-frames: the 160-180 deg jumps are real rotation differences
+  between independently fitted frames (silhouette depth ambiguity), not representation flips. Fix = continuity-regularised refit
+  (accept per frame if max jump drops >5 deg with IoU loss <= 0.03, or IoU +0.02). Moves 21 and 24 got worse and were restored from the .bak.
+- Frame durations: hit (9) plays 16 sprites of 1 tick each; throw2 (22) starts at sprite 4 (frames 0-3 are not played); jump (1) frames last 10-120 ticks,
+  so the 50 ms blend covers its jumps; 1-tick jumps over 100 deg in the other moves remain (marked unresolved, not 'real': sprites are also fast there).
+- Falls: m9 frames 6-15 and m22 f4 refit from lying starts (pelvis rolled +-60..120 deg): accepted 16 frames only where IoU rose; m9 mean fit IoU
+  0.629 -> 0.652, m22 0.643 -> 0.649 (fit-mask IoU, not the video IoU). Video: lying frames now lie (review image). m22 f0 sink: the played
+  tick-0 frame is sprite 4; unchanged floor mapping (no pose offset change), not re-verified in the video.
+- Jump curl / walk: accepted 3 of 13 (m1 f5, m10 f0, f3); m1 mean fit IoU 0.693 -> 0.695, walk 0.713 -> 0.729; jump torso still idle-like, stride not longer.
+- Sub-frame keys: not added (poses.json has one pose per (anim, sprite); HarView3D only blends 50 ms between them).
+- Video IoU mean before -> after (jaguar, ANIM_VIDEO.md commands): hit 0.415 -> 0.398, jump 0.692 -> 0.688, kick 0.649 -> 0.639, walk_fwd 0.663 -> 0.660,
+  idle 0.715 -> 0.724, throw2 0.521 -> 0.505. Silhouette IoU did not improve (the penalty trades it for continuity); judge by eye.
+- Audit: har_connectivity floating 0 / rest gaps 0 / posed bad 0; unit tests 373, 0 failures.
+
+Max parent-relative jump per move (deg), before -> after (worst bone):
+
+| move | before | after |
+|---|---|---|
+| 1 | 179 | 171 |
+| 2 | 178 | 103 |
+| 3 | 107 | 50 |
+| 7 | 180 | 60 |
+| 8 | 13 | 13 |
+| 9 | 172 | 142 |
+| 10 | 94 | 64 |
+| 11 | 158 | 98 |
+| 12 | 16 | 16 |
+| 13 | 131 | 93 |
+| 14 | 90 | 90 |
+| 15 | 149 | 96 |
+| 16 | 149 | 118 |
+| 17 | 149 | 118 |
+| 18 | 133 | 74 |
+| 19 | 133 | 74 |
+| 20 | 110 | 72 |
+| 21 | 156 | 156 |
+| 22 | 173 | 114 |
+| 23 | 39 | 39 |
+| 24 | 155 | 155 |
+| 25 | 179 | 179 |
+| 26 | 179 | 137 |
+| 27 | 158 | 109 |
+| 28 | 179 | 105 |
+| 30 | 148 | 101 |
+| 32 | 140 | 140 |
+| 33 | 180 | 136 |
+| 37 | 38 | 38 |
+| 39 | 165 | 123 |
+| 41 | 168 | 153 |
+| 42 | 100 | 53 |
+| 43 | 170 | 51 |
+| 44 | 76 | 76 |
+| 48 | 109 | 80 |
+| 49 | 166 | 77 |
+| 55 | 162 | 99 |
+| 56 | 22 | 22 |
+| 57 | 162 | 99 |
