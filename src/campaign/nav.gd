@@ -346,8 +346,8 @@ static func resolve(s: Dictionary, won: bool, damage: int) -> void:
 
 
 # Emergency tow uses the current chart position, not the last docked port.
-static func rescue(s: Dictionary) -> void:
-	if s.travel.is_empty() or s.hars.any(CampaignFleet.ready): return
+static func rescue(s: Dictionary, force := false) -> void:
+	if (s.travel.is_empty() and not force) or s.hars.any(CampaignFleet.ready): return
 	var position: Vector2 = map_data(s).orion
 	var closest := INF
 	for id in cfg.locations:

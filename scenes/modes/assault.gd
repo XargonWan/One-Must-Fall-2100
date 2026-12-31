@@ -154,8 +154,8 @@ func _leave() -> void:
 		return
 	_leaving = true
 	Sfx.stop_all()
-	if sim != null and sim.finished:
-		AssaultRun.finish(sim)
+	if sim != null and AssaultRun.active:
+		AssaultRun.finish(sim) # damage is kept even when the run is forfeited from the pause menu
 	if AssaultRun.active:
 		AssaultRun.clear()
 		get_tree().change_scene_to_file(CampaignFight.COCKPIT)

@@ -33,7 +33,7 @@ the style of the ESA/NASA minor-planet lists). Data: `data/assault/2034vf9.json`
 3. Fly the route like any other flight. Docked at the place, NAVIGATION lists **BEGIN: Assault on Mining Spot 2034 VF9**
    as its first row; that starts the scene.
 4. Winning completes the mission (accept it again to repeat); a KO keeps it active for a retry. ABANDON removes the route.
-   Nothing changes in HAR integrity, money or reputation.
+   Like every Campaign fight, the HAR enters with its CURRENT integrity and keeps the damage (CampaignFight.outcome); a KO with no other ready HAR tows the ship to the nearest port and opens repairs. No money or reputation changes.
 
 ## Enemies
 
@@ -65,7 +65,7 @@ P2 has `p2_jump` (U) for later co-op. Touch controls have no jump button yet.
   walls are the whole map (`MatchSim.wall_left/right`, used by `Har`, `SimObject`, `Projectile`). Jump input is
   fed as `ACT_UP` via `InputSetup.held_assault`. Deterministic (integer maths, seeded `OmfRandom`).
 - `AssaultMission` builds the roster/waves from the mission JSON and the player's pilot from the Campaign
-  profile (active HAR, upgrades, colours; always full integrity, nothing is written back to the save).
+  profile (HAR, upgrades, colours, current integrity; damage is written back on leaving).
 - `scenes/modes/assault.gd`: procedural parallax space/asteroid background, one shared `HarView3D` (new
   `add_fighter` / `remove_fighter` slots, per-fighter floor line and depth), HUD in the holo style.
 - `AssaultRun`: hand-over from the Campaign cockpit (and back).

@@ -309,7 +309,7 @@ func test_campaign_profile_provides_the_players_har() -> void:
 		var p: Dictionary = AssaultMission.player_pilot(CampaignRun.s)
 		assert_true(not p.is_empty(), "pilot built from the active HAR")
 		assert_eq(p.colors.size(), 3, "HAR colours")
-		assert_true(not p.has("starting_hp_percent"), "the test mission always starts at full integrity")
+		assert_eq(int(p.starting_hp_percent), 100, "undamaged HAR enters at 100%")
 		assert_eq(p.name, "TESTPILOT", "pilot name")
 	DirAccess.remove_absolute(CampaignRun.path_for("TESTPILOT"))
 	CampaignRun.save_dir = old_dir
@@ -390,3 +390,72 @@ func test_latest_direction_wins_so_back_kick_works_while_holding_forward() -> vo
 	Input.action_release("p1_right")
 	InputSetup._prev_held.clear()
 	InputSetup._recent.clear()
+
+
+func _scratch_profile() -> bool:
+	CampaignRun.save_dir = "user://test_assault_campaign/"
+	DirAccess.make_dir_recursive_absolute(CampaignRun.save_dir)
+	DirAccess.remove_absolute(CampaignRun.path_for("TESTPILOT"))
+	return CampaignRun.create("TESTPILOT", 0)
+
+
+func test_har_enters_with_its_current_health_and_keeps_the_damage() -> void:
+	if OriginalData.load_af(0) == null:
+		print("     (skipped: FIGHTR*.AF not available)")
+		return
+	var old_dir: String = CampaignRun.save_dir
+	var old_s: Dictionary = CampaignRun.s
+	if _scratch_profile():
+		var st: Dictionary = CampaignRun.s
+		st.hars[0].integrity = 40
+		var m: Dictionary = AssaultMission.load_mission()
+		var pp: Dictionary = AssaultMission.player_pilot(st)
+		assert_eq(int(pp.starting_hp_percent), 40, "pilot carries the integrity")
+		var sim: AssaultSim = AssaultSim.new(OriginalData.load_af(int(pp.har_id)), int(pp.har_id), pp, m, AssaultMission.build(m, 1), _loader, 3)
+		var p: Har = sim.hars[0]
+		assert_true(absi(p.health * 100 / p.health_max - 40) <= 1, "enters with 40%% of its HP (%d/%d)" % [p.health, p.health_max])
+		# half of the bar lost in the mission -> 15 structural points (CampaignFight.damage), kept in the profile
+		AssaultRun.active = true
+		AssaultRun.state = st
+		AssaultRun.har_uid = String(st.hars[0].id)
+		AssaultRun.mission_id = String(m.id)
+		st.mission = String(m.id)
+		p.health = p.starting_health() / 2
+		sim.finished = true
+		AssaultRun.finish(sim)
+		assert_true(int(st.hars[0].integrity) < 40, "damage taken is kept (%d)" % int(st.hars[0].integrity))
+		assert_true(st.has("mission"), "a forfeit/loss keeps the mission active")
+		AssaultRun.clear()
+	DirAccess.remove_absolute(CampaignRun.path_for("TESTPILOT"))
+	CampaignRun.save_dir = old_dir
+	CampaignRun.s = old_s
+
+
+func test_ko_on_the_asteroid_tows_the_ship_to_a_port() -> void:
+	if OriginalData.load_af(0) == null:
+		print("     (skipped: FIGHTR*.AF not available)")
+		return
+	var old_dir: String = CampaignRun.save_dir
+	var old_s: Dictionary = CampaignRun.s
+	if _scratch_profile():
+		var st: Dictionary = CampaignRun.s
+		var m: Dictionary = AssaultMission.load_mission()
+		st.mission = String(m.id)
+		st.location = "vf9"
+		var pp: Dictionary = AssaultMission.player_pilot(st)
+		var sim: AssaultSim = AssaultSim.new(OriginalData.load_af(int(pp.har_id)), int(pp.har_id), pp, m, AssaultMission.build(m, 1), _loader, 3)
+		AssaultRun.active = true
+		AssaultRun.state = st
+		AssaultRun.har_uid = String(st.hars[0].id)
+		sim.hars[0].health = -1
+		sim.result = "lost"
+		sim.finished = true
+		AssaultRun.finish(sim)
+		assert_eq(int(st.hars[0].integrity), 0, "KO destroys the HAR's integrity")
+		assert_eq(st.location, "earth", "towed to the nearest serviced port, not stranded at the asteroid")
+		assert_true(st.has("retreat"), "repairs open")
+		assert_true(st.has("mission"), "the mission stays active for another try")
+		AssaultRun.clear()
+	DirAccess.remove_absolute(CampaignRun.path_for("TESTPILOT"))
+	CampaignRun.save_dir = old_dir
+	CampaignRun.s = old_s

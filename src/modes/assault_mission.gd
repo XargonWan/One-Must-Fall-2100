@@ -97,7 +97,7 @@ static func enemy_pilot(entry: Dictionary, mission: Dictionary, divisor: int) ->
 	return TournamentRun.sim_pilot(p, false)
 
 
-## The player's pilot from the Campaign state (active HAR, upgrades, colours), or a stock
+## The player's pilot from the Campaign state (HAR, upgrades, colours, CURRENT integrity), or a stock
 ## Jaguar pilot for dev runs. Returns a Har pilot dictionary.
 static func player_pilot(state: Dictionary = {}) -> Dictionary:
 	var p: Dictionary
@@ -111,15 +111,23 @@ static func player_pilot(state: Dictionary = {}) -> Dictionary:
 		p.color_2 = 9
 		p.color_3 = 13
 		return TournamentRun.sim_pilot(p, true)
-	for har: Dictionary in state.hars:
-		if har.id != state.active:
-			continue
+	var har: Dictionary = fighter(state)
+	if not har.is_empty():
 		p = TournamentRun.new_pilot(state.name, int(state.photo), 0)
 		p.har_id = int(har.har_id)
-		# test mission: always full integrity, and nothing is written back to the Campaign save
+		p.starting_hp_percent = clampi(int(har.integrity), 1, 100) # a mission is entered with the HAR's real health
 		for u: Array in HarEconomy.UPGRADES:
 			p[u[0]] = int(har.upgrades.get(u[0], 0))
 		for i: int in mini(3, har.colors.size()):
 			p["color_%d" % (i + 1)] = int(har.colors[i])
 		return TournamentRun.sim_pilot(p, true)
 	return player_pilot({})
+
+
+## The Campaign HAR that flies a mission: the active one if it can fly, else the first ready HAR aboard.
+static func fighter(state: Dictionary) -> Dictionary:
+	var ready: Array = state.get("hars", []).filter(CampaignFleet.ready)
+	for h: Dictionary in ready:
+		if h.id == state.get("active", ""):
+			return h
+	return ready[0] if not ready.is_empty() else {}

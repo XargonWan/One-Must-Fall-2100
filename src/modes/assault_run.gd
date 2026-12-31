@@ -4,7 +4,9 @@
 ##      place and the route to it exist only while the mission is active, see CampaignNav.visible_location);
 ##   2. fly the route; once docked at the mission place, NAVIGATION offers "Begin" which starts the scene.
 ## Winning completes the mission (it can be accepted again); losing keeps it active so it can be retried.
-## The mission never changes HAR integrity, money or reputation.
+## Like every Campaign fight the HAR enters with the integrity it has and keeps the damage it takes
+## (CampaignFight.outcome / damage); no money or reputation changes. A KO with no other ready HAR tows the
+## ship to the nearest serviced port (CampaignNav.rescue) and opens repairs.
 class_name AssaultRun
 extends RefCounted
 
@@ -14,6 +16,7 @@ static var active: bool = false ## scene started from the Campaign cockpit: leav
 static var mission_id: String = AssaultMission.DEFAULT_ID
 static var state: Dictionary = {}
 static var last_result: Dictionary = {} ## {mission, won, kills, total, ticks} of the last finished run (session only)
+static var har_uid: String = "" ## Campaign HAR id flying the current run
 
 
 static func is_active(s: Dictionary, id: String = "") -> bool:
@@ -45,8 +48,13 @@ static func begin_row(s: Dictionary) -> Dictionary:
 	var m: Dictionary = AssaultMission.load_mission()
 	if m.is_empty() or not is_active(s, m.id) or s.location != m.nav_location:
 		return {}
-	return {"label": "Begin: " + String(m.title), "action": "mission:start:" + String(m.id), "enabled": true, "destination": "",
-		"detail": "%s\nUses your active HAR at full integrity. Nothing is lost or earned." % m.briefing}
+	var fighter: Dictionary = AssaultMission.fighter(s)
+	var detail: String = "%s\nYour HAR enters with the integrity it has now (%d%%) and keeps the damage it takes." % [
+		m.briefing, int(fighter.get("integrity", 0))]
+	if fighter.is_empty():
+		detail = "No operational HAR. Repair or deploy one in HAR Hangar."
+	return {"label": "Begin: " + String(m.title), "action": "mission:start:" + String(m.id), "enabled": not fighter.is_empty(),
+		"destination": "", "detail": detail}
 
 
 ## Applies accept / abandon. Returns the status line for the cockpit.
@@ -70,6 +78,10 @@ static func start_campaign(p_state: Dictionary, id: String) -> void:
 	active = true
 	mission_id = id
 	state = p_state
+	var fighter: Dictionary = AssaultMission.fighter(p_state)
+	har_uid = String(fighter.get("id", ""))
+	if har_uid != "":
+		p_state.active = har_uid
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	tree.change_scene_to_file.call_deferred(SCENE)
 
@@ -79,12 +91,22 @@ static func clear() -> void:
 	state = {}
 
 
-## Scene finished (victory or KO). A win completes the mission; a loss keeps it active for another try.
+## Scene left (victory, KO or forfeit). The HAR keeps its damage; a win completes the mission, a loss or a
+## forfeit keeps it active for another try.
 static func finish(sim: AssaultSim) -> void:
 	if sim == null:
 		return
-	last_result = {"mission": mission_id, "won": sim.result == "won", "kills": sim.kills, "total": sim.total_enemies, "ticks": sim.tick}
-	if sim.result == "won" and active:
+	if sim.finished:
+		last_result = {"mission": mission_id, "won": sim.result == "won", "kills": sim.kills, "total": sim.total_enemies, "ticks": sim.tick}
+	if not active:
+		return
+	var out: Dictionary = CampaignFight.outcome(sim)
+	for h: Dictionary in state.hars:
+		if h.id == har_uid:
+			h.integrity = maxi(0, int(h.integrity) - int(out.damage))
+	if sim.result == "won":
 		state.erase("mission")
-		if not CampaignRun.save():
-			push_error("Unable to save campaign after mission")
+	if not state.hars.any(CampaignFleet.ready):
+		CampaignNav.rescue(state, true) # nothing left to fly: towed to the nearest serviced port, repairs open
+	if not CampaignRun.save():
+		push_error("Unable to save campaign after mission")
