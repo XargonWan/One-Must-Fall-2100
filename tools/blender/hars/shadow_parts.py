@@ -154,33 +154,42 @@ def ribbed(cx, cy, z0, z1, rx, ry, nrib, depth=0.35, n=10):
     return solid(rings, P)
 
 
-# ---------------------------------------------------------------- head: rounded hood/helmet sweeping back
-# front rows 0-8 cols 60-73 (ball, 13-14 px), side rows 2-12 cols 5-19 with the crown behind centre and the hood
-# running down the back of the neck to a point on the upper back (HD back view). Face: recessed dark front under
-# the brim with the red (S) eyes at its lower corners (sprite f00 rows 8-9 cols 62/71).
-# v3 (owner: 'head not coherent'): 8x contact sheet front/3-4/side/back (SHADOW_DETAILS.md 'Head + bolts pass'):
-# a ROUND smooth dome (front widths 8/10/12/13/13/14/13/11/10 px rows 0-8, no crest), its brim at row ~6 over a
-# shaded lower block (face + nape, sprite channel T, dark only by shading), the red eyes forward at the face's lower corners, and the
-# back of the hood falling as a BROAD rounded nape (back view 10-12 px wide at rows 9-11) down onto the shoulders,
-# not a pointed tail. The old flat side discs (hood_gap) are not in the sprite and are gone.
-_HEAD = [  # (front row, cx, rf front, rb back, ry)
-    (0.15, -0.2, 0.6, 0.6, 0.7),
-    (0.45, -0.2, 2.6, 2.7, 2.8),
-    (1.0, -0.2, 3.9, 4.1, 4.1),
-    (1.8, -0.1, 5.0, 5.3, 5.1),
-    (3.0, 0.0, 6.0, 6.3, 5.9),
-    (4.4, 0.1, 6.6, 6.7, 6.4),
-    (5.6, 0.2, 6.8, 6.8, 6.4),
-    (6.3, 0.2, 6.7, 6.8, 6.2),   # brim edge all round (side view: bright dome above, shaded block below)
-    (6.9, 0.0, 5.6, 6.5, 4.9),   # tuck under the brim
-    (8.0, -0.1, 6.3, 6.9, 4.4),  # lower head block: face in front (eyes), nape behind, 13 px deep, 8-10 px wide
-    (9.6, -0.1, 6.4, 7.0, 4.5),
-    (10.8, -0.3, 5.4, 6.6, 4.4),
-    (12.0, -0.8, 2.8, 5.1, 3.9),
-    (12.8, -1.0, 1.4, 3.6, 3.0),
+# Head: a single open cowl. In f13/f15 the rim runs diagonally from brow to nape.
+# Loft down the outside, roll over the lip and return inside; neither cap spans the opening.
+BORE = 7  # fixed dark interior, independent of the player's three paint colours
+
+
+def hood_ring(front, back, width, brow, nape):
+    ring = []
+    for i in range(32):
+        angle = math.tau * i / 32
+        t = (1 + math.cos(angle)) / 2
+        ring.append((back + (front - back) * t, width * math.sin(angle),
+                     FT(nape + (brow - nape) * t - max(0, nape - 5) * 0.29 * math.sin(angle)**2)))
+    return ring
+
+
+_HOOD = [  # front x, rear x, half-width, front row, rear row
+    (0.4, -1.0, 0.7, 0.15, 0.15),
+    (2.4, -3.0, 2.9, 0.55, 0.55),
+    (4.4, -5.0, 4.8, 1.45, 1.6),
+    (5.9, -6.3, 5.9, 2.9, 3.5),
+    (6.9, -6.9, 6.5, 4.8, 6.4),
+    (7.25, -6.8, 6.45, 5.55, 9.0),
+    (7.55, -6.35, 6.2, 5.95, 12.35),
+    (7.4, -6.1, 6.05, 6.1, 12.6),
+    (6.7, -5.4, 5.45, 5.9, 12.25),
+    (6.1, -5.85, 5.65, 5.0, 7.2),
+    (4.6, -4.9, 4.6, 2.9, 3.8),
+    (1.0, -1.6, 1.4, 1.45, 1.45),
 ]
-add("head", "head", solid([sel_ring(cx, 0, FT(r), rf, rb, ry, 28, 2.0) for r, cx, rf, rb, ry in _HEAD], T))
-add("eye", "head", dome((3.9, -3.3, FR(8.6)), (1, -0.8, -0.1), 1.15, n=12), both=True)
+add("head", "head", solid([hood_ring(*row) for row in _HOOD],
+                          band_ch=[T] * 8 + [BORE] * 3))
+# The tapered mask sits behind the projecting lip; lenses are rooted in its cheeks.
+add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
+                           for row, front, back, width in [(3, 3, 3, 3), (6, 5.3, 4, 4.45),
+                                                           (8.5, 5, 4, 4), (11.8, 2.7, 3, 2.85)]], BORE))
+add("eye", "head", dome((4.45, -2.65, FT(8.1)), (1, -0.65, -0.15), 1.22, n=16), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
