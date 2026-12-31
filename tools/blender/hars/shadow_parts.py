@@ -159,18 +159,20 @@ def ribbed(cx, cy, z0, z1, rx, ry, nrib, depth=0.35, n=10):
 BORE = 7  # fixed dark interior, independent of the player's three paint colours
 
 
-def hood_ring(front, back, width, brow, nape):
+def hood_ring(front, back, width, brow, nape, tip=0.0):
     ring = []
     for i in range(32):
         angle = math.tau * i / 32
         t = (1 + math.cos(angle)) / 2
         # Keep the brow level over the mask; let the sweep steepen behind the temple.
         rise = max(0, nape - 4) * (0.75 - 0.60 * t) * math.sin(angle)**2
+        point = tip * max(0.0, math.cos(angle)) ** 14  # lower edge drops to a V over the chest
         ring.append((back + (front - back) * t, width * math.sin(angle),
-                     FT(nape + (brow - nape) * t - rise)))
+                     FT(nape + (brow - nape) * t - rise + point)))
     return ring
 
 
+_TIP = [0, 0, 0, 0, 0, 1.2, 3.4, 3.8, 3.2, 0, 0, 0]
 _HOOD = [  # front x, rear x, half-width, front row, rear row
     (0.4, -1.0, 0.7, 0.15, 0.15),
     (2.4, -3.0, 2.9, 0.55, 0.55),
@@ -185,13 +187,30 @@ _HOOD = [  # front x, rear x, half-width, front row, rear row
     (4.6, -4.9, 4.6, 2.9, 3.8),
     (1.0, -1.6, 1.4, 1.45, 1.45),
 ]
-add("head", "head", solid([hood_ring(*row) for row in _HOOD],
+add("head", "head", solid([hood_ring(*row, tip=_TIP[i]) for i, row in enumerate(_HOOD)],
                           band_ch=[T] * 8 + [BORE] * 3))
 # The tapered mask sits behind the projecting lip; lenses are rooted in its cheeks.
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
-                           for row, front, back, width in [(3, 3, 3, 3), (6, 5.3, 4, 4.45),
-                                                           (8.5, 5, 4, 4), (11.8, 2.7, 3, 2.85)]], BORE))
-add("eye", "head", dome((4.45, -2.65, FT(8.1)), (1, -0.65, -0.15), 1.22, n=16), both=True)
+                           for row, front, back, width in [(3, 3, 3, 3), (6, 5.8, 4, 4.45),
+                                                           (8.5, 5.3, 4, 4), (11.8, 2.7, 3, 2.85)]], BORE))
+def eye_slit(c, nrm, a, b, slant_deg, ch=S, n=14):
+    """Slanted oval lens: half-axes a (wide) x b (tall), tilted slant_deg, lying on the mask surface."""
+    c, nrm = np.asarray(c, float), np.asarray(nrm, float)
+    d, u, v = _basis(nrm)
+    sl = math.radians(slant_deg)
+    rings = []
+    for t, k in [(0, 0.95), (0.35, 1.0), (0.62, 0.86), (0.84, 0.55), (1.0, 0.12)]:
+        ctr = c - d * 1.3 + d * (1.3 + 1.1) * t
+        ring = []
+        for j in range(n):
+            q = math.tau * j / n
+            x, y = a * k * math.cos(q), b * k * math.sin(q)
+            ring.append(ctr + (x * math.cos(sl) - y * math.sin(sl)) * u + (x * math.sin(sl) + y * math.cos(sl)) * v)
+        rings.append(ring)
+    return solid(rings, ch)
+
+
+add("eye", "head", eye_slit((4.45, -2.65, FT(8.1)), (1, -0.65, -0.15), 1.9, 0.8, -25), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
@@ -247,7 +266,7 @@ for _k, (_r, _c) in enumerate(BACK_STUDS):
 _p, _n = chest_pt(32.8, 0.0, back=True)
 add("stud_back", "chest", dome(_p, _n, 1.6))
 # studs along the flanks (front view cols 52-57 / 76-81, rows 21-38: they ring the triangle's edge)
-for _k, _r in enumerate((26.0, 29.5, 33.0, 36.5)):  # v3: sprite edge S at rows 25-26, 29-30, 33, 36-37
+for _k, _r in enumerate((20.5, 23.0, 25.5, 28.0, 30.5, 33.0, 35.5)):  # v3: sprite edge S at rows 25-26, 29-30, 33, 36-37
     _cx, _rf, _rb, _hw = chest_at(_r)
     add(f"studs{_k}", "chest", dome((_cx, -_hw + 0.2, FR(_r)), (0.15, -1, 0), 1.5), both=True)
 # shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)

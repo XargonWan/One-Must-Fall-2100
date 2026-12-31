@@ -253,3 +253,16 @@ fixed: 9 f13->14 flip, 33 f3 head. CPU vs CPU Shadow/Shadow and Shadow/Jaguar (6
 39, 40, 50, 51 (special 1, the grab that reaches the dummy) and 26, 53 (specials 2-3) were drawn as 2D sprites
 (`FX_UNMAPPED`): now mapped to `shadow_clone` in `data/hars/effects.json` (they are full Shadow body frames with poses);
 re-run: no FX_UNMAPPED, the dark 3D copy reaches and overlaps the dummy.
+
+### Hood point, eye slits, side studs (owner review of the original HD renders)
+
+Owner: hood should come down to a point, eye shape wrong, number/position of side studs wrong. Changes in `shadow_parts.py`
+(geometry only, part names unchanged except new `studs4..6`): the hood lower lip drops up to 3.8 rows at the front centre
+(`_TIP`, cos^14 falloff, V over the neck); the eye is a slanted oval lens (`eye_slit`, 1.9 x 0.8 px, -25 deg, embedded 1.3 px)
+instead of a round dome; the flank stud column goes from 4 to 7 per side (rows 20.5-35.5, 2.5 row pitch). Checked by eye on
+head crops of the turntable (pointed hood, both slits visible, no clipping) and the orig | before | after sheet; the
+low-res sheet cannot resolve individual studs, so their exact positions were not re-measured against the HD screenshots.
+Validation: unit suite 394 tests, 0 failures; `har_connectivity --hars shadow` shows 1 floating head group (hood vs mask,
+0.35 px), which is identical at HEAD before this change (pre-existing, from the widened hood opening). Turntable IoU and
+pose strips for moves 11/42 were not re-measured (the tree had other chats' uncommitted src edits). Not done: stud
+positions on the chest/shoulder from a measured HD count.
