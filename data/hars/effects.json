@@ -1905,7 +1905,8 @@
    "12": "scrap_sparks",
    "13": "scrap_sparks",
    "14": "scrap_sparks",
-   "56": "explosion"
+   "56": "explosion",
+   "57": "explosion"
   },
   "electra": {
    "33": "electric_ball",

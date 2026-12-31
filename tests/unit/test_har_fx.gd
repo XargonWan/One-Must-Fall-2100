@@ -27,26 +27,39 @@ func test_particle_offset_does_not_change_nozzle_selection() -> void:
 
 ## The attacker's ua footer runs on the victim, using the victim's AF and FX.
 func test_jaguar_victim_blasts_after_shadow_ko() -> void:
-	var jaguar := OriginalData.load_af(0)
-	var shadow := OriginalData.load_af(1)
-	if jaguar == null or shadow == null:
+	_check_footer_blasts(1, 0, [56, 56, 56, 56, 56, 56, 55])
+
+
+func test_pyros_victim_blast_after_scrap_chain() -> void:
+	var id := MatchSetup.HAR_NAMES.find("PYROS")
+	_check_footer_blasts(id, id, [57])
+
+
+func _check_footer_blasts(attacker_id: int, victim_id: int, expected: Array) -> void:
+	var attack_af := OriginalData.load_af(attacker_id)
+	var victim_af := OriginalData.load_af(victim_id)
+	if attack_af == null or victim_af == null:
 		return
+	var pyros := MatchSetup.HAR_NAMES[attacker_id] == "PYROS"
 	for attacker: int in 2:
 		var victim := 1 - attacker
 		var pilots := [{"power": 10, "agility": 10, "endurance_level": 10},
 			{"power": 10, "agility": 10, "endurance_level": 10}]
 		pilots[victim].starting_hp_percent = 1
-		var afs := [jaguar, jaguar]
-		afs[attacker] = shadow
-		var ids := [0, 0]
-		ids[attacker] = 1
+		var afs := [victim_af, victim_af]
+		afs[attacker] = attack_af
+		var ids := [victim_id, victim_id]
+		ids[attacker] = attacker_id
 		var sim := MatchSim.new(afs, ids, pilots, 5, {"rounds": 0})
+		if pyros:
+			sim.hars[0].pos_x = Fixedpt.from_int(139)
+			sim.hars[1].pos_x = Fixedpt.from_int(181)
 		var h: Har = sim.hars[attacker]
 		var controllers := [InputController.new(), InputController.new()]
 		var fx := HarFx.new()
 		fx.data = HarFx.load_data()
-		fx.har_names.assign(["jaguar", "jaguar"])
-		fx.har_names[attacker] = "shadow"
+		for id: int in ids:
+			fx.har_names.append(MatchSetup.HAR_NAMES[id].to_lower())
 		fx.quality = 2
 		var actions: Array[int] = []
 		var stage := 0
@@ -58,14 +71,19 @@ func test_jaguar_victim_blasts_after_shadow_ko() -> void:
 				break
 			var mask := 0
 			if sim.arena_state == MatchSim.ARENA_FIGHTING:
-				if tick < 35:
+				if pyros:
+					mask = ArenaConst.ACT_PUNCH if tick == 0 else 0
+				elif tick < 35:
 					mask = ArenaConst.ACT_RIGHT
 				elif tick == 35:
 					mask = ArenaConst.ACT_KICK
 				tick += 1
 			elif sim.arena_state == MatchSim.ARENA_ENDING:
-				if stage < 2 and h.frame_isset(ScriptTag.JF if stage == 0 else ScriptTag.JF2):
-					var move := h.af.get_move(61 if stage == 0 else 64)
+				if pyros and stage in [1, 2] and h.frame_isset(ScriptTag.JN):
+					mask = ArenaConst.ACT_PUNCH | (ArenaConst.ACT_UP if stage == 1 else ArenaConst.ACT_DOWN)
+					stage += 1
+				elif (stage == 0 and h.frame_isset(ScriptTag.JF)) or (not pyros and stage == 1 and h.frame_isset(ScriptTag.JF2)):
+					var move := h.af.get_move(35 if pyros else (61 if stage == 0 else 64))
 					actions = MoveList.demo_actions(MoveList.parse(move.move_string))
 					stage += 1
 				if not actions.is_empty():
@@ -73,17 +91,21 @@ func test_jaguar_victim_blasts_after_shadow_ko() -> void:
 			sim.step([controllers[0].poll(mask if attacker == 0 else 0),
 				controllers[1].poll(MoveList.mirror(mask) if attacker == 1 else 0)])
 			for obj: SimObject in sim.objects:
-				if not obj is Projectile or obj.anim_id not in [55, 56] or seen.has(obj.get_instance_id()):
+				if not obj is Projectile or obj.anim_id not in [55, 56, 57] or seen.has(obj.get_instance_id()):
 					continue
 				seen[obj.get_instance_id()] = true
 				assert_eq(obj.owner_har(), sim.hars[victim])
-				assert_eq(h.anim_id, 61 if obj.anim_id == 56 else 64)
+				if pyros:
+					assert_eq(h.anim_id, 39)
+					assert_eq(obj.direction, ArenaConst.FACE_LEFT if victim == 1 else ArenaConst.FACE_RIGHT)
+				else:
+					assert_eq(h.anim_id, 61 if obj.anim_id == 56 else 64)
 				assert_eq(HarFx.object_preset(fx.data, fx.har_names[victim], obj.anim_id), "explosion")
 				assert_true(fx.covers(obj, victim))
 				blasts.append(obj.anim_id)
 		assert_eq(sim.winner, attacker)
 		assert_true(sim.finished)
-		assert_eq(blasts, [56, 56, 56, 56, 56, 56, 55], "Shadow attacking from slot %d" % attacker)
+		assert_eq(blasts, expected, "%s attacking from slot %d" % [fx.har_names[attacker], attacker])
 		for obj: SimObject in sim.objects:
 			obj.enemy = null
 			obj.world = null
