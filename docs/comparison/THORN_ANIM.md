@@ -110,6 +110,19 @@ Both controllers used mirrored InputMap actions, not `set_ani` or `--fx-test`. T
 
 Both runs reported zero 3D fallbacks. No shared playback or FX defect reproduced; pose caveats below remain open.
 
+### Live vertex check: the rear foot is not planted
+
+Separate Versus run: walk apart 15 ticks, jump at 16, punch at 26, down-forward at 65 + kick at 70, down at 125 + kick at 130. Both players mirrored. First rendered sample of each simulation tick (60 fps fixed delta, 60 fps cap; blends use real time). `runtime_ground._bottoms` on the live `view3d` transforms rigid vertices from `HarStage3D.rest_points` through the current skeleton and model. Signed logical pixels relative to floor y=190, positive below. Only exact floor positions scored. No fallbacks.
+
+| Move | Grounded ticks per side | foot_l (kick) | foot_r (rear) | Both soles above floor, both sides |
+|---|---|---|---|---|
+| 18 | 71–79 | −5.27…−2.05 | −2.74…+6.58 P1 / +6.61 P2 peak | 74–79 |
+| 19 | 131–148 | −5.27…+2.09 | −13.88…+1.97 | 134–143 |
+
+`foot_l` reaches 70.04 px forward while `foot_r` stays behind the pivot. At full extension the rear support candidate clears by 2.67 px, the kicking foot by 2.05 px, and `upperarm_r` reaches 10.17 px below the line. This is sole hover, **not** whole-model hover. The 13.88 px rear lift in 19 is recovery (147–148), when the other foot is already 2.09 px below. The blend peak in 18 is sample-dependent. Neither forcing the lowest foot to zero nor moving the whole model to the arm would establish a valid plant.
+
+44 excluded: all 11 P1 / 12 P2 ticks airborne. Closest sole clearance 17.29 / 22.29 px; closest mesh clearance 13.97 / 18.97 px. Blender BVH on posed GLB triangles (not projected overlap): `hand_r` intersects head at ticks 27–29 (124 triangle pairs each side), then chest from 30 through 37 P1 / 38 P2 (100–131 pairs); `forearm_r` also crosses chest (38–107 pairs). Pair counts are not penetration depths. The intersections persist at settled f1 and f3, not just during blends. No live f0 sample. These are pose issues, not evidence for a shared floor or playback change.
+
 ## Remaining issues (honest)
 
 - 44 f0-f1: the near arm/hand still passes through the head/chest (lint 0.6); the sprite's arm roles are ambiguous there.
