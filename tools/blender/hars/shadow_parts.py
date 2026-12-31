@@ -291,7 +291,7 @@ _IN = [(58.4, 28.6), (61.0, 32.0), (63.0, 34.0), (64.9, 35.0), (66.5, 34.6), (68
        (74.6, 28.6)]
 
 
-def ribbon(outer, inner, lift=0.35, sinkd=0.9, ch=P):
+def ribbon(outer, inner, lift=1.1, sinkd=0.9, ch=P):
     V, Fc = [], []
     for (co, ro), (ci, ri) in zip(outer, inner):
         for c, r in ((co, ro), (ci, ri)):
@@ -305,7 +305,15 @@ def ribbon(outer, inner, lift=0.35, sinkd=0.9, ch=P):
     return _orient(V, Fc, [ch] * len(Fc))
 
 
-add("crescent", "chest", ribbon(_OUT, _IN))
+# v6: the sprite smile is a filled red band rows 29-38; the lower edge rides 1.3 rows high so it clears the belt (row 39)
+_UP = [(c, r - 1.3 * (r - 28.6) / 10.2) for c, r in _OUT]
+_UI = [(c, r - 1.3 * (r - 28.6) / 10.2) for c, r in _IN]
+# owner: the P parts are the RIBBED inner body showing under the blue armour (HD: gold, sprite: red), so the smile is four
+# concentric ribs with grooves between them (blue chest shows in the grooves), not one decal
+for _j, (_t0, _t1) in enumerate(((0.0, 0.23), (0.27, 0.49), (0.53, 0.75), (0.79, 1.0))):
+    _lo = [(co + (ci - co) * _t0, ro + (ri - ro) * _t0) for (co, ro), (ci, ri) in zip(_UP, _UI)]
+    _li = [(co + (ci - co) * _t1, ro + (ri - ro) * _t1) for (co, ro), (ci, ri) in zip(_UP, _UI)]
+    add(f"crescent{_j}", "chest", ribbon(_lo, _li))
 
 
 def chest_ang(r, deg, lift=0.0):
@@ -410,7 +418,9 @@ def arm_strip(y0, y1, z, r, a_half0, a_half1, n=9, th=0.45, a_mid=-90):
 
 
 # v4: the sprite patch is the FRONT-lower half of the arm at front cols 27-37 only (front view rows 17-20)
-add("cuff", "upperarm", arm_strip(YC(27.2), YC(37.0), _az, 3.3, 62, 62, a_mid=-38), both=True)
+# ribbed: three bands with grooves (HD gold segmented cuff)
+for _j, (_a, _b) in enumerate(((27.2, 30.0), (30.9, 33.6), (34.3, 37.0))):
+    add(f"cuff{_j}", "upperarm", arm_strip(YC(_a), YC(_b), _az, 3.3, 62, 62, a_mid=-38), both=True)
 add("elbow", "forearm", tube((0, -Y_ELB + 1.6, _az), (0, -Y_ELB - 1.6, _az),
                              [(0, 3.0), (0.3, 3.6), (0.7, 3.6), (1, 3.0)], 10, T), both=True)
 add("forearm", "forearm", tube((0, -Y_ELB, _az), (0, -Y_WRI - 0.5, _az), [(0, 3.4), (1, 3.0)], 10, T), both=True)

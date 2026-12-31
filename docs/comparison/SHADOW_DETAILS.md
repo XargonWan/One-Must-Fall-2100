@@ -340,3 +340,15 @@ Sheet `~/.hermes/cache/scratch/review/shadow_sprite_study.png` (+ `shadow_sprite
 - Studs and belt are both S (cream) in the sprite, so `dome()` default is now S (renders in the belt's paint channel). Channel mismatch rose 23.0 -> 25.1 %
   because stud positions are not pixel-exact; turntable IoU 0.840/0.840/0.855/0.823 -> 0.841/0.837/0.856/0.821.
 Connectivity shadow: 0 floating, 0 rest gaps, 0 bad states (worst 0.18). Unit suite 404 tests 0 failures. Review: `shadow_r6.png`.
+
+## Body study (owner correction: no smile decal; striped inner body under armour)
+Study: `~/.hermes/cache/scratch/review/shadow_body_study.png` (sprite torso 12x, c00/02/04/05/10/15) + HD `reference/local/ref_sheets/shadow.png`.
+- Verdict: channel P (red in the sprite, gold in the HD) is a RIBBED inner body that shows only where the blue armour is cut away: the V-shaped
+  lower-abdomen opening of the chest plate (concentric ribs under a cream stud), the diagonal flank strip, the upper-arm cuff (3 ribs), the thigh strips
+  and shin segments. Everything else (chest plate, shoulder plates, hip skirt, forearm/shin guards) is blue armour with cream studs/spikes/belt (S).
+  Sprite resolution (1 px = ~1 rib) cannot show the stripe count; HD shows about 4 ribs on the abdomen, 3 on the cuff, horizontal/concentric.
+- Model: `crescent` is now 4 concentric rib parts `crescent0..3` (grooves show the chest), lifted 1.1 so the middle is no longer buried (front view had only the
+  horns), lower edge raised 1.3 rows to clear the belt; `cuff` is 3 rib parts `cuff0..2`. Spikes/fins were already S (cream in the sprite; the preview palette draws S red).
+- Studs on the front: sprite c00 has 3 pairs + belly stud; ours 4 pairs (`studf`) + belly stud, plus 2x4 per flank.
+- Hood front close-up: dome with a pointed lip, thin neck; fine. Channel mismatch 25.1 -> 25.1 % (ribs are sub-pixel; c00 20.5 %), IoU .841/.838/.857/.821 unchanged.
+  Connectivity 0 floating / 0 rest gaps / 0 bad states. Unit suite 404 tests 0 failures. Review `shadow_r7.png`.
