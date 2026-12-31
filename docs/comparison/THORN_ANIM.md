@@ -100,6 +100,16 @@ CPU matches with `--log-3d-fallbacks` (Thorn vs Thorn, Thorn vs Jaguar): `3D_FAL
 `--fx-test=thorn,34` both facings: 3D model with the spike-dash ghost trail; `--fx-test=thorn,39` fires spike_dash
 (FX_SPAWN logged for both sides).
 
+## Live Versus follow-up (Thorn vs Thorn, 60 render frames/s)
+
+Both controllers used mirrored InputMap actions, not `set_ani` or `--fx-test`. Ticks below start at FIGHT.
+
+- 39 requires wall contact. Jumping straight up in midfield then down-forward + kick gave 43 instead. Walk back for 40 ticks, jump back, hold down-forward from tick 45 and press kick at 50: both slots showed 39 f0–4 at ticks 51/53/55/57/59. Both `spike_dash` trails were visible by f4. `bone_emitters=0` counts particle attachments, not the trail built separately by `_build_trail`. Contact at tick 62 switched P1 to 40 and P2 to recoil 9; this does not verify whiff f5–6.
+- 18 and 19 (down-forward / down + kick) both displayed 1,2,3,2,1,0 on both sides at y=190, with f3 entering at 234/326 respectively. The leg extends and retracts without reversing sides. These were range misses, not hit tests. `runtime_ground.gd` measured 9.70/9.74 px sole travel including blends, with no stable AF contact band. The grounded pivot does not prove planted soles.
+- 44 (jump then punch) displayed f1/2/3 at 126/128/130 on both sides, airborne throughout (P1 y=113/117/126, P2 119/120/126). The opening arm overlaps the upper body; f0 was not isolated in live playback. Do not ground-register this track.
+
+Both runs reported zero 3D fallbacks. No shared playback or FX defect reproduced; pose caveats below remain open.
+
 ## Remaining issues (honest)
 
 - 44 f0-f1: the near arm/hand still passes through the head/chest (lint 0.6); the sprite's arm roles are ambiguous there.
