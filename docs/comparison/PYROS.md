@@ -136,3 +136,11 @@ clamped -2..+2.5 shades), so the sprite's lighter/darker flame bands survive as 
 `~/.hermes/cache/scratch/review/pyros_flames2.png` (sprite | old blob | 8eb245c | new): same flame positions as the sprite
 (hem of the robe, belt, chest); the new edges are jagged like the sprite, softer bands inside; limits: the chest rect's lower
 edge is ragged where the belt hides the sprite, and the bands are subtle at game scale.
+
+## Fingers: thicker overlapping tubes + dark grooves (T)
+Fingers r 1.7 on a 3.6 ring (centre r 2.0), pitch ~1.7 r so neighbours overlap and the silhouette stays solid; tips
+re-staggered; 16 thin T-channel groove strips sunk in the creases. Hand-region IoU (views 0/3/5/10) before .813/.700/.926/.765
+-> after .817/.732/.932/.766. har_chan_metric mean mismatch 27.2% -> 28.8% (T grooves vs sprite P/dark; slightly worse).
+connectivity: 0 floating / 0 rest gaps / 0 posed bad; unit suite 399 tests, 0 failures. Honest verdict: in a zoomed shaded
+render the tubes already read as separate tubes before (own rounded tips); after, the tips are more staggered and the
+grooves show as blue (T) strips in the gaps, but at 1x game scale the difference is small. Not tested in-game at 1x.

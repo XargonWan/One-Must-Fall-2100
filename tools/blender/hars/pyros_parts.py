@@ -247,7 +247,7 @@ GAUNT = [
     (-50.3, 0.0, P),
 ]
 add("cuff", "forearm", revolve("y", (Z_ARM, X_ARM), GAUNT, 24), both=True)
-F_RING, F_R, F_ROOT, F_SPLAY = 3.9, 1.4, -49.2, 0.05
+F_RING, F_R, F_ROOT, F_SPLAY = 3.6, 1.7, -49.2, 0.05
 
 
 def finger(cz, cx, dz, dx, tip, r=F_R, n=12):
@@ -278,12 +278,29 @@ def finger(cz, cx, dz, dx, tip, r=F_R, n=12):
     return _orient(V, F2, C2)
 
 
-_TIPS = (-74.4, -72.6, -74.0, -72.2, -74.2, -72.8, -73.8, -72.4)
-add("blade0", "forearm", finger(Z_ARM, X_ARM, 0.0, 0.0, -74.6), both=True)
+_TIPS = (-74.0, -72.4, -73.6, -71.8, -74.2, -72.6, -73.4, -72.0)
+add("blade0", "forearm", finger(Z_ARM, X_ARM, 0.0, 0.0, -74.6, r=2.0), both=True)
 for _k in range(8):
     _a = 2 * math.pi * _k / 8 + math.pi / 8
     _cz, _cx = Z_ARM + F_RING * math.cos(_a), X_ARM + F_RING * math.sin(_a)
     add(f"blade{_k + 1}", "forearm", finger(_cz, _cx, F_SPLAY * math.cos(_a), F_SPLAY * math.sin(_a), _TIPS[_k]), both=True)
+
+
+# Grooves (channel T): thin dark strips sunk in the V creases between neighbouring tubes (silhouette stays solid).
+def groove(a, r0, r1, y0, y1, w=0.3):
+    c, s_ = math.cos(a), math.sin(a)
+    V = []
+    for t in (y0, y1):
+        for rr, o in ((r0, -w / 2), (r0, w / 2), (r1, w / 2), (r1, -w / 2)):
+            V.append(_coords_y("y", t, Z_ARM + rr * c - o * s_, X_ARM + rr * s_ + o * c))
+    F = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]
+    return _orient(V, F, [T] * 6)
+
+
+for _k in range(8):
+    _a = 2 * math.pi * _k / 8 + math.pi / 8 + math.pi / 8
+    add(f"groove{_k}", "forearm", groove(_a, 2.2, 4.3, -49.5, -70.0), both=True)
+    add(f"groove_c{_k}", "forearm", groove(2 * math.pi * _k / 8 + math.pi / 8, 2.2, 2.9, -49.5, -70.0), both=True)
 
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).
@@ -369,3 +386,4 @@ def bake_flames(out_png):
 
 if __name__ == "__main__":
     bake_flames(sys.argv[1])
+
