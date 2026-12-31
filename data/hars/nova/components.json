@@ -53,7 +53,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 1014,
-    "fixed": 4390,
+    "fixed": 3558,
     "primary": 34
    },
    "material": "nova_head_paint",
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4998,
+    "tertiary": 4988,
     "secondary": 1206,
-    "primary": 1735
+    "primary": 1745
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -364,37 +364,37 @@
    "name": "antenna_r",
    "bone": "head",
    "component": "head",
-   "faces": 1154
+   "faces": 418
   },
   "25": {
    "name": "antenna_l",
    "bone": "head",
    "component": "head",
-   "faces": 1154
+   "faces": 418
   },
   "26": {
    "name": "ant_lens_r",
    "bone": "head",
    "component": "head",
-   "faces": 98
+   "faces": 130
   },
   "27": {
    "name": "ant_lens_l",
    "bone": "head",
    "component": "head",
-   "faces": 98
+   "faces": 130
   },
   "28": {
-   "name": "ant_lens_dark_r",
+   "name": "ant_cone_r",
    "bone": "head",
    "component": "head",
-   "faces": 66
+   "faces": 354
   },
   "29": {
-   "name": "ant_lens_dark_l",
+   "name": "ant_cone_l",
    "bone": "head",
    "component": "head",
-   "faces": 66
+   "faces": 354
   },
   "30": {
    "name": "petal_r",

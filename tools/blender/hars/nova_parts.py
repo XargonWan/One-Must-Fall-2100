@@ -216,10 +216,28 @@ def _ant_part(secs, ch):
     return out, F, C
 
 
-add("antenna", "head", _ant_part([(0.0, 4.4), (0.5, 4.8), (9.0, 4.8), (11.0, 4.1), (15.0, 3.0), (20.0, 2.0),
-                                  (27.0, 1.1), (33.0, 0.55), (37.0, 0.2), (38.0, 0.05)], NAVY), both=True)
-add("ant_lens", "head", _ant_part([(0.6, 4.9), (-0.1, 5.1), (-0.6, 5.0), (-0.9, 4.4)], STEEL), both=True)
-add("ant_lens_dark", "head", _ant_part([(-0.5, 4.0), (-1.1, 4.1), (-1.4, 3.3)], NAVY), both=True)
+# ---- head step 10 (ending close-up): each antenna = a short wide OPEN TUBE (thick navy wall, recessed lighter lens disc) at
+# the head side, axis forward-out, plus a LONG STRAIGHT CONE that starts at the tube's back rim and goes out/back/up.
+def _ax_part(secs, ch, O, a):
+    import numpy as np
+    a = np.asarray(a, float)
+    a /= np.linalg.norm(a)
+    u = np.cross(a, [0.0, 0.0, 1.0])
+    u /= np.linalg.norm(u)
+    v = np.cross(u, a)
+    V, F, C = ploft("y", [(t, ering(0.0, 0.0, r, r, 16, 2.2)) for t, r in secs], ch)
+    out = [(np.asarray(O) + x * u + t * a + z * v).tolist() for x, t, z in V]
+    return out, F, C
+
+
+_TUBE_D = (0.55, -0.83, 0.0)
+_TUBE_L, _TUBE_R = 8.0, 4.6
+_TUBE_O = (4.0 - 0.55 * _TUBE_L, -12.0 + 0.83 * _TUBE_L, _pz)  # back end of the tube
+add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, 3.5), (_TUBE_L - 2.0, 3.5), (_TUBE_L - 2.0, 0.05)],
+                                NAVY, _TUBE_O, _TUBE_D), both=True)
+add("ant_lens", "head", _ax_part([(_TUBE_L - 2.3, 3.5), (_TUBE_L - 1.9, 3.5), (_TUBE_L - 1.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
+_CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.0, _pz + 3.0)
+add("ant_cone", "head", _ax_part([(-1.5, 1.7), (0.0, 1.6), (23.0, 0.05)], NAVY, _CO, (-0.40, -0.85, 0.35)), both=True)
 # glossy dark RED crescent fins (fixed RED channel): broad plates over the dome top, front tips forward, leaning outward
 _fin = [(7.0, -1.4, FTH(5.6), 0.5, 0.5), (4.5, -3.2, FTH(4.1), 2.2, 0.9), (1.0, -5.6, FTH(3.6), 3.0, 1.0),
         (-3.0, -7.6, FTH(3.9), 3.0, 1.0), (-6.5, -8.6, FTH(5.0), 2.4, 0.9), (-9.0, -8.2, FTH(6.4), 0.5, 0.5)]
