@@ -233,6 +233,8 @@ func _draw_crew(xf: Callable, layer: int) -> void:
 	for d: Array in crew.draw_list():
 		if int(d[5]) != layer or bool(d[4]):
 			continue
+		if _bay != null and int(d[0]) == 11: # gantry railing sprite: the 3D bay has real railings
+			continue
 		var tex: Texture2D = _crew_tex(int(d[0]), int(d[1]), bool(d[3]))
 		if tex == null:
 			continue
@@ -291,6 +293,7 @@ static func _fmt(v: int) -> String:
 # ---- HD green holo layout (HoloUi; F4 / --menu-2d = original VS.BK report) ----------------
 
 var _stage: HarStage3D
+var _bay: BayView3D # 3D bay (BAY 3D setting); null = the original 2D bay picture
 
 
 func _set_hd(on: bool) -> void:
@@ -302,9 +305,16 @@ func _set_hd(on: bool) -> void:
 		_stage.set_har(int(p.get("har_id", 0)), [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))], false, _har_ramp(p))
 		_stage.set_repair_pose(float(REPAIR_ARM_DEG.get(int(p.get("har_id", 0)), 40.0)), int(p.get("har_id", 0)) in REPAIR_FOREARM_DOWN,
 			float(REPAIR_FOREARM_OUT.get(int(p.get("har_id", 0)), NAN)), float(REPAIR_BLADE_DEG.get(int(p.get("har_id", 0)), NAN)), {}, float(REPAIR_WING_DEG.get(int(p.get("har_id", 0)), NAN)), float(REPAIR_ARM_LEN.get(int(p.get("har_id", 0)), 1.0)))
+		if BayView3D.active(): # one 3D world: bay + robot (docs/design/BAY_3D.md), the stage viewport only poses the model
+			_bay = BayView3D.new()
+			add_child(_bay)
+			_bay.host_robot(_stage, _repair_body(int(p.get("har_id", 0))))
 	elif not on and _stage != null:
 		_stage.queue_free()
 		_stage = null
+		if _bay != null:
+			_bay.queue_free()
+			_bay = null
 	set_process(true)
 	queue_redraw()
 
@@ -373,18 +383,22 @@ func _repair_body(har: int) -> Rect2:
 func _draw_hd() -> void:
 	var L: HoloLayout = HoloLayout.new(self, size, font)
 	var room: Array = []
-	if bk != null:
+	if _bay == null and bk != null:
 		if not tex_cache.has("bg"):
 			tex_cache["bg"] = bk.background_texture(pal)
 		room.append([tex_cache["bg"], Rect2(0, 0, 320, 200)])
 	L.backdrop(size, room)
+	if _bay != null: # 3D bay + robot, one viewport, full colour (the holo tint is for the flat 2D picture)
+		var f: Rect2 = L.r(Rect2(0, 0, 100, 100)) # L.r(0,0,320,200) is the full-bleed rect: use the uniform logical->screen map
+		var u: float = f.size.x / 100.0
+		draw_texture_rect(_bay.get_texture(), Rect2(f.position, Vector2(320.0, 200.0) * u), false)
 	var fs: Dictionary = TournamentRun.fight
 	var pt: int = int(fs.get("plug_text", 2))
 	var happy: bool = pt == TournamentRun.PLUG_ENHANCEMENT or (pt >= TournamentRun.PLUG_WIN_BIG and pt < TournamentRun.PLUG_WIN_BIG + 3)
 	# 3D HAR over the anim 5 repair-bay picture (vs.c: (160,0), sprite = har id): front view,
 	# body height = REPAIR_BODY rows of that sprite, centred on its body axis
 	var har: int = int(TournamentRun.pilot().get("har_id", 0))
-	if _stage != null:
+	if _stage != null and _bay == null:
 		var hr: Rect2 = _repair_body(har)
 		var sr: Rect2 = L.r(hr)
 		var h: float = sr.size.y

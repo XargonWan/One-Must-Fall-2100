@@ -7,7 +7,7 @@ class_name HarStage3D
 extends SubViewport
 
 const IDLE_ANIM: int = 11
-const REPAIR_VIEW_SIZE: Vector2i = Vector2i(1280, 720) # repair-bay frame: 2x the turntable width, same height
+const REPAIR_VIEW_SIZE: Vector2i = Vector2i(1920, 720) # repair-bay frame: 3x the turntable width, same height (Shadow's hands sit at +-3.7 u of a 4.3 u frame)
 const REPAIR_FIN_UP_DEG: float = 62.0 # Nova: fin blades fanned up behind the head in the repair bay
 const REPAIR_FOREARM_OUT_DEG: float = 9.0 # Nova: gauntlets flare outward at the bottom in the repair bay
 const FRAME_TIME: float = 0.12
@@ -23,6 +23,7 @@ var _rest: Array = []
 var _frames: Array = []
 var _t: float = 0.0
 var _cam: Camera3D
+var repair_box: AABB = AABB() # posed model bounds of the last set_repair_pose (skeleton-global units)
 
 
 func _init() -> void:
@@ -549,6 +550,7 @@ func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: floa
 		first = false
 	if first:
 		return
+	repair_box = box
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_cam.size = box.size.y
 	var c: Vector3 = box.get_center()
@@ -573,3 +575,22 @@ func _process(delta: float) -> void:
 			_pivot.rotation.y = -deg_to_rad(_view_yaw)
 	else:
 		_pivot.rotation.y = deg_to_rad((1.0 if mirror else -1.0) * (16.0 + 10.0 * sin(_t * 0.7)))
+
+
+## Hands the posed robot (and its lights) to another 3D world (BayView3D): the model keeps its pose, is scaled so the
+## posed bounds are `body.size.y` logical px tall (1 px = `px` m) and centred on the body rect centre. The stage's own
+## viewport stops rendering.
+func release_to(root: Node3D, body: Rect2, px: float, logical: Vector2, x_comp: float = 1.0) -> void:
+	if _pivot == null or repair_box.size.y <= 0.0:
+		return
+	var k: float = body.size.y * px / repair_box.size.y
+	var c: Vector3 = repair_box.get_center()
+	var centre: Vector3 = Vector3((body.get_center().x - logical.x * 0.5) * px, (logical.y * 0.5 - body.get_center().y) * px, 0.0)
+	_pivot.reparent(root, false)
+	# x_comp: the screen maps logical x and y with different factors (HoloLayout); the robot keeps its own aspect
+	_pivot.scale = Vector3(k * x_comp, k, k)
+	_pivot.position = centre - Vector3(c.x * k * x_comp, c.y * k, c.z * k)
+	for n: Node in get_children():
+		if n is Light3D:
+			n.reparent(root, false)
+	render_target_update_mode = SubViewport.UPDATE_DISABLED
