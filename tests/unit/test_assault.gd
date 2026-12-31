@@ -316,45 +316,77 @@ func test_campaign_profile_provides_the_players_har() -> void:
 	CampaignRun.s = old_s
 
 
+func _back_kick(assault: bool, pre_forward: bool) -> int:
+	var af: AfFile = OriginalData.load_af(0)
+	var sim: MatchSim
+	var c: InputController = InputController.new()
+	var m: Dictionary = AssaultMission.load_mission()
+	if assault:
+		sim = _sim(5, {"first_wave_x": 99999})
+		var e: Har = Har.new(sim, af, A.FACE_LEFT, 0, 1, AssaultMission.enemy_pilot(AssaultMission.generic_entry(m.generic, OmfRandom.new(1), -1), m, 3), 200, A.FLOOR)
+		e.lane = sim.hars[0].lane
+		sim.hars.append(e)
+		sim.objects.append(e)
+		sim.god_mode.append(false)
+		sim.entries[1] = {"name": "T"}
+	else:
+		var pil: Dictionary = AssaultMission.player_pilot()
+		sim = MatchSim.new([af, af], [0, 0], [pil, pil], 5, {"tournament": true, "rounds": 0})
+		while sim.arena_state != MatchSim.ARENA_FIGHTING:
+			sim.step([c.poll(0), 0])
+	var foe: Har = sim.hars[1]
+	var me: Har = sim.hars[0]
+	var kicked: int = -1
+	for t: int in 60:
+		foe.pos_x = me.pos_x + Fixedpt.from_int(130)
+		foe.pos_y = Fixedpt.from_int(A.FLOOR)
+		var held: int = 0
+		if pre_forward and t < 20:
+			held = A.ACT_RIGHT
+		elif t >= 20 and t < 40:
+			held = A.ACT_LEFT | (A.ACT_KICK if t == 23 else 0) # the resolved input: back + kick
+		var act: int = c.poll(held)
+		if assault:
+			sim.step([act])
+			assert_eq(me.direction, A.FACE_RIGHT, "never turns away from the enemy by pressing back")
+		else:
+			sim.step([act, 0])
+		if me.executing_move and kicked < 0 and t >= 20:
+			kicked = me.anim_id
+	return kicked
+
+
 func test_back_kick_works_facing_the_enemy() -> void:
 	if OriginalData.load_af(0) == null:
 		print("     (skipped: FIGHTR*.AF not available)")
 		return
-	var sim: AssaultSim = _sim(5, {"first_wave_x": 99999})
-	var p: Har = sim.hars[0]
-	var e: Har = Har.new(sim, OriginalData.load_af(0), A.FACE_LEFT, 0, 1, AssaultMission.enemy_pilot(AssaultMission.generic_entry(AssaultMission.load_mission().generic, OmfRandom.new(1), -1), AssaultMission.load_mission(), 3), 200, A.FLOOR)
-	e.lane = p.lane
-	sim.hars.append(e)
-	sim.objects.append(e)
-	sim.god_mode.append(false)
-	sim.entries[1] = {"name": "T"}
-	e.pos_x = Fixedpt.from_int(p.px() + 120)
+	var ref: int = _back_kick(false, false)
+	assert_true(ref > 0, "reference back kick found")
+	assert_eq(_back_kick(true, false), ref, "back+kick = the 1v1 move")
+	assert_eq(_back_kick(true, true), _back_kick(false, true), "after walking forward too")
+
+
+func test_latest_direction_wins_so_back_kick_works_while_holding_forward() -> void:
+	InputSetup.ensure()
+	InputSetup._prev_held.clear()
+	InputSetup._recent.clear()
+	Input.action_press("p1_right")
+	var h: Dictionary = InputSetup.held_assault(0)
+	assert_eq(int(h.act) & A.ACT_MASK_DIRS, A.ACT_RIGHT, "walking forward")
+	Input.action_press("p1_left")
+	Input.action_press("p1_kick")
+	h = InputSetup.held_assault(0)
+	assert_eq(int(h.act) & A.ACT_MASK_DIRS, A.ACT_LEFT, "back pressed last wins while forward is still held")
+	assert_true((int(h.act) & A.ACT_KICK) != 0, "kick comes through on the same tick")
 	var c: InputController = InputController.new()
-	for t: int in 20:
-		e.pos_x = Fixedpt.from_int(p.px() + 120) # the enemy stays on the right
-		sim.step([c.poll(0)])
-	assert_eq(p.direction, A.FACE_RIGHT, "faces the enemy")
-	# hold LEFT (back) and press KICK on the same tick: must be the back kick, not walk-away-then-kick
-	var kicked: int = -1
-	for t: int in 40:
-		e.pos_x = Fixedpt.from_int(p.px() + 120)
-		sim.step([c.poll(A.ACT_LEFT | (A.ACT_KICK if t == 3 else 0))])
-		assert_eq(p.direction, A.FACE_RIGHT, "never turns away from the enemy by pressing back")
-		if p.executing_move and kicked < 0:
-			kicked = p.anim_id
-	# reference: the very same input in a plain 1v1 MatchSim
-	var af: AfFile = OriginalData.load_af(0)
-	var pil: Dictionary = AssaultMission.player_pilot()
-	var ref: MatchSim = MatchSim.new([af, af], [0, 0], [pil, pil], 5, {"tournament": true, "rounds": 0})
-	var rc: InputController = InputController.new()
-	while ref.arena_state != MatchSim.ARENA_FIGHTING:
-		ref.step([rc.poll(0), 0])
-	ref.hars[1].pos_x = ref.hars[0].pos_x + Fixedpt.from_int(120)
-	var ref_kick: int = -1
-	for t: int in 40:
-		ref.hars[1].pos_x = ref.hars[0].pos_x + Fixedpt.from_int(120)
-		ref.step([rc.poll(A.ACT_LEFT | (A.ACT_KICK if t == 3 else 0)), 0])
-		if ref.hars[0].executing_move and ref_kick < 0:
-			ref_kick = ref.hars[0].anim_id
-	assert_true(kicked > 0, "a kick move was started")
-	assert_eq(kicked, ref_kick, "back+kick gives the same move as in a 1v1 fight")
+	var out: int = c.poll(int(h.act))
+	assert_eq(out & (A.ACT_LEFT | A.ACT_RIGHT | A.ACT_KICK), A.ACT_LEFT | A.ACT_KICK, "controller output is back+kick, not a plain kick")
+	Input.action_release("p1_kick")
+	h = InputSetup.held_assault(0)
+	assert_eq(int(h.act) & A.ACT_MASK_DIRS, A.ACT_LEFT, "still back while both are held")
+	Input.action_release("p1_left")
+	h = InputSetup.held_assault(0)
+	assert_eq(int(h.act) & A.ACT_MASK_DIRS, A.ACT_RIGHT, "releasing back returns to forward")
+	Input.action_release("p1_right")
+	InputSetup._prev_held.clear()
+	InputSetup._recent.clear()

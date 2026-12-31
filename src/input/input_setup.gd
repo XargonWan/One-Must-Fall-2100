@@ -68,13 +68,38 @@ static func held(p: int) -> int:
 
 ## ASSAULT held mask: up/down are depth-lane walking (returned separately in `lane`), the jump button
 ## becomes ACT_UP for the HAR (so diagonal jumps work with left/right). Returns {act, lane}.
+## Opposite directions do NOT cancel: the most recently pressed one wins, so holding forward and then pressing
+## back+kick performs the back kick (and releasing back returns to walking forward).
+static var _prev_held: Dictionary = {}
+static var _recent: Dictionary = {} ## "p0h" / "p0v" -> the direction bit pressed last
+
+
 static func held_assault(p: int) -> Dictionary:
 	var h: int = held(p)
 	var pre: String = "p%d_" % (p + 1)
+	var prev: int = int(_prev_held.get(p, 0))
+	h = _resolve(p, "h", h, prev, A.ACT_LEFT, A.ACT_RIGHT)
+	h = _resolve(p, "v", h, prev, A.ACT_UP, A.ACT_DOWN)
+	_prev_held[p] = held(p)
 	var lane: int = (1 if (h & A.ACT_DOWN) != 0 else 0) - (1 if (h & A.ACT_UP) != 0 else 0)
 	h &= ~(A.ACT_UP | A.ACT_DOWN)
 	if Input.is_action_pressed(pre + "jump"): h |= A.ACT_UP
 	return {"act": h, "lane": lane}
+
+
+## Keeps only the most recently pressed of two opposite direction bits.
+static func _resolve(p: int, axis: String, h: int, prev: int, a: int, b: int) -> int:
+	var key: String = "p%d%s" % [p, axis]
+	var now: int = held(p)
+	if (now & a) != 0 and (prev & a) == 0:
+		_recent[key] = a
+	if (now & b) != 0 and (prev & b) == 0:
+		_recent[key] = b
+	if (h & a) != 0 and (h & b) != 0:
+		var keep: int = int(_recent.get(key, b))
+		h &= ~(a | b)
+		h |= keep
+	return h
 
 
 ## Menu-style action for a pressed event: [player, ACT_*] or [] (controller_cmd semantics:
