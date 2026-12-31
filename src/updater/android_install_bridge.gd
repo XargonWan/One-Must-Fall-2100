@@ -83,17 +83,19 @@ func _launcher() -> Object:
 	return _ctx()
 
 
-## One settings intent: no-arg constructor + setAction (the String constructor is ambiguous in the JNI wrapper),
-## optional package: data. Returns "" when startActivity did not raise.
-func _try_intent(action: String, pkg: String) -> String:
+## Godot exposes Java constructors by their simple class name, not .new().
+func _try_intent(action: String, pkg: String = "", apk: Object = null) -> String:
 	var who: Object = _launcher()
 	if who == null:
 		return last_error
-	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new()
+	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").Intent()
 	if intent == null:
 		return "cannot build the intent " + _exc()
 	intent.setAction(action)
-	if pkg != "":
+	if apk != null:
+		intent.setDataAndType(apk, MIME_APK)
+		intent.addFlags(FLAG_GRANT_READ)
+	elif pkg != "":
 		var uri: Object = JavaClassWrapper.wrap("android.net.Uri").parse("package:" + pkg)
 		if uri == null:
 			return "cannot parse the package uri " + _exc()
@@ -136,7 +138,7 @@ func start_install(path: String) -> String:
 		return "cannot read the downloaded file " + path
 	var Uri: Object = JavaClassWrapper.wrap("android.net.Uri")
 	var resolver: Object = ctx.getContentResolver()
-	var values: Object = JavaClassWrapper.wrap("android.content.ContentValues").new()
+	var values: Object = JavaClassWrapper.wrap("android.content.ContentValues").ContentValues()
 	if resolver == null or values == null:
 		return "no ContentResolver " + _exc()
 	values.put("_display_name", path.get_file())
@@ -165,21 +167,9 @@ func start_install(path: String) -> String:
 	print("[updater] android: copied %d of %d bytes" % [done, total])
 	if done != total:
 		return "copy incomplete (%d of %d bytes)" % [done, total]
-	# Same lesson as the settings intent: no-arg constructor + setAction (the String constructor is ambiguous in
-	# the JNI wrapper and can yield an action-less intent that startActivity rejects without a visible error),
-	# started from the activity. VIEW first, then INSTALL_PACKAGE; both carry the content:// grant.
 	var errs: PackedStringArray = []
 	for action in ["android.intent.action.VIEW", "android.intent.action.INSTALL_PACKAGE"]:
-		var who: Object = _launcher()
-		var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new()
-		if who == null or intent == null:
-			errs.append("cannot build the install intent " + _exc())
-			continue
-		intent.setAction(action)
-		intent.setDataAndType(uri, MIME_APK)
-		intent.addFlags(FLAG_GRANT_READ | FLAG_NEW_TASK)
-		who.startActivity(intent)
-		var ex: String = _exc()
+		var ex: String = _try_intent(action, "", uri)
 		print("[updater] android: install intent %s -> %s" % [action, "fired" if ex == "" else ex])
 		if ex == "":
 			return ""
@@ -189,12 +179,4 @@ func start_install(path: String) -> String:
 
 ## Opens the system Downloads app so the player can tap the APK by hand.
 func open_download_folder() -> String:
-	var ctx: Object = _ctx()
-	if ctx == null:
-		return last_error
-	var intent: Object = JavaClassWrapper.wrap("android.content.Intent").new("android.intent.action.VIEW_DOWNLOADS")
-	if intent == null:
-		return "cannot build the intent " + _exc()
-	intent.addFlags(FLAG_NEW_TASK)
-	ctx.startActivity(intent)
-	return _exc()
+	return _try_intent("android.intent.action.VIEW_DOWNLOADS")
