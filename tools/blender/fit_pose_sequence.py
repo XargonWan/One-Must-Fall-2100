@@ -51,6 +51,12 @@ LIMBS = {"arm_r": ("upperarm_r", "forearm_r", "hand_r"), "arm_l": ("upperarm_l",
          "head": ("neck", "head")}
 MIRROR = {"arm_r": "arm_l", "arm_l": "arm_r", "leg_r": "leg_l", "leg_l": "leg_r"}
 S = {}
+KNEE = False      # --knee: knee hyperextension + forward foot-tip penalties (kick moves)
+FOLD = 150.0      # deg: maximal knee flexion
+HYPER = 3.0       # deg of backward knee bend tolerated
+KNEE_W = 0.5      # score per rad of hyperextension beyond HYPER
+TIP_PX = 2.0      # px: the forward-most silhouette point may differ from the sprite's by this much for free
+TIP_W = 0.03      # score per px beyond
 
 
 def init(har, proxy, yaw):
@@ -83,7 +89,34 @@ class Frame:
 
     def score(self, ang, off):
         pen = sum((abs(a[1]) + abs(a[2])) * fp.DEPTH_PENALTY_BONE.get(b, fp.DEPTH_PENALTY) for b, a in ang.items())
+        if KNEE:
+            pen += self.knee_pen(ang, off)
         return self.iou(ang, off) - pen
+
+    def knee_flex(self, ang, off):
+        """signed knee flexion per leg in deg (model sagittal plane, +X front, Z up): > 0 = shin folds back behind the thigh (natural),
+        < 0 = hyperextension / knee bending backward."""
+        w = self.M.world(ang, off)
+        out = []
+        for th, sh, ft in (("thigh_r", "shin_r", "foot_r"), ("thigh_l", "shin_l", "foot_l")):
+            if th not in w or sh not in w or ft not in w:
+                continue
+            t = w[sh][1] - w[th][1]
+            u = w[ft][1] - w[sh][1]
+            cy = t[2] * u[0] - t[0] * u[2]  # (t x u).y
+            out.append(math.degrees(math.atan2(cy, float(t @ u))))
+        return out
+
+    def knee_pen(self, ang, off):
+        """--knee: knees never hyperextend (> HYPER deg backwards costs KNEE_W per rad) and the silhouette's most forward point
+        (the kicking foot tip) stays within TIP_PX px of the sprite's."""
+        pen = sum(max(0.0, -f - HYPER, f - FOLD) for f in self.knee_flex(ang, off)) * math.radians(1) * KNEE_W
+        P = self.M.project(ang, off)
+        ty, tx = np.nonzero(self.T)
+        if len(tx):
+            dx = abs(float(P[:, 0].max()) - (self.ch["x"] + tx.max() + 1))
+            pen += max(0.0, dx - TIP_PX) * TIP_W
+        return pen
 
     def align(self, ang, off0):
         P = self.M.project(ang, off0)
@@ -209,6 +242,18 @@ class Move:
                             if b in src:
                                 a[b] = list(src[b])
                         raw.append(("limb", a))
+        if KNEE:  # kick legs: grid over the in-plane thigh / shin angles (no stored frame has an extended leg)
+            own_off = fr.align(own, [0.0, 0.0])
+            for th, sh in (("thigh_r", "shin_r"), ("thigh_l", "shin_l")):
+                grid = []
+                for v1 in range(-120, 121, 10):
+                    for v2 in range(-150, 41, 10):
+                        a = copy_ang(own)
+                        a[th] = [float(v1), 0.0, 0.0]
+                        a[sh] = [float(v2), 0.0, 0.0]
+                        grid.append((fr.score(a, own_off), a))
+                grid.sort(key=lambda g: -g[0])
+                raw.extend(("grid", a) for _, a in grid[:6])
         out, seen = [], set()
         for kind, a in raw:
             key = tuple(round(x, 2) for b in M.fit for x in a[b])
@@ -416,16 +461,26 @@ def job(a):
     old = {s: mv.old[s] for s in mv.sprites}
     i0, j0 = metrics(L, move, mv.runs, old, mv.cyc)
     i1, j1 = metrics(L, move, mv.runs, poses, mv.cyc)
-    return move, lam, poses, {"iou_before": i0, "jump_before": j0, "iou_after": i1, "jump_after": j1}
+    diag = {}
+    for s_ in mv.sprites:
+        fr = mv.fr[s_]
+        ang, off = sol[s_]
+        ty, tx = np.nonzero(fr.T)
+        P = M.project(ang, off)
+        diag[s_] = {"iou": round(fr.iou(ang, off), 3), "knee": [round(f) for f in fr.knee_flex(ang, off)],
+                    "tip_dx": round(float(P[:, 0].max() - (fr.ch["x"] + tx.max() + 1)), 1) if len(tx) else 0}
+    return move, lam, poses, {"iou_before": i0, "jump_before": j0, "iou_after": i1, "jump_after": j1, "diag": diag}
 
 
 def main(argv):
     har = argv[0]
     opt = {"--moves": "9,1,10,41", "--lams": "3e-4,1e-3,3e-3,1e-2", "--apply": "", "--jobs": "6", "--out": "",
-           "--iou-drop": "0.02"}
+           "--iou-drop": "0.02", "--knee": "0"}
     for i, a in enumerate(argv):
         if a in opt and i + 1 < len(argv):
             opt[a] = argv[i + 1]
+    global KNEE
+    KNEE = opt["--knee"] == "1"
     view = json.loads((ROOT / f"data/hars/{har}/view.json").read_text())
     yaw = float(view["yaw_deg"])
     proxy = str(ROOT / f"build/{har}/proxy.json")
@@ -444,7 +499,7 @@ def main(argv):
     with Pool(int(opt["--jobs"]), initializer=init, initargs=(har, proxy, yaw)) as pool:
         for move, lam, poses, met in pool.imap_unordered(job, jobs, chunksize=1):
             print(f"m{move} lam {lam:g}: IoU {met['iou_before']:.3f}->{met['iou_after']:.3f}  "
-                  f"max jump {met['jump_before']:.0f}->{met['jump_after']:.0f}", flush=True)
+                  f"max jump {met['jump_before']:.0f}->{met['jump_after']:.0f}  {met['diag']}", flush=True)
             table[f"{move}:{lam:g}"] = {**met, "poses": {str(s): p for s, p in poses.items()}}
     if opt["--out"]:
         Path(opt["--out"]).write_text(json.dumps({k: {x: y for x, y in v.items() if x != "poses"} for k, v in table.items()}, indent=1))

@@ -353,3 +353,32 @@ Honest limits: hit (9): the sprite is turned away from the camera in the first h
 change a lot between ticks (shin 47 -> -102 deg between sprites 5 and 6), closing it costs ~0.1 IoU per frame, so a 128 deg snap remains
 (5->6 shin_l, 14->15 pelvis). Jump (1): the tumble frames still snap (101 deg). The walk model strides less than the sprite. The silhouette
 is weak evidence for hidden limbs: smoothness there is chosen by the DP, not measured. Other moves/HARs are untouched.
+
+
+## Idle smoothing and front kick (sequence fit, second pass)
+
+Which move is which (AF move table, `match_move_prefix` takes the first `K...` move whose input suffix matches; forward+kick has no `K6`, so it plays plain `K`):
+**41 `K` = the front kick (maigeri)**, plain kick and forward+kick; **24 `K4` (back+kick) = the spinning/back kick**; 19 `K2`, 33 `K1`, 18 `K3` low/crouch kicks; 43 `K` jump kick.
+
+**Idle (move 11)**: the sprite is a ping-pong 0-1-2-3-4-3-2-1-0 breathing loop (2 ticks per frame). Poses were independent fits (98 deg jump).
+`fit_pose_sequence.py jaguar --moves 11 --apply 11:4e-4` (cyclic): mean IoU 0.738 -> 0.761, max parent-relative jump 98 -> 9 deg (lam sweep:
+1e-4 .781/48, 2e-4 .765/15, 4e-4 .761/9, 1e-3 .717/4, >=3e-3 .680/1). In-game path checked (`har_view_3d.gd update`): key `anim:sprite`, blend restarts
+only when the sprite changes (every 2 ticks), blends from the current globals, no jitter source; the spastic look was the poses.
+Per-tick silhouette motion of the animated video (logical px, mean/max over ticks, loop seam skipped):
+
+| | sprite | model before | model after |
+|---|---|---|---|
+| head top | 0.55 / 2.0 | 1.75 / 6.0 | 0.15 / 0.67 |
+| forward extreme (x max) | 1.45 / 4.0 | 0.97 / 3.3 | 1.27 / 3.3 |
+| centroid y | 0.32 / 0.99 | 0.78 / 2.61 | 0.11 / 0.40 |
+Model idle video IoU mean 0.715 -> 0.762 (min 0.585 -> 0.707). The model is now calmer than the sprite (0.15 vs 0.55 px head), no longer 3x busier.
+
+**Front kick (41)**: before, sprite 3 (full extension) had the foot 38 px short (the model leg hung bent, torso falling backward at sprite 2). New options of
+`fit_pose_sequence.py --knee 1`: knee hyperextension / over-fold penalty (flexion measured in the model's sagittal plane, +X front), penalty when the most
+forward silhouette point differs from the sprite's by > 2 px, and a grid of in-plane thigh/shin candidates for each leg (no stored frame had an extended leg).
+`--moves 41 --apply 41:1e-4 --knee 1`: IoU 0.693 -> 0.696, tip within 2 px on all four sprites, knees 0..15 deg flexion. The fit also changed the chamber
+sprites 0 and 1 (knee up) to a leg hanging down, visibly worse, so those two keep their old poses (hybrid). Video: IoU mean 0.615 -> 0.609 (min 0.374 -> 0.481),
+largest model change per tick 0.564 -> 0.403 (sprite 0.499), forward-extent correlation sprite/model 0.79 -> 0.87, head-top correlation -0.23 -> 0.85.
+Not fully there: during the extension the torso turns side-on / leans back, the foot is lower than the sprite's hip-height kick. Move 24 (back kick) was fitted
+the same way (IoU .645 -> .681, jump 155 -> 88) but looked no better in the video, so its poses are unchanged; move 19 got worse (IoU -0.06): unchanged.
+Audit: `har_connectivity.py --hars jaguar` 0/0/0 (worst gap 0.21 px), unit tests 373, 0 failures.
