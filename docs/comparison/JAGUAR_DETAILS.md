@@ -306,3 +306,50 @@ Max parent-relative jump per move (deg), before -> after (worst bone):
 | 55 | 162 | 99 |
 | 56 | 22 | 22 |
 | 57 | 162 | 99 |
+
+
+## Sequence fit (pilot: moves 9 hit, 1 jump, 10 walk, 41 kick)
+
+`tools/blender/fit_pose_sequence.py jaguar --moves 9,1,10,41 --lams ... [--apply 9:2e-4,1:1e-4,10:4e-4,41:2e-4]`.
+The per-frame fit (fit_pose_library_3d.py) and the neighbour penalty (pose_continuity_refit.py) leave rotation snaps because many
+skeletons share a silhouette. The sequence fit solves a move as a whole, in played order (walk wraps):
+1. candidates per frame (stored pose, every other frame's pose, one limb chain from another frame's pose, near/far limb swaps plain and
+   mirrored; offset re-aligned; best 40 by the fitter's score = IoU - depth penalty, same mask/projection);
+2. Viterbi on `W*t*(1-score) + lam*sum_bones(d + d^2/90)` (d = parent-relative rotation, deg; `t` = time-on-screen weight 0.5..4 so a
+   240-tick hold is not sacrificed; quadratic term spreads a snap over several ticks; extra cost beyond 60 deg/bone/tick of the sprite duration,
+   waived for 1-tick sprites whose silhouette changes abruptly, IoU < 0.6);
+3. Gauss-Seidel refinement (2 rounds, hill climb on all bone angles, limb/bone copy or midpoint of the played neighbours so hidden
+   limbs follow their neighbours), then a second candidate/Viterbi/refine pass seeded by the result.
+Trade-off sweep (mean IoU of the move's sprites, max parent-relative jump over played transitions; chosen row per move in bold in the commit: 9:2e-4, 1:1e-4, 10:4e-4, 41:2e-4):
+
+| move | lam | mean IoU | max jump deg |
+|---|---|---|---|
+| 9 hit | 0.0001 | 0.695 -> 0.720 | 142 -> 141 |
+| 9 hit | 0.0004 | 0.695 -> 0.701 | 142 -> 144 |
+| 9 hit | 0.0002 | 0.695 -> 0.714 | 142 -> 128 |
+| 9 hit | 0.0008 | 0.695 -> 0.688 | 142 -> 128 |
+| 1 jump | 0.0004 | 0.695 -> 0.660 | 171 -> 78 |
+| 1 jump | 0.0001 | 0.695 -> 0.719 | 171 -> 101 |
+| 1 jump | 0.0008 | 0.695 -> 0.531 | 171 -> 18 |
+| 1 jump | 0.0002 | 0.695 -> 0.690 | 171 -> 104 |
+| 10 walk | 0.0001 | 0.729 -> 0.757 | 64 -> 31 |
+| 10 walk | 0.0002 | 0.729 -> 0.748 | 64 -> 51 |
+| 10 walk | 0.0004 | 0.729 -> 0.728 | 64 -> 19 |
+| 10 walk | 0.0008 | 0.729 -> 0.724 | 64 -> 18 |
+| 41 kick | 0.0001 | 0.688 -> 0.707 | 153 -> 54 |
+| 41 kick | 0.0008 | 0.688 -> 0.608 | 153 -> 18 |
+| 41 kick | 0.0002 | 0.688 -> 0.693 | 153 -> 51 |
+| 41 kick | 0.0004 | 0.688 -> 0.617 | 153 -> 21 |
+
+Higher lam (>= 1e-3) collapses walk/kick to near-identical poses (jump 1-5 deg, IoU -0.1): not usable.
+
+Result (video tool, per tick, `har_anim_video.py`): mean IoU before -> after: hit 0.398 -> 0.397, jump 0.662 -> 0.680, walk 0.673 -> 0.683,
+kick 0.600 -> 0.630. Max jump: walk 64 -> 19, kick 153 -> 51 (target < 70 met); jump 171 -> 101 and hit 142 -> 128 (target NOT met).
+Per-tick motion of the silhouette extremes (head = top, foot = bottom, hand = rightmost / leftmost point; logical px, measured from the
+rendered panels, not true joint landmarks) vs the sprite's: walk head 0.89 (sprite) vs 3.90 -> 1.60 (model before -> after), walk foot
+2.08 vs 4.98 -> 3.00, kick foot 1.93 vs 9.54 -> 2.75 (correlation with the sprite's motion 0.43 -> 0.95); hit and jump are unchanged (the model
+moves differently from the sprite there, correlation 0.1-0.6 before and after).
+Honest limits: hit (9): the sprite is turned away from the camera in the first half while the model faces front; 1-tick sprites really
+change a lot between ticks (shin 47 -> -102 deg between sprites 5 and 6), closing it costs ~0.1 IoU per frame, so a 128 deg snap remains
+(5->6 shin_l, 14->15 pelvis). Jump (1): the tumble frames still snap (101 deg). The walk model strides less than the sprite. The silhouette
+is weak evidence for hidden limbs: smoothness there is chosen by the DP, not measured. Other moves/HARs are untouched.
