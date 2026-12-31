@@ -147,6 +147,15 @@ add("jaw", "head", zl([(FT(12.0), 5.0, -7.2, 6.4, 2.4), (FT(11.2), 5.9, -8.0, 7.
                        (FT(9.7), 5.9, -8.0, 7.7, 2.4)], T))
 # chin vent: painted detail (sprite rows 10-11 T slits), no geometry
 add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(10.2), 2.6, -3.0, 3.6)], T, n=10))
+# angular V brow (ending close-up: a dark V ridge over the lower black face): two slanted bars above the eyes meeting
+# at the nose, proud of the helmet front by ~0.7 px
+_bz = lambda r: FR(r)
+_bw = [(-6.4, _bz(3.2)), (-5.6, _bz(2.7)), (-0.2, _bz(5.0)), (-0.2, _bz(5.9)), (-1.0, _bz(5.9)), (-6.2, _bz(3.9))]
+_bx = _head_x(-3.0, _bz(4.3))
+add("brow", "head", ploft("x", [(_bx - 1.2, _bw), (_bx + 0.8, _bw)], T), both=True)
+# ribbed neck (ending close-up: blue-lit ribs under the chin): three thin stepped rings
+add("neck_rib", "neck", zl([(z + d, 2.6 + e, -3.0 - e, 3.6 + e) for z in (FT(13.6), FT(12.9), FT(12.2))
+                            for d, e in ((-0.2, 0.0), (-0.1, 0.5), (0.1, 0.5), (0.2, 0.0))], T, n=10))
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,

@@ -560,3 +560,10 @@ Open: side pods/lens cylinders and neck ribs from the ending are NOT built (head
 
 ### Fin gold edge, view 5 (negative result)
 Tried a thin P edge strip (upper fin edge, standing 5 px out in x) on `x_nova_fin`. View 5 sprite P streaks (cols 144-150, rows 0-8) are covered in the model by `wrist_r`/`fa_ribs_r`/`forearm_r` (forearm in front of the fin), so the strip never showed: view 5 P px 0 vs sprite 5, IoU 0.784 -> 0.782, view 0 0.829 -> 0.821, fin P overshoot grew (view 0 161 %, view 10 139 %). Reverted. The missing edge is an arm/fin depth-order issue, not missing fin geometry.
+
+## Head front/top review (brow V, neck ribs)
+
+Rendered with `har_topdown.gd --move=rest --frame=0 --frontfov=22 --fronty=4.1 --frontdist=6 --topfov=14 --topy=3.5` (sheet `nova_head_front_before/after.png`, not committed; the tool renders grey, no palette). Differences vs the ending close-up / wiki NovaHead: ours is a squat dome with ribbed eye chains and two tall flat triangular horn plates; originals have a black lower face under an angular V brow, notched square panels at the sides, a ribbed neck, and (wiki) two curved red fins on top, big cylindrical side pods with lens ends and long dark spikes.
+Change: new `brow` (two slanted bars meeting at the nose, mirrored, on `head`) and `neck_rib` (3 stepped rings on `neck`, mostly hidden under the shoulder plate). Side pods, top red fins and lens cylinders NOT built: the head is ~16 px wide in the sprite and the 4 turntable views have no such volume.
+Measured: turntable IoU .829/.787/.784/.821 -> .829/.787/.784/.820 (no drop > 0.02). Connectivity nova (0,0,0). Unit tests 379, 0 failures.
+Open: brow overhangs the helmet sides slightly in the top view; neck ribs invisible from the front; colours (black face, tan facets) are paint, not checked in the grey render.
