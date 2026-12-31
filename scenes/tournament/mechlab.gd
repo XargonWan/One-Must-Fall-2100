@@ -826,6 +826,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if dash == DASH_NEW_PLAYER:
 		_name_input(event)
 		return
+	if dash == DASH_TRNSELECT and event is InputEventJoypadButton and event.pressed and menu.has("lr"):
+		if event.button_index == JOY_BUTTON_LEFT_SHOULDER or event.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+			Sfx.play_simple(19)
+			(menu.lr[0 if event.button_index == JOY_BUTTON_LEFT_SHOULDER else 1] as Callable).call()
+			return
 	var esc: bool = event.is_action_pressed("ui_cancel")
 	var pa: Array = InputSetup.event_action(event)
 	var act: int = pa[1] if not pa.is_empty() else 0
@@ -1277,6 +1282,21 @@ func _hd_mouse(event: InputEvent) -> bool:
 					Sfx.play_simple(19)
 					queue_redraw()
 				return true
+	if dash == DASH_TRNSELECT and HoloUi.hd:
+		for k: int in _trn_tabs.size():
+			if _trn_tabs[k].has_point(pos):
+				if click and k != trn_idx:
+					trn_idx = k
+					tex_cache.erase("logo")
+					Sfx.play_simple(19)
+					queue_redraw()
+				return true
+		if _trn_btn.has_point(pos):
+			if click and not menu.is_empty():
+				Sfx.play_simple(20)
+				(menu.buttons[0].action as Callable).call()
+				queue_redraw()
+			return true
 	for r: Array in _rows:
 		if (r[0] as Rect2).has_point(pos):
 			var i: int = r[1]
@@ -1489,46 +1509,91 @@ func _view_colors(p: Dictionary) -> Array:
 	return [int(p.get("color_1", 0)), int(p.get("color_2", 0)), int(p.get("color_3", 0))]
 
 
-## trnselect.c: tournament logo (TRN palette 128..167) in a holo frame + description, original rects.
+## OMF:2100 tournament selection: one tab per tournament over one content panel (TrnTabs).
+## The TRN logo palette (128..167) is still applied to the original-art fallback.
+var _trn_tabs: Array[Rect2] = []
+var _trn_btn: Rect2 = Rect2()
+
+
 func _hd_trnselect(L: HoloLayout) -> void:
 	var t: Dictionary = trns[trn_idx]
-	var tp: PackedColorArray = pal.duplicate()
-	for i: int in 40:
-		tp[128 + i] = t.pal[i]
-	var lg: Dictionary = t.logo
-	if not tex_cache.has("logo") and not (lg.pixels as PackedByteArray).is_empty():
-		tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
-	var area: Rect2 = Rect2(0, 0, 320, 129)
-	L.panel(area.grow(-1), HoloUi.GREEN, Color(0.0, 0.05, 0.04, 0.8), 6.0)
-	if t.get("logo_tex") != null:
-		# OMF:2100 owner banner (HD, ~2.7:1) fitted into the original logo box, aspect kept
-		var fr: Rect2 = _logo_fit(t)
-		draw_texture_rect(t.logo_tex, L.rk(fr), false)
-		draw_rect(L.r(fr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
-	elif tex_cache.get("logo") != null:
-		var lr: Rect2 = Rect2(lg.x, lg.y, lg.w, lg.h)
-		draw_texture_rect(tex_cache["logo"], L.rk(lr), false, Color(0.75, 1.0, 0.85, 0.92))
-		draw_rect(L.r(lr), HoloUi.dim(HoloUi.GREEN, 0.7), false, maxf(1.0, 0.3 * L.sc))
-	var m: Dictionary = t.desc_meta
-	var w: int = int(m.width)
-	var x: int = 0
-	if int(m.center) != 0:
-		x = int(m.center) - w / 2
-	elif w != 320:
-		x = (320 - w) / 2
-	if t.get("logo_tex") != null:
-		L.text_box(BANNER_DESC, String(t.description), HoloUi.GREEN)
-	else:
-		L.text_box(Rect2(x, int(m.vmove), w, 130 - int(m.vmove)), String(t.description), HoloUi.GREEN)
-	# OMF:2100 circuit data: fee / winnings / competitors / difficulty in the bar under the panel
-	L.text_box(INFO_RECT, String(t.get("info", "")), HoloUi.AMBER)
-	# the choice list: current entry lit (entry 0 of the new-pilot step is NO TOURNAMENT)
+	var f: Font = HoloUi.font()
+	var u: float = L.sc
+	var lay: Dictionary = TrnTabs.layout(L.r(Rect2(0, 0, 320, 129)), trns.size(), u)
+	var G: Color = HoloUi.GREEN
+	var body: Color = Color(0.62, 1.0, 0.78)
+	var lw: float = maxf(1.0, 0.35 * u)
+	var panel: Rect2 = lay.panel
+	# content panel first, tabs on top so the active tab opens into it
+	var pp: PackedVector2Array = MenuHud.cut_rect(panel, 3.0 * u)
+	draw_colored_polygon(pp, Color(0.0, 0.05, 0.04, 0.86))
+	MenuHud.glow_line(self, pp, HoloUi.dim(G, 0.8), lw)
+	_trn_tabs.clear()
 	var n: int = trns.size()
-	if n > 1:
-		var cw: float = 306.0 / n
-		for i: int in n:
-			var nm: String = String(trns[i].get("title", ""))
-			L.text_line(Vector2(7.0 + cw * i, 3), nm.left(14), HoloUi.AMBER if i == trn_idx else HoloUi.dim(HoloUi.GREEN, 0.55), HORIZONTAL_ALIGNMENT_CENTER, cw)
+	for i: int in n:
+		var r: Rect2 = lay.tabs[i]
+		_trn_tabs.append(r)
+		var on: bool = i == trn_idx
+		var cp: PackedVector2Array = MenuHud.cut_rect(r, 2.5 * u)
+		draw_colored_polygon(cp, Color(G.r, G.g, G.b, 0.9) if on else Color(0.0, 0.10, 0.06, 0.85))
+		var cx: float = r.position.x + r.size.x * 0.5
+		if on:
+			MenuHud.glow_line(self, cp, G, lw * 1.4)
+			# notch: the tab body continues over the panel border so it reads as one piece
+			draw_rect(Rect2(r.position.x + lw, panel.position.y - lw, r.size.x - 2.0 * lw, 2.0 * lw + 1.0), Color(G.r, G.g, G.b, 0.9))
+		else:
+			draw_polyline(cp, HoloUi.dim(G, 0.6), lw, true)
+		var label: String = TrnTabs.short_name(String(trns[i].get("title", "")))
+		var tc: Color = MenuHud.TEXT_DARK if on else Color(0.45, 0.85, 0.62)
+		TextFit.draw(self, f, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + 0.36 * 5.4 * u), label, int(5.4 * u), tc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 0.8 * u * 2.0)
+	# art frame (left): banner fitted with its aspect, never touching the tab bar
+	var art: Rect2 = lay.art
+	var ap: PackedVector2Array = MenuHud.cut_rect(art, 3.0 * u)
+	draw_colored_polygon(ap, Color(0.0, 0.02, 0.02, 0.7))
+	draw_polyline(ap, HoloUi.dim(G, 0.55), lw, true)
+	var tex: Texture2D = t.get("logo_tex")
+	if tex == null:
+		var lg: Dictionary = t.logo
+		if not tex_cache.has("logo") and not (lg.pixels as PackedByteArray).is_empty():
+			var tp: PackedColorArray = pal.duplicate()
+			for i: int in 40:
+				tp[128 + i] = t.pal[i]
+			tex_cache["logo"] = PalTex.make(lg.pixels, lg.w, lg.h, tp, 0)
+		tex = tex_cache.get("logo")
+	if tex != null:
+		var box: Rect2 = art.grow(-1.5 * u)
+		var k: float = minf(box.size.x / tex.get_width(), box.size.y / tex.get_height())
+		var sz: Vector2 = tex.get_size() * k
+		draw_texture_rect(tex, Rect2(box.get_center() - sz * 0.5, sz), false, Color(1, 1, 1, 1) if t.get("logo_tex") != null else Color(0.75, 1.0, 0.85, 0.92))
+	else:
+		TextFit.draw(self, f, Vector2(art.position.x, art.get_center().y + 2.0 * u), "FREE PLAY", int(9.0 * u), HoloUi.dim(G, 0.8), HORIZONTAL_ALIGNMENT_CENTER, art.size.x - 4.0 * u)
+	# details (right): title, description, aligned info rows, enter button
+	var tr: Rect2 = lay.title
+	TextFit.draw(self, f, Vector2(tr.position.x, tr.position.y + tr.size.y * 0.5 + 0.36 * 7.4 * u), String(t.get("title", "")).to_upper(), int(7.4 * u), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, tr.size.x)
+	draw_line(Vector2(tr.position.x, tr.end.y), Vector2(tr.end.x, tr.end.y), HoloUi.dim(G, 0.5), lw)
+	var dr: Rect2 = lay.desc
+	if dr.size.y > 8.0:
+		var fb: Dictionary = TextFit.fit_block(f, String(t.get("description", "")).replace("\r", "").to_upper(), int(5.6 * u), dr.size.x, dr.size.y, TextFit.MIN_PX, 1.3)
+		var y: float = dr.position.y
+		for line: String in fb.lines:
+			draw_string(f, Vector2(dr.position.x, y + fb.px), line, HORIZONTAL_ALIGNMENT_LEFT, dr.size.x, fb.px, body)
+			y += fb.line_h
+	var rows: Array = TrnTabs.info_rows(t)
+	var rr: Rect2 = lay.rows
+	var rh: float = lay.row_h
+	var lab_w: float = minf(rr.size.x * 0.48, 38.0 * u)
+	for i: int in rows.size():
+		var ry: float = rr.position.y + i * rh
+		draw_line(Vector2(rr.position.x, ry + rh), Vector2(rr.end.x, ry + rh), HoloUi.dim(G, 0.18), 1.0)
+		var by: float = ry + rh * 0.5 + 0.36 * 5.0 * u
+		TextFit.draw(self, f, Vector2(rr.position.x, by), String(rows[i][0]), int(5.0 * u), Color(0.45, 0.85, 0.62), HORIZONTAL_ALIGNMENT_LEFT, lab_w)
+		TextFit.draw(self, f, Vector2(rr.position.x + lab_w, by), String(rows[i][1]), int(5.4 * u), HoloUi.AMBER, HORIZONTAL_ALIGNMENT_LEFT, rr.size.x - lab_w)
+	_trn_btn = lay.btn
+	var bp: PackedVector2Array = MenuHud.cut_rect(_trn_btn, 3.0 * u)
+	draw_colored_polygon(bp, Color(G.r, G.g, G.b, 0.85))
+	MenuHud.glow_line(self, bp, G, lw)
+	TextFit.draw(self, f, Vector2(_trn_btn.position.x, _trn_btn.position.y + _trn_btn.size.y * 0.5 + 0.36 * 6.0 * u), OmfLanguage.get_text(223, "SELECT").to_upper(), int(6.0 * u), MenuHud.TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER, _trn_btn.size.x)
+	L.text_box(INFO_RECT, "LEFT/RIGHT: SWITCH  ENTER: SELECT", HoloUi.dim(G, 0.85))
 
 
 ## lab_dash_sim at the original coordinates.
