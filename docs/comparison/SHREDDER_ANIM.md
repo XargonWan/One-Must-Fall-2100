@@ -8,6 +8,15 @@ Godot 4.7.1, local FIGHTR6, pose revision `9f9df01`. No asset or animation chang
 - **42 still fails on both sides.** `runtime_ground.gd -- --har=shredder --moves=42 --dump` with and without `--unregistered`, 110 samples per side. Raw sole −6.286…+5.608, registered −6.286…+2.000. At 0 ms the raw feet are −6.286 and −6.403, with the fighter at y=190, correction zero. AF has a toe at (−22,+1) in all four frames (exclusive edge +2). The error already exists in 42:0 before blending or registration. No mirrored transform defect found. The 8 px guard deliberately avoids forcing large lifts down; neither global thresholds nor the pose were changed.
 - **Close-up:** `~/.hermes/cache/scratch/shredder_projectile_review.png`. Top: local AF channels and same-pivot raw rig. Bottom: object 38 local masks and actual `SpriteCache.texture` output at 8× before particles, colours 0/1/2. All five alpha masks match exactly. Two separate claw forms, not one helmet; see 21:2 versus 21:3. No image in Git.
 
+## Victim blasts — live composite follow-up
+
+Arena 0, seed 5, Shredder at 1% starting HP, mirrored controller inputs through KO and finisher windows. All four matches finished. No forced damage or object injection. Local `~/.hermes/cache/scratch/shredder_fx_live.png` pairs the full 1280×800 composite with the same simulation step hiding only the target emitter (fourth update; Shredder P2 then P1).
+
+- Shadow 61 spawned six victim-owned 56s (42 emitter updates per side). The first flash is visible but partly cropped at the outer edge. Pyros 39 spawned one 57 (eight updates per side), visible over Shredder both ways.
+- Shadow 64 spawned one 55 (eight updates per side). At update four its x spans 257–302 or 17–62, outside the winner view (right edge 226.56 or left edge 93.89). Hiding it changed zero pixels above 20/255 luma on either composite. Returning to 1× at that step revealed the blast on both sides: 15,623 / 19,857 pixels above threshold in the corresponding lower 280×140 corner. Its y span 168–213 still extends below the arena. Adjacent draws can include unrelated particle changes; counts are not isolated effect areas.
+
+This checks sampled visibility, not every burst or original-game timing. Winner framing, not a playback failure; no camera or FX change.
+
 ## What leaves the fighter?
 
 Mirrored 214P (AF P412) triggered 21 on both sides. At sprite 2 it spawned **object 38**, mapped to `spin_head_object`. No fighter fallback in 440 visible updates per run. Both hands remain parented to their forearms: 1,628 wrist checks across both skeletons, all body keys and adjacent distinct primary-script midpoint blends; largest local pivot displacement from rest 0.020 px. This measures attachment, not clearance or guaranteed mesh overlap.
