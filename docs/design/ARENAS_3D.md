@@ -4,7 +4,7 @@ Owner request (ROADMAP "Next after materials: 3D ARENAS"): redraw the arenas in 
 colours and details as the 2D originals, extended laterally beyond the playfield. The playable field,
 floor line, bounds and the 2097-replica camera framing stay exactly as they are. One arena at a time.
 
-## 1. Current pipeline (inventory)
+## 1. Original pipeline (pre-3D inventory)
 
 - **No 3D arena exists yet.** All fights draw the original `ARENA<n>.BK` background (320x200, one 8-bit
   image + palette) as a 2D texture (`versus_proto.gd` `_draw`, `bg_tex`), with BK animation sprites
@@ -570,3 +570,40 @@ damping every fight frame (not during the winner close-up):
 - Test: `tests/unit/test_camera_never_hides_har.gd` (9 scripted fights x 3 camera speeds x 900 frames per
   aspect). Violating frames before -> after: 16:10 8036 -> 0, 16:9 7232 -> 0, 21:9 2013 -> 0, 32:9 1999 -> 0
   (of 24300 each).
+
+## Live Versus integration check — 6367dcc
+
+All five prototypes ran in `versus_proto.tscn` with the default 3D setting, dynamic camera and
+screen shake on. Godot 4.7.1, Wayland, OpenGL Compatibility, Intel Iris Xe. Each cell below is a
+separate two-player match, not an isolated arena render. The budget switch exercises the desktop
+pixel cap only; no phone, mobile driver or performance claim.
+
+| Window | Arena and HAR viewport sizes | Arenas reaching round 2 fighting |
+| --- | --- | --- |
+| 1280×720 | 1280×720 | 0–4 |
+| 1920×540 | 1920×540 | 0–4 |
+| 2560×720 `--arena3d-budget` | 2090×588 | 0–4 |
+
+Reproduce with `--fixed-fps 12 --resolution WxH` before the scene and these user arguments
+(replace `N` and `WxH`; append the budget flag for the last row):
+
+```text
+-- --window-size=WxH --versus-autostart --versus-mode=1 --versus-hars=0,0 --versus-arena=N --versus-hp=1 --dev-keys=2:p2_left:42,44:p2_right:23,68:p2_left:40,95:p2_punch:2,103:p2_kick:2,111:p2_punch:2,122:p2_kick:2
+```
+
+- **Border regression:** before the fix, all five 1920×540 matches exposed five full black bottom
+  rows on frame 108, two on 111 and four on 117. The canvas moved on impact but the inverse camera
+  calculation omitted shake. `ArenaView3D.window_rect` now includes the post-zoom offset; both layers
+  use the same rect. `test_hit_shake_keeps_the_whole_window_covered` failed before and passed after.
+- **After:** a local post-draw observer logged 180 frames per match. All 15 went from fighting to
+  ending, round 2 starting and fighting again, with HARs back at x=110/210. Camera centre x ranged
+  83.59–172.07 and zoom 0.70–1.20. Projecting the nine z=0 points at x=20/160/300 and y=10/100/190
+  through both live cameras gave a maximum difference below 0.00018 viewport px (24,300 pairs).
+- Scanned 525 screenshots, including every frame from 97 through 119, for solid black rows or
+  columns: none. Visual review found no open joins or floor drift; the tunnel mouth is intentionally
+  black. Local sheet `arenas_live_review.png`: rows 0–4, normal / ultrawide approach and KO /
+  budget retreat and round 2. Prototype art still awaits owner approval.
+- No script, shader or renderer errors in the 15 final runs. Logs were not silent: the optional
+  `original/menu.ogg` preload failed and Godot reported ObjectDB/resources in use on exit. The
+  separate headless suite passed 364 tests with zero failures or script errors; it also printed
+  dummy-renderer cleanup diagnostics at shutdown.
