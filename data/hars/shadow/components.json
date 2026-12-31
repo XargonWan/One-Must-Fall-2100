@@ -48,8 +48,9 @@
     "neck"
    ],
    "faces_per_channel": {
-    "tertiary": 266,
-    "fixed": 214
+    "tertiary": 270,
+    "fixed": 170,
+    "secondary": 100
    },
    "material": "shadow_head_paint",
    "stats": {}
@@ -222,25 +223,25 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 254
+   "faces": 354
   },
   "2": {
    "name": "mask",
    "bone": "head",
    "component": "head",
-   "faces": 98
+   "faces": 74
   },
   "3": {
    "name": "eye_r",
    "bone": "head",
    "component": "head",
-   "faces": 58
+   "faces": 50
   },
   "4": {
    "name": "eye_l",
    "bone": "head",
    "component": "head",
-   "faces": 58
+   "faces": 50
   },
   "5": {
    "name": "neck",

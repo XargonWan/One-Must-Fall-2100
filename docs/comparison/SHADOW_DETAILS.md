@@ -317,3 +317,15 @@ Finding: the previous sheets (frontyaw 90/125/0) showed the HAR's BACK, so the f
 | flank studs | 2 cols x 4, pitch ~0.18 of torso height | pitch 3.5 rows, dx +-1.9 (clump) | pitch 5 rows (rows 20.5-35.5), dx +-3.0, r 1.45 |
 
 Turntable chan_metric IoU views 0/3/5/10/12: .844/.830/.847/.820/.845 -> .843/.831/.840/.822/.841 (all within 0.04). Connectivity 0 floating / 0 rest gaps / 0 bad states (0.18). Unit suite 402 tests, 0 failures. Moves 11 and 42 videos opened: nothing detaches, head follows the torso (`~/.hermes/cache/scratch/review/anim_shadow/`).
+
+## Head revert (owner: "the head got drastically WORSE; it was enough to make the hood longer at the back; eyes almond-shaped")
+
+The head experiments of 1738fcc..cfd3149 (egg dome, black face block, round STEEL eye spheres, lip-drop V) are undone: the whole
+head block (`_HOOD`, `head`, `mask`, `eye`) is back to 5579941 (open crescent helmet, rim swept back to the nape, recessed dark mask).
+Two changes on top of that initial head: (1) the rear rows of `_HOOD` run 25-35 % lower/further back (nape rows 6.4/9/12.4/12.6/12.3/7.2 ->
+7.4/11/15.6/16/15.4/9, rear x about -0.4..-0.7 deeper), so the hood trails down the back like the HD back and 3/4 views;
+(2) `eye` is a flat almond (vesica) lens (`almond()`, half-length 2.3 x half-height 0.85, outer tip slanted up 22 deg, sunk 0.8 into the mask)
+instead of a dome, matching the 3-4 px wide, 1-2 px tall slanted slits of `vs_front/shadow.png`.
+Kept from the later commits: flank studs (2 columns x 4) and the flat shoulder domes (`dome(h=)`), plus the `STEEL` import.
+Turntable mean IoU 0.752 (5579941 model: 0.746, same camera). Connectivity ok, unit suite 404 tests 0 failures.
+Review sheet: `~/.hermes/cache/scratch/review/shadow_r5.png`.

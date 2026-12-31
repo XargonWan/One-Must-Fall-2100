@@ -172,50 +172,52 @@ def hood_ring(front, back, width, brow, nape, tip=0.0):
     return ring
 
 
-_TIP = [0, 0, 0, 0, 0, 1.2, 3.4, 3.8, 3.2, 0, 0, 0]
 _HOOD = [  # front x, rear x, half-width, front row, rear row
     (0.4, -1.0, 0.7, 0.15, 0.15),
     (2.4, -3.0, 2.9, 0.55, 0.55),
     (4.4, -5.0, 4.8, 1.45, 1.6),
     (5.9, -6.3, 5.9, 2.9, 3.5),
-    (6.9, -6.9, 6.5, 4.8, 6.4),
-    (7.25, -6.8, 6.45, 5.55, 9.0),
-    (7.55, -6.35, 6.2, 5.95, 12.35),
-    (7.4, -6.1, 6.05, 6.1, 12.6),
-    (6.7, -5.4, 5.45, 5.9, 12.25),
-    (6.1, -5.85, 5.65, 5.0, 7.2),
+    (6.9, -7.3, 6.5, 4.8, 7.4),
+    (7.25, -7.4, 6.45, 5.55, 11.0),
+    (7.55, -7.1, 6.2, 5.95, 15.6),
+    (7.4, -6.8, 6.05, 6.1, 16.0),
+    (6.7, -6.0, 5.45, 5.9, 15.4),
+    (6.1, -6.3, 5.65, 5.0, 9.0),
     (4.6, -4.9, 4.6, 2.9, 3.8),
     (1.0, -1.6, 1.4, 1.45, 1.45),
 ]
-def egg_ring(row, w, fr, bk):
-    return sel_ring(0, 0, FT(row), fr, bk, w, 28, 2.0)
-
-
-# egg-shaped smooth dome: widest near the top, tapering to a rounded point at the chin end
-_EGG = [(0.0, 0.8), (0.6, 3.0), (1.6, 5.0), (3.2, 6.4), (5.0, 6.7), (7.0, 6.0), (9.0, 4.7), (10.8, 3.2), (12.2, 1.7), (12.9, 0.7)]
-add("head", "head", solid([egg_ring(r, w * 1.0, w * 0.97, w * 1.04) for r, w in _EGG], T))
-# black face block in front of the dome with two round pale eyes
+add("head", "head", solid([hood_ring(*row) for row in _HOOD],
+                          band_ch=[T] * 8 + [BORE] * 3))
+# The tapered mask sits behind the projecting lip; lenses are rooted in its cheeks.
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
-                           for row, front, back, width in [(3.6, 7.6, 3.0, 3.6), (5.0, 8.8, 3.0, 4.8), (7.0, 9.0, 3.0, 5.0),
-                                                           (9.0, 8.0, 3.0, 4.4), (10.8, 5.6, 2.5, 2.4)]], BORE))
-def eye_slit(c, nrm, a, b, slant_deg, ch=S, n=14):
-    """Slanted oval lens: half-axes a (wide) x b (tall), tilted slant_deg, lying on the mask surface."""
+                           for row, front, back, width in [(3, 3, 3, 3), (6, 5.3, 4, 4.45),
+                                                           (8.5, 5, 4, 4), (11.8, 2.7, 3, 2.85)]], BORE))
+def almond(c, nrm, a, b, slant_deg, ch=S, n=16, depth=0.9, sink=0.8):
+    """Flat almond (vesica) lens: pointed at both tips, outer tip slanted up; half-length a, half-height b."""
     c, nrm = np.asarray(c, float), np.asarray(nrm, float)
-    d, u, v = _basis(nrm)
+    nrm /= np.linalg.norm(nrm)
+    u = np.cross([0, 0, 1.0], nrm)
+    u /= np.linalg.norm(u)
+    if u[1] > 0:
+        u = -u  # u points to the outer (-y) side
+    v = np.cross(nrm, u)
     sl = math.radians(slant_deg)
     rings = []
-    for t, k in [(0, 0.95), (0.35, 1.0), (0.62, 0.86), (0.84, 0.55), (1.0, 0.12)]:
-        ctr = c - d * 1.3 + d * (1.3 + 1.1) * t
+    for t, k in [(0, 1.0), (0.4, 0.96), (0.75, 0.7), (1.0, 0.25)]:
+        ctr = c - nrm * sink + nrm * (sink + depth) * t
         ring = []
         for j in range(n):
             q = math.tau * j / n
-            x, y = a * k * math.cos(q), b * k * math.sin(q)
-            ring.append(ctr + (x * math.cos(sl) - y * math.sin(sl)) * u + (x * math.sin(sl) + y * math.cos(sl)) * v)
+            x = a * k * math.cos(q)
+            y = b * k * math.sin(q) * (1 - 0.6 * abs(math.cos(q)))
+            xr = x * math.cos(sl) - y * math.sin(sl)
+            yr = x * math.sin(sl) + y * math.cos(sl)
+            ring.append(ctr + xr * u + yr * v)
         rings.append(ring)
     return solid(rings, ch)
 
 
-add("eye", "head", eye_slit((8.6, -2.2, FT(6.2)), (1, -0.3, 0), 1.35, 1.35, 0, STEEL), both=True)
+add("eye", "head", almond((4.6, -2.7, FT(8.0)), (1, -0.65, -0.1), 2.3, 0.85, 22), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
