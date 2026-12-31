@@ -25,6 +25,70 @@ func test_particle_offset_does_not_change_nozzle_selection() -> void:
 	em.free()
 
 
+## The attacker's ua footer runs on the victim, using the victim's AF and FX.
+func test_jaguar_victim_blasts_after_shadow_ko() -> void:
+	var jaguar := OriginalData.load_af(0)
+	var shadow := OriginalData.load_af(1)
+	if jaguar == null or shadow == null:
+		return
+	for attacker: int in 2:
+		var victim := 1 - attacker
+		var pilots := [{"power": 10, "agility": 10, "endurance_level": 10},
+			{"power": 10, "agility": 10, "endurance_level": 10}]
+		pilots[victim].starting_hp_percent = 1
+		var afs := [jaguar, jaguar]
+		afs[attacker] = shadow
+		var ids := [0, 0]
+		ids[attacker] = 1
+		var sim := MatchSim.new(afs, ids, pilots, 5, {"rounds": 0})
+		var h: Har = sim.hars[attacker]
+		var controllers := [InputController.new(), InputController.new()]
+		var fx := HarFx.new()
+		fx.data = HarFx.load_data()
+		fx.har_names.assign(["jaguar", "jaguar"])
+		fx.har_names[attacker] = "shadow"
+		fx.quality = 2
+		var actions: Array[int] = []
+		var stage := 0
+		var seen := {}
+		var blasts := []
+		var tick := 0
+		for step: int in 750:
+			if sim.finished:
+				break
+			var mask := 0
+			if sim.arena_state == MatchSim.ARENA_FIGHTING:
+				if tick < 35:
+					mask = ArenaConst.ACT_RIGHT
+				elif tick == 35:
+					mask = ArenaConst.ACT_KICK
+				tick += 1
+			elif sim.arena_state == MatchSim.ARENA_ENDING:
+				if stage < 2 and h.frame_isset(ScriptTag.JF if stage == 0 else ScriptTag.JF2):
+					var move := h.af.get_move(61 if stage == 0 else 64)
+					actions = MoveList.demo_actions(MoveList.parse(move.move_string))
+					stage += 1
+				if not actions.is_empty():
+					mask = actions.pop_front()
+			sim.step([controllers[0].poll(mask if attacker == 0 else 0),
+				controllers[1].poll(MoveList.mirror(mask) if attacker == 1 else 0)])
+			for obj: SimObject in sim.objects:
+				if not obj is Projectile or obj.anim_id not in [55, 56] or seen.has(obj.get_instance_id()):
+					continue
+				seen[obj.get_instance_id()] = true
+				assert_eq(obj.owner_har(), sim.hars[victim])
+				assert_eq(h.anim_id, 61 if obj.anim_id == 56 else 64)
+				assert_eq(HarFx.object_preset(fx.data, fx.har_names[victim], obj.anim_id), "explosion")
+				assert_true(fx.covers(obj, victim))
+				blasts.append(obj.anim_id)
+		assert_eq(sim.winner, attacker)
+		assert_true(sim.finished)
+		assert_eq(blasts, [56, 56, 56, 56, 56, 56, 55], "Shadow attacking from slot %d" % attacker)
+		for obj: SimObject in sim.objects:
+			obj.enemy = null
+			obj.world = null
+
+
 func test_effects_mapping_is_valid() -> void:
 	var d: Dictionary = HarFx.load_data()
 	assert_eq(d.is_empty(), false, "effects.json loads")

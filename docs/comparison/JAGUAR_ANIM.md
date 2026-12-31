@@ -97,9 +97,38 @@ skeleton-space pelvis rotations; the facing reflection is outside the skeleton.
   ghosts in both directions. The effect obscures the body on f4. The mapping
   is **39 only**; no body emitter is configured for 15–17. Ground P41 → 21
   produced eye charge, beam 38 and hit 37 on both sides, not 55/56.
-- 55 and 56: **forced object probes only** via `Har.spawn_object_from` at
-  (160,100). Both produced visible explosion particles for either owner.
-  No natural trigger demonstrated; not counted as normal gameplay coverage.
+- 55 and 56: initial forced probes superseded by the natural KO chain below.
 
 No shared playback/FX fault isolated. Pose corrections remain outstanding;
 no pose, asset, timing or preset changes in this check.
+
+## Victim blasts 55/56 — natural KO chain, both slots
+
+`test_jaguar_victim_blasts_after_shadow_ko` uses a one-round MatchSim, seed 5,
+Jaguar at 1% starting HP, 35 ticks walking forward then kick. Shadow enters
+scrap 61 (`P4789654`) in the victory `jf` window and destruction 64 (`P25252`)
+in `jf2`. No training bypass, forced animation, position edit or manual spawn.
+`ua` installs Shadow's footer on Jaguar's damage track (9); its `m56`/`m55`
+tags resolve against **Jaguar's** AF. In the rendered run, zero-based steps
+from FIGHT were:
+
+| Shadow slot | 61 → six Jaguar 56s | 64 → one Jaguar 55 |
+|---|---|---|
+| P1 | 178, 188, 197, 207, 216, 236 | 317 |
+| P2 | 177, 187, 196, 206, 215, 235 | 316 |
+
+HarFx quality 2 selected `explosion` on every observed object tick (42 for
+56, 8 for 55 per match). Both matches finished with Shadow winning. The upper
+body flashes and floor blast are visible in both directions. The 3D effect is
+sparser than the AF disc; the viewport cuts off its lower portion at y=200
+(45 px high at y=168). No absent emitter or ownership error. Spawn tick sprite
+−1 followed by sprite 1 agrees with upstream `player_init_spawned` skipping
+tick zero. Static same-scale crops at +2 and +5 ticks: local scratch
+`jaguar_natural_fx.png`; AF body + blast vs 3D including clones, so the
+mask also shows the additional clones, not just explosion differences.
+
+Separate normal Jaguar mirror match: walking into close P6 (20) produced
+victim 56 at step 63 in both directions, x=217/103, **y=270**. This is a
+spawn, not visible coverage. `my+80` adds to the start y=190, not to the
+lifted victim's current y (upstream `player.c`, `TAG_MY`). Do not clamp
+all projectiles to the viewport to hide this difference.
