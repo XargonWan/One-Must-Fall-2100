@@ -301,8 +301,8 @@ ELB_DZ = 0.9
 add("elbow", "forearm", drum((0, -Y_ELB, Z_SHO - ELB_DZ), 1.6, "y", 1.7), both=True)
 # forearm: front rows 13-18 cols 8-24 (wider toward the elbow)
 add("forearm", "forearm", loft("y", [
-    (-35.4, rect(FR(18.5), FR(12.6), -3.8, 3.8, 1.2)),
-    (-52.0, rect(FR(18.0), FR(13.5), -3.2, 3.2, 1.0)),
+    (-35.4, rect(FR(18.5), FR(13.2), -3.2, 3.2, 1.6)),
+    (-52.0, rect(FR(18.0), FR(13.6), -2.6, 2.6, 1.3)),
 ], T), both=True)
 add("wrist", "hand", ball((0, -Y_WRI + 0.8, Z_SHO - 0.4), 1.4, "y"), both=True)
 # hand: the "+" claw cross: vertical blade (cols 4-6 rows 12-20) and an outward prong (cols 0-3 rows 15-16)

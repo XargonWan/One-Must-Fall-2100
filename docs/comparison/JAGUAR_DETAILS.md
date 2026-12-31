@@ -382,3 +382,23 @@ largest model change per tick 0.564 -> 0.403 (sprite 0.499), forward-extent corr
 Not fully there: during the extension the torso turns side-on / leans back, the foot is lower than the sprite's hip-height kick. Move 24 (back kick) was fitted
 the same way (IoU .645 -> .681, jump 155 -> 88) but looked no better in the video, so its poses are unchanged; move 19 got worse (IoU -0.06): unchanged.
 Audit: `har_connectivity.py --hars jaguar` 0/0/0 (worst gap 0.21 px), unit tests 373, 0 failures.
+
+## Arms thinned (owner: "the arms should be thinner, check the sprites")
+Measured against the native turntable (front view 0 / back view 10, per-column z thickness over the forearm, rows 8-26):
+sprite forearm 5-6 px, model 6-7 px (ratio 1.15-1.2, flagged > 1.10); upper arm and fist ratio ~1.0 (not touched).
+The forearm was also 7.6 px deep (x) at the elbow vs a 3.2 px elbow ring, and 6.4 px at the wrist: the side-on
+"thick blue block" of the in-game punch. The sprites only constrain depth through the silhouette, so depth follows the
+height (about 6.4 / 5.2 px, corner radius 1.6 / 1.3).
+
+| Part | Sprite z (px) | Model before | Model after | Ratio before -> after |
+|---|---|---|---|---|
+| Upper arm (elbow end) | 4.8 | 4.8 | 4.8 | 1.0 (unchanged) |
+| Forearm, elbow end | 5-6 | 6.3 (z 5.9 rendered 6-7) | 5.3 | 1.17 -> ~1.0 |
+| Forearm, wrist end | 5 | 4.5 | 4.4 | ~1.0 |
+| Forearm depth x, elbow / wrist | n/a | 7.6 / 6.4 | 6.4 / 5.2 | 0.84 / 0.81 |
+| Fist / claws | 5-6 | | unchanged | ~1.0 |
+
+Forearm lower edge stays on the sprite row (an earlier try thinning from the middle lifted the arm 0.8 px and cost IoU).
+Same-scale turntable IoU (arm band rows 8-26) views 0/3/5/10: 0.875/0.791/0.914/0.860 -> 0.884/0.801/0.914/0.884.
+Connectivity (jaguar): 0 floating, 0 rest gaps, 0 bad posed states. Unit suite: 380 tests, 0 failures.
+Bones, names, pivots, channels unchanged. Review: `~/.hermes/cache/scratch/review/jaguar_arms_m42.png` (move 42, before | after).
