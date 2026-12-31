@@ -301,3 +301,19 @@ at the shoulders/elbows; colour/size not clearly wrong). Flank stud columns and 
 Round 1 verified: unit suite 399/0 failures; connectivity 0 floating/0 rest gaps/0 bad states. Same-camera sheet showed the 1.2x head too big
 vs torso (head/collar ~0.35 vs HD 0.27), so the egg is back to ~1.0x (0.97/1.04 front/back). Turntable IoU views 0/3/5/10/12 (before a529898 .844/.835/.855/.819/.841):
 round 1 .837/.828/.840/.817/.842 -> round 2 .844/.830/.847/.820/.845. Open: collar narrower than HD (~0.74x), head sits lower, black face not visible in 3/4, flank columns still dense.
+
+## HD render round 3 (owner screenshots, same-camera sheet `shadow_r3.png`)
+Finding: the previous sheets (frontyaw 90/125/0) showed the HAR's BACK, so the face never appeared. Owner views are: back T-pose (yaw 90, the arrow at the head), FRONT 3/4 with the face and the crescent (yaw 235), side facing left (yaw 180). Sheet cameras are now 90/235/180.
+
+| Item | Owner HD (px, ratio) | Ours before | Ours after |
+|---|---|---|---|
+| collar width / torso height (collar top to belt) | 375/295 = 1.27 | 270/175 = 1.54 | unchanged: NOT narrower than the HD (the earlier "0.74x" came from comparing different framings); widening would be wrong |
+| head width / collar width | 0.27 | 0.29 | unchanged |
+| head height above collar rim / collar width | 0.24 (tip overlaps the rim ~0.05) | 0.26, tip touches the rim | unchanged (already matches) |
+| shoulder disc | light blue-grey flat dome, ~0.10 W | red, r 4 | STEEL class, r 5 |
+| studs | light blue-grey spheres | red (S) | STEEL (fixed class, same for every colour scheme) |
+| eyes | 2 pale round spheres, ~0.18 head width | 1 round, hidden (back view) | 2 round STEEL, r 1.35, on the face block |
+| black face | big black opening in front of the dome | block 7.4-8.0 front, narrow | block 7.6-9.0 front, half-width up to 5.0, visible at 3/4 and side |
+| flank studs | 2 cols x 4, pitch ~0.18 of torso height | pitch 3.5 rows, dx +-1.9 (clump) | pitch 5 rows (rows 20.5-35.5), dx +-3.0, r 1.45 |
+
+Turntable chan_metric IoU views 0/3/5/10/12: .844/.830/.847/.820/.845 -> .843/.831/.840/.822/.841 (all within 0.04). Connectivity 0 floating / 0 rest gaps / 0 bad states (0.18). Unit suite 402 tests, 0 failures. Moves 11 and 42 videos opened: nothing detaches, head follows the torso (`~/.hermes/cache/scratch/review/anim_shadow/`).

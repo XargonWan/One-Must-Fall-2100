@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import F, P, S, T, _orient, adder  # noqa: E402,F401
+from sculpt_clean import F, P, S, STEEL, T, _orient, adder  # noqa: E402,F401
 
 AX = 155.91
 COS = math.cos(math.radians(15))
@@ -123,7 +123,7 @@ def cone(base, tip, r, n=10, ch=S, sink=0.6):
     return tube(base - d * sink, tip, [(0, r), (0.12, r), (0.55, 0.52 * r), (0.9, 0.16 * r), (1.0, 0.04 * r)], n, ch)
 
 
-def dome(c, nrm, r, ch=S, n=7, h=1.0):
+def dome(c, nrm, r, ch=STEEL, n=7, h=1.0):
     """Protruding round bolt head: a squashed half-sphere on the surface point c, normal nrm."""
     c, nrm = np.asarray(c, float), np.asarray(nrm, float) / np.linalg.norm(nrm)
     prof = [(0, r * 0.95), (0.35, r), (0.62, r * 0.86), (0.84, r * 0.55), (1.0, r * 0.12)]
@@ -196,8 +196,8 @@ _EGG = [(0.0, 0.8), (0.6, 3.0), (1.6, 5.0), (3.2, 6.4), (5.0, 6.7), (7.0, 6.0), 
 add("head", "head", solid([egg_ring(r, w * 1.0, w * 0.97, w * 1.04) for r, w in _EGG], T))
 # black face block in front of the dome with two round pale eyes
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
-                           for row, front, back, width in [(4.5, 7.4, 3.0, 3.4), (6.0, 8.0, 3.0, 4.0),
-                                                           (8.5, 7.4, 3.0, 3.6), (10.5, 5.2, 2.5, 2.4)]], BORE))
+                           for row, front, back, width in [(3.6, 7.6, 3.0, 3.6), (5.0, 8.8, 3.0, 4.8), (7.0, 9.0, 3.0, 5.0),
+                                                           (9.0, 8.0, 3.0, 4.4), (10.8, 5.6, 2.5, 2.4)]], BORE))
 def eye_slit(c, nrm, a, b, slant_deg, ch=S, n=14):
     """Slanted oval lens: half-axes a (wide) x b (tall), tilted slant_deg, lying on the mask surface."""
     c, nrm = np.asarray(c, float), np.asarray(nrm, float)
@@ -215,7 +215,7 @@ def eye_slit(c, nrm, a, b, slant_deg, ch=S, n=14):
     return solid(rings, ch)
 
 
-add("eye", "head", eye_slit((7.7, -2.0, FT(6.2)), (1, -0.3, 0), 1.25, 1.25, 0), both=True)
+add("eye", "head", eye_slit((8.6, -2.2, FT(6.2)), (1, -0.3, 0), 1.35, 1.35, 0, STEEL), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
@@ -271,13 +271,13 @@ for _k, (_r, _c) in enumerate(BACK_STUDS):
 _p, _n = chest_pt(32.8, 0.0, back=True)
 add("stud_back", "chest", dome(_p, _n, 1.6))
 # studs along the flanks (front view cols 52-57 / 76-81, rows 21-38: they ring the triangle's edge)
-for _k, _r in enumerate((26.0, 29.5, 33.0, 36.5)):  # regular rows, two columns (front/back of the flank) as in the HD side view
+for _k, _r in enumerate((20.5, 25.5, 30.5, 35.5)):  # regular rows, two columns (front/back of the flank) as in the HD side view
     _cx, _rf, _rb, _hw = chest_at(_r)
-    for _c, _dx in enumerate((-1.9, 1.9)):
-        add(f"studs{_k}{_c}", "chest", dome((_cx + _dx, -_hw - 0.2, FR(_r)), (0.15, -1, 0), 1.6), both=True)
+    for _c, _dx in enumerate((-3.0, 3.0)):
+        add(f"studs{_k}{_c}", "chest", dome((_cx + _dx, -_hw - 0.2, FR(_r)), (0.15, -1, 0), 1.45), both=True)
 # shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)
 # v3: the sprite bolt is 5-6 px wide and 3 rows tall above the shoulder line (rows 9-11 cols 45-50): bigger dome
-add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 4.0, n=18, h=0.4), both=True)
+add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 5.0, n=18, h=0.4), both=True)
 # gold crescent / V emblem low on the belly (rows 29-38 cols 59-75), horns up, red stud in the notch
 _V = [(YC(60.0), 29.0), (YC(61.5), 29.0), (YC(63.0), 33.0), (YC(64.5), 35.3), (YC(68.5), 35.3), (YC(70.0), 33.0),
       (YC(71.5), 29.0), (YC(73.0), 29.0), (YC(74.2), 34.0), (YC(72.5), 38.2), (YC(60.5), 38.2), (YC(58.8), 34.0)]

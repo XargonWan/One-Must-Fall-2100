@@ -49,8 +49,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 266,
-    "fixed": 74,
-    "secondary": 116
+    "fixed": 214
    },
    "material": "shadow_head_paint",
    "stats": {}
@@ -69,8 +68,9 @@
    ],
    "faces_per_channel": {
     "tertiary": 162,
-    "secondary": 1350,
-    "primary": 158
+    "fixed": 1288,
+    "primary": 158,
+    "secondary": 62
    },
    "material": "shadow_torso_paint",
    "stats": {}
@@ -88,7 +88,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 70,
-    "secondary": 120
+    "fixed": 120
    },
    "material": "shadow_pelvis_paint",
    "stats": {}
@@ -228,7 +228,7 @@
    "name": "mask",
    "bone": "head",
    "component": "head",
-   "faces": 74
+   "faces": 98
   },
   "3": {
    "name": "eye_r",
