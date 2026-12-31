@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import NAVY, P, RED, S, STEEL, T, adder, rect  # noqa: E402
+from sculpt_clean import NAVY, P, RED, S, STEEL, T, VIOLET, adder, rect  # noqa: E402
 from sculpt_clean import loft as _loft  # noqa: E402
 from sculpt_paint import ering, paint, ploft  # noqa: E402
 
@@ -120,12 +120,35 @@ _HEAD = [  # head step 6 (newsroom NovaHead render): WIDE shallow faceted dome (
     (FTH(4.5), 5.6, -7.6, 9.2, 2.2),
     (FTH(3.5), 4.2, -6.2, 6.9, 2.2),
 ]
-add("head", "head", zl(_HEAD, T, n=10))
-# steel-violet faceted dome plates: 8-sided flat-shaded shell (fold 45 deg > SHARP_DEG) over the upper head, fixed STEEL class
-_DOME = [(FTH(s_[0]), s_[1] * 1.03, s_[2] * 1.03, s_[3] * 1.03, 2.4) for s_ in
-         [(7.2, 6.8, -9.2, 11.9), (6.0, 6.4, -8.6, 11.4), (4.5, 5.6, -7.6, 9.2), (3.5, 4.2, -6.2, 6.9), (3.1, 2.4, -4.2, 3.6)]]
-add("dome", "head", zl(_DOME, STEEL, n=8))
-add("crest", "head", zl([(FTH(3.6), 0.2, -4.6, 2.2, 3.0), (FTH(2.4), -1.8, -4.4, 1.6, 3.0), (FTH(1.2), -2.8, -4.0, 1.0, 3.0)], T, n=8))
+# head step A (owner: ONE smooth oval head, no dome/rim split): egg-shaped ellipsoid wider than tall, fixed steel-violet.
+DR = 11.5          # half width (y)
+DAX = 8.5          # half depth (x)
+DCX = -1.2
+DHZ = 4.8          # half height
+DZC = FTH(7.6)
+
+
+def _dome_h(x, y):
+    """top surface height of the oval head at (x, y)."""
+    q = 1.0 - ((x - DCX) / DAX) ** 2 - (y / DR) ** 2
+    return DZC + DHZ * math.sqrt(max(q, 0.0))
+
+
+def _front_x(y, z):
+    q = 1.0 - (y / DR) ** 2 - ((z - DZC) / DHZ) ** 2
+    return DCX + DAX * math.sqrt(max(q, 0.0))
+
+
+def _oval():
+    secs = []
+    for i in range(11):
+        t = -1 + 2 * i / 10
+        sc = max(math.sqrt(max(1 - t * t, 0.0)), 0.06)
+        secs.append((DZC + DHZ * t, DCX + DAX * sc, DCX - DAX * sc, DR * sc, 2.0))
+    return zl(secs, VIOLET, n=24)
+
+
+add("head", "head", _oval())
 
 
 def _head_x(y, z):
@@ -162,13 +185,34 @@ def _almond(side, cy, cz, ch):
     return out, F, C
 
 
-add("eye0", "head", _almond(1, -3.9, FRH(6.4), NAVY), both=True)
-# front mask (ending close-up / buck teeth): two joined rounded plates side by side at the front-bottom of the helmet
+# sunglass lenses (owner): two big dark rounded oval lenses side by side on the FRONT face, slightly wrap-around
+def _lens():
+    cy, cz, hy, hz = -4.9, FTH(7.0), 3.9, 2.5
+    xs = [(-0.8, 1.0), (0.3, 1.0), (0.9, 0.9), (1.2, 0.7)]
+    out = []
+    for dx, sc in xs:
+        for j in range(16):
+            th = 2 * math.pi * j / 16
+            y = cy + hy * sc * math.cos(th)
+            z = cz + hz * sc * math.sin(th)
+            out.append((_front_x(y, z) + dx - 0.2, y, z))
+    F = []
+    for k in range(len(xs) - 1):
+        for j in range(16):
+            j2 = (j + 1) % 16
+            F.append([k * 16 + j, k * 16 + j2, (k + 1) * 16 + j2, (k + 1) * 16 + j])
+    F.append([15 - j for j in range(16)])
+    F.append([(len(xs) - 1) * 16 + j for j in range(16)])
+    from sculpt_clean import _orient as _o
+    return _o(out, F, [NAVY] * len(F))
+
+
+add("eye0", "head", _lens(), both=True)
+# mouth (owner): dark block (chin) with two big flat rounded RABBIT BUCK TEETH side by side; no white circles
 for _sg in (-1, 1):
-    _zc = FTH(11.5)
+    _zc = FTH(11.3)
     add("tooth_r" if _sg < 0 else "tooth_l", "head", ploft("x", [
-        (8.3, ering(_sg * 2.0, _zc, 1.3, 1.5, 12)), (8.9, ering(_sg * 2.0, _zc, 2.2, 2.6, 12)),
-        (9.6, ering(_sg * 2.0, _zc, 2.0, 2.4, 12))], STEEL))
+        (8.0, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0)), (9.4, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0))], NAVY))
 # jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
 add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
@@ -252,12 +296,55 @@ add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, 3
 add("ant_lens", "head", _ax_part([(_TUBE_L - 2.3, 3.5), (_TUBE_L - 1.9, 3.5), (_TUBE_L - 1.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
 _CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.0, _pz + 3.0)
 add("ant_cone", "head", _ax_part([(-1.5, 1.7), (0.0, 1.6), (23.0, 0.05)], NAVY, _CO, (-0.40, -0.85, 0.35)), both=True)
-# glossy dark RED crescent fins (fixed RED channel): broad plates over the dome top, front tips forward, leaning outward
-_fin = [(7.0, -1.4, FTH(5.6), 0.5, 0.5), (4.5, -3.2, FTH(4.1), 2.2, 0.9), (1.0, -5.6, FTH(3.6), 3.0, 1.0),
-        (-3.0, -7.6, FTH(3.9), 3.0, 1.0), (-6.5, -8.6, FTH(5.0), 2.4, 0.9), (-9.0, -8.2, FTH(6.4), 0.5, 0.5)]
-_FS = 1.25  # fins ~25 % bigger (newsroom: each fin ~60 % of the dome length, tips nearly meeting at the front)
-_fin = [(x * _FS, y, z, hy * _FS, hz * _FS) for x, y, z, hy, hz in _fin]
-add("petal", "head", ploft("x", [(x, ering(y, z, hy, hz, 12)) for x, y, z, hy, hz in _fin], RED), both=True)
+# glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
+# sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
+# surface 0.4 above it (base end sunk 0.6 into the dome)
+def _leaf():
+    from sculpt_clean import _orient as _o
+    L, W, TH = 0.95 * DR, 0.42 * DR, 0.8
+    bx, by = DCX - 7.0, -7.5
+    ty = -0.05 * DR
+    dy = ty - by
+    dx = math.sqrt(L * L - dy * dy)
+    ux, uy = dx / L, dy / L
+    nx_, ny_ = -uy, ux
+    NT, NC = 10, 5
+    top, bot = [], []
+    for i in range(NT + 1):
+        t = i / NT
+        w = max(0.12, 0.5 * W * math.sin(math.pi * t) ** 0.8)
+        off = -0.6 + min(1.0, t / 0.35) * 1.0
+        rowt, rowb = [], []
+        for j in range(NC):
+            u = -1 + 2 * j / (NC - 1)
+            x = bx + ux * L * t + nx_ * w * u
+            y = by + uy * L * t + ny_ * w * u
+            z = _dome_h(x, y) + off + 0.25 * u * u
+            rowt.append((x, y, z + TH))
+            rowb.append((x, y, z))
+        top.append(rowt)
+        bot.append(rowb)
+    V, F = [], []
+    ti = {}
+    def vid(tag, i, j):
+        k = (tag, i, j)
+        if k not in ti:
+            ti[k] = len(V)
+            V.append((top if tag == "t" else bot)[i][j])
+        return ti[k]
+    for i in range(NT):
+        for j in range(NC - 1):
+            F.append([vid("t", i, j), vid("t", i, j + 1), vid("t", i + 1, j + 1), vid("t", i + 1, j)])
+            F.append([vid("b", i, j), vid("b", i + 1, j), vid("b", i + 1, j + 1), vid("b", i, j + 1)])
+    for i in range(NT):
+        for j in (0, NC - 1):
+            F.append([vid("t", i, j), vid("t", i + 1, j), vid("b", i + 1, j), vid("b", i, j)])
+    for i in (0, NT):
+        F.append([vid("t", i, 0), vid("b", i, 0), vid("b", i, NC - 1), vid("t", i, NC - 1)])
+    return _o(V, F, [RED] * len(F))
+
+
+add("petal", "head", _leaf(), both=True)
 # chin block: dark navy box at the front under the fins (newsroom: block between the pods)
 add("chin", "head", zl([(FTH(13.2), 8.0, 0.0, 5.0, 4.0), (FTH(11.8), 8.6, 0.0, 5.4, 4.0), (FTH(9.2), 8.4, 0.0, 5.2, 4.0)], NAVY))
 
@@ -497,7 +584,7 @@ _LOWER = ("thigh", "shin", "foot")
 PARTS = [(n, b, ([[v[0] + (0.8 if b.startswith(_LOWER) else X_UP), v[1], v[2]] for v in V], F, C))
          for n, b, (V, F, C) in PARTS]
 BONES = {b: tuple((h[0] + (0.8 if b.startswith(_LOWER) else X_UP), h[1], h[2]) for h in ht) for b, ht in BONES.items()}
-_PAINTED = {"head", "crest", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
+_PAINTED = {"crest", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
             "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece", "knee", "groin", "hip_ball"}
 _PAINTED |= {n + s for n in list(_PAINTED) for s in ("_r", "_l")}
 PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={**{n: "TSP" for n in _PAINTED},

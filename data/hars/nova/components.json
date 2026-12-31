@@ -52,9 +52,8 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1014,
-    "fixed": 3538,
-    "primary": 34
+    "fixed": 3960,
+    "tertiary": 312
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +75,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4990,
+    "tertiary": 4983,
     "secondary": 1206,
-    "primary": 1743
+    "primary": 1750
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -166,9 +165,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1882,
+    "tertiary": 1883,
     "secondary": 244,
-    "primary": 598
+    "primary": 597
    },
    "material": "nova_arm_l_paint",
    "stats": {}
@@ -226,441 +225,429 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 662
+   "faces": 1586
   },
   "2": {
-   "name": "dome",
-   "bone": "head",
-   "component": "head",
-   "faces": 524
-  },
-  "3": {
-   "name": "crest",
-   "bone": "head",
-   "component": "head",
-   "faces": 74
-  },
-  "4": {
    "name": "eye0_r",
    "bone": "head",
    "component": "head",
-   "faces": 114
+   "faces": 50
   },
-  "5": {
+  "3": {
    "name": "eye0_l",
    "bone": "head",
    "component": "head",
-   "faces": 114
+   "faces": 50
   },
-  "6": {
+  "4": {
    "name": "tooth_r",
    "bone": "head",
    "component": "head",
-   "faces": 38
+   "faces": 42
   },
-  "7": {
+  "5": {
    "name": "tooth_l",
    "bone": "head",
    "component": "head",
-   "faces": 38
+   "faces": 42
   },
-  "8": {
+  "6": {
    "name": "jaw",
    "bone": "head",
    "component": "head",
    "faces": 210
   },
-  "9": {
+  "7": {
    "name": "neck",
    "bone": "neck",
    "component": "head",
    "faces": 102
   },
-  "10": {
+  "8": {
    "name": "antenna_r",
    "bone": "head",
    "component": "head",
    "faces": 418
   },
-  "11": {
+  "9": {
    "name": "antenna_l",
    "bone": "head",
    "component": "head",
    "faces": 418
   },
-  "12": {
+  "10": {
    "name": "ant_lens_r",
    "bone": "head",
    "component": "head",
    "faces": 130
   },
-  "13": {
+  "11": {
    "name": "ant_lens_l",
    "bone": "head",
    "component": "head",
    "faces": 130
   },
-  "14": {
+  "12": {
    "name": "ant_cone_r",
    "bone": "head",
    "component": "head",
    "faces": 354
   },
-  "15": {
+  "13": {
    "name": "ant_cone_l",
    "bone": "head",
    "component": "head",
    "faces": 354
   },
-  "16": {
+  "14": {
    "name": "petal_r",
    "bone": "head",
    "component": "head",
-   "faces": 362
+   "faces": 102
   },
-  "17": {
+  "15": {
    "name": "petal_l",
    "bone": "head",
    "component": "head",
-   "faces": 362
+   "faces": 102
   },
-  "18": {
+  "16": {
    "name": "chin",
    "bone": "head",
    "component": "head",
    "faces": 182
   },
-  "19": {
+  "17": {
    "name": "torso",
    "bone": "chest",
    "component": "torso",
    "faces": 1332
   },
-  "20": {
+  "18": {
    "name": "sho_plate",
    "bone": "chest",
    "component": "torso",
    "faces": 1486
   },
-  "21": {
+  "19": {
    "name": "sho_lip",
    "bone": "chest",
    "component": "torso",
    "faces": 1458
   },
-  "22": {
+  "20": {
    "name": "abdomen",
    "bone": "spine",
    "component": "torso",
    "faces": 1282
   },
-  "23": {
+  "21": {
    "name": "skirt_r",
    "bone": "thigh_r",
    "component": "leg_r",
    "faces": 546
   },
-  "24": {
+  "22": {
    "name": "skirt_l",
    "bone": "thigh_l",
    "component": "leg_l",
    "faces": 546
   },
-  "25": {
+  "23": {
    "name": "groin",
    "bone": "spine",
    "component": "torso",
    "faces": 266
   },
-  "26": {
+  "24": {
    "name": "hip_ball_r",
    "bone": "thigh_r",
    "component": "leg_r",
    "faces": 338
   },
-  "27": {
+  "25": {
    "name": "hip_ball_l",
    "bone": "thigh_l",
    "component": "leg_l",
    "faces": 338
   },
-  "28": {
+  "26": {
    "name": "spike_r",
    "bone": "chest",
    "component": "torso",
    "faces": 66
   },
-  "29": {
+  "27": {
    "name": "spike_l",
    "bone": "chest",
    "component": "torso",
    "faces": 66
   },
-  "30": {
+  "28": {
    "name": "fin_r",
    "bone": "x_nova_fin_r",
    "component": "torso",
    "faces": 672
   },
-  "31": {
+  "29": {
    "name": "fin_l",
    "bone": "x_nova_fin_l",
    "component": "torso",
    "faces": 672
   },
-  "32": {
+  "30": {
    "name": "chest_plate",
    "bone": "chest",
    "component": "torso",
    "faces": 48
   },
-  "33": {
+  "31": {
    "name": "codpiece",
    "bone": "spine",
    "component": "torso",
    "faces": 152
   },
-  "34": {
+  "32": {
    "name": "waist_ribs_r",
    "bone": "spine",
    "component": "torso",
    "faces": 184
   },
-  "35": {
+  "33": {
    "name": "waist_ribs_l",
    "bone": "spine",
    "component": "torso",
    "faces": 184
   },
-  "36": {
+  "34": {
    "name": "shin_ribs_r",
    "bone": "shin_r",
    "component": "leg_r",
    "faces": 232
   },
-  "37": {
+  "35": {
    "name": "shin_ribs_l",
    "bone": "shin_l",
    "component": "leg_l",
    "faces": 232
   },
-  "38": {
+  "36": {
    "name": "toe_r",
    "bone": "foot_r",
    "component": "leg_r",
    "faces": 62
   },
-  "39": {
+  "37": {
    "name": "toe_l",
    "bone": "foot_l",
    "component": "leg_l",
    "faces": 62
   },
-  "40": {
+  "38": {
    "name": "back_plate",
    "bone": "chest",
    "component": "torso",
    "faces": 71
   },
-  "41": {
+  "39": {
    "name": "upper_r",
    "bone": "upperarm_r",
    "component": "arm_r",
    "faces": 338
   },
-  "42": {
+  "40": {
    "name": "upper_l",
    "bone": "upperarm_l",
    "component": "arm_l",
    "faces": 338
   },
-  "43": {
+  "41": {
    "name": "elbow_r",
    "bone": "upperarm_r",
    "component": "arm_r",
    "faces": 122
   },
-  "44": {
+  "42": {
    "name": "elbow_l",
    "bone": "upperarm_l",
    "component": "arm_l",
    "faces": 122
   },
-  "45": {
+  "43": {
    "name": "forearm_r",
    "bone": "forearm_r",
    "component": "arm_r",
    "faces": 722
   },
-  "46": {
+  "44": {
    "name": "forearm_l",
    "bone": "forearm_l",
    "component": "arm_l",
    "faces": 722
   },
-  "47": {
+  "45": {
    "name": "wrist_r",
    "bone": "forearm_r",
    "component": "arm_r",
    "faces": 162
   },
-  "48": {
+  "46": {
    "name": "wrist_l",
    "bone": "forearm_l",
    "component": "arm_l",
    "faces": 162
   },
-  "49": {
+  "47": {
    "name": "fa_ribs_r",
    "bone": "forearm_r",
    "component": "arm_r",
    "faces": 922
   },
-  "50": {
+  "48": {
    "name": "fa_ribs_l",
    "bone": "forearm_l",
    "component": "arm_l",
    "faces": 922
   },
-  "51": {
+  "49": {
    "name": "fist_r",
    "bone": "hand_r",
    "component": "arm_r",
    "faces": 226
   },
-  "52": {
+  "50": {
    "name": "fist_l",
    "bone": "hand_l",
    "component": "arm_l",
    "faces": 226
   },
-  "53": {
+  "51": {
    "name": "fist_knuckle_r",
    "bone": "hand_r",
    "component": "arm_r",
    "faces": 142
   },
-  "54": {
+  "52": {
    "name": "fist_knuckle_l",
    "bone": "hand_l",
    "component": "arm_l",
    "faces": 142
   },
-  "55": {
+  "53": {
    "name": "thumb_r",
    "bone": "hand_r",
    "component": "arm_r",
    "faces": 52
   },
-  "56": {
+  "54": {
    "name": "thumb_l",
    "bone": "hand_l",
    "component": "arm_l",
    "faces": 52
   },
-  "57": {
+  "55": {
    "name": "thigh_r",
    "bone": "thigh_r",
    "component": "leg_r",
    "faces": 602
   },
-  "58": {
+  "56": {
    "name": "thigh_l",
    "bone": "thigh_l",
    "component": "leg_l",
    "faces": 602
   },
-  "59": {
+  "57": {
    "name": "knee_r",
    "bone": "shin_r",
    "component": "leg_r",
    "faces": 194
   },
-  "60": {
+  "58": {
    "name": "knee_l",
    "bone": "shin_l",
    "component": "leg_l",
    "faces": 194
   },
-  "61": {
+  "59": {
    "name": "kneepad_r",
    "bone": "shin_r",
    "component": "leg_r",
    "faces": 62
   },
-  "62": {
+  "60": {
    "name": "kneepad_l",
    "bone": "shin_l",
    "component": "leg_l",
    "faces": 62
   },
-  "63": {
+  "61": {
    "name": "shin_r",
    "bone": "shin_r",
    "component": "leg_r",
    "faces": 514
   },
-  "64": {
+  "62": {
    "name": "shin_l",
    "bone": "shin_l",
    "component": "leg_l",
    "faces": 514
   },
-  "65": {
+  "63": {
    "name": "cuff_r",
    "bone": "foot_r",
    "component": "leg_r",
    "faces": 218
   },
-  "66": {
+  "64": {
    "name": "cuff_l",
    "bone": "foot_l",
    "component": "leg_l",
    "faces": 218
   },
-  "67": {
+  "65": {
    "name": "wing_o_r",
    "bone": "foot_r",
    "component": "leg_r",
    "faces": 60
   },
-  "68": {
+  "66": {
    "name": "wing_o_l",
    "bone": "foot_l",
    "component": "leg_l",
    "faces": 60
   },
-  "69": {
+  "67": {
    "name": "wing_i_r",
    "bone": "foot_r",
    "component": "leg_r",
    "faces": 60
   },
-  "70": {
+  "68": {
    "name": "wing_i_l",
    "bone": "foot_l",
    "component": "leg_l",
    "faces": 60
   },
-  "71": {
+  "69": {
    "name": "boot_r",
    "bone": "foot_r",
    "component": "leg_r",
    "faces": 596
   },
-  "72": {
+  "70": {
    "name": "boot_l",
    "bone": "foot_l",
    "component": "leg_l",
    "faces": 596
   },
-  "73": {
+  "71": {
    "name": "conn_elbow_forearm_r",
    "bone": "forearm_r",
    "component": "arm_r",
    "faces": 38
   },
-  "74": {
+  "72": {
    "name": "conn_elbow_forearm_l",
    "bone": "forearm_l",
    "component": "arm_l",

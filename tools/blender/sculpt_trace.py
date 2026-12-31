@@ -33,6 +33,7 @@ CH_RGBA = {1: (1, 0, 0, 1), 2: (0, 1, 0, 1), 3: (0, 0, 1, 1), 4: (0, 0, 0, 1), 0
            7: (0.35, 0.35, 0.35, 1)}  # 7 = BORE: dark hollow interior (nozzles), grey ~0.1 after the glTF export
 CH_RGBA[9] = (0.62, 0, 0, 1)  # 9 = RED: fixed dark glossy red (Nova head fins), r ~0.34 after the glTF export, g = b = 0
 CH_RGBA[10] = (0, 0, 0.62, 1)  # 10 = NAVY: fixed dark navy (Nova pods/spikes), b ~0.34 after the glTF export, r = g = 0
+CH_RGBA[11] = (0.55, 0.45, 0.72, 1)  # 11 = VIOLET: fixed steel-violet (Nova dome), ~(0.26,0.17,0.48) after the glTF export
 CH_RGBA[8] = (0.62, 0.62, 0.62, 1)  # 8 = STEEL: fixed light metal (joint balls), grey ~0.34 after the glTF export
 
 
