@@ -274,6 +274,18 @@ static func aggression(s: Dictionary) -> Dictionary:
 	return penalties
 
 
+static func reward(key: String, raid := false) -> int:
+	var base := int(cfg.factions[key].reward)
+	return base + (base * int(cfg.plunder_percent) / 100 if raid else 0)
+
+
+static func challenge(s: Dictionary) -> bool:
+	if s.encounter.get("contact", "") not in ["Neutral", "Friendly"] or not s.hars.any(CampaignFleet.ready): return false
+	s.encounter.erase("contact")
+	s.encounter.challenge = true
+	return true
+
+
 static func attack(s: Dictionary) -> bool:
 	if not s.encounter.has("contact") or not s.hars.any(CampaignFleet.ready): return false
 	var changes := aggression(s)
@@ -294,8 +306,12 @@ static func resolve(s: Dictionary, won: bool, damage: int) -> void:
 			continue
 		h.integrity = maxi(0, int(h.integrity) - maxi(0, damage))
 		var initiated: bool = s.encounter.get("aggressor", false)
+		var duel: bool = s.encounter.get("challenge", false)
 		s.encounter = {}
-		_settle(s, key, won, initiated)
+		if duel:
+			if won: s.money = int(s.money) + reward(key)
+		else:
+			_settle(s, key, won, initiated)
 		CampaignFleet.tick(s)
 		if not s.hars.any(CampaignFleet.ready): rescue(s)
 		return
@@ -326,7 +342,7 @@ static func _settle(s: Dictionary, key: String, won: bool, initiated := false) -
 	for faction in changes:
 		s.rep[faction] = clampi(int(s.rep[faction]) + int(changes[faction]), -100, 100)
 	if won:
-		s.money = int(s.money) + int(f.reward)
+		s.money = int(s.money) + reward(key, initiated)
 		var rng := OmfRandom.new(int(s.seed))
 		var drop := rng.next_int(100) < int(f.loot)
 		s.seed = rng.seed

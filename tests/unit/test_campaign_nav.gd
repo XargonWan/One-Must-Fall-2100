@@ -253,10 +253,27 @@ func test_contact_trade_and_pass() -> void:
 	assert_eq(s.rep, before)
 
 
+func test_challenge_pays_without_aggression_or_looting() -> void:
+	for standing in [0, 21]:
+		for won in [true, false]:
+			var s := _passing_ship(standing)
+			s.encounter.faction = "pirate"
+			s.rep.pirate = standing
+			var rep: Dictionary = s.rep.duplicate()
+			var cash: int = s.money
+			assert_true(Nav.challenge(s))
+			assert_true(not Nav.attack(s))
+			Nav.resolve(s, won, 5)
+			Nav.resolve(s, won, 5)
+			assert_eq(s.rep, rep)
+			assert_eq(s.money, cash + (420 if won else 0))
+
+
 func test_raid_changes_reputation_once_even_on_loss() -> void:
 	for won in [true, false]:
 		var s := _passing_ship(21)
 		assert_eq(s.encounter.contact, "Friendly")
+		var cash: int = s.money
 		assert_true(Nav.attack(s))
 		assert_true(not Nav.attack(s))
 		assert_eq(s.rep.luna, -10)
@@ -267,6 +284,7 @@ func test_raid_changes_reputation_once_even_on_loss() -> void:
 		var snapshot: Dictionary = s.rep.duplicate()
 		Nav.resolve(s, won, 5)
 		assert_eq(s.rep, snapshot)
+		assert_eq(s.money, cash + (270 if won else 0))
 
 
 func test_victory_once() -> void:

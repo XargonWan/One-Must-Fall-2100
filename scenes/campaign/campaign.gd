@@ -115,10 +115,12 @@ func _refresh() -> void:
 			for key in changes:
 				var faction: Dictionary = CampaignNav.cfg.factions.get(key, CampaignNav.cfg.locations.get(key, {}))
 				effects.append("%s %+d" % [faction.name, changes[key]])
+			var faction_id: String = state.encounter.faction
 			rows = [
 				{"label":"Trade", "action":"trade", "detail":"Trade upgrade kits.", "enabled":true},
 				{"label":"Continue", "action":"pass", "detail":"Resume flight without engaging.", "enabled":true},
-				{"label":"Attack", "action":"attack", "detail":", ".join(effects), "enabled":state.hars.any(CampaignFleet.ready)}]
+				{"label":"Challenge", "action":"challenge", "detail":"Friendly duel. Win $%d. No reputation changes or plunder." % CampaignNav.reward(faction_id), "enabled":state.hars.any(CampaignFleet.ready)},
+				{"label":"Attack", "action":"attack", "detail":"Win $%d incl. plunder.\n" % CampaignNav.reward(faction_id, true) + ", ".join(effects), "enabled":state.hars.any(CampaignFleet.ready)}]
 	elif not state.encounter.is_empty():
 		rows = []
 		opponent = CampaignFight.portrait(state.encounter.portrait)
@@ -227,6 +229,8 @@ func _accept() -> void:
 		elif modal.is_empty():
 			modal = "confirm"
 			return
+		elif action == "challenge":
+			CampaignNav.challenge(state)
 		elif action == "attack":
 			CampaignNav.attack(state)
 		else:
@@ -605,10 +609,11 @@ func _telemetry(y: float) -> void:
 func _interception(area: Rect2) -> void:
 	var e: Dictionary = state.encounter
 	var u := unit
-	var peaceful := e.has("contact")
+	var peaceful := e.has("contact") or e.has("challenge")
 	var tint := (H.GREEN if e.get("contact") == "Friendly" else H.P2) if peaceful else RED
 	var heading: String = str(e.get("contact", "Interception")).to_upper()
 	if e.get("aggressor", false): heading = "ATTACK"
+	if e.has("challenge"): heading = "CHALLENGE"
 	draw_rect(area, Color(0, 0.04, 0.06, 0.8) if peaceful else Color(0.06, 0, 0, 0.73))
 	var center := area.get_center()
 	var frame := Rect2(center - Vector2(115, 145) * u, Vector2(230, 219) * u)
