@@ -121,6 +121,10 @@ _HEAD = [  # head step 6 (newsroom NovaHead render): WIDE shallow faceted dome (
     (FTH(3.5), 4.2, -6.2, 6.9, 2.2),
 ]
 add("head", "head", zl(_HEAD, T, n=10))
+# steel-violet faceted dome plates: 8-sided flat-shaded shell (fold 45 deg > SHARP_DEG) over the upper head, fixed STEEL class
+_DOME = [(FTH(s_[0]), s_[1] * 1.03, s_[2] * 1.03, s_[3] * 1.03, 2.4) for s_ in
+         [(7.2, 6.8, -9.2, 11.9), (6.0, 6.4, -8.6, 11.4), (4.5, 5.6, -7.6, 9.2), (3.5, 4.2, -6.2, 6.9), (3.1, 2.4, -4.2, 3.6)]]
+add("dome", "head", zl(_DOME, STEEL, n=8))
 add("crest", "head", zl([(FTH(3.6), 0.2, -4.6, 2.2, 3.0), (FTH(2.4), -1.8, -4.4, 1.6, 3.0), (FTH(1.2), -2.8, -4.0, 1.0, 3.0)], T, n=8))
 
 
@@ -184,10 +188,12 @@ def _pod_part(secs, ch):
 # short fat cylinder (length ~55 % of the dome width, diameter ~45 %), lens disc end facing forward-out
 add("pod", "head", _pod_part([(5.0, 4.3, 4.3), (4.0, 5.2, 5.2), (-4.0, 5.2, 5.2), (-5.4, 5.0, 5.0)], NAVY), both=True)
 add("pod_lens", "head", _pod_part([(-5.3, 5.1, 5.1), (-6.3, 5.3, 5.3), (-6.7, 4.4, 4.4)], STEEL), both=True)
-add("ear", "head", _pod_part([(-6.4, 3.9, 3.9), (-7.1, 4.0, 4.0), (-7.4, 3.0, 3.0)], P), both=True)
+add("ear", "head", _pod_part([(-6.4, 3.9, 3.9), (-7.1, 4.0, 4.0), (-7.4, 3.0, 3.0)], NAVY), both=True)
 # glossy dark RED crescent fins (fixed RED channel): broad plates over the dome top, front tips forward, leaning outward
 _fin = [(7.0, -1.4, FTH(5.6), 0.5, 0.5), (4.5, -3.2, FTH(4.1), 2.2, 0.9), (1.0, -5.6, FTH(3.6), 3.0, 1.0),
         (-3.0, -7.6, FTH(3.9), 3.0, 1.0), (-6.5, -8.6, FTH(5.0), 2.4, 0.9), (-9.0, -8.2, FTH(6.4), 0.5, 0.5)]
+_FS = 1.25  # fins ~25 % bigger (newsroom: each fin ~60 % of the dome length, tips nearly meeting at the front)
+_fin = [(x * _FS, y, z, hy * _FS, hz * _FS) for x, y, z, hy, hz in _fin]
 add("petal", "head", ploft("x", [(x, ering(y, z, hy, hz, 12)) for x, y, z, hy, hz in _fin], RED), both=True)
 # long thin NAVY spikes from behind the pods, sweeping out and back (length > head width)
 add("hspike", "head", ploft("x", [
