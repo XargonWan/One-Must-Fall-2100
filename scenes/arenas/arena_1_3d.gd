@@ -1,7 +1,7 @@
 ## 3D redraw of arena 1 (dark tunnel), docs/design/ARENAS_3D.md. Own procedural geometry and shaders: only the
 ## colour numbers below were sampled from the original frame (row means, hex); no original pixel is stored.
 ## Play plane z = 0, 1 logical px = 0.05 m, floor line = row 190 = y 0.5 m. Real depth: a tiled floor, two brick side
-## walls at x = +-WALL_X that run from z = +39 to the far end, blue vault ribs (boxes) repeating every RIB_STEP metres
+## walls at x = +-WALL_X that run from z = +39 to the far end, vault ribs repeating every RIB_STEP metres
 ## along the left wall (the original's perspective gives 5.4 m), and the far end at z = BACK_Z with the black rim and its
 ## five spikes under the blue streaked sky. The tunnel simply continues towards the camera, so a wide frame shows
 ## more wall, ribs and floor instead of a void.
@@ -128,18 +128,19 @@ void fragment() {
 		float tx = abs(fract(wpos.x / 2.6 + 0.5) - 0.5) * 2.0; // 0 at tooth centre, 1 between
 		float edge = 9.75 + (1.0 - tx) * 3.65;
 		if (wpos.y > edge) {
-			c = toneA(row);
+			c = toneA(row) * 1.28; // Sky only: compensate for the narrower crown.
 			f = 1.0 + (fbm(vec2(wpos.x * 0.35 + TIME * 0.02, wpos.y * 2.6)) - 0.5) * 0.5;
 		} else {
 			c = toneB(row);
 		}
 		if (row >= 62.0) { c = toneB(row); f = 1.0; }
 		f *= 1.0 - smoothstep(6.5, 8.6, abs(wpos.x)) * (1.0 - smoothstep(60.0, 100.0, row));
-	} else { // rib boxes: lit blue faces
+	} else { // Blue light reaches the left spring of the vault only.
 		float rq = 200.0 - (eye_y + (wpos.y - eye_y) * 0.9) / 0.05;
-		c = toneA(rq);
+		c = toneA(max(10.0, rq));
 		f = 1.04 + (fbm(vec2(wpos.z * 2.0, wpos.y * 3.0)) - 0.5) * 0.3;
 		f *= mix(0.83, 1.0, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).x));
+		f *= 1.0 - smoothstep(-8.0, -2.0, wpos.x);
 	}
 	ALBEDO = clamp(c * f * gain, 0.0, 1.0);
 }
@@ -264,17 +265,46 @@ func _back() -> void:
 	_quad(Vector3(-WALL_X - 1.0, FLOOR_Y, BACK_Z), Vector3(WALL_X + 1.0, FLOOR_Y, BACK_Z), Vector3(WALL_X + 1.0, TOP_Y, BACK_Z), Vector3(-WALL_X - 1.0, TOP_Y, BACK_Z), mat)
 
 
-## Blue vault ribs: boxes on the left wall every RIB_STEP m (the original's pilasters), y 6.3 .. 9.5.
+## Sweep a rectangular section around the vault. The last rib fills to
+## the roof so the sky cannot leak over it on wide views.
+func _vault_mesh(end_wall: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	const STEPS := 40
+	var previous := PackedVector3Array()
+	for i in range(-1, STEPS + 2):
+		var angle := PI * clampi(i, 0, STEPS) / STEPS
+		var radial := Vector3(-cos(angle), sin(angle), 0)
+		var base := Vector3.UP * (RIB_Y0 if i < 0 or i > STEPS else RIB_Y1)
+		var inner := base + radial * (WALL_X - 0.545)
+		var outer := base + radial * (WALL_X + 0.005)
+		if end_wall and i >= 0 and i <= STEPS:
+			outer.y = TOP_Y
+		var depth := Vector3.BACK * 1.55
+		var ring := PackedVector3Array([outer + depth, inner + depth, inner - depth, outer - depth])
+		if i == -1 or i == STEPS + 1:
+			for index in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(ring[index])
+		if not previous.is_empty():
+			for j in 4:
+				var k := (j + 1) % 4
+				for v in [previous[j], ring[j], ring[k], previous[j], ring[k], previous[k]]:
+					st.add_vertex(v)
+		previous = ring
+	st.generate_normals()
+	return st.commit()
+
+
 func _ribs() -> void:
 	var mat: ShaderMaterial = _material(WL_ROWS, WL_COLS, WL_ROWS, WL_COLS, 4, "rib")
-	var bm: BoxMesh = BoxMesh.new()
-	bm.size = Vector3(0.55, RIB_Y1 - RIB_Y0, 3.1)
+	var rib := _vault_mesh(false)
 	var z: float = RIB_Z0 + RIB_STEP * 7.0
 	while z > BACK_Z + 4.0:
 		var mi: MeshInstance3D = MeshInstance3D.new()
-		mi.mesh = bm
+		mi.mesh = _vault_mesh(true) if z - RIB_STEP <= BACK_Z + 4.0 else rib
 		mi.material_override = mat
-		mi.position = Vector3(-WALL_X + 0.27, (RIB_Y0 + RIB_Y1) * 0.5, z)
+		mi.position.z = z
 		add_child(mi)
 		z -= RIB_STEP
 

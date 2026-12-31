@@ -167,7 +167,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 |----|-------|
 | 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
 | 0  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides 0.00 px, nine region means within 3/255 per channel. See Arena 0 below. |
-| 1  | **prototype: measured colours, awaiting owner approval.** Tunnel coverage pass: 7 guides 0.00 px; 9 fighter-free regions within 6/255 (worst 4.44). See Arena 1 below. |
+| 1  | **prototype: measured colours, awaiting owner approval.** Vault pass: 7 guides 0.00 px; 9 fighter-free regions within 6/255 (worst 4.51). See Arena 1 below. |
 | 2  | **Prototype: two technical passes, awaiting owner approval.** Seven guides 0.00 px. All 13 arena-only means within 6/255 of stored targets. Live cosmetic lightning and glow verified; no gameplay hazards. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
@@ -339,7 +339,13 @@ All rows/columns are logical px of the default frame. The in-game picture is not
 - Animation: the two floor corner patches flip A/B 5 times a second (+-2%, soft edges: no seam in the wide frame), sky streaks drift slowly.
 - No original pixel is stored: shapes, shaders and hex numbers only.
 
-### Arena 1 coverage check and historical colour baseline
+### Arena 1 vaulted opening
+
+One swept profile replaces the box pilasters and curves over the tunnel. The last arch extends to the roof above its inner edge. The left spring stays blue, fading to black across the crown. Only the sky behind the narrower opening gets a 1.28 gain. Camera, floor and playfield unchanged.
+
+Desktop Compatibility: seven guides at 0.00 logical px, no exposed magenta in the three wide views or 48 scripted pan samples described below. Fighter-free 1280×800 maximum absolute channel differences against the stored hex2d means in table order: 2.72, 4.51, 3.61, 0.33, 1.76, 1.00, 0.82, 0.54, 0.55 / 255. One shimmer phase; not a new row comparison, hazard check or mobile test.
+
+### Arena 1 historical coverage and colour baseline before the vault pass
 
 Desktop Compatibility renderer: no exposed magenta clear colour at 3840×1080 (1), 2560×1080 (0.72), 5760×1080 (0.6) or in 48 samples of live DynCamera following synthetic targets at 2560×720 (centre → left → right → left, zoom settling at 1.25). The shared frustum and playfield are unchanged. The deep black right vault is shaded geometry. The far opening still reads as rectangular; no mobile or hazard playback check in this pass.
 
