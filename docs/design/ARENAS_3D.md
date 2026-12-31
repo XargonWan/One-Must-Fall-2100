@@ -168,7 +168,7 @@ unshaded, so it is fill-rate only). **Frame time on a phone is NOT measured** (n
 | 4  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides at 0.00 logical px offset (1280×800, zoom 1). Two colour mask exceptions; see below. |
 | 0  | **Prototype: technical pass reviewed, awaiting owner approval.** Seven guides 0.00 px, nine region means within 3/255 per channel. See Arena 0 below. |
 | 1  | **prototype: measured colours, awaiting owner approval.** Tunnel coverage pass: 7 guides 0.00 px; 9 fighter-free regions within 6/255 (worst 4.44). See Arena 1 below. |
-| 2  | **Prototype: two technical passes, awaiting owner approval.** Seven guides 0.00 px. All 13 arena-only means within 6/255 of stored targets. Ambient playback unverified; see Arena 2. |
+| 2  | **Prototype: two technical passes, awaiting owner approval.** Seven guides 0.00 px. All 13 arena-only means within 6/255 of stored targets. Forced BK phases tested separately; no fight scheduler. |
 | 3  | **prototype: measured colours, awaiting owner approval.** `scenes/arenas/arena_3_3d.tscn/.gd`; region means against the unzoomed in-game frame (table `data/arenas/arena3_region_colours.json`, exceptions listed in \"Arena 3\" below), element list + differences in \"Arena 3\" below. 7 guides 0.00 px. |
 
 Estimates for the rest (one arena, incl. review loop): arena 0 ~ 1 day (box room, tiles, lamps: simplest
@@ -388,7 +388,7 @@ All rows/columns are logical px of the UNZOOMED default frame (`--arena3d-zoom=1
 | 8 | grey A-frame ladders | three small ones behind the end wall (apex rows ~42, cols ~164 +- ...), 2-3 larger ones each side (left apex col ~55 row 42, right col ~275) | grey ladders with rungs, drawn behind the poles; the left and right groups are not mirror images (checked separately) |
 | 9 | heavy diagonal beams | top left cols 62-120, rows 0-45 | long grey sloped beams from the top towards the end wall (NOT modelled, see differences) |
 | 10 | floor | rows 124-199 | grey-blue tiles (#41516c) with dark joint lines (#242c38) converging on the eye row; left part darker (#213056) than the right (#2b3650); wall-to-wall |
-| 11 | animated parts | BK anims 1-5 (3 frames each, cyan lightning, prob 1000), 12 (95x71 blue glow at x 109, y 0), 20 / 21 (3 frames 55x192, electric strips along the left / right edge, hazard), 22 (6 frames, 47-99 px, electric arc), 24-27 sparks, 6-11 announcer | all are 2D sprites drawn over the backdrop when triggered: they stay 2D (hazard sprites, listed); none was visible in the compared frames (anims 20-22 need a hazard trigger, 1-5 / 12 fire randomly) |
+| 11 | animated parts | BK 0 floor corners, 1–5 lightning, 12 glow, 20/21 electric wall strips, 22 arc, 24–27 sparks, 6–11 announcer | Source inventory only. See forced phase check below; lightning and glow are not passive loops. |
 
 ### 3D implementation (`scenes/arenas/arena_2_3d.gd`)
 
@@ -405,6 +405,18 @@ All rows/columns are logical px of the UNZOOMED default frame (`--arena3d-zoom=1
 Desktop Compatibility renderer: seven guide offsets 0.00 logical px at 1280×800. No exposed magenta clear colour at 3840×1080/1, 2560×1080/.72, 5760×1080/.6 or across 48 samples at 2560×720. Synthetic feet drove live DynCamera centre → left → right → left; near posts moved faster than the rear beam and the two settled left captures at 1.25 were identical. Not a match or a phone test.
 
 Bare 1280×800 viewport (no fighters or shadows), inclusive regions below versus `arena2_region_colours.json` hex2d: 12/13 → 13/13 within 6/255, worst 5.89 on left edge. Right edge RGB delta (+5.9,+6.1,+7.1) → (+5.0,+4.7,+4.9). Not a new matched-mask or per-row test. Three stationary samples six frames apart were identical: no procedural animation. No BK lightning, glow or hazard trigger verified; `MatchSim` has no arena hazard scheduler. The sprite inventory describes source data, not verified playback.
+
+### Arena 2 forced phase check
+
+The stationary arena is static by design. Upstream `scene.c` bootstraps only tracks selected by `arena_startup` in `arena.c`; Arena 2 does not opt in. Track 0 (floor corners, probability 1, repeat 0) is not evidence of automatic playback. IDs 1–5 and 12 have zero damage but probability 1000: `arena_spawn_hazard` rolls them only during fighting with hazards enabled. IDs 20/21 (damage 20) and 22 have probability 0, not random startup tracks. No hazards were enabled or added to MatchSim.
+
+With local data, `godot --path . -s tools/dev/arena2_phases.gd -- --out=/absolute/existing/scratch` forces one track at a time through `BkAmbient` and `SpriteCache` over the 3D viewport. Keep screenshots local. At 1280×800 without fighters:
+
+- All five bolts advanced A/B/C at ticks 0/3/6 and cleared at 8. ID 1 changed 2496/2256/1776 pixels versus idle.
+- ID 12 is hidden at tick 0, then reuses one sprite with different palette tags. Ignoring tint made ticks 1 and 4 identical. Applying the constant `bz` tint to the indexed range changes 43,600 pixels between them (mean absolute channel difference 71.81/255 on changed pixels); tick 6 equals idle.
+- Forced floor 0 changed 28,154 / 17,952 / 0 pixels at ticks 0/2/4. It overlays rectangular floor patches; not used on the shipping 3D deck.
+
+These are forced sprite phases, not live fight triggers, whole-scene palette changes, sound or damage tests. No schedule or timing parity claimed.
 
 ### Arena 2 historical measured colours before these passes (including JSON hex3d and exception)
 

@@ -1,4 +1,4 @@
-## Ambient BK animation objects for non-fight scenes (VS / plug report gantry crew).
+## Ambient BK animation objects for non-fight scenes and isolated arena probes.
 ## Logical port of the parts of OpenOMF src/game/protos/player.c (player_run: 'd' re-entry, 'm'
 ## spawn with mx/my, x=/y= slides, 'r' flip, 'br' glow, end-of-script removal) and the VS scene
 ## spawn callback cb_vs_spawn_object (src/game/scenes/vs.c) (MIT, (C) OpenOMF Project).
@@ -139,6 +139,30 @@ func _enter(o: Obj) -> void:
 			print("[bk_ambient] tick=%d anim=%d spawn=%d at=%s" % [gs_tick, o.anim_id, f.get_value(T.M), m + o.pos])
 		if on_spawn.is_valid():
 			on_spawn.call(o, f, child)
+
+
+## Constant 'bz' tint on an indexed BK frame (OpenOMF player.c, object.c and
+## video/vga_palette.c). A sprite can repeat while its palette changes.
+## Opt in only for indexed overlays; never recolour the cached BK or 3D world.
+func frame_palette(o: Obj) -> PackedColorArray:
+	var base: PackedColorArray = bk.palettes[0]
+	var f: AnimScript.Frame = o.anim.get_frame(o.frame_idx)
+	if f == null or not f.has(T.BZ) or not f.has(T.BPP):
+		return base
+	var start: int = f.get_value(T.BPS)
+	var end: int = start + f.get_value(T.BPN)
+	var ref: int = f.get_value(T.BPD)
+	if start < 0 or end > base.size() or ref < 0 or ref >= base.size():
+		return base
+	var strength: int = clampi(PalTex.c6to8(f.get_value(T.BPP)), 0, 255)
+	var pal: PackedColorArray = base.duplicate()
+	var target: Color = base[ref]
+	for i: int in range(start, end):
+		var c: Color = base[i]
+		var u: int = (strength * maxi(c.r8, maxi(c.g8, c.b8))) >> 8
+		pal[i] = Color8(c.r8 + ((u * (target.r8 - c.r8)) >> 8),
+			c.g8 + ((u * (target.g8 - c.g8)) >> 8), c.b8 + ((u * (target.b8 - c.b8)) >> 8))
+	return pal
 
 
 ## [anim_id, sprite_idx, top-left logical position, flip, glow, layer] for every visible object.

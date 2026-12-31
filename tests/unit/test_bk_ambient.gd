@@ -3,6 +3,32 @@
 extends TestBase
 
 
+func test_arena2_forced_tracks() -> void:
+	var bk: BkFile = BkFile.load_path(OriginalData.find("ARENA2.BK"))
+	if bk == null:
+		print("     (skipped: ARENA2.BK not available)")
+		return
+	for id: int in [0, 1, 2, 3, 4, 5, 12]:
+		var player: BkAmbient = BkAmbient.new(bk)
+		var obj: BkAmbient.Obj = player.add(id, Vector2.ZERO)
+		var expected: Array = [0, 0, 0, 1, 1, 1, 2, 2]
+		if id == 0:
+			expected = [0, 0, 1, 1]
+		elif id == 12:
+			expected = [-1, 0, 0, 0, 0, 0]
+		var base: PackedColorArray = bk.palettes[0].duplicate()
+		for tick: int in expected.size():
+			var draws: Array = player.draw_list()
+			assert_eq(-1 if draws.is_empty() else draws[0][1], expected[tick], "sprite %d:%d" % [id, tick])
+			var pal: PackedColorArray = player.frame_palette(obj)
+			var flash: bool = tick >= 1 and tick < 4 if id == 12 else id != 0 and tick >= 3 and tick < 6
+			assert_eq(pal != base, flash, "palette %d:%d" % [id, tick])
+			assert_eq(pal[231], base[231], "reference stays outside tint range")
+			player.step()
+		assert_eq(player.objs.size(), 0, "track expires")
+		assert_eq(bk.palettes[0], base, "shared palette unchanged")
+
+
 func _bk() -> BkFile:
 	var p: String = OriginalData.find("VS.BK")
 	if p.is_empty():
