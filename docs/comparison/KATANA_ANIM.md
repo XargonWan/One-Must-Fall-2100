@@ -33,6 +33,11 @@ Follow-up suite: 317 tests, 0 failures, no `SCRIPT ERROR`.
 - Scanned 339 changing adjacent AF keys using shortest global quaternion angles. Right blade and forearm turn 179.16° at 40:7→8 and 179.06° at 9:12→13. Left blade turns 178.83° at 23/24:5→6. The 9 pair stays prone but the blade falls nearly horizontal; 24:6 loses the long leftward sweep. These are stored orientation changes, not proof of a shared interpolation defect.
 - `blade_rise` (22/23/24): both blade trail histories populated in all 90 stored-frame/facing checks using `HarFx.Emitter._build_trail`. Trail binding does not establish glint timing or visibility. Object 55 is mapped to explosion; its in-fight appearance was not verified.
 
+## Live FX follow-up (1301fe0)
+
+- `_check_footer_blasts` with local AFs, 1% victim HP, both slots, mirrored controller inputs through KO and finisher windows: Pyros (42 px initial spacing) reached 39 and spawned Katana-owned 57 once; Shadow 61→64 produced six 56s then 55 per run. Matches finished with the expected winner. Only 57 lacked `explosion` coverage; the new test failed on both sides before mapping it. 376 tests passed after, no script errors. This verifies ownership and preset selection, not rendered blast appearance.
+- `~/.hermes/cache/scratch/katana_fx_live.png`: controller-driven Katana mirror matches, `MatchSim.step` → `HarView3D` + `HarFx.update`, Wayland GL. Moves 22/23/airborne Hyper 24 ran 53/38/29 ticks respectively in each slot before returning to 11. Five sampled ticks per run (7/12/17/22/27); sheet shows largest changed area per run. Same sim tick with trail mesh visible, hidden, then amplified difference. Ribbons visible in all six runs; no generic trail fix indicated. Adjacent render frames also capture particle motion. Isolated fight viewport with approximate body FX bounds, not a full arena capture or original-game timing comparison.
+
 ## Support and tests
 
 `godot --headless -s tools/dev/runtime_ground.gd -- --har=katana --moves=11,10,30,31,32` and `--moves=41,42,43,44,24`. Positive is below floor, in sprite pixels. Idle including seam: both facings PASS, 381 samples each, sole +0.727…+1.000, travel 0.273, AF band +1…+2, residual −0.273…0 (limit 0.5). No idle hover. Separate 11→43 exit probe at 0/10/20/30/40/50 ms: +1.00, +0.18, −1.78, −4.11, −6.06, −6.88 on both sides. No persistent idle lock.
