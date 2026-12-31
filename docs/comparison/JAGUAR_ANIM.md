@@ -71,3 +71,35 @@ re-trace of moves 9, 15, 20-24, 30, 32, 41-44, 49 starting from that merge. 16/1
 In-game: `pose_strip.gd` for 27 core moves, no flips in the blend rows except the known 9 f11-f19 knockdown
 rotation (sprite itself rotates the body). CPU match `--log-3d-fallbacks`: `3D_FALLBACK_TOTAL 0`.
 `--fx-test=jaguar,21`: charge glow on the head, beam leaves at head height.
+
+## Live playback recheck — both player slots (f2a5fce)
+
+MatchSim seed 5, agility 10, mirrored MoveList inputs after FIGHT, five UP ticks
+before air commands. Sampled HarView3D at sim tick intervals with blending on,
+Versus sprite rects and HarFx quality 2. Compared against the active AF sprite at
+its actual pivot, not a recentered silhouette. Angles below are consecutive
+skeleton-space pelvis rotations; the facing reflection is outside the skeleton.
+
+- Hyper air P63 → 15, ground P6321 → 16, ground P63 → 17. All three enter
+  **f1**, not f0, in these post-step samples. The 124.4° entry cut is real:
+  the renderer snaps between move IDs. Within each leap the largest sampled
+  step was 10.1° on either side, not a mid-dive half-turn. **f1 remains wrong**:
+  the legs fold under/in front of the body instead of trailing. On 15:1 the
+  foot pivots were −4/+17 px relative to the actor, mirrored for P2; the
+  skeleton reached the authored targets. The later f5 dive reads much better.
+- Air K → 43, f1/2/3/2/1. Entry 35°, then constant pelvis rotation. **f3 is
+  not just occlusion or blend lag**: at the last tick of its ten-tick hold,
+  the lead knee was +24 px but the ankle returned to +7 px (P2 −24/−7);
+  the other ankle was +10 px (P2 −10). Both matched the loaded targets to
+  0.01 px. The AF kick extends well beyond the knee. Revisit the pose, not
+  the generic interpolator. Earlier silhouette scores did not catch this.
+- Air P2 → 39 produced `leap_trail` with four hand/foot histories and four
+  ghosts in both directions. The effect obscures the body on f4. The mapping
+  is **39 only**; no body emitter is configured for 15–17. Ground P41 → 21
+  produced eye charge, beam 38 and hit 37 on both sides, not 55/56.
+- 55 and 56: **forced object probes only** via `Har.spawn_object_from` at
+  (160,100). Both produced visible explosion particles for either owner.
+  No natural trigger demonstrated; not counted as normal gameplay coverage.
+
+No shared playback/FX fault isolated. Pose corrections remain outstanding;
+no pose, asset, timing or preset changes in this check.
