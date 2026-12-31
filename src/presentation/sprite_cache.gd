@@ -12,12 +12,15 @@ var _tex: Dictionary = {}
 ## ramps: optional per player 48 resolved shades (photo palette colours, TournamentRun.har_ramp).
 func setup(arena_palette: PackedColorArray, altpal: PackedColorArray, colors: Array, ramps: Array = []) -> void:
 	base_palette = arena_palette.duplicate()
+	var n_players: int = maxi(2, colors.size()) # AssaultSim: one colour set per fighter
 	if base_palette.size() < 256:
 		base_palette.resize(256)
 		for i: int in 256:
 			base_palette[i] = Color8(i, i, i)
+	if base_palette.size() < n_players * 48:
+		base_palette.resize(n_players * 48)
 	if altpal.size() == 256:
-		for p: int in 2:
+		for p: int in colors.size():
 			var cols: Array = colors[p]
 			# player_color enum: TERTIARY = 0, SECONDARY = 1, PRIMARY = 2 (dst range index)
 			var by_dst: Array = [cols[2], cols[1], cols[0]]
@@ -31,7 +34,7 @@ func setup(arena_palette: PackedColorArray, altpal: PackedColorArray, colors: Ar
 					if di == 0:
 						continue # colors[0] is preserved
 					base_palette[di] = sig[k] if not sig.is_empty() else altpal[src * 16 + k]
-	for p: int in mini(2, ramps.size()):
+	for p: int in mini(n_players, ramps.size()):
 		var rp: PackedColorArray = ramps[p]
 		if rp.size() >= 48:
 			for i: int in range(1, 48):

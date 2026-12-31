@@ -40,19 +40,19 @@ func on_move() -> void:
 	pos_y += vel_y + cvel_y
 	var dampen: int = 0xb3
 	if wall_bounce:
-		if pos_x < A.LEFT_WALL_PT:
-			pos_x = A.LEFT_WALL_PT
+		if pos_x < world.wall_left_pt():
+			pos_x = world.wall_left_pt()
 			vel_x = Fixedpt.mul(-vel_x, dampen)
-		if pos_x > A.RIGHT_WALL_PT:
-			pos_x = A.RIGHT_WALL_PT
+		if pos_x > world.wall_right_pt():
+			pos_x = world.wall_right_pt()
 			vel_x = Fixedpt.mul(-vel_x, dampen)
 	elif not invincible and not frame_isset(T.BH) and vel_x != 0:
-		if pos_x < A.LEFT_WALL_PT:
-			pos_x = A.LEFT_WALL_PT
+		if pos_x < world.wall_left_pt():
+			pos_x = world.wall_left_pt()
 			set_finished(true)
 			on_finish()
-		if pos_x > A.RIGHT_WALL_PT:
-			pos_x = A.RIGHT_WALL_PT
+		if pos_x > world.wall_right_pt():
+			pos_x = world.wall_right_pt()
 			set_finished(true)
 			on_finish()
 	if pos_y > A.FLOOR_PT and wall_bounce:

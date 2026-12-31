@@ -290,6 +290,8 @@ func fire(ev: int, move: AfFile.AfMove = null, value: int = 0) -> void:
 # ---- basic helpers -----------------------------------------------------------
 
 func enemy_har() -> Har:
+	if enemy != null:
+		return enemy as Har # set by MatchSim (2 HARs) or AssaultSim (nearest target)
 	if world.hars.size() < 2:
 		return null # during har_create, before the opponent exists
 	return world.hars[1 - player_id]
@@ -463,6 +465,7 @@ func spawn_object_from(parent: SimObject, anim_no: int, x: int, y: int, vx: int,
 	p.cast_shadow = false
 	p.direction = parent.direction
 	p.enemy = parent.enemy
+	p.lane = parent.lane
 	p.spawn_mp = mp
 	if har_id == HAR_NOVA and anim_no >= 25 and anim_no <= 30:
 		p.wall_bounce = true
@@ -525,7 +528,7 @@ func on_move() -> void:
 		walk_done_anim = 0
 		walk_done_tick = 0
 		return
-	if px() <= A.LEFT_WALL or px() >= A.RIGHT_WALL:
+	if px() <= world.wall_left or px() >= world.wall_right:
 		is_wallhugging = true
 		if frame_isset(T.CW) and frame_isset(T.D):
 			disable_d = true
@@ -1069,10 +1072,10 @@ func on_dynamic_tick() -> void:
 	var e: Har = enemy_har()
 	if not frame_isset(T.AB):
 		var bx: int = px()
-		var left_bound: int = A.LEFT_WALL
-		var right_bound: int = A.RIGHT_WALL
+		var left_bound: int = world.wall_left
+		var right_bound: int = world.wall_right
 		if py() != A.FLOOR:
-			right_bound = A.RIGHT_WALL - 1
+			right_bound = world.wall_right - 1
 		var wall_flag: bool = frame_isset(T.AW)
 		var distance: int = 0
 		if bx < left_bound:

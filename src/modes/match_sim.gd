@@ -22,6 +22,9 @@ var speed_slowdown_time: int = -1
 var screen_shake_vertical: int = 0
 var screen_shake_horizontal: int = 0
 var events: Array = []
+## Playfield bounds (px). 1v1 arenas keep the OpenOMF walls; AssaultSim widens them to the whole map.
+var wall_left: int = A.LEFT_WALL
+var wall_right: int = A.RIGHT_WALL
 var god_mode: Array[bool] = [false, false]
 var match_settings: Dictionary = {
 	"throw_range": 100, "hit_pause": 4, "block_damage": 0, "vitality": 100, "jump_height": 100,
@@ -62,13 +65,21 @@ var _next_id: int = 1
 var scores: Array[ScoreKeeper] = [ScoreKeeper.new(), ScoreKeeper.new()]
 
 
+func wall_left_pt() -> int:
+	return Fixedpt.from_int(wall_left)
+
+
+func wall_right_pt() -> int:
+	return Fixedpt.from_int(wall_right)
+
+
 func next_object_id() -> int:
 	_next_id += 1
 	return _next_id - 1
 
 
 ## pilots: [{power, agility, endurance_level, ...}, ...]; afs: AfFile per player.
-func _init(afs: Array, har_ids: Array, pilots: Array, seed: int = 1, settings: Dictionary = {}) -> void:
+func _init(afs: Array, har_ids: Array, pilots: Array, seed: int = 1, settings: Dictionary = {}, count: int = 2) -> void:
 	rand = OmfRandom.new(seed)
 	for k: String in settings:
 		match_settings[k] = settings[k]
@@ -80,13 +91,14 @@ func _init(afs: Array, har_ids: Array, pilots: Array, seed: int = 1, settings: D
 		_: rounds = 1
 	var dirs: Array[int] = [A.FACE_RIGHT, A.FACE_LEFT]
 	var xs: Array[int] = [A.HAR1_START_POS, A.HAR2_START_POS]
-	for i: int in 2:
-		var h: Har = Har.new(self, afs[i], dirs[i], har_ids[i], i, pilots[i], xs[i], A.FLOOR)
+	for i: int in count:
+		var h: Har = Har.new(self, afs[i], dirs[mini(i, 1)], har_ids[i], i, pilots[i], xs[mini(i, 1)], A.FLOOR)
 		hars.append(h)
 		objects.append(h)
 	scores[1].right_side = true
-	hars[0].enemy = hars[1]
-	hars[1].enemy = hars[0]
+	if count >= 2:
+		hars[0].enemy = hars[1]
+		hars[1].enemy = hars[0]
 	reset_round()
 
 
@@ -197,7 +209,7 @@ func reset_round() -> void:
 	objects = keep
 	var dirs: Array[int] = [A.FACE_RIGHT, A.FACE_LEFT]
 	var xs: Array[int] = [A.HAR1_START_POS, A.HAR2_START_POS]
-	for i: int in 2:
+	for i: int in mini(2, hars.size()):
 		var h: Har = hars[i]
 		h.reset_for_round()
 		h.pos_x = Fixedpt.from_int(xs[i])
@@ -296,8 +308,8 @@ func _push_players() -> void:
 		else:
 			x1 += Fixedpt.ONE
 			x2 -= Fixedpt.ONE
-		var c1: int = clampi(x1, A.LEFT_WALL_PT, A.RIGHT_WALL_PT)
-		var c2: int = clampi(x2, A.LEFT_WALL_PT, A.RIGHT_WALL_PT)
+		var c1: int = clampi(x1, wall_left_pt(), wall_right_pt())
+		var c2: int = clampi(x2, wall_left_pt(), wall_right_pt())
 		if c1 == p1.pos_x and c2 == p2.pos_x:
 			break # both pinned against the same wall; upstream would spin forever here
 		p1.pos_x = c1
@@ -478,10 +490,10 @@ func _hit_wall_hook(h: Har, wall: int) -> void:
 			screen_shake_horizontal = int(3 * absf(Fixedpt.to_float(h.vel_x)))
 			h.set_custom_string("hQ1-hQ7-x-3Q5-x-2L5-x-2M900")
 			if wall == 1:
-				h.pos_x = A.RIGHT_WALL_PT - 0x200
+				h.pos_x = wall_right_pt() - 0x200
 				h.direction = A.FACE_RIGHT
 			else:
-				h.pos_x = A.LEFT_WALL_PT + 0x200
+				h.pos_x = wall_left_pt() + 0x200
 				h.direction = A.FACE_LEFT
 
 

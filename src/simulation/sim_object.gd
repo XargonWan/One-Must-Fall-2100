@@ -41,6 +41,7 @@ var hit_pixels_disabled: bool = false
 var should_hitpause: bool = false
 var crossup_protection: bool = false
 var object_flags: int = 0
+var lane: int = 0 # AssaultSim depth lane (px); always 0 in 1v1 modes
 var y_percent: int = 100 # 'y' tag, presentation only
 var finished_removed: bool = false
 ## object_set_stl: sound translation table; empty = the owning HAR's AF table.
@@ -444,9 +445,9 @@ func player_run_apply() -> void:
 			if frame.has(T.AM) and frame.has(T.E):
 				destination = enemy.px() - trans_x
 				direction = A.FACE_LEFT if pos_x > enemy.pos_x else A.FACE_RIGHT
-				destination = maxi(A.LEFT_WALL, mini(A.RIGHT_WALL, destination))
+				destination = maxi(world.wall_left, mini(world.wall_right, destination))
 			elif frame.has(T.CF):
-				destination = A.RIGHT_WALL if enemy.direction == A.FACE_RIGHT else A.LEFT_WALL
+				destination = world.wall_right if enemy.direction == A.FACE_RIGHT else world.wall_left
 				destination += trans_x
 				direction = enemy.direction
 				shadow_corner_hack = true
@@ -480,8 +481,8 @@ func player_run_apply() -> void:
 			trans_x *= -1
 	if frame.has(T.AT) and enemy != null and har != null:
 		match har.inputs[0]:
-			54: pos_x = A.RIGHT_WALL_PT - Fixedpt.from_int(world.rand.next_int(30))
-			52: pos_x = A.LEFT_WALL_PT + Fixedpt.from_int(world.rand.next_int(30))
+			54: pos_x = world.wall_right_pt() - Fixedpt.from_int(world.rand.next_int(30))
+			52: pos_x = world.wall_left_pt() + Fixedpt.from_int(world.rand.next_int(30))
 			_:
 				if pos_x > enemy.pos_x:
 					pos_x = enemy.pos_x - 0x2800
@@ -495,13 +496,13 @@ func player_run_apply() -> void:
 		else:
 			pos_x += Fixedpt.from_int(sx)
 			if not ab_flag:
-				if pos_x < A.LEFT_WALL_PT and group == A.GROUP_HAR:
+				if pos_x < world.wall_left_pt() and group == A.GROUP_HAR:
 					if frame.has(T.E) and enemy != null:
-						enemy.pos_x += A.LEFT_WALL_PT - pos_x
+						enemy.pos_x += world.wall_left_pt() - pos_x
 					wall_collision = A.WALL_HIT_LEFT
-				elif pos_x > A.RIGHT_WALL_PT and group == A.GROUP_HAR:
+				elif pos_x > world.wall_right_pt() and group == A.GROUP_HAR:
 					if frame.has(T.E) and enemy != null:
-						enemy.pos_x -= pos_x - A.RIGHT_WALL_PT
+						enemy.pos_x -= pos_x - world.wall_right_pt()
 					wall_collision = A.WALL_HIT_RIGHT
 			pos_y += Fixedpt.from_int(trans_y)
 	if slide_timer > 0:
@@ -509,7 +510,7 @@ func player_run_apply() -> void:
 		pos_y += slide_vy
 		slide_timer -= 1
 	if group == A.GROUP_HAR and enemy != null and not ab_flag:
-		pos_x = clampi(pos_x, A.LEFT_WALL_PT, A.RIGHT_WALL_PT)
+		pos_x = clampi(pos_x, world.wall_left_pt(), world.wall_right_pt())
 	if frame.has(T.Q):
 		q_val = frame.get_value(T.Q)
 		if q_val > q_counter or q_val == 1:

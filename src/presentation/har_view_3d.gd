@@ -59,6 +59,9 @@ var _from_g: Array = [[], []]
 var _to_g: Array = [[], []]
 var _cur_g: Array = [[], []]
 var _blend_t0: Array[int] = [0, 0]
+var _fallback: String = ""
+var _palette: PackedColorArray = PackedColorArray()
+var _floor_y: Array[float] = [190.0, 190.0] # per fighter floor line (sprite rows); AssaultSim lanes shift it
 
 
 ## Soft contact shadow (OMF:2100): the fighters use the unshaded palette-ramp shader and the arena floor
@@ -174,7 +177,6 @@ static func ramp_image(palette: PackedColorArray, player: int) -> Image:
 
 
 func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_scene: String) -> void:
-	har_names_ = har_names
 	viewport = SubViewport.new()
 	viewport.size = Vector2i(320 * 4, 200 * 4)
 	viewport.transparent_bg = true
@@ -194,59 +196,114 @@ func setup(parent: Node, har_names: Array, palette: PackedColorArray, fallback_s
 	cam.far = 100.0
 	viewport.add_child(cam)
 	camera = cam
-	for i: int in 2:
-		var path: String = model_path(har_names[i])
-		if not ResourceLoader.exists(path):
-			path = fallback_scene
-		var m: Node3D = (load(path) as PackedScene).instantiate()
-		viewport.add_child(m)
-		models.append(m)
-		var sk: Skeleton3D = m.find_child("Skeleton3D", true, false) as Skeleton3D
-		HarSpin.attach(sk)
-		skeletons.append(sk)
-		var mat: ShaderMaterial = ShaderMaterial.new()
-		mat.shader = SHADER
-		mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, i)))
-		HarMaterials.configure(mat)
-		HarMaterials.prepare(m, har_names[i])
-		var decal: Texture2D = decal_for(har_names[i])
-		if decal != null:
-			mat.set_shader_parameter("decal_mask", decal)
-		materials.append(mat)
-		for mi: Node in m.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_override = mat
-		var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		if ap != null:
-			ap.stop()
-		var rest: Array[Transform3D] = []
-		if sk != null:
-			for b: int in sk.get_bone_count():
-				rest.append(sk.get_bone_global_rest(b))
-		_rest.append(rest)
-		var lib: Dictionary = load_library(har_names[i])
-		support_bones[i] = _support_bones(har_names[i])
-		poses.append(lib.get("poses", {}))
-		yaws.append(library_yaw(lib))
-		var fs: Node3D = null
-		var fm: ShaderMaterial = null
-		if har_shadows_on():
-			fm = ShaderMaterial.new()
-			fm.shader = FLOOR_SHADOW_SHADER
-			fs = m.duplicate() as Node3D
-			for mi: Node in fs.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = fm
-				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			fs.visible = false
-			viewport.add_child(fs)
-		floor_sh.append(fs)
-		floor_sh_mat.append(fm)
-		floor_sh_sk.append(fs.find_child("Skeleton3D", true, false) if fs != null else null)
-		# contact shadow on the floor line, behind both fighters (ortho side camera: an upright ellipse)
-		var blob: MeshInstance3D = make_blob(BLOB_W * PX, BLOB_H * PX)
-		if blob != null:
-			blob.visible = false
-			viewport.add_child(blob)
-		blobs.append(blob)
+	_fallback = fallback_scene
+	_palette = palette
+	har_names_ = []
+	for i: int in har_names.size():
+		add_fighter(har_names[i])
+
+
+## Sets slot i of a per-fighter array (the first two exist up front, later ones are appended).
+func _put(arr: Array, i: int, v: Variant) -> void:
+	if i < arr.size():
+		arr[i] = v
+	else:
+		arr.append(v)
+
+
+## Adds one fighter (model, recolour material, pose library, shadows) and returns its slot index. The
+## recolour ramp comes from `palette_index` of the palette given to setup() (default: the slot index).
+## Slots are never reused: remove_fighter() frees one when an AssaultSim enemy leaves the world.
+func add_fighter(har_name: String, palette_index: int = -1) -> int:
+	var i: int = models.size()
+	if palette_index < 0:
+		palette_index = i
+	har_names_.append(har_name)
+	_put(blob_hide, i, 0.0)
+	_put(_last_key, i, "")
+	_put(_feet, i, {})
+	_put(support_bones, i, [])
+	_put(_other_bounds, i, {})
+	_put(_other_points, i, {})
+	_put(_contact, i, Vector2.INF)
+	_put(_idle_support, i, NAN)
+	_put(_release_from, i, NAN)
+	_put(_anim, i, -1)
+	_put(_heat, i, 0.0)
+	_put(_from_g, i, [])
+	_put(_to_g, i, [])
+	_put(_cur_g, i, [])
+	_put(_blend_t0, i, 0)
+	_put(_floor_sh_g, i, null)
+	_put(_floor_y, i, float(ArenaConst.FLOOR))
+	var palette: PackedColorArray = _palette
+	var path: String = model_path(har_name)
+	if not ResourceLoader.exists(path):
+		path = _fallback
+	var m: Node3D = (load(path) as PackedScene).instantiate()
+	viewport.add_child(m)
+	models.append(m)
+	var sk: Skeleton3D = m.find_child("Skeleton3D", true, false) as Skeleton3D
+	HarSpin.attach(sk)
+	skeletons.append(sk)
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter("ramps", ImageTexture.create_from_image(ramp_image(palette, palette_index)))
+	HarMaterials.configure(mat)
+	HarMaterials.prepare(m, har_name)
+	var decal: Texture2D = decal_for(har_name)
+	if decal != null:
+		mat.set_shader_parameter("decal_mask", decal)
+	materials.append(mat)
+	for mi: Node in m.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = mat
+	var ap: AnimationPlayer = m.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if ap != null:
+		ap.stop()
+	var rest: Array[Transform3D] = []
+	if sk != null:
+		for b: int in sk.get_bone_count():
+			rest.append(sk.get_bone_global_rest(b))
+	_rest.append(rest)
+	var lib: Dictionary = load_library(har_name)
+	support_bones[i] = _support_bones(har_name)
+	poses.append(lib.get("poses", {}))
+	yaws.append(library_yaw(lib))
+	var fs: Node3D = null
+	var fm: ShaderMaterial = null
+	if har_shadows_on():
+		fm = ShaderMaterial.new()
+		fm.shader = FLOOR_SHADOW_SHADER
+		fs = m.duplicate() as Node3D
+		for mi: Node in fs.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_override = fm
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fs.visible = false
+		viewport.add_child(fs)
+	floor_sh.append(fs)
+	floor_sh_mat.append(fm)
+	floor_sh_sk.append(fs.find_child("Skeleton3D", true, false) if fs != null else null)
+	# contact shadow on the floor line, behind both fighters (ortho side camera: an upright ellipse)
+	var blob: MeshInstance3D = make_blob(BLOB_W * PX, BLOB_H * PX)
+	if blob != null:
+		blob.visible = false
+		viewport.add_child(blob)
+	blobs.append(blob)
+	return i
+
+
+## Frees fighter slot `i` (model, shadows). The slot index stays valid but permanently hidden.
+func remove_fighter(i: int) -> void:
+	if i < 0 or i >= models.size() or models[i] == null:
+		return
+	for n: Node in [models[i], floor_sh[i], blobs[i]]:
+		if n != null:
+			n.queue_free()
+	models[i] = null
+	skeletons[i] = null
+	floor_sh[i] = null
+	floor_sh_sk[i] = null
+	blobs[i] = null
 
 
 ## Dynamic fight camera: render only the logical rect `vis` (inside 320x200) into the full
@@ -294,7 +351,11 @@ static func frame_opacity(o: SimObject) -> float:
 ## flip_v mirrors the model vertically about the ground point (sprite 'f' tag: thrown/held HARs); y_scale
 ## squashes it about screen row top_y (sprite 'y' tag).
 func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_id: int, visible: bool, flash: float,
-		flip_v: bool = false, y_scale: float = 1.0, top_y: float = 0.0, fighter: Har = null) -> bool:
+		flip_v: bool = false, y_scale: float = 1.0, top_y: float = 0.0, fighter: Har = null, floor_y: float = ArenaConst.FLOOR,
+		depth_z: float = NAN) -> bool:
+	if i >= models.size() or models[i] == null:
+		return false
+	_floor_y[i] = floor_y
 	var m: Node3D = models[i]
 	var blob: MeshInstance3D = blobs[i] if i < blobs.size() else null
 	var fsh: Node3D = floor_sh[i] if i < floor_sh.size() else null
@@ -313,12 +374,12 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 	# (somersault) frames mirror about the same shifted pivot, which equals the 2D rect's 2*adjustment rule.
 	if anim_id == Har.ANIM_JUMPING:
 		y -= AfFile.JUMP_COORD_ADJUSTMENT
-	m.position = Vector3((x - 160.0) * PX, (200.0 - y) * PX, 0.0 if i == 0 else -2.0)
+	m.position = Vector3((x - 160.0) * PX, (200.0 - y) * PX, (depth_z if not is_nan(depth_z) else (0.0 if i == 0 else -2.0)))
 	if blob != null:
 		# stays on the floor while jumping, shrinking and fading with the height
-		var air: float = clampf((ArenaConst.FLOOR - y) / 120.0, 0.0, 1.0)
+		var air: float = clampf((floor_y - y) / 120.0, 0.0, 1.0)
 		blob.visible = true
-		blob.position = Vector3(m.position.x, (200.0 - ArenaConst.FLOOR) * PX, -6.0)
+		blob.position = Vector3(m.position.x, (200.0 - floor_y) * PX, (m.position.z - 0.4) if not is_nan(depth_z) else -6.0)
 		blob.scale = Vector3.ONE * lerpf(1.0, 0.55, air)
 		# Compatibility ignores GeometryInstance3D.transparency. Fade in the shader on every renderer.
 		(blob.material_override as ShaderMaterial).set_shader_parameter("opacity", (1.0 - air * 0.6) * (1.0 - blob_hide[i]))
@@ -337,10 +398,10 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 	_update_heat(i, anim_id)
 	if fsh != null:
 		# on the floor line under the fighter, fading with height
-		var h: float = clampf((ArenaConst.FLOOR - y) / 140.0, 0.0, 1.0)
+		var h: float = clampf((floor_y - y) / 140.0, 0.0, 1.0)
 		fsh.visible = h < 0.98
 		fsh.basis = floor_shadow_basis(view_basis(yaws[i], face_right))
-		fsh.position = Vector3(m.position.x, (200.0 - ArenaConst.FLOOR) * PX, -5.0)
+		fsh.position = Vector3(m.position.x, (200.0 - floor_y) * PX, (m.position.z - 0.3) if not is_nan(depth_z) else -5.0)
 		(floor_sh_mat[i] as ShaderMaterial).set_shader_parameter("alpha", 0.42 * (1.0 - h * 0.8) * (1.0 - blob_hide[i]))
 	var key: String = "%d:%d" % [anim_id, sprite_id]
 	if key != _last_key[i]:
@@ -353,7 +414,7 @@ func update(i: int, x: float, y: float, face_right: bool, anim_id: int, sprite_i
 		_anim[i] = anim_id
 		_blend_t0[i] = Time.get_ticks_usec()
 	_contact[i] = Vector2.INF
-	if fighter != null and y == ArenaConst.FLOOR and not flip_v and y_scale == 1.0 \
+	if fighter != null and y == floor_y and not flip_v and y_scale == 1.0 \
 			and fighter.o_correction_y == 0 and not fighter.is_airborne():
 		if not _bands.has(fighter.anim):
 			_bands[fighter.anim] = contact_band(fighter.anim)
@@ -499,7 +560,7 @@ func _register_feet(i: int) -> void:
 		error = lerpf(bottom - _release_from[i], error, smoothstep(0.0, 1.0, t))
 		if t >= 1.0:
 			_release_from[i] = NAN
-	models[i].position.y = (200 - ArenaConst.FLOOR + error) * PX
+	models[i].position.y = (200 - _floor_y[i] + error) * PX
 
 
 ## The global pose cache can still contain the last rendered frame after set_globals.
