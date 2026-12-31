@@ -185,21 +185,47 @@ def _pod_part(secs, ch):
     return _pod_xf(V), F, C
 
 
-# short fat cylinder (length ~55 % of the dome width, diameter ~45 %), lens disc end facing forward-out
-add("pod", "head", _pod_part([(5.0, 4.3, 4.3), (4.0, 5.2, 5.2), (-4.0, 5.2, 5.2), (-5.4, 5.0, 5.0)], NAVY), both=True)
-add("pod_lens", "head", _pod_part([(-5.3, 5.1, 5.1), (-6.3, 5.3, 5.3), (-6.7, 4.4, 4.4)], STEEL), both=True)
-add("ear", "head", _pod_part([(-6.4, 3.9, 3.9), (-7.1, 4.0, 4.0), (-7.4, 3.0, 3.0)], NAVY), both=True)
+# ANTENNA = one tapered piece per side (newsroom: fat dark cylinder with a round lens at the front end, the thin spike
+# continues from its back end on the same axis). Centreline starts at the lens face, runs back (and outward), bending
+# gently so the thin tip sweeps back/out. Radius: fat base for the first ~25 % of the length, then taper to the tip.
+ANT_P0 = (5.2, -12.1)  # lens face centre (x, y), right side
+ANT_TH0, ANT_TH1, ANT_T0 = 157.9, 222.0, 4.0  # heading deg (x=cos, y=sin) at the lens / at the tip, bend starts at t
+ANT_L = 38.0
+
+
+def _ant_part(secs, ch):
+    import numpy as np
+    V, F, C = ploft("y", [(t, ering(0.0, 0.0, r, r, 16, 2.2)) for t, r in secs], ch)
+    V = np.asarray(V, float)
+    out = []
+    for x, t, z in V:
+        c, pos = np.array(ANT_P0, float), 0.0
+        h0 = math.radians(ANT_TH0)
+        # integrate the centreline numerically to t (heading grows smoothly after ANT_T0)
+        n = max(1, int(abs(t) / 0.25))
+        dt = t / n
+        for k in range(n):
+            tm = (k + 0.5) * dt
+            u = min(1.0, max(0.0, (tm - ANT_T0) / (ANT_L - ANT_T0)))
+            th = h0 + math.radians(ANT_TH1 - ANT_TH0) * u * u * (3 - 2 * u)
+            c = c + dt * np.array([math.cos(th), math.sin(th)])
+        u = min(1.0, max(0.0, (t - ANT_T0) / (ANT_L - ANT_T0)))
+        th = h0 + math.radians(ANT_TH1 - ANT_TH0) * u * u * (3 - 2 * u) if t > 0 else h0
+        nx, ny = -math.sin(th), math.cos(th)
+        out.append((c[0] + x * nx, c[1] + x * ny, _pz + z))
+    return out, F, C
+
+
+add("antenna", "head", _ant_part([(0.0, 4.4), (0.5, 4.8), (9.0, 4.8), (11.0, 4.1), (15.0, 3.0), (20.0, 2.0),
+                                  (27.0, 1.1), (33.0, 0.55), (37.0, 0.2), (38.0, 0.05)], NAVY), both=True)
+add("ant_lens", "head", _ant_part([(0.6, 4.9), (-0.1, 5.1), (-0.6, 5.0), (-0.9, 4.4)], STEEL), both=True)
+add("ant_lens_dark", "head", _ant_part([(-0.5, 4.0), (-1.1, 4.1), (-1.4, 3.3)], NAVY), both=True)
 # glossy dark RED crescent fins (fixed RED channel): broad plates over the dome top, front tips forward, leaning outward
 _fin = [(7.0, -1.4, FTH(5.6), 0.5, 0.5), (4.5, -3.2, FTH(4.1), 2.2, 0.9), (1.0, -5.6, FTH(3.6), 3.0, 1.0),
         (-3.0, -7.6, FTH(3.9), 3.0, 1.0), (-6.5, -8.6, FTH(5.0), 2.4, 0.9), (-9.0, -8.2, FTH(6.4), 0.5, 0.5)]
 _FS = 1.25  # fins ~25 % bigger (newsroom: each fin ~60 % of the dome length, tips nearly meeting at the front)
 _fin = [(x * _FS, y, z, hy * _FS, hz * _FS) for x, y, z, hy, hz in _fin]
 add("petal", "head", ploft("x", [(x, ering(y, z, hy, hz, 12)) for x, y, z, hy, hz in _fin], RED), both=True)
-# long thin NAVY spikes from behind the pods, sweeping out and back (length > head width)
-add("hspike", "head", ploft("x", [
-    (-2.0, ering(-8.0, FRH(8.6), 3.2, 3.2, 8)), (-7.0, ering(-13.0, FRH(8.3), 2.6, 2.6, 8)),
-    (-12.0, ering(-19.5, FRH(8.0), 1.6, 1.6, 8)), (-17.0, ering(-26.0, FRH(7.7), 0.6, 0.6, 8)),
-    (-21.0, ering(-31.5, FRH(7.4), 0.1, 0.1, 8))], NAVY), both=True)
 # chin block: dark navy box at the front under the fins (newsroom: block between the pods)
 add("chin", "head", zl([(FTH(13.2), 8.0, 0.0, 5.0, 4.0), (FTH(11.8), 8.6, 0.0, 5.4, 4.0), (FTH(9.2), 8.4, 0.0, 5.2, 4.0)], NAVY))
 
