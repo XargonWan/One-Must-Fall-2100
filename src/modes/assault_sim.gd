@@ -283,22 +283,27 @@ func _update_engaged(p: Har) -> void:
 
 
 func _update_targets(p: Har, act: int) -> void:
-	if (act & A.ACT_LEFT) != 0 and (act & A.ACT_RIGHT) == 0:
-		player_facing = -1
-	elif (act & A.ACT_RIGHT) != 0 and (act & A.ACT_LEFT) == 0:
-		player_facing = 1
+	# The player faces the nearest enemy on screen (OMF rule), NOT the direction pressed: "back" is away from
+	# the enemy, so back+kick, back+punch and every special's input work as in a 1v1 fight. Only with nobody
+	# around does the pressed direction decide where he looks.
 	var best: Har = null
 	var best_score: int = 1 << 30
 	for h: Har in living_enemies():
 		h.enemy = p
-		var dx: int = h.px() - p.px()
-		if dx * player_facing < -6:
-			continue # behind the player
-		var score: int = absi(dx) + absi(h.lane - p.lane) * 4
-		if absi(dx) <= 220 and score < best_score:
+		var dx: int = absi(h.px() - p.px())
+		if dx > view_w * 0.6:
+			continue
+		var score: int = dx + absi(h.lane - p.lane) * 4
+		if score < best_score:
 			best = h
 			best_score = score
 	if best == null:
+		if (act & A.ACT_LEFT) != 0 and (act & A.ACT_RIGHT) == 0:
+			player_facing = -1
+		elif (act & A.ACT_RIGHT) != 0 and (act & A.ACT_LEFT) == 0:
+			player_facing = 1
+		else:
+			player_facing = 1 if p.direction == A.FACE_RIGHT else -1
 		anchor.pos_x = p.pos_x + Fixedpt.from_int(400 * player_facing)
 		anchor.pos_y = p.pos_y
 		best = anchor

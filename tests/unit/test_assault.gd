@@ -266,3 +266,47 @@ func test_campaign_profile_provides_the_players_har() -> void:
 	DirAccess.remove_absolute(CampaignRun.path_for("TESTPILOT"))
 	CampaignRun.save_dir = old_dir
 	CampaignRun.s = old_s
+
+
+func test_back_kick_works_facing_the_enemy() -> void:
+	if OriginalData.load_af(0) == null:
+		print("     (skipped: FIGHTR*.AF not available)")
+		return
+	var sim: AssaultSim = _sim(5, {"first_wave_x": 99999})
+	var p: Har = sim.hars[0]
+	var e: Har = Har.new(sim, OriginalData.load_af(0), A.FACE_LEFT, 0, 1, AssaultMission.enemy_pilot(AssaultMission.generic_entry(AssaultMission.load_mission().generic, OmfRandom.new(1), -1), AssaultMission.load_mission(), 3), 200, A.FLOOR)
+	e.lane = p.lane
+	sim.hars.append(e)
+	sim.objects.append(e)
+	sim.god_mode.append(false)
+	sim.entries[1] = {"name": "T"}
+	e.pos_x = Fixedpt.from_int(p.px() + 120)
+	var c: InputController = InputController.new()
+	for t: int in 20:
+		e.pos_x = Fixedpt.from_int(p.px() + 120) # the enemy stays on the right
+		sim.step([c.poll(0)])
+	assert_eq(p.direction, A.FACE_RIGHT, "faces the enemy")
+	# hold LEFT (back) and press KICK on the same tick: must be the back kick, not walk-away-then-kick
+	var kicked: int = -1
+	for t: int in 40:
+		e.pos_x = Fixedpt.from_int(p.px() + 120)
+		sim.step([c.poll(A.ACT_LEFT | (A.ACT_KICK if t == 3 else 0))])
+		assert_eq(p.direction, A.FACE_RIGHT, "never turns away from the enemy by pressing back")
+		if p.executing_move and kicked < 0:
+			kicked = p.anim_id
+	# reference: the very same input in a plain 1v1 MatchSim
+	var af: AfFile = OriginalData.load_af(0)
+	var pil: Dictionary = AssaultMission.player_pilot()
+	var ref: MatchSim = MatchSim.new([af, af], [0, 0], [pil, pil], 5, {"tournament": true, "rounds": 0})
+	var rc: InputController = InputController.new()
+	while ref.arena_state != MatchSim.ARENA_FIGHTING:
+		ref.step([rc.poll(0), 0])
+	ref.hars[1].pos_x = ref.hars[0].pos_x + Fixedpt.from_int(120)
+	var ref_kick: int = -1
+	for t: int in 40:
+		ref.hars[1].pos_x = ref.hars[0].pos_x + Fixedpt.from_int(120)
+		ref.step([rc.poll(A.ACT_LEFT | (A.ACT_KICK if t == 3 else 0)), 0])
+		if ref.hars[0].executing_move and ref_kick < 0:
+			ref_kick = ref.hars[0].anim_id
+	assert_true(kicked > 0, "a kick move was started")
+	assert_eq(kicked, ref_kick, "back+kick gives the same move as in a 1v1 fight")
