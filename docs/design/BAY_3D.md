@@ -41,7 +41,53 @@ screen position and scale as the 2D bay (checked on Jaguar and Nova, head centre
 - Setting: Options row **BAY 3D** (`graphics/bay3d`, default ON, new key so no migration), `--bay3d=on|off`;
   `BayView3D.active()` is false (2D bay picture + the old stage texture) if the scene file is missing.
 
-### Measured colours (post-tint, as the game shows the 2D bay; mean over the region, 1280x720 screenshot, x 20-60)
+### v2 (fix(bay): 3D bay darker and without the frame): measured against the original
+
+Owner review: the first 3D bay was light and saturated, with a big grey gantry frame and hard bright stripes. Causes: (1) the
+gantry columns/beam were opaque grey props at the picture edges, (2) the wall/floor stripe colours were the *p90 stripe crest*
+colours of the original used as the whole stripe, lit by the extra lights, (3) the 3D picture was drawn with the layout's
+uniform map (3.5 px per logical px, origin 8,8) while the 2D bay picture uses the HoloLayout *cover* map (4 px per picture px,
+y offset -40), so the picture was smaller and shifted. The 2D picture is also a 0.42-alpha green-tinted overlay with scanlines;
+the 3D bay is drawn untinted, so its colours are the **post-tint** values measured on the 2D screenshot (nothing is tinted twice).
+
+Fix: wall/floor are unshaded; base colour per picture row from `data/bay/bay_region_colours.json` (`rows_l`/`rows_r`: mean of the
+2D screenshot at screen x 8-50 and 575-600, 148 rows), darker in the middle, with soft diagonal chevron stripes added there
+(centre x 86, slope 0.4, period 27 rows; floor stripes 2.6x stronger, floor lines from row 121). The picture node (`Backdrop`)
+is scaled/offset onto the 2D picture's screen area (`BayView3D.set_backdrop_from_screen`, called by `plug_report.gd`).
+Gantry = a 40 % alpha near-black silhouette 5.6 m behind, columns moved in to x 17/139 (no frame). Rails: one thin dark bar
++ posts every 7.4 logical px hanging 5.7 px (measured 26 px on a 1280x720 screen), bars at logical rows 73 / 110.5 (screen
+y 265 / 397). Tool carts are 35 % alpha. Lights 0.9 -> 0.55 (key), 0.25 -> 0.12 (fill).
+
+Region means (1280x720 screenshot of `plug_report.tscn --plug-dev --plug-seed=7 --plug-tick=60 --plug-har=0`, 2D = `--bay3d=off`,
+3D = `--bay3d=on`, fighter-free columns x 8-50 / 575-600 / 440-600; delta = 3D after - 2D, per channel R/G/B):
+
+| region | original | ours before | ours after | delta |
+|---|---|---|---|---|
+| wall_top | #030e0a | #2c3227 | #020e0a | -1 / +0 / +0 |
+| wall_mid | #04140e | #2b3428 | #04130e | +0 / -1 / +0 |
+| rail_up_band | #0c1511 | #2e2f27 | #0d1612 | +1 / +1 / +1 |
+| between_rails | #05160f | #252d23 | #05160f | +0 / +0 / +0 |
+| rail_low_band | #08140f | #1c221a | #0b1410 | +3 / +0 / +1 |
+| wall_low | #06130e | #131710 | #06130e | +0 / +0 / +0 |
+| floor_left | #051a11 | #0c3d22 | #051a11 | +0 / +0 / +0 |
+| wall_top_r | #051409 | #19221b | #041309 | -1 / -1 / +0 |
+| wall_mid_r | #041409 | #16241c | #041409 | +0 / +0 / +0 |
+| rail_up_r | #020e0a | #454827 | #010e0a | -1 / +0 / +0 |
+| between_r | #04140a | #222a1a | #04140a | +0 / +0 / +0 |
+| rail_low_r | #03110a | #13251c | #02110a | -1 / +0 / +0 |
+| floor_right | #05190b | #082c1a | #061b0c | +1 / +2 / +1 |
+
+13 of 13 regions within 6/255 on Jaguar (the fit run) and on Nova (independent check, worst 5.1 = `wall_mid_r` G). Per-row
+luminance, wall columns x 8-50, rows y 10-440: mean |diff| 3.4/255 (target < 8). "Before" = the first 3D bay (commit 836d666),
+same frame; the "before" column was measured with the first, wider right-hand column boxes (x 480-600, partly over the robot's arm), so only the left-hand rows are strictly comparable. The row tables were fitted on Jaguar's screenshot, so the per-row match is by construction; Nova validates it.
+Known differences: the centre of the picture has softer, blotchier stripes than the original's crisp chevrons (the middle is
+mostly behind the robot; only the edge columns are graded); the 8 px margin of the HD layout above/left of the 3D frame is not
+covered by the 3D picture; there is no CRT scanline texture on the 3D picture (the table already contains the scanlines' mean).
+Review image: `~/.hermes/cache/scratch/review/bay_3d_v2.png` (original | before | after; Jaguar, Nova).
+
+Dev: `data/bay/bay_region_colours.json` is a measured table (numbers only, no pixels). Test: `tests/unit/test_bay_3d.gd`.
+
+### First-pass measured colours (superseded by v2 above; post-tint, as the game shows the 2D bay; mean over the region, 1280x720 screenshot, x 20-60)
 
 | region | mean | used as |
 |---|---|---|

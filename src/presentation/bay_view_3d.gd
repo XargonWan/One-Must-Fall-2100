@@ -78,3 +78,12 @@ func _init() -> void:
 ## (head top..feet of the sprite; the same rect the 2D screen scales the stage picture to).
 func host_robot(stage: HarStage3D, body: Rect2, x_comp: float = 1.0) -> void:
 	stage.release_to(robot_root, body, PX, LOGICAL, x_comp)
+
+
+## Lands the bay picture on the screen area the 2D bay picture covers (HoloLayout cover map) although the 3D frame is
+## drawn with the layout's uniform map: `frame` = screen rect of the whole 320x200 logical frame, `cover` = screen rect of the BK room.
+func set_backdrop_from_screen(frame: Rect2, cover: Rect2) -> void:
+	if bay == null or not bay.has_method("set_backdrop_map"):
+		return
+	var u: float = frame.size.x / LOGICAL.x
+	bay.call("set_backdrop_map", (cover.position - frame.position) / u, cover.size.x / LOGICAL.x / u)

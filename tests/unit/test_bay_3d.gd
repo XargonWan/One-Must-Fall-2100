@@ -86,3 +86,51 @@ func _plug(name: String) -> Variant:
 	var ex: Expression = Expression.new()
 	ex.parse(m.get_string(1))
 	return ex.execute()
+
+
+func test_region_colours_match_the_committed_table() -> void:
+	# data/bay/bay_region_colours.json: hex means of the 2D original bay per region (numbers only) and the measured 3D bay
+	# (docs/design/BAY_3D.md). (a) every recorded 3D delta is below 6/255 per channel, (b) the committed row tables the scene
+	# reads are complete and the generated backdrop picture is dark like the original (no re-render needed).
+	var f: FileAccess = FileAccess.open("res://data/bay/bay_region_colours.json", FileAccess.READ)
+	assert_eq(f != null, true, "bay region colour table exists")
+	if f == null:
+		return
+	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	var limit: float = float(d["limit"]) / 255.0
+	var regions: Dictionary = d["regions"]
+	assert_eq(regions.size(), 13, "all 13 regions present")
+	for name: String in regions:
+		var r: Dictionary = regions[name]
+		for v: float in r["delta"]:
+			assert_eq(absf(v) < 6.0, true, "%s recorded delta %s" % [name, r["delta"]])
+		var a: Color = Color(r["hex2d"])
+		var b: Color = Color(r["hex3d"])
+		assert_eq(maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b))) < limit + 0.002, true, "%s hex2d vs hex3d" % name)
+	assert_eq((d["rows_l"] as Array).size(), 148, "left row table")
+	assert_eq((d["rows_r"] as Array).size(), 148, "right row table")
+	var S: Script = load("res://scenes/bay/bay_3d.gd")
+	var img: Image = S.backdrop_image(S.load_table())
+	var lum: float = 0.0
+	var peak: float = 0.0
+	for y: int in range(0, img.get_height(), 4):
+		for x: int in range(0, img.get_width(), 4):
+			var c: Color = img.get_pixel(x, y)
+			lum += c.get_luminance()
+			peak = maxf(peak, maxf(c.r, maxf(c.g, c.b)))
+	lum /= float((img.get_height() / 4) * (img.get_width() / 4))
+	assert_eq(lum < 0.12, true, "backdrop is dark (mean luminance %f)" % lum)
+	assert_eq(peak < 0.35, true, "no bright stripe (peak %f)" % peak)
+
+
+func test_no_big_frame_and_thin_rails() -> void:
+	var bay: Node3D = (load(BayView3D.SCENE) as PackedScene).instantiate() as Node3D
+	(bay as Object).call("build")
+	for m: MeshInstance3D in bay.geometry():
+		if m.name.begins_with("Gantry"):
+			assert_eq(m.position.z < -5.0, true, "gantry far behind the robot: " + m.name)
+			assert_eq((m.material_override as StandardMaterial3D).albedo_color.get_luminance() < 0.03, true, "gantry is a faint dark silhouette")
+		if m.name == "Rail0_Top" or m.name == "Rail1_Top":
+			assert_eq((m.mesh as BoxMesh).size.y <= 0.05, true, "thin rail bar")
+			assert_eq((m.material_override as StandardMaterial3D).albedo_color.get_luminance() < 0.25, true, "dark rail")
+	bay.free()

@@ -391,7 +391,9 @@ func _draw_hd() -> void:
 	if _bay != null: # 3D bay + robot, one viewport, full colour (the holo tint is for the flat 2D picture)
 		var f: Rect2 = L.r(Rect2(0, 0, 100, 100)) # L.r(0,0,320,200) is the full-bleed rect: use the uniform logical->screen map
 		var u: float = f.size.x / 100.0
-		draw_texture_rect(_bay.get_texture(), Rect2(f.position, Vector2(320.0, 200.0) * u), false)
+		var frame: Rect2 = Rect2(f.position, Vector2(320.0, 200.0) * u)
+		_bay.set_backdrop_from_screen(frame, L.cover())
+		draw_texture_rect(_bay.get_texture(), frame, false)
 	var fs: Dictionary = TournamentRun.fight
 	var pt: int = int(fs.get("plug_text", 2))
 	var happy: bool = pt == TournamentRun.PLUG_ENHANCEMENT or (pt >= TournamentRun.PLUG_WIN_BIG and pt < TournamentRun.PLUG_WIN_BIG + 3)
