@@ -144,3 +144,10 @@ re-staggered; 16 thin T-channel groove strips sunk in the creases. Hand-region I
 connectivity: 0 floating / 0 rest gaps / 0 posed bad; unit suite 399 tests, 0 failures. Honest verdict: in a zoomed shaded
 render the tubes already read as separate tubes before (own rounded tips); after, the tips are more staggered and the
 grooves show as blue (T) strips in the gaps, but at 1x game scale the difference is small. Not tested in-game at 1x.
+
+### Grooves removed (follow-up)
+The T-channel groove strips showed as blue slabs between the tubes. A dark BORE-channel, thinner (0.25 px), shorter variant
+sat fully inside the creases but was invisible in the shaded 3/4 render, so it was no better than cff2929 and the grooves are
+removed; the staggered tips stay. Sheet before(7883a7c) | after: `~/.hermes/cache/scratch/review/pyros_hands4_shaded.png`:
+after = clean red tubes with staggered pointed tips, no blue. har_chan_metric mean mismatch 28.8% -> 27.1% (mean IoU .863);
+connectivity 0 floating / 0 rest gaps / 0 posed bad; unit suite 400 tests, 0 failures.

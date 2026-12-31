@@ -286,22 +286,6 @@ for _k in range(8):
     add(f"blade{_k + 1}", "forearm", finger(_cz, _cx, F_SPLAY * math.cos(_a), F_SPLAY * math.sin(_a), _TIPS[_k]), both=True)
 
 
-# Grooves (channel T): thin dark strips sunk in the V creases between neighbouring tubes (silhouette stays solid).
-def groove(a, r0, r1, y0, y1, w=0.3):
-    c, s_ = math.cos(a), math.sin(a)
-    V = []
-    for t in (y0, y1):
-        for rr, o in ((r0, -w / 2), (r0, w / 2), (r1, w / 2), (r1, -w / 2)):
-            V.append(_coords_y("y", t, Z_ARM + rr * c - o * s_, X_ARM + rr * s_ + o * c))
-    F = [[0, 1, 2, 3], [7, 6, 5, 4], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]]
-    return _orient(V, F, [T] * 6)
-
-
-for _k in range(8):
-    _a = 2 * math.pi * _k / 8 + math.pi / 8 + math.pi / 8
-    add(f"groove{_k}", "forearm", groove(_a, 2.2, 4.3, -49.5, -70.0), both=True)
-    add(f"groove_c{_k}", "forearm", groove(2 * math.pi * _k / 8 + math.pi / 8, 2.2, 2.9, -49.5, -70.0), both=True)
-
 
 # ---------------------------------------------------------------- eyes: real 3D slit eyes (glowing, G channel).
 # Two slanted lens-shaped domes following the head surface, along the sprite's slit (inner low at the nose line,

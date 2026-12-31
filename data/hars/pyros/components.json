@@ -114,8 +114,7 @@
    ],
    "faces_per_channel": {
     "secondary": 502,
-    "primary": 732,
-    "tertiary": 96
+    "primary": 732
    },
    "material": "pyros_arm_r_paint",
    "stats": {}
@@ -138,8 +137,7 @@
    ],
    "faces_per_channel": {
     "secondary": 502,
-    "primary": 732,
-    "tertiary": 96
+    "primary": 732
    },
    "material": "pyros_arm_l_paint",
    "stats": {}
@@ -435,246 +433,54 @@
    "faces": 60
   },
   "33": {
-   "name": "groove0_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "34": {
-   "name": "groove0_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "35": {
-   "name": "groove_c0_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "36": {
-   "name": "groove_c0_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "37": {
-   "name": "groove1_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "38": {
-   "name": "groove1_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "39": {
-   "name": "groove_c1_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "40": {
-   "name": "groove_c1_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "41": {
-   "name": "groove2_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "42": {
-   "name": "groove2_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "43": {
-   "name": "groove_c2_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "44": {
-   "name": "groove_c2_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "45": {
-   "name": "groove3_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "46": {
-   "name": "groove3_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "47": {
-   "name": "groove_c3_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "48": {
-   "name": "groove_c3_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "49": {
-   "name": "groove4_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "50": {
-   "name": "groove4_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "51": {
-   "name": "groove_c4_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "52": {
-   "name": "groove_c4_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "53": {
-   "name": "groove5_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "54": {
-   "name": "groove5_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "55": {
-   "name": "groove_c5_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "56": {
-   "name": "groove_c5_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "57": {
-   "name": "groove6_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "58": {
-   "name": "groove6_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "59": {
-   "name": "groove_c6_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "60": {
-   "name": "groove_c6_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "61": {
-   "name": "groove7_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "62": {
-   "name": "groove7_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "63": {
-   "name": "groove_c7_r",
-   "bone": "forearm_r",
-   "component": "arm_r",
-   "faces": 6
-  },
-  "64": {
-   "name": "groove_c7_l",
-   "bone": "forearm_l",
-   "component": "arm_l",
-   "faces": 6
-  },
-  "65": {
    "name": "eye_r",
    "bone": "head",
    "component": "head",
    "faces": 66
   },
-  "66": {
+  "34": {
    "name": "eye_l",
    "bone": "head",
    "component": "head",
    "faces": 66
   },
-  "67": {
+  "35": {
    "name": "conn_nozzle_lower_rod_r",
    "bone": "x_pyros_lowerhand_r",
    "component": "equipment_lowerarm_r",
    "faces": 38
   },
-  "68": {
+  "36": {
    "name": "conn_nozzle_lower_rod_l",
    "bone": "x_pyros_lowerhand_l",
    "component": "equipment_lowerarm_l",
    "faces": 38
   },
-  "69": {
+  "37": {
    "name": "conn_waist_lower_rod_r",
    "bone": "x_pyros_lowerarm_r",
    "component": "equipment_lowerarm_r",
    "faces": 38
   },
-  "70": {
+  "38": {
    "name": "conn_waist_lower_rod_l",
    "bone": "x_pyros_lowerarm_l",
    "component": "equipment_lowerarm_l",
    "faces": 38
   },
-  "71": {
+  "39": {
    "name": "conn_head_chest",
    "bone": "chest",
    "component": "torso",
    "faces": 38
   },
-  "72": {
+  "40": {
    "name": "conn_robe_waist",
    "bone": "spine",
    "component": "torso",
    "faces": 38
   },
-  "73": {
+  "41": {
    "name": "conn_waist_chest",
    "bone": "chest",
    "component": "torso",
