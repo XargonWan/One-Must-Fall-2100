@@ -164,8 +164,10 @@ def hood_ring(front, back, width, brow, nape):
     for i in range(32):
         angle = math.tau * i / 32
         t = (1 + math.cos(angle)) / 2
+        # Keep the brow level over the mask; let the sweep steepen behind the temple.
+        rise = max(0, nape - 4) * (0.75 - 0.60 * t) * math.sin(angle)**2
         ring.append((back + (front - back) * t, width * math.sin(angle),
-                     FT(nape + (brow - nape) * t - max(0, nape - 5) * 0.29 * math.sin(angle)**2)))
+                     FT(nape + (brow - nape) * t - rise)))
     return ring
 
 
