@@ -7,6 +7,7 @@ class_name HarStage3D
 extends SubViewport
 
 const IDLE_ANIM: int = 11
+const REPAIR_VIEW_SIZE: Vector2i = Vector2i(1280, 720) # repair-bay frame: 2x the turntable width, same height
 const REPAIR_FIN_UP_DEG: float = 62.0 # Nova: fin blades fanned up behind the head in the repair bay
 const REPAIR_FOREARM_OUT_DEG: float = 9.0 # Nova: gauntlets flare outward at the bottom in the repair bay
 const FRAME_TIME: float = 0.12
@@ -436,6 +437,9 @@ const REPAIR_PART_ADJ: Dictionary = {
 ## fore_down: the forearm hangs straight down from the elbow (sprite arms bent like Nova's), not a straight rod.
 func set_repair_pose(arm_deg: float, fore_down: bool = false, fore_out_deg: float = NAN, blade_deg: float = NAN, adj: Dictionary = {}, wing_deg: float = NAN, arm_len: float = 1.0) -> void:
 	repair = true
+	# the T-pose arms reach past the 640 px turntable frame: a wider frame (same height = same scale, ortho size is
+	# vertical) so no arm tip / hand is ever clipped by the viewport edge
+	size = REPAIR_VIEW_SIZE
 	if adj.is_empty():
 		adj = REPAIR_PART_ADJ.get(har_id, {})
 	adj = adj.duplicate(true)

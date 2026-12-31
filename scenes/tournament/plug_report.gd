@@ -67,7 +67,11 @@ func _ready() -> void:
 	if "--plug-dev" in OS.get_cmdline_user_args() and not TournamentRun.active:
 		var t: Array = TournamentRun.list_tournaments()
 		if not t.is_empty():
-			TournamentRun.start_tournament(TournamentRun.new_pilot("DEV PILOT", 0, 0), t[0])
+			var dev_pilot: Dictionary = TournamentRun.new_pilot("DEV PILOT", 0, 0)
+			for ha: String in OS.get_cmdline_user_args():
+				if ha.begins_with("--plug-har="): # dev: render the bay for this HAR id
+					dev_pilot.har_id = ha.trim_prefix("--plug-har=").to_int()
+			TournamentRun.start_tournament(dev_pilot, t[0])
 			TournamentRun.fight = {"winner": 0, "winnings": 120, "bonuses": 15, "repair_cost": 40, "profit": 95, "plug_text": TournamentRun.PLUG_WIN_BIG}
 			for a: String in OS.get_cmdline_user_args():
 				if a.begins_with("--plug-text="):
@@ -384,7 +388,7 @@ func _draw_hd() -> void:
 		var hr: Rect2 = _repair_body(har)
 		var sr: Rect2 = L.r(hr)
 		var h: float = sr.size.y
-		var w: float = h * 640.0 / 720.0
+		var w: float = h * float(_stage.size.x) / float(_stage.size.y)
 		draw_texture_rect(_stage.get_texture(), Rect2(sr.get_center().x - w * 0.5, sr.position.y, w, h), false)
 	_draw_crew(L.r, 0)
 	_draw_crew(L.r, 1)
