@@ -50,7 +50,7 @@
    "faces_per_channel": {
     "tertiary": 270,
     "fixed": 170,
-    "secondary": 100
+    "primary": 100
    },
    "material": "shadow_head_paint",
    "stats": {}
@@ -69,9 +69,8 @@
    ],
    "faces_per_channel": {
     "tertiary": 162,
-    "fixed": 1288,
-    "primary": 158,
-    "secondary": 62
+    "secondary": 1262,
+    "primary": 158
    },
    "material": "shadow_torso_paint",
    "stats": {}
@@ -89,7 +88,7 @@
    ],
    "faces_per_channel": {
     "tertiary": 70,
-    "fixed": 120
+    "secondary": 120
    },
    "material": "shadow_pelvis_paint",
    "stats": {}
@@ -487,13 +486,13 @@
    "name": "sho_stud_r",
    "bone": "chest",
    "component": "torso",
-   "faces": 74
+   "faces": 30
   },
   "46": {
    "name": "sho_stud_l",
    "bone": "chest",
    "component": "torso",
-   "faces": 74
+   "faces": 30
   },
   "47": {
    "name": "crescent",

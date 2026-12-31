@@ -329,3 +329,14 @@ instead of a dome, matching the 3-4 px wide, 1-2 px tall slanted slits of `vs_fr
 Kept from the later commits: flank studs (2 columns x 4) and the flat shoulder domes (`dome(h=)`), plus the `STEEL` import.
 Turntable mean IoU 0.752 (5579941 model: 0.746, same camera). Connectivity ok, unit suite 404 tests 0 failures.
 Review sheet: `~/.hermes/cache/scratch/review/shadow_r5.png`.
+
+## Sprite study (owner: the sprites decide) - hood point, regular shoulder studs
+Sheet `~/.hermes/cache/scratch/review/shadow_sprite_study.png` (+ `shadow_sprite_heads.png`, 16x heads), turntable c00/c03/c05/c08/c10/c13/c15.
+- Hood: front (c00) is a smooth egg whose lower edge narrows to a dark point over the neck (about 2-3 rows below the temples); side/3-4 views show an open
+  hood with a dark recess. `hood_ring` now drops the lip linearly (V flanks, not a U) to a tip of 3.8 rows at front centre (`_HOOD` 6th column).
+- Eyes: 3-4 px wide, 1 row, flat slits, channel P (red in the sprite, e.g. f03 rows 11-13), visible only in side/3-4 views. Eye is now a thinner almond on P (not S).
+- Shoulders: no large disc/dot; the shoulder tips carry ordinary cream studs about 2-3 px wide (same as the chest studs), plus the spikes. `sho_stud` is a r=1.8 dome, one per side.
+- Torso sides: small cream studs, about 2 px, in a ragged column of 4-6 per flank (as ours: 2 columns x 4).
+- Studs and belt are both S (cream) in the sprite, so `dome()` default is now S (renders in the belt's paint channel). Channel mismatch rose 23.0 -> 25.1 %
+  because stud positions are not pixel-exact; turntable IoU 0.840/0.840/0.855/0.823 -> 0.841/0.837/0.856/0.821.
+Connectivity shadow: 0 floating, 0 rest gaps, 0 bad states (worst 0.18). Unit suite 404 tests 0 failures. Review: `shadow_r6.png`.

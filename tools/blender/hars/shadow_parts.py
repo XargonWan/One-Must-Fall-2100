@@ -123,7 +123,7 @@ def cone(base, tip, r, n=10, ch=S, sink=0.6):
     return tube(base - d * sink, tip, [(0, r), (0.12, r), (0.55, 0.52 * r), (0.9, 0.16 * r), (1.0, 0.04 * r)], n, ch)
 
 
-def dome(c, nrm, r, ch=STEEL, n=7, h=1.0):
+def dome(c, nrm, r, ch=S, n=7, h=1.0):
     """Protruding round bolt head: a squashed half-sphere on the surface point c, normal nrm."""
     c, nrm = np.asarray(c, float), np.asarray(nrm, float) / np.linalg.norm(nrm)
     prof = [(0, r * 0.95), (0.35, r), (0.62, r * 0.86), (0.84, r * 0.55), (1.0, r * 0.12)]
@@ -166,7 +166,8 @@ def hood_ring(front, back, width, brow, nape, tip=0.0):
         t = (1 + math.cos(angle)) / 2
         # Keep the brow level over the mask; let the sweep steepen behind the temple.
         rise = max(0, nape - 4) * (0.75 - 0.60 * t) * math.sin(angle)**2
-        point = tip * max(0.0, math.cos(angle)) ** 14  # lower edge drops to a V over the chest
+        # lower edge drops to a single pointed V at the front centre (linear flanks, not a U)
+        point = tip * max(0.0, 1 - abs(math.remainder(angle, math.tau)) / 0.75)
         ring.append((back + (front - back) * t, width * math.sin(angle),
                      FT(nape + (brow - nape) * t - rise + point)))
     return ring
@@ -176,13 +177,13 @@ _HOOD = [  # front x, rear x, half-width, front row, rear row
     (0.4, -1.0, 0.7, 0.15, 0.15),
     (2.4, -3.0, 2.9, 0.55, 0.55),
     (4.4, -5.0, 4.8, 1.45, 1.6),
-    (5.9, -6.3, 5.9, 2.9, 3.5),
-    (6.9, -7.3, 6.5, 4.8, 7.4),
-    (7.25, -7.4, 6.45, 5.55, 11.0),
-    (7.55, -7.1, 6.2, 5.95, 15.6),
-    (7.4, -6.8, 6.05, 6.1, 16.0),
-    (6.7, -6.0, 5.45, 5.9, 15.4),
-    (6.1, -6.3, 5.65, 5.0, 9.0),
+    (5.9, -6.3, 5.9, 2.9, 3.5, 1.2),
+    (6.9, -7.3, 6.5, 4.8, 7.4, 2.6),
+    (7.25, -7.4, 6.45, 5.55, 11.0, 3.8),
+    (7.55, -7.1, 6.2, 5.95, 15.6, 3.8),
+    (7.4, -6.8, 6.05, 6.1, 16.0, 3.0),
+    (6.7, -6.0, 5.45, 5.9, 15.4, 2.0),
+    (6.1, -6.3, 5.65, 5.0, 9.0, 1.0),
     (4.6, -4.9, 4.6, 2.9, 3.8),
     (1.0, -1.6, 1.4, 1.45, 1.45),
 ]
@@ -217,7 +218,7 @@ def almond(c, nrm, a, b, slant_deg, ch=S, n=16, depth=0.9, sink=0.8):
     return solid(rings, ch)
 
 
-add("eye", "head", almond((4.6, -2.7, FT(8.0)), (1, -0.65, -0.1), 2.3, 0.85, 22), both=True)
+add("eye", "head", almond((4.6, -2.7, FT(8.0)), (1, -0.65, -0.1), 2.0, 0.6, 12, ch=P), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
@@ -279,7 +280,7 @@ for _k, _r in enumerate((20.5, 25.5, 30.5, 35.5)):  # regular rows, two columns 
         add(f"studs{_k}{_c}", "chest", dome((_cx + _dx, -_hw - 0.2, FR(_r)), (0.15, -1, 0), 1.45), both=True)
 # shoulder spikes: short red cones on the top outer corners (rows 9-11 cols 44-50)
 # v3: the sprite bolt is 5-6 px wide and 3 rows tall above the shoulder line (rows 9-11 cols 45-50): bigger dome
-add("sho_stud", "chest", dome((0.3, YC(47.5), FT(12.1)), (0, -0.2, 1), 5.0, n=18, h=0.4), both=True)
+add("sho_stud", "chest", dome((0.3, YC(47.5) - 1.0, FT(12.1)), (0, -0.5, 1), 1.8), both=True)  # regular stud, not a disc
 # gold crescent / V emblem low on the belly (rows 29-38 cols 59-75), horns up, red stud in the notch
 _V = [(YC(60.0), 29.0), (YC(61.5), 29.0), (YC(63.0), 33.0), (YC(64.5), 35.3), (YC(68.5), 35.3), (YC(70.0), 33.0),
       (YC(71.5), 29.0), (YC(73.0), 29.0), (YC(74.2), 34.0), (YC(72.5), 38.2), (YC(60.5), 38.2), (YC(58.8), 34.0)]
