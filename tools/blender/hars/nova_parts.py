@@ -263,9 +263,9 @@ def fb(secs, ch, c=1.5):
 
 
 # forearm = bevelled BOX (not a tube), shorter than the old tube, then a wider gold gauntlet band; dark rib grooves
-add("forearm", "forearm", fb([(-36.2, 0.80, 0.80), (-37.4, 1.0, 1.0), (-58.0, 1.0, 1.0), (-58.6, 1.0, 1.0)], T),
+add("forearm", "forearm", fb([(-36.2, 0.80, 0.80), (-37.4, 1.0, 1.0), (-57.0, 1.0, 1.0), (-57.6, 1.0, 1.0)], T),
     both=True)
-add("wrist", "forearm", fb([(-57.6, 1.0, 1.0), (-58.2, 1.12, 1.12), (-60.4, 1.12, 1.12), (-61.2, 0.9, 0.9)], T),
+add("wrist", "forearm", fb([(-56.6, 1.0, 1.0), (-57.2, 1.1, 1.1), (-58.4, 1.1, 1.1), (-59.0, 0.9, 0.9)], T),
     both=True)
 # gauntlet ribs (sprite repair/idle: dark grille at the lower forearm): stepped-profile rings (real ridges + grooves)
 _rb = []
@@ -273,8 +273,15 @@ for _i in range(6):
     _y = -43.0 - _i * 1.7
     _rb += [(_y, 0.97, 0.97), (_y - 0.06, 1.07, 1.07), (_y - 0.85, 1.07, 1.07), (_y - 0.91, 0.97, 0.97)]
 add("fa_ribs", "forearm", fb(_rb, T, c=1.3), both=True)
-add("fist", "hand", yl([(-59.0, 3.4, 2.2), (-60.6, 3.6, 2.4), (-61.6, 4.2, 2.6), (-66.6, 4.0, 2.4), (-67.6, 3.4, 2.0)], P, FR(17.5),
-                       n=12, p=3.6), both=True)
+# hand (sprite view 0: P block 8 px long x 8 tall, knuckle row stepped 2 px past the heel, thumb bump on top): round
+# forms = palm/heel drum + a knuckle drum raised 1 px and reaching 2 px further + a thumb capsule on the underside front
+_HZ = FR(17.5)
+add("fist", "hand", yl([(-57.4, 3.0, 2.6), (-58.4, 3.5, 3.0), (-60.6, 3.6, 3.1), (-63.6, 3.4, 2.9), (-65.0, 2.6, 2.3)],
+                       P, _HZ - 0.5, n=14, p=2.4), both=True)
+add("fist_knuckle", "hand", yl([(-60.4, 2.2, 2.2), (-61.8, 2.8, 2.7), (-65.0, 2.9, 2.7), (-66.6, 2.2, 2.0)],
+                               P, _HZ + 1.0, x=0.9, n=14, p=2.4), both=True)
+add("thumb", "hand", yl([(-61.0, 1.0, 1.0), (-62.0, 1.4, 1.4), (-64.6, 1.4, 1.4), (-65.6, 0.9, 0.9)],
+                        P, _HZ - 2.2, x=2.4, n=10, p=2.0), both=True)
 
 # ---------------------------------------------------------------- legs (y -6.3, x 1.2): red thigh rows 43-57 (r 4),
 # gold knee pad rows 58-63 (front), blue shin rows 60-71 (r 4), red ankle cuff rows 72-80 flaring, blue boot

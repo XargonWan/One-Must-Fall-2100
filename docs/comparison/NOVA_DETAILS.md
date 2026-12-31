@@ -537,3 +537,9 @@ ours x 0.7, |y| 45.8, z 57.5 (rms 1.3 px): our tip is ~3 units too far out and ~
 Tip rows front/back: sprite 4.5/5.5, ours 3.5/2.5; leftmost col per row (view 0, rows 8-11) sprite 115/118/121/123 vs ours 119/122/126/130.
 A hill-climb of the 5-vertex outline on P IoU (fan zone) reached only 0.35 mean with a self-intersecting polygon: not applied.
 No geometry or poses changed (fin bones have poses in poses.json, so any rest change needs the closed-form compensation first).
+
+## Hands redrawn (step 1 of hands / hips / head)
+
+Sprite reading (turntable view 0, 8x): the hand is a P block ~8 px long x 8 tall against a 10 px forearm; the knuckle row is stepped (rows 17-19 reach 2 px further than the heel rows 20-23), a small bump on top (thumb/knuckle), no separate fingers. The T/P boundary sits ~3 px nearer the elbow than in the model, and the tip 1 px nearer. The repair bay (VS anim 5) shows a different pose: a small red open C-claw with a hole (hanging below the forearm); NOT modelled (the model keeps one solid hand), open item.
+Change (`nova_parts.py`, same bones/pivots/channels): `wrist` ring shortened/slimmer (ends -59.0 instead of -61.2), forearm box ends -57.6, `fist` = round heel drum (p 2.4, 14 sides, -57.4..-65.0), new parts `fist_knuckle` (drum raised 1 px, reaches -66.6) and `thumb` (capsule on the underside front), all P on bone `hand_*`.
+Measured (`tools/comparison/nova_hand_measure.py`, hand-region IoU before -> after): view 0 .632 -> .820, view 3 .684 -> .717, view 5 .937 -> .937, view 10 .617 -> .691. Turntable IoU (har_chan_metric) .798/.778/.789/.803 -> .809/.784/.788/.809; channel mismatch mean 20.0 -> 19.2%. Connectivity nova: 0 floating, 0 rest gaps, 0 posed bad. Unit tests 379, 0 failures. Review image: sprite | before | after 8x crops (+ bay hands).
