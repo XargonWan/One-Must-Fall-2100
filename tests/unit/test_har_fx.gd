@@ -40,6 +40,11 @@ func test_katana_victim_blasts_after_pyros_and_shadow_finishers() -> void:
 	_check_footer_blasts(1, 5, [56, 56, 56, 56, 56, 56, 55])
 
 
+func test_gargoyle_victim_blasts_after_pyros_and_shadow_finishers() -> void:
+	_check_footer_blasts(3, 8, [57])
+	_check_footer_blasts(1, 8, [56, 56, 56, 56, 56, 56, 55])
+
+
 func test_electra_storm_as_attacker_and_victim() -> void:
 	_check_footer_blasts(4, 4, [56, 55, 55, 55])
 	_check_footer_blasts(3, 4, [57])
