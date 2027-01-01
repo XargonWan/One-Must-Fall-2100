@@ -189,7 +189,7 @@ _HOOD = [  # front x, rear x, half-width, front row, rear row
 ]
 add("head", "head", solid([hood_ring(*row) for row in _HOOD],
                           band_ch=[T] * 8 + [BORE] * 3))
-# The tapered mask sits behind the projecting lip; lenses are rooted in its cheeks.
+# The tapered mask sits behind the projecting lip, clear of the lenses suspended from the brim.
 add("mask", "head", solid([sel_ring(0, 0, FT(row), front, back, width, 24, 2.4)
                            for row, front, back, width in [(3, 3, 3, 3), (6, 5.3, 4, 4.45),
                                                            (8.5, 5, 4, 4), (11.8, 2.7, 3, 2.85)]], BORE))
@@ -213,12 +213,15 @@ def almond(c, nrm, a, b, slant_deg, ch=S, n=16, depth=0.9, sink=0.8):
             y = b * k * math.sin(q) * (1 - 0.6 * abs(math.cos(q)))
             xr = x * math.cos(sl) - y * math.sin(sl)
             yr = x * math.sin(sl) + y * math.cos(sl)
-            ring.append(ctr + xr * u + yr * v)
+            point = ctr + xr * u + yr * v
+            # Carry the upper arc into the underside of the cowl, leaving both tips on axis.
+            point[2] += max(0.0, math.sin(q)) * (1.0 + 0.55 * math.cos(q)) * k
+            ring.append(point)
         rings.append(ring)
     return solid(rings, ch)
 
 
-add("eye", "head", almond((4.25, -2.85, FT(8.45)), (1, -1.22, -0.24), 2.0, 0.82, 12, ch=P), both=True)
+add("eye", "head", almond((5.18, -3.25, FT(7.5)), (1, -1.22, -0.24), 2.25, 1.08, 12, ch=P, depth=1.08), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
