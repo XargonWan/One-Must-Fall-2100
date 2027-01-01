@@ -4,8 +4,8 @@ Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image ri
 Front view f00 at frame (85, 8), side view f05 at frame (145, 6) (side row s = front row s - 2), turntable axis
 column 155.61 (electra_hull.npz).
 Electra is sharp and flat-faceted: a cream V crown with a red nose wedge, a blue inverted-triangle chest with
-up-swept shoulder fins over separate cream thigh plates, overlapping cream arm crystals ending
-in red lightning-bolt forearms, and red spike legs with outer fins and splayed pointed feet.
+up-swept shoulder fins over separate cream thigh plates, cream upper arms ending
+in red forearms, and red spike legs and splayed pointed feet.
 Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
 """
 import math
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import F, P, S, T, adder, _orient  # noqa: E402,F401
+from sculpt_clean import P, S, T, adder, _orient  # noqa: E402,F401
 
 AX = 155.61
 COS = math.cos(math.radians(15))
@@ -104,43 +104,40 @@ def shard(name, bone, paint, start, end, width, depth, peak=.45, both=True, norm
     add(name, bone, _orient(verts, faces, [paint] * len(faces)), both=both)
 
 
-# Forked crown and short projecting beak, with the occipital diamond behind it.
-shard('crown', 'head', S, (-2, -12, Z_TOP), (0, 2, FT(16)), 5, 3.2, .53)
-shard('face', 'head', P, (1, 0, FT(8)), (2, 0, FT(15)), 7, 4, .58, False)
-shard('nape', 'head', P, (-2, 0, FT(8)), (-2, 0, FT(18)), 7, 2.5, .47, False)
-
-# Three overlapping blue leaves. The outer pair sweep up past the shoulder roots;
-# their lower edges cross the keel, not a second contrasting breastplate.
-shard('keel', 'chest', T, (0, 0, FT(12)), (-1, 0, FT(47)), 10, 5, .25, False)
-shard('mantle', 'chest', T, (-1, -22, FT(11)), (-1, 0, FT(42)), 8, 4.7, .36)
-shard('flank', 'chest', S, (-2, -17, FT(17)), (-2, 0, FT(50)), 6, 3.6, .35)
-shard('waist', 'spine', S, (-2, 0, FT(30)), (0, 0, FT(54)), 6, 4, .55, False)
-shard('hip', 'pelvis', S, (-1, 0, FT(40)), (0, 0, FT(55)), 10, 4, .42, False)
-# The discharge stance carries the thigh forward and out from its rest pivot.
-shard('haunch', 'pelvis', S, (0, 0, FT(43)), (3, -11, FT(54)), 4, 4, .53)
-shard('inset', 'chest', F, (4.4, 0, FT(19)), (4.4, 0, FT(22)), 1, .6, both=False)
-
-# Alternating rake along the arm and the two lobes of the lightning blade.
-def arm(name, bone, paint, root, tip, width, depth, peak):
-    def point(pair):
-        return X_ARM, -pair[0], Z_SHO + pair[1]
-    shard(name, bone, paint, point(root), point(tip), width, depth, peak)
+# Numbers refer to the owner's marked discharge frame (28:10).
+# 1–2: the foot is the lower edge of the shin, cut into three points.
+# The opposing ridges meet the same perimeter; no toe or ankle caps.
+def crystal(name, bone, paint, outline, front, back, both=True):
+    n = len(outline)
+    faces = [(i, (i + 1) % n, n) for i in range(n)]
+    faces += [((i + 1) % n, i, n + 1) for i in range(n)]
+    add(name, bone, _orient(outline + [front, back], faces, [paint] * len(faces)), both=both)
 
 
-arm('shoulder', 'shoulder', S, (-1, 1), (26, -1), 5, 3.8, .58)
-arm('bicep', 'upperarm', S, (15, -1), (37, 1), 4, 3, .40)
-arm('fore', 'forearm', S, (28, 1), (46, -1), 3.2, 2.5, .36)
-arm('bolt', 'hand', P, (38, -.4), (58, .6), 4, 3, .45)
-arm('tip', 'hand', P, (50, 1.4), (Y_HAND, -1), 3.1, 2.4, .42)
+crystal('shin', 'shin', P, [
+    (-1, -6, FT(55)), (5, -6, FT(65)), (2, -6, FT(74)),
+    (10, -5, Z_SOLE), (2, -6, FT(75.5)), (1, -9, Z_SOLE),
+    (-2, -6, FT(75.5)), (-8, -5, Z_SOLE), (-2, -6, FT(74)), (-5, -6, FT(68))],
+    (0, -11, FT(72)), (0, -1, FT(72)))
 
-# The cream leaves belong to individual thighs. Each red core overlaps the
-# following shard on the actual hip/knee/ankle axis, even as the legs split.
-shard('plate', 'thigh', S, (3, -6, FT(41)), (4, -4, FT(63)), 5.7, 4.6, .37)
-shard('thigh', 'thigh', P, (0, -6, FT(42)), (0, -5, FT(69)), 6.2, 5.5, .53)
-shard('spur', 'thigh', P, (0, -12, FT(45)), (1, -6, FT(64)), 3.3, 3, .43)
-shard('shin', 'shin', P, (0, -6, FT(56)), (0, -5, FT(79)), 5.2, 5.5, .35)
-for i, (x, y) in enumerate(((8.6, -4.5), (-6.4, -4.5), (1.2, -6))):
-    shard(f'toe{i}', 'foot', P, (0, -Y_LEG, FT(71)), (x, y, FB(79.5)), 2.3, 2, .40, normal=(0, 1, 0))
+# 3–4: each ivory spear projects through the knee and into the torso.
+shard('thigh', 'thigh', S, (-.5, -4, FT(34)), (2, -6, FT(71)), 6.7, 6, .51)
+
+# 5: one blue shield, from both swept points down to the hip pivot.
+crystal('shield', 'chest', T, [
+    (0, -22, FT(11)), (0, -9, FT(16)), (0, 0, FT(12)),
+    (0, 9, FT(16)), (0, 22, FT(11)), (0, 15, FT(32)),
+    (0, 7, FT(46)), (0, 0, FT(54)), (0, -7, FT(46)), (0, -15, FT(32))],
+    (8, 0, FT(29)), (-7, 0, FT(29)), both=False)
+
+# 6–9: continuous silhouettes across the shoulder and wrist pivots.
+shard('arm', 'upperarm', S, (X_ARM, -3, Z_SHO), (X_ARM, -40, Z_SHO), 5.8, 4.7, .39)
+shard('blade', 'forearm', P, (X_ARM, -28, Z_SHO), (X_ARM, -Y_HAND, Z_SHO), 4.5, 4, .38)
+
+# 10–12: small red triangle nested between two independent ivory fins.
+crystal('face', 'head', P, [(2, -7, FT(15)), (2, 0, FT(10)), (2, 7, FT(15))],
+        (5, 0, FT(13)), (-3, 0, FT(13)), both=False)
+shard('fin', 'head', S, (-2, -12, FT(3)), (0, 2, FT(16)), 4.8, 3.2, .60)
 
 FLAT_PARTS = {name.split('_')[0] for name, _, _ in PARTS}
 CARRIER = {}

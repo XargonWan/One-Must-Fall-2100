@@ -18,4 +18,36 @@ HEIGHT_PX = 82.0
 
 def post_build(rig, info, spec):
     spec.setdefault("har", HAR)  # noqa: F821  (build_har.py global)
-    sculpt_hull.hull_build_tpose(rig, info, spec, height_px=HEIGHT_PX, writer=sculpt_clean.writer(HAR))  # noqa: F821
+    sculpt_hull.hull_build_tpose(rig, info, spec, height_px=HEIGHT_PX, writer=_write_crystals)  # noqa: F821
+
+
+def _write_crystals(rig, info, ctx):
+    """Keep the old articulation inside the twelve continuous shells."""
+    import bpy
+    from mathutils import Vector
+
+    sculpt_clean.writer(HAR)(rig, info, ctx)
+    offset, scale = Vector(ctx['off']), float(ctx['s'])
+    for comp, ci in info.items():
+        ci['parts'] = [p['name'] for p in sculpt_clean.PART_TABLE.values() if p['component'] == comp]
+        ob = bpy.data.objects[ci['mesh']]
+        if not ci['parts']:
+            ci['faces_per_channel'] = {}
+            continue
+        for v in ob.data.vertices:
+            group = ob.vertex_groups[v.groups[0].group]
+            bone, _, side = group.name.partition('_')
+            _, y, z = (v.co - offset) / scale
+            target = None
+            if bone == 'upperarm' and abs(y) < 10:
+                target = 'shoulder_' + side
+            elif bone == 'forearm' and abs(y) > 48:
+                target = 'hand_' + side
+            elif bone == 'shin' and v.co.z < rig.data.bones['foot_' + side].head_local.z:
+                target = 'foot_' + side
+            elif bone == 'chest' and z < 5:
+                target = 'pelvis'
+            if target:
+                group.remove([v.index])
+                dest = ob.vertex_groups.get(target) or ob.vertex_groups.new(name=target)
+                dest.add([v.index], 1.0, 'REPLACE')
