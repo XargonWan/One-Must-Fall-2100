@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 4974,
-    "secondary": 1206,
-    "primary": 1759
+    "tertiary": 5230,
+    "secondary": 1222,
+    "primary": 1529
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,8 +118,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1891,
-    "secondary": 234,
+    "tertiary": 1889,
+    "secondary": 236,
     "primary": 599
    },
    "material": "nova_arm_r_paint",
@@ -166,8 +166,8 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1883,
-    "secondary": 244,
+    "tertiary": 1880,
+    "secondary": 247,
     "primary": 597
    },
    "material": "nova_arm_l_paint",
@@ -328,7 +328,7 @@
    "name": "sho_plate",
    "bone": "chest",
    "component": "torso",
-   "faces": 1486
+   "faces": 1528
   },
   "19": {
    "name": "sho_lip",
