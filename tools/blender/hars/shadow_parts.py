@@ -201,7 +201,7 @@ def almond(c, nrm, a, b, slant_deg, ch=S, n=16, depth=0.9, sink=0.8):
     u /= np.linalg.norm(u)
     if u[1] > 0:
         u = -u  # u points to the outer (-y) side
-    v = np.cross(nrm, u)
+    v = np.cross(u, nrm)  # outward u is -Y, so u × normal points up
     sl = math.radians(slant_deg)
     rings = []
     for t, k in [(0, 1.0), (0.4, 0.96), (0.75, 0.7), (1.0, 0.25)]:
@@ -218,7 +218,7 @@ def almond(c, nrm, a, b, slant_deg, ch=S, n=16, depth=0.9, sink=0.8):
     return solid(rings, ch)
 
 
-add("eye", "head", almond((4.6, -2.7, FT(8.0)), (1, -0.65, -0.1), 2.0, 0.6, 12, ch=P), both=True)
+add("eye", "head", almond((4.25, -2.85, FT(8.45)), (1, -1.22, -0.24), 2.0, 0.82, 12, ch=P), both=True)
 add("neck", "neck", tube((0, 0, FT(8)), (0, 0, FB(13)), [(0, 2.6), (1, 2.8)], 10, T))
 
 # ---------------------------------------------------------------- torso: inverted triangle, rounded surface
