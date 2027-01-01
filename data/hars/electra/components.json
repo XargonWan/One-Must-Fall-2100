@@ -118,7 +118,7 @@
     "thigh_r"
    ],
    "faces_per_channel": {
-    "primary": 20,
+    "primary": 28,
     "secondary": 8
    },
    "material": "electra_leg_r_paint",
@@ -158,7 +158,7 @@
     "thigh_l"
    ],
    "faces_per_channel": {
-    "primary": 20,
+    "primary": 28,
     "secondary": 8
    },
    "material": "electra_leg_l_paint",
@@ -193,13 +193,13 @@
    "name": "shin_r",
    "bone": "shin_r",
    "component": "leg_r",
-   "faces": 20
+   "faces": 28
   },
   "2": {
    "name": "shin_l",
    "bone": "shin_l",
    "component": "leg_l",
-   "faces": 20
+   "faces": 28
   },
   "3": {
    "name": "thigh_r",

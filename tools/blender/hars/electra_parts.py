@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import P, S, T, adder, _orient  # noqa: E402,F401
+from sculpt_clean import P, S, T, adder, mirror, _orient  # noqa: E402,F401
 
 AX = 155.61
 COS = math.cos(math.radians(15))
@@ -114,11 +114,30 @@ def crystal(name, bone, paint, outline, front, back, both=True):
     add(name, bone, _orient(outline + [front, back], faces, [paint] * len(faces)), both=both)
 
 
-crystal('shin', 'shin', P, [
-    (-1, -6, FT(55)), (5, -6, FT(65)), (2, -6, FT(74)),
-    (10, -5, Z_SOLE), (2, -6, FT(75.5)), (1, -9, Z_SOLE),
-    (-2, -6, FT(75.5)), (-8, -5, Z_SOLE), (-2, -6, FT(74)), (-5, -6, FT(68))],
-    (0, -11, FT(72)), (0, -1, FT(72)))
+# Sweep the rear tine outwards so the extended leg reads as a long fork.
+# Keep the clefts and their ridges together on the foot side of the pivot.
+def lower_leg(extended):
+    # The sole splits along two shared edges, not three separate toe meshes.
+    ankle = [(-10 if extended else -6, -6), (-2, -9), (2, -9), (6, -6), (2, -3), (-2, -3)]
+    verts = [(x, y, FT(75.1)) for x, y in ankle]
+    # Splay the middle point into the front tine in the discharge view.
+    toes = [(-13, -10), (3, -4), (7, -6)] if extended else [(-8, -5), (0, -6), (9, -6)]
+    verts += [(x, y, Z_SOLE) for x, y in toes]
+    faces = []
+    for tip, base in [(6, (0, 5, 1)), (7, (1, 5, 4, 2)), (8, (2, 4, 3))]:
+        faces.extend((a, b, tip) for a, b in zip(base, base[1:] + base[:1]))
+    inner = -4 if extended else -1
+    calf = [(-4, -6), (-1, -11), (2, -11), (5, -6), (2, inner), (-1, inner)]
+    verts += [(x, y, FT(67)) for x, y in calf]
+    verts.append((-1, -6, FT(58)))
+    for i in range(6):
+        j = (i + 1) % 6
+        faces.extend([(i, j, j + 9), (i, j + 9, i + 9), (i + 9, j + 9, 15)])
+    return _orient(verts, faces, [P] * len(faces))
+
+
+add('shin_r', 'shin_r', lower_leg(True))
+add('shin_l', 'shin_l', mirror(lower_leg(False)))
 
 # 3–4: each ivory spear projects through the knee and into the torso.
 shard('thigh', 'thigh', S, (-.5, -4, FT(34)), (2, -6, FT(71)), 6.7, 6, .51)
