@@ -462,7 +462,7 @@ func _update_heat(i: int, anim_id: int) -> void:
 ## A narrow, consistently planted AF silhouette is evidence of a stable contact.
 ## Negative edges or wider travel may be deliberate lifts, lunges or effects.
 static func contact_band(move: AfFile.AfMove) -> Vector2:
-	if move == null or (move.id != Har.ANIM_IDLE and move.category not in [Har.CAT_LOW, Har.CAT_MEDIUM, Har.CAT_HIGH]):
+	if move == null or (move.id not in [Har.ANIM_IDLE, Har.ANIM_WALKING] and move.category not in [Har.CAT_LOW, Har.CAT_MEDIUM, Har.CAT_HIGH]):
 		return Vector2.INF
 	var lo := INF
 	var hi := -INF
@@ -481,6 +481,10 @@ static func contact_band(move: AfFile.AfMove) -> Vector2:
 	# envelope rather than locking to one tip height. Attacks remain stricter.
 	if move.id == Har.ANIM_IDLE:
 		return Vector2(lo, hi) if lo >= 0 and hi <= 7 and hi - lo <= 2 else Vector2.INF
+	# A stride rolls between toe tips. Preserve that travel, but keep blends
+	# from driving the planted foot outside the sprite envelope.
+	if move.id == Har.ANIM_WALKING:
+		return Vector2(lo, hi) if lo >= 0 and hi <= 5 and hi - lo <= 3 else Vector2.INF
 	return Vector2(lo, hi) if lo >= 0 and hi <= 5 and hi - lo <= 1 else Vector2.INF
 
 
@@ -549,9 +553,10 @@ func _register_feet(i: int) -> void:
 			if clearance <= 0.0:
 				break
 		error *= smoothstep(0.0, 1.0, clearance)
-		# Large attack offsets may be intentional. A grounded idle blend can
-		# also swing a sole well past 8 px, but must keep its support there.
-		error *= 1.0 - smoothstep(5.0, 8.0, absf(error))
+		# Large attack offsets may be intentional. Grounded strides can swing
+		# a sole just as far, but still need support throughout the blend.
+		if _anim[i] != Har.ANIM_WALKING:
+			error *= 1.0 - smoothstep(5.0, 8.0, absf(error))
 	if idle:
 		_idle_support[i] = bottom - error
 	elif is_finite(_release_from[i]):

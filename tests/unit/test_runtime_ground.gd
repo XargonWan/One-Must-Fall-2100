@@ -54,8 +54,11 @@ func test_large_idle_blend_excursion_stays_planted_but_attack_can_lift() -> void
 	view._anim[0] = Har.ANIM_IDLE
 	view._register_feet(0)
 	assert_true(is_equal_approx(view._idle_support[0], 4.0))
-	view._anim[0] = 41
+	view._anim[0] = Har.ANIM_WALKING
 	sk.set_bone_pose_position(0, Vector3.UP * 21.0 * HarView3D.PX)
+	view._register_feet(0)
+	assert_true(is_equal_approx(sk.position.y / HarView3D.PX, 200 - ArenaConst.FLOOR + 14.37 - 21.0 - 4.0))
+	view._anim[0] = 41
 	view._register_feet(0)
 	assert_true(is_equal_approx(sk.position.y, (200 - ArenaConst.FLOOR) * HarView3D.PX))
 	sk.free()

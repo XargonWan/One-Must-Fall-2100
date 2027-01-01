@@ -115,6 +115,23 @@ func test_contact_band_uses_opaque_rows_and_skips_lifts() -> void:
 	assert_eq(HarView3D.contact_band(move), Vector2.INF)
 
 
+func test_walk_accepts_rolling_contact_but_not_air_or_wide_travel() -> void:
+	var move := AfFile.AfMove.new()
+	move.id = Har.ANIM_WALKING
+	for edge: int in [2, 4, 5, 4, 2]:
+		var sprite := AfFile.AfSprite.new()
+		sprite.y = edge - 1
+		sprite.w = 1
+		sprite.h = 1
+		sprite.pixels = PackedByteArray([1])
+		move.sprites.append(sprite)
+	assert_eq(HarView3D.contact_band(move), Vector2(2, 5))
+	move.sprites[0].y = 0
+	assert_eq(HarView3D.contact_band(move), Vector2.INF)
+	move.sprites[0].y = -2
+	assert_eq(HarView3D.contact_band(move), Vector2.INF)
+
+
 func test_idle_accepts_deeper_rolling_contact_without_relaxing_attacks() -> void:
 	var move := AfFile.AfMove.new()
 	move.id = Har.ANIM_IDLE
