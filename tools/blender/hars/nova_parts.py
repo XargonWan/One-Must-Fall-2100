@@ -470,9 +470,6 @@ def comb(xb, xlo, xhi, y0, y1, pitch=1.2):
 _wc = comb(5.0, 6.2, 7.4, -8.6, -4.8, 1.1)
 add("waist_ribs", "spine", ploft("z", [(FB(39.6), _wc), (FT(33.2), _wc)], S), both=True)
 # (shin ribs removed: plain shin in the sprite)
-# toe cap of the boot (sprite: pointed wedge)
-add("toe", "foot", ploft("z", [(Z_SOLE, rect(XL + 10.0, XL + 13.1, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2)),
-                              (Z_SOLE + 3.4, rect(XL + 9.4, XL + 12.2, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2))], T), both=True)
 # back glyph as a thin gold plate on the red back (sprite back view: small plate, not a painted blob)
 _bq = [(-4.0, FT(25.0)), (4.0, FT(25.0)), (2.4, FB(30.0)), (-2.4, FB(30.0))]
 add("back_plate", "chest", ploft("x", [(-4.6, _bq), (-6.1, _bq), (-6.5, [(y * 0.85, z) for y, z in _bq])], S))
@@ -530,12 +527,20 @@ add("cuff", "foot", leg([(Z_ANKLE - 5.0, 5.4, 5.4), (Z_ANKLE - 1.5, 5.0, 5.0), (
 _wg = [(Z_ANKLE - 4.5, XL + 2.0), (Z_ANKLE - 3.2, XL - 3.8), (Z_ANKLE + 2.8, XL - 9.0), (Z_ANKLE + 2.8, XL + 3.0)]
 for _nm, _y0, _y1 in (("wing_o", -Y_LEG - 4.0, -Y_LEG - 5.9), ("wing_i", -Y_LEG + 4.0, -Y_LEG + 5.9)):
     add(_nm, "foot", ploft("y", [(_y0, _wg), (_y1, _wg)], S), both=True)
+def _wedge(h, m, t, w, tt):
+    """plan ring of the wedge boot (x heel..tip, y): heel width w, pointed toe half-width tt (CCW in (x, y))."""
+    return [(XL + h, -Y_LEG - w), (XL + m, -Y_LEG - w), (XL + t, -Y_LEG - tt), (XL + t, -Y_LEG + tt),
+            (XL + m, -Y_LEG + w), (XL + h, -Y_LEG + w)]
+
+
+# WEDGE boot (sprite + HD: pointed toe, low at the tip, heel block higher; sprite foot length 21-22 px): tapered prism whose toe
+# end recedes with height, so the top slopes down to the tip and the plan narrows to a point
 add("boot", "foot", ploft("z", [
-    # boot length 21 px in the MECHLAB side view (sprite 21, was 14), width 11 in the front view (sprite 11, was 10)
-    (Z_SOLE, rect(XL - 7.6, XL + 12.8, -Y_LEG - 5.4, -Y_LEG + 5.4, 2.0)),
-    (Z_SOLE + 3.3, rect(XL - 7.4, XL + 12.0, -Y_LEG - 5.5, -Y_LEG + 5.5, 2.0)),
-    (Z_SOLE + 6.4, rect(XL - 6.0, XL + 6.0, -Y_LEG - 5.4, -Y_LEG + 5.4, 1.8)),
-    (Z_ANKLE - 2.0, rect(XL - 5.0, XL + 4.6, -Y_LEG - 5.0, -Y_LEG + 5.0, 1.4)),
+    (Z_SOLE, _wedge(-7.6, 4.0, 12.8, 5.4, 1.2)),
+    (Z_SOLE + 1.4, _wedge(-7.6, 3.4, 11.4, 5.4, 1.2)),
+    (Z_SOLE + 3.4, _wedge(-7.4, 2.0, 7.6, 5.4, 2.0)),
+    (Z_SOLE + 6.4, _wedge(-6.0, 1.5, 5.6, 5.3, 3.0)),
+    (Z_ANKLE - 2.0, _wedge(-5.0, 1.0, 4.6, 5.0, 4.0)),
 ], T), both=True)
 
 # ---- buried connectors (owner: no rods/pins poking out of balls and drums, round joints stay round; see har_clip_check.py)
