@@ -173,13 +173,13 @@ _HV, _HF, _HC = _helmet()
 
 # ---- owner close-up: the OUTER helmet shell has a pentagonal WINDOW at the front (wide at the top, straight sides, tapering
 # to a blunt chin point) edged by a thin lighter RIM; the dark INNER HEAD (head_inner) shows through it.
-_WT = DZC + 0.45 * DHZ          # window top z
-_WH = 0.6 * 1.9 * DHZ          # window height = 60% of the helmet height (photo proportions; spec 45% read as a flat mouth)
+_WT = DZC + 0.67 * DHZ          # window top z
+_WH = 7.4          # window height = 60% of the helmet height (photo proportions; spec 45% read as a flat mouth)
 _WB = _WT - _WH                 # window bottom z
-_WHW = 0.40 * DR             # half width 45% of the helmet half width (spec 55%: too wide vs the photo)
-_WBF = 0.22
-_WPOLY = [(-_WHW, _WT), (_WHW, _WT), (_WHW, _WT - 0.55 * _WH), (_WBF * _WHW, _WB), (-_WBF * _WHW, _WB), (-_WHW, _WT - 0.55 * _WH)]  # vertical upper 55%, bottom 22% of the top
-_RIM = 0.8
+_WHW = 0.5 * _WH / 1.25             # half width 45% of the helmet half width (spec 55%: too wide vs the photo)
+_WBF = 0.20
+_WPOLY = [(-_WHW, _WT), (_WHW, _WT), (_WHW, _WT - 0.5 * _WH), (_WBF * _WHW, _WB), (-_WBF * _WHW, _WB), (-_WHW, _WT - 0.5 * _WH)]  # vertical upper 55%, bottom 22% of the top
+_RIM = 0.6
 
 
 def _planes(poly, d=0.0):
@@ -455,15 +455,15 @@ def _ax_part(secs, ch, O, a):
     return out, F, C
 
 
-_TUBE_D = (0.45, -0.72, 0.42)  # forward-out and tilted up so the open end faces the camera
-_TUBE_L, _TUBE_R = 10.0, 5.9  # prop round: diameter x1.3, length x1.25
+_TUBE_D = (0.0, -1.0, 0.0)  # forward-out and tilted up so the open end faces the camera
+_TUBE_L, _TUBE_R = 5.5, 2.65  # prop round: diameter x1.3, length x1.25
 _TUBE_WALL = 0.3 * _TUBE_R
 _TUBE_IN = _TUBE_R - _TUBE_WALL
-_TUBE_O = (-1.5, -12.0, _pz - 4.5)  # back end of the tube
-add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _TUBE_IN), (_TUBE_L - 3.0, _TUBE_IN), (_TUBE_L - 3.0, 0.05)],
+_TUBE_O = (DCX, -12.6, DZC - 1.6)  # back end of the tube
+add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _TUBE_IN), (_TUBE_L - 0.9, _TUBE_IN), (_TUBE_L - 0.9, 0.05)],
                                 NAVY, _TUBE_O, _TUBE_D), both=True)
-add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], VIOLET, _TUBE_O, _TUBE_D), both=True)
-_CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.5, _TUBE_O[2] + 0.05 * _TUBE_R)
+add("ant_lens", "head", _ax_part([(_TUBE_L - 0.9, _TUBE_IN), (_TUBE_L - 0.4, _TUBE_IN), (_TUBE_L - 0.4, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
+_CO = (DCX - 1.6, _TUBE_O[1] - 2.6, _TUBE_O[2] + 0.4)
 def _blade(L=24.0, W=10.0, TH=1.2):
     """flat triangular side fin: broad root buried in the ear unit's back, sharp tip out/up/back (one side; mirrored)."""
     import numpy as np
@@ -489,11 +489,11 @@ add("ant_cone", "head", _blade(), both=True)
 # glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
 # sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
 # surface 0.4 above it (base end sunk 0.6 into the dome)
-LENS_L, LENS_W, LENS_T = 16.0, 5.6, 2.2   # unscaled head units (x0.78 later): ~17 x 5.3 px, 1.7 px thick
-LENS_RISE = 0.6       # outer end z above the inner tip
-LENS_TIPZ = -2.8      # inner tip height relative to the window top (keeps the lens top under the helmet top)
+LENS_L, LENS_W, LENS_T = 11.5, 3.4, 2.6   # unscaled head units (x0.78 later): ~17 x 5.3 px, 1.7 px thick
+LENS_RISE = 3.0       # outer end z above the inner tip
+LENS_TIPZ = -1.0      # inner tip height relative to the window top (keeps the lens top under the helmet top)
 LENS_GAP = 1.3        # half gap between the inner tips (x0.78 x2 = ~2 px)
-LENS_HOVER = 1.6      # min clearance of the lens underside over the shell (x0.78 = ~1.7 px)
+LENS_HOVER = 2.3      # min clearance of the lens underside over the shell (x0.78 = ~1.7 px)
 _DG = (0.92, 0.39)  # (x, z) of the diagonal "front-up" viewing / standoff direction
 
 

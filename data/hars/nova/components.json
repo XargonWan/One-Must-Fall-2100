@@ -52,7 +52,7 @@
     "antenna_r"
    ],
    "faces_per_channel": {
-    "fixed": 2349
+    "fixed": 1133
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -224,13 +224,13 @@
    "name": "head",
    "bone": "head",
    "component": "head",
-   "faces": 266
+   "faces": 280
   },
   "2": {
    "name": "head_rim",
    "bone": "head",
    "component": "head",
-   "faces": 64
+   "faces": 66
   },
   "3": {
    "name": "neck",
@@ -242,25 +242,25 @@
    "name": "antenna_r",
    "bone": "head",
    "component": "head",
-   "faces": 650
+   "faces": 146
   },
   "5": {
    "name": "antenna_l",
    "bone": "head",
    "component": "head",
-   "faces": 650
+   "faces": 146
   },
   "6": {
    "name": "ant_lens_r",
    "bone": "head",
    "component": "head",
-   "faces": 162
+   "faces": 50
   },
   "7": {
    "name": "ant_lens_l",
    "bone": "head",
    "component": "head",
-   "faces": 162
+   "faces": 50
   },
   "8": {
    "name": "ant_cone_r",
