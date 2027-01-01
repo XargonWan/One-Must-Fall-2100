@@ -75,6 +75,33 @@ func test_nova_victim_blasts_after_pyros_and_shadow_finishers() -> void:
 	_check_footer_blasts(1, 10, [56, 56, 56, 56, 56, 56, 55])
 
 
+func test_electra_close_shock_tracks_hold_before_delayed_damage() -> void:
+	var af := OriginalData.load_af(4)
+	if af == null:
+		return
+	var fx := HarFx.new()
+	fx.data = HarFx.load_data()
+	fx.har_names.assign(["electra", "electra"])
+	assert_eq(HarFx.body_preset(fx.data, "electra", 42), "electra_sparks")
+	for p: int in 2:
+		var sim := MatchSim.new([af, af], [4, 4], [{}, {}])
+		var victim: Har = sim.hars[p]
+		var attacker: Har = sim.hars[1 - p]
+		attacker.set_ani(42, false)
+		assert_eq(fx._victim_state(sim, victim, p, 0.016), "")
+		victim.throw_duration = 2
+		assert_eq(fx._victim_state(sim, victim, p, 0.016), "shock_victim")
+		victim.throw_duration = 0
+		victim.is_grabbed = true # last hold tick: damage has just been applied
+		victim.health -= 1
+		assert_eq(fx._victim_state(sim, victim, p, 0.016), "shock_victim")
+		victim.is_grabbed = false
+		assert_eq(fx._victim_state(sim, victim, p, 0.016), "")
+		for obj: SimObject in sim.objects:
+			obj.enemy = null
+			obj.world = null
+
+
 func test_electra_storm_as_attacker_and_victim() -> void:
 	_check_footer_blasts(4, 4, [56, 55, 55, 55])
 	_check_footer_blasts(3, 4, [57])

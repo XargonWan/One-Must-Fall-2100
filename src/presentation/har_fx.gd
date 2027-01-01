@@ -226,6 +226,13 @@ func _victim_state(sim: MatchSim, h: Har, p: int, dt: float) -> String:
 	var hit: bool = _prev_health[p] >= 0 and h.health < _prev_health[p]
 	_prev_health[p] = h.health
 	var vc: Dictionary = (data.get("victim", {}) as Dictionary).get(har_names[1 - p], {})
+	# Throws apply damage on release. Show configured hold effects during the
+	# grab itself, including its final tick, without starting a recoil timer.
+	if (h.throw_duration > 0 or h.is_grabbed) and vc.has("hold_anims"):
+		var source: Har = sim.hars[1 - p]
+		for id: Variant in vc.hold_anims:
+			if source.anim_id == int(id):
+				return str(vc.preset)
 	if hit and not vc.is_empty():
 		var att: Har = sim.hars[1 - p]
 		var from_move: bool = att.anim_id in (vc.get("anims", []) as Array).map(func(x: Variant) -> int: return int(x))

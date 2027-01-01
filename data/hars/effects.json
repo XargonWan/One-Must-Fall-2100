@@ -2010,6 +2010,7 @@
    "23": "electra_sparks",
    "28": "electra_sparks",
    "30": "electra_sparks",
+   "42": "electra_sparks",
    "1": "electra_hand_sparks",
    "48": "electra_discharge"
   },
@@ -2087,6 +2088,7 @@
  "victim": {
   "electra": {
    "preset": "shock_victim",
+   "hold_anims": [42],
    "anims": [
     22,
     23,
