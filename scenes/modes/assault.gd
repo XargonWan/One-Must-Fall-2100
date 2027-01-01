@@ -115,6 +115,15 @@ func _set_speed(v: int) -> void:
 		sim.speed = v + 5
 
 
+## Touch overlay: fight layout (PUNCH/KICK/JUMP/PAUSE) unless paused or finished.
+func is_paused() -> bool:
+	return _no_data or pause_menu.visible or (sim != null and sim.finished)
+
+
+func uses_jump() -> bool:
+	return true
+
+
 func _scale() -> float:
 	return size.y / VIEW_H
 

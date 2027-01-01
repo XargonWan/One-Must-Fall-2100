@@ -66,7 +66,7 @@ touch fewer than three are geometry (a flip kick or Gargoyle's flight arcs over 
 | **Jump** (own button: up is lane walking) | **D** | **shoulder buttons / right trigger** |
 | Pause | ESC | Start |
 
-P2 has `p2_jump` (U) for later co-op. Touch controls have no jump button yet.
+P2 has `p2_jump` (U) for later co-op. Touch controls: a JUMP button beside PUNCH/KICK.
 
 ## Architecture
 
@@ -87,5 +87,5 @@ Dev: `godot --path . res://scenes/modes/assault.tscn -- --assault-bot --assault-
 ## Known gaps
 
 - Special-move 3D effects (`HarFx`) are not hooked up (projectiles fall back to nothing); sprite fallbacks are off.
-- No boss, no pickups, no co-op, no touch jump button, no dedicated music (plays the Campaign theme).
+- No boss, no pickups, no co-op, no dedicated music (plays the Campaign theme).
 - Enemy balance is a first pass (scripted bots lose to waves 2-3; a human dodging in lanes does much better).

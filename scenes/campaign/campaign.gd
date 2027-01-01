@@ -47,7 +47,6 @@ func _ready() -> void:
 		leaving = true
 		_return.call_deferred()
 		return
-	TouchOverlay.set_suppressed(true) # Direct touch targets instead of a D-pad over the options.
 	UiKit.play_music(self, CampaignRun.THEME)
 	player = PilotPortraits.for_tournament({"photo_id": state.photo}, true)
 	_refresh()
@@ -70,10 +69,6 @@ func show_dialogue(id: String, flag := "") -> void:
 			state[flag] = true
 			if not _save(): state.erase(flag))
 	comms.start(pages)
-
-
-func _exit_tree() -> void:
-	TouchOverlay.set_suppressed(false)
 
 
 func _return() -> void:
@@ -339,6 +334,16 @@ func _input(event: InputEvent) -> void:
 			workshop.forward(event)
 			get_viewport().set_input_as_handled()
 			return
+	if event is InputEventScreenTouch:
+		# The overlay turns off emulated mouse clicks: taps outside its controls act as left clicks.
+		if event.pressed and not TouchOverlay.covers(event.position):
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			click.device = InputEvent.DEVICE_ID_EMULATION
+			click.position = event.position
+			_pointer(click)
+		return
 	if event is InputEventMouseButton or event is InputEventMouseMotion:
 		_pointer(event)
 		return
@@ -385,7 +390,7 @@ func _cycle(step: int) -> void:
 
 
 func _pointer(event: InputEvent) -> void:
-	var p := get_local_mouse_position()
+	var p: Vector2 = event.position if event is InputEventMouseButton and event.device == InputEvent.DEVICE_ID_EMULATION else get_local_mouse_position()
 	var local := p - chart.position
 	if event is InputEventMouseMotion:
 		if modal != "": return

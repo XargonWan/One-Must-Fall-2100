@@ -69,7 +69,7 @@ static func dpad_mask(offset: Vector2, radius: float) -> int:
 
 ## Control geometry for a viewport. size_pct/left_handed come from Settings.
 ## Returns {u, dpad: [centre, radius], a: [centre, radius], b: [...], pause: Rect2}.
-static func layout(vp: Vector2, size_pct: int = 100, left_handed: bool = false, dpi: float = 0.0, menu: bool = false) -> Dictionary:
+static func layout(vp: Vector2, size_pct: int = 100, left_handed: bool = false, dpi: float = 0.0, menu: bool = false, jump: bool = false) -> Dictionary:
 	var u: float = minf(vp.x, vp.y) * 0.115 * size_pct / 100.0
 	if dpi > 0.0: # roughly 9 mm per unit: never finger-sized buttons below 7 mm
 		u = maxf(u, dpi / 25.4 * 7.0 * size_pct / 100.0 * 0.9)
@@ -87,7 +87,10 @@ static func layout(vp: Vector2, size_pct: int = 100, left_handed: bool = false, 
 	var pw: Vector2 = Vector2(1.5 * u, 0.62 * u)
 	var px: float = vp.x - m - pw.x if not left_handed else m
 	var pause_r: Rect2 = Rect2(Vector2(px, vp.y * 0.30), pw)
-	return {"u": u, "dpad": [dpad_c, 1.5 * u], "a": [a_c, (0.7 if menu else 0.9) * u], "b": [b_c, (0.7 if menu else 0.9) * u], "pause": pause_r}
+	var out: Dictionary = {"u": u, "dpad": [dpad_c, 1.5 * u], "a": [a_c, (0.7 if menu else 0.9) * u], "b": [b_c, (0.7 if menu else 0.9) * u], "pause": pause_r}
+	if jump and not menu: # ASSAULT: up/down walk the depth lanes, so jumping gets its own button
+		out["j"] = [Vector2(bx - sx * 3.5 * u, vp.y - m - 2.5 * u), 0.75 * u]
+	return out
 
 
 # ---- node ------------------------------------------------------------------------------
@@ -152,6 +155,24 @@ func _refresh() -> void:
 var _last_fight: bool = false
 
 
+## ASSAULT (the scene exposes uses_jump) adds a JUMP button next to PUNCH/KICK.
+func wants_jump() -> bool:
+	var sc: Node = get_tree().current_scene if is_inside_tree() else null
+	return sc != null and sc.has_method("uses_jump") and in_fight()
+
+
+## True when a finger at pos would grab an overlay control (scenes skip those taps).
+func covers(pos: Vector2) -> bool:
+	if not shown():
+		return false
+	var lay: Dictionary = _layout()
+	var fight: bool = in_fight()
+	for k: String in ["dpad", "a", "b", "j"]:
+		if lay.has(k) and pos.distance_to((lay[k] as Array)[0]) <= (lay[k] as Array)[1] * 1.3:
+			return true
+	return fight and (lay["pause"] as Rect2).grow(lay["u"] * 0.25).has_point(pos)
+
+
 func _process(_dt: float) -> void:
 	if _was_shown and in_fight() != _last_fight:
 		_last_fight = in_fight()
@@ -163,7 +184,7 @@ func _layout() -> Dictionary:
 	var size_pct: int = int(st.get_value("touch/size")) if st != null else 100
 	var left: bool = bool(st.get_value("touch/left_handed")) if st != null else false
 	var dpi: float = float(DisplayServer.screen_get_dpi()) if DisplayServer.get_name() != "headless" and _touch_available else 0.0
-	return layout(_vp_size, size_pct, left, dpi, not in_fight())
+	return layout(_vp_size, size_pct, left, dpi, not in_fight(), wants_jump())
 
 
 ## Fight (not paused) -> true: D-PAD + PUNCH/KICK/PAUSE. Menus and pause menu: D-PAD + OK/BACK.
@@ -215,7 +236,8 @@ func touch_down(index: int, pos: Vector2, fight: bool, vp: Vector2 = Vector2.ZER
 	if pos.distance_to(dp[0]) <= dp[1] * 1.3:
 		target = "dpad"
 	else:
-		for k: String in ["a", "b"]:
+		for k: String in ["a", "b", "j"]:
+			if not lay.has(k): continue
 			var c: Array = lay[k]
 			if pos.distance_to(c[0]) <= c[1] * 1.25:
 				target = k
@@ -262,6 +284,7 @@ func _actions_for(target: String, fight: bool) -> Array[String]:
 		match target:
 			"a": return ["p1_punch"]
 			"b": return ["p1_kick"]
+			"j": return ["p1_jump"]
 			"pause": return ["ui_cancel"]
 	match target:
 		"a": return ["ui_accept", "p1_punch"]
@@ -340,8 +363,9 @@ func _draw_overlay() -> void:
 			if (_dpad_mask & bit) != 0:
 				nub += {DIR_UP: Vector2.UP, DIR_DOWN: Vector2.DOWN, DIR_LEFT: Vector2.LEFT, DIR_RIGHT: Vector2.RIGHT}[bit]
 		_canvas.draw_circle(c + nub.normalized() * r * 0.55, u * 0.32, Color(GREEN, alpha * 1.2))
-	var labels: Dictionary = {"a": "PUNCH" if fight else "OK", "b": "KICK" if fight else "BACK"}
-	for k: String in ["a", "b"]:
+	var labels: Dictionary = {"a": "PUNCH" if fight else "OK", "b": "KICK" if fight else "BACK", "j": "JUMP"}
+	for k: String in ["a", "b", "j"]:
+		if not lay.has(k): continue
 		var cc: Array = lay[k]
 		var down: bool = _is_down(k)
 		_canvas.draw_circle(cc[0], cc[1], Color(GREEN, alpha * 0.9) if down else Color(0.0, 0.05, 0.02, alpha * 0.55))

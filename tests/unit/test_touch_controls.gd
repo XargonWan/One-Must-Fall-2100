@@ -134,6 +134,22 @@ func test_pause_and_menu_actions() -> void:
 	t.free()
 
 
+func test_jump_button_only_in_assault_fight() -> void:
+	for sz: Vector2 in [Vector2(1366, 768), Vector2(2400, 1080), Vector2(800, 360)]:
+		for lh: bool in [false, true]:
+			var l: Dictionary = TC.layout(sz, 140, lh, 0.0, false, true)
+			var j: Array = l["j"]
+			assert_true(Rect2(Vector2.ZERO, sz).encloses(Rect2((j[0] as Vector2) - Vector2.ONE * j[1], Vector2.ONE * j[1] * 2.0)), "jump inside %s" % sz)
+			for k: String in ["a", "b"]:
+				var o: Array = l[k]
+				assert_true((j[0] as Vector2).distance_to(o[0]) >= j[1] + o[1], "jump clear of " + k)
+			assert_true(not (l["pause"] as Rect2).grow(j[1]).has_point(j[0]), "jump clear of pause")
+	assert_true(not TC.layout(VP, 100, false, 0.0, true, true).has("j"), "no jump in menus")
+	assert_true(not TC.layout(VP).has("j"), "no jump elsewhere")
+	var t: TouchControls = _make()
+	assert_eq(t._actions_for("j", true), ["p1_jump"])
+
+
 func test_layout_fits_and_left_handed() -> void:
 	for sz: Vector2 in [Vector2(1366, 768), Vector2(2400, 1080), Vector2(1024, 768), Vector2(800, 360)]:
 		for lh: bool in [false, true]:
