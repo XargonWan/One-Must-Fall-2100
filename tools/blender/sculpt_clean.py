@@ -230,7 +230,7 @@ def writer(har):
                 pb = pb.parent                                                # for this bone: use the parent's
                 comp = b2c.get(pb.name)
             assert comp is not None, f"part {name}: bone {bone} has no component ({sorted(b2c)})"
-            sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=SHARP_DEG, smooth=True, pid=pidx + 1)
+            sculpt_trace.append_part(rig, info, comp, bone, ob, C, s, off, sharp_deg=(5 if name.split('_')[0] in D.get("FLAT_PARTS", ()) else SHARP_DEG), smooth=True, pid=pidx + 1)
             PART_TABLE[pidx + 1] = {"name": name, "bone": bone, "component": comp, "faces": len(Fc)}
             total += len(Fc)
         for comp, ci in info.items():

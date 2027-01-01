@@ -121,8 +121,8 @@ void fragment() {
 		c = mix(c * 1.12, vec3(0.9), 0.25 * fr);
 	}
 	if (m > 0.35 && m < 0.6 && paint.b > 0.35 && paint.r > 0.15 && paint.g > 0.08 && paint.g < paint.r) {
-		// VIOLET: fixed steel-violet (Nova dome), never player colours; lit per flat facet
-		c = vec3(0.34, 0.27, 0.56) * (0.45 + 0.8 * k);
+		// VIOLET: fixed silver-gray (Nova helmet, ear discs), never player colours; lit per flat facet
+		c = vec3(0.44, 0.45, 0.49) * (0.45 + 0.8 * k);
 	}
 	if (material_quality > 0.5 && cls > 1.5) {
 		vec3 n = normalize(NORMAL);

@@ -128,27 +128,67 @@ DHZ = 4.8          # half height
 DZC = FTH(7.6)
 
 
-def _dome_h(x, y):
-    """top surface height of the oval head at (x, y)."""
-    q = 1.0 - ((x - DCX) / DAX) ** 2 - (y / DR) ** 2
-    return DZC + DHZ * math.sqrt(max(q, 0.0))
-
-
 def _front_x(y, z):
     q = 1.0 - (y / DR) ** 2 - ((z - DZC) / DHZ) ** 2
     return DCX + DAX * math.sqrt(max(q, 0.0))
 
 
-def _oval():
-    secs = []
-    for i in range(11):
-        t = -1 + 2 * i / 10
-        sc = max(math.sqrt(max(1 - t * t, 0.0)), 0.06)
-        secs.append((DZC + DHZ * t, DCX + DAX * sc, DCX - DAX * sc, DR * sc, 2.0))
-    return zl(secs, VIOLET, n=24)
+_NSIDE = 12
+_CROWN = 0.85   # top cap at 0.85 of the dome height (flattened crown)
+_RIDGE = 0.55   # central front-to-back ridge lift on the crown
+_TIP = 0.82     # the two vertices beside the front vertex sit back: the forehead slopes to a central point
 
 
-add("head", "head", _oval())
+def _helmet():
+    """faceted helmet shell: 12-sided lathe (flat facets), flattened crown with a central ridge, forehead point."""
+    T_ = [-1.05, -0.75, -0.4, 0.0, 0.4, 0.7, _CROWN]
+    V, F = [], []
+    for t in T_:
+        sc = max(math.sqrt(max(1 - min(t, 1.0) ** 2, 0.0)), 0.3)
+        for j in range(_NSIDE):
+            th = 2 * math.pi * j / _NSIDE
+            fx = 1.0 if j == 0 else (_TIP if j in (1, _NSIDE - 1) else 1.0)
+            x = DCX + DAX * sc * math.cos(th) * fx
+            y = DR * sc * math.sin(th)
+            z = DZC + DHZ * t
+            if t == _CROWN and j in (0, _NSIDE // 2):
+                z += _RIDGE
+            V.append([x, y, z])
+    n = _NSIDE
+    for k in range(len(T_) - 1):
+        for j in range(n):
+            j2 = (j + 1) % n
+            F.append([k * n + j, k * n + j2, (k + 1) * n + j2, (k + 1) * n + j])
+    F.append(list(range(n))[::-1])
+    top = (len(T_) - 1) * n
+    for j in range(1, n // 2):           # y>0 half, fan from the front ridge vertex
+        F.append([top, top + j, top + j + 1])
+    for j in range(n // 2, n - 1):       # y<0 half
+        F.append([top, top + j, top + j + 1])
+    from sculpt_clean import _orient as _o
+    return _o(V, F, [VIOLET] * len(F))
+
+
+_HV, _HF, _HC = _helmet()
+add("head", "head", (_HV, _HF, _HC))
+
+
+def _dome_h(x, y):
+    """top surface height of the FACETED helmet at (x, y) (vertical ray against the shell triangles)."""
+    best = None
+    for f in _HF:
+        for k in range(1, len(f) - 1):
+            a, b, c = _HV[f[0]], _HV[f[k]], _HV[f[k + 1]]
+            d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(d) < 1e-9:
+                continue
+            l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d
+            l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d
+            l3 = 1 - l1 - l2
+            if min(l1, l2, l3) >= -1e-9:
+                z = l1 * a[2] + l2 * b[2] + l3 * c[2]
+                best = z if best is None or z > best else best
+    return best if best is not None else DZC
 
 
 def _head_x(y, z):
@@ -291,14 +331,14 @@ def _ax_part(secs, ch, O, a):
 
 _TUBE_D = (0.45, -0.72, 0.42)  # forward-out and tilted up so the open end faces the camera
 _TUBE_L, _TUBE_R = 10.0, 5.9  # prop round: diameter x1.3, length x1.25
-_TUBE_WALL = 0.25 * _TUBE_R
+_TUBE_WALL = 0.3 * _TUBE_R
 _TUBE_IN = _TUBE_R - _TUBE_WALL
 _TUBE_O = (-1.5, -12.0, _pz - 4.5)  # back end of the tube
 add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _TUBE_IN), (_TUBE_L - 3.0, _TUBE_IN), (_TUBE_L - 3.0, 0.05)],
                                 NAVY, _TUBE_O, _TUBE_D), both=True)
-add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
+add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], VIOLET, _TUBE_O, _TUBE_D), both=True)
 _CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.5, _TUBE_O[2] + 0.05 * _TUBE_R)
-def _blade(L=24.0, W=7.0, TH=1.0):
+def _blade(L=24.0, W=10.0, TH=1.2):
     """flat triangular side fin: broad root buried in the ear unit's back, sharp tip out/up/back (one side; mirrored)."""
     import numpy as np
     from sculpt_clean import _orient as _o
@@ -320,8 +360,6 @@ def _blade(L=24.0, W=7.0, TH=1.0):
 
 
 add("ant_cone", "head", _blade(), both=True)
-# cheek sensors (drawing): two small angular RED blocks low on both sides of the faceplate
-add("cheek", "head", ploft("x", [(6.6, ering(-4.6, FTH(12.8), 1.3, 1.1, 4, 4.0)), (9.0, ering(-4.6, FTH(12.8), 1.3, 1.1, 4, 4.0))], RED), both=True)
 # glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
 # sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
 # surface 0.4 above it (base end sunk 0.6 into the dome)
@@ -329,56 +367,73 @@ FIN_L, FIN_W = 2.0 * 0.95 * 11.5 * 0.78, 0.65 * 1.8 * 0.42 * 11.5  # x2 in width
 
 
 def _leaf():
+    """convex faceted leaf: 3 cross rows (edge, ridge, edge) = a 2-facet ridge along the length, sharp perimeter."""
     from sculpt_clean import _orient as _o
-    L, W, TH = FIN_L, FIN_W, 0.8
+    L, W, TH = FIN_L, FIN_W, 0.9
     bx, by = DCX - 6.5, -0.85 * DR
     ty = -0.1 * DR
     dy = ty - by
     dx = math.sqrt(L * L - dy * dy)
     ux, uy = dx / L, dy / L
     nx_, ny_ = -uy, ux
-    NT, NC = 10, 5
-    top, bot = [], []
+    NT = 8
+    V, F = [], []
+    rows = []
     for i in range(NT + 1):
         t = i / NT
-        w = max(0.12, 0.5 * W * math.sin(math.pi * t) ** 0.8)
-        off = -0.6 + min(1.0, t / 0.35) * 1.0
-        rowt, rowb = [], []
-        for j in range(NC):
-            u = -1 + 2 * j / (NC - 1)
+        w = max(0.1, 0.5 * W * math.sin(math.pi * t) ** 0.8)
+        off = -0.6 + min(1.0, t / 0.35) * 0.6
+        row = []
+        for u in (-1, 0, 1):
             x = bx + ux * L * t + nx_ * w * u
             y = by + uy * L * t + ny_ * w * u
             _k = math.hypot((x - DCX) / DAX, y / DR)
-            if _k > 0.96:  # clamp onto the oval
+            if _k > 0.96:
                 x, y = DCX + (x - DCX) * 0.96 / _k, y * 0.96 / _k
-            z = _dome_h(x, y) + off + 0.25 * u * u
-            rowt.append((x, y, z + TH))
-            rowb.append((x, y, z))
-        top.append(rowt)
-        bot.append(rowb)
-    V, F = [], []
-    ti = {}
-    def vid(tag, i, j):
-        k = (tag, i, j)
-        if k not in ti:
-            ti[k] = len(V)
-            V.append((top if tag == "t" else bot)[i][j])
-        return ti[k]
+            zb = _dome_h(x, y) + off + 0.25 * u * u
+            zt = zb + (TH if u == 0 else 0.12)
+            row.append((len(V), len(V) + 1))
+            V.append((x, y, zt))
+            V.append((x, y, zb))
+        rows.append(row)
     for i in range(NT):
-        for j in range(NC - 1):
-            F.append([vid("t", i, j), vid("t", i, j + 1), vid("t", i + 1, j + 1), vid("t", i + 1, j)])
-            F.append([vid("b", i, j), vid("b", i + 1, j), vid("b", i + 1, j + 1), vid("b", i, j + 1)])
+        for j in range(2):
+            a0, a1 = rows[i][j], rows[i][j + 1]
+            b0, b1 = rows[i + 1][j], rows[i + 1][j + 1]
+            F.append([a0[0], a1[0], b1[0], b0[0]])
+            F.append([a0[1], b0[1], b1[1], a1[1]])
     for i in range(NT):
-        for j in (0, NC - 1):
-            F.append([vid("t", i, j), vid("t", i + 1, j), vid("b", i + 1, j), vid("b", i, j)])
+        for j in (0, 2):
+            F.append([rows[i][j][0], rows[i + 1][j][0], rows[i + 1][j][1], rows[i][j][1]])
     for i in (0, NT):
-        F.append([vid("t", i, 0), vid("b", i, 0), vid("b", i, NC - 1), vid("t", i, NC - 1)])
+        F.append([rows[i][0][0], rows[i][0][1], rows[i][2][1], rows[i][2][0]])
     return _o(V, F, [RED] * len(F))
 
 
 add("petal", "head", _leaf(), both=True)
-# chin block: dark navy box at the front under the fins (newsroom: block between the pods)
-add("chin", "head", zl([(FTH(13.2), 8.0, 0.0, 5.0, 4.0), (FTH(11.8), 8.6, 0.0, 5.4, 4.0), (FTH(9.2), 8.4, 0.0, 5.2, 4.0)], NAVY))
+# FACEPLATE: dark navy tapered polygon, wide under the red leaves, narrowing to the chin, central vertical ridge (two
+# slightly angled front facets). Sections (z, front x at the ridge, half width); sides step back by _PK * half width.
+_PK = 0.17
+_PLATE = [(FTH(6.2), 6.2, 10.6), (FTH(8.6), 7.4, 10.0), (FTH(11.0), 8.5, 6.0), (FTH(13.2), 8.5, 4.2)]
+
+
+def _faceplate():
+    from sculpt_clean import _orient as _o
+    V, F = [], []
+    for z, xf, w in _PLATE:
+        for x, y in ((xf, 0.0), (xf - _PK * w, w), (1.0, w), (1.0, -w), (xf - _PK * w, -w)):
+            V.append([x, y, z])
+    n = 5
+    for k in range(len(_PLATE) - 1):
+        for j in range(n):
+            j2 = (j + 1) % n
+            F.append([k * n + j, k * n + j2, (k + 1) * n + j2, (k + 1) * n + j])
+    F.append(list(range(n))[::-1])
+    F.append([(len(_PLATE) - 1) * n + j for j in range(n)])
+    return _o(V, F, [NAVY] * len(F))
+
+
+add("chin", "head", _faceplate())
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
@@ -616,6 +671,8 @@ HEAD_SCALE = 0.78
 _HP = (-1.2, 0.0, 54.4)
 PARTS = [(n, b, ([[_HP[0] + (v[0] - _HP[0]) * HEAD_SCALE, v[1] * HEAD_SCALE, _HP[2] + (v[2] - _HP[2]) * HEAD_SCALE] for v in V], F, C))
          if b == "head" else (n, b, (V, F, C)) for n, b, (V, F, C) in PARTS]
+
+FLAT_PARTS = ("head", "petal", "chin")  # flat-shaded facets (sculpt_clean writer: sharp_deg 5)
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
 X_UP = 2.2
