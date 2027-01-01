@@ -469,8 +469,7 @@ def comb(xb, xlo, xhi, y0, y1, pitch=1.2):
 # 37-45 of the VS front = MECHLAB rows 33-40) and a band under each knee (VS rows 74-80), real geometry (ridges+grooves)
 _wc = comb(5.0, 6.2, 7.4, -8.6, -4.8, 1.1)
 add("waist_ribs", "spine", ploft("z", [(FB(39.6), _wc), (FT(33.2), _wc)], S), both=True)
-_sc = comb(XL + 3.0, XL + 4.5, XL + 5.7, -Y_LEG - 3.5, -Y_LEG + 3.5, 1.2)
-add("shin_ribs", "shin", ploft("z", [(Z_KNEE - 10.4, _sc), (Z_KNEE - 5.2, _sc)], T), both=True)
+# (shin ribs removed: plain shin in the sprite)
 # toe cap of the boot (sprite: pointed wedge)
 add("toe", "foot", ploft("z", [(Z_SOLE, rect(XL + 10.0, XL + 13.1, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2)),
                               (Z_SOLE + 3.4, rect(XL + 9.4, XL + 12.2, -Y_LEG - 3.8, -Y_LEG + 3.8, 1.2))], T), both=True)
@@ -483,7 +482,7 @@ add("back_plate", "chest", ploft("x", [(-4.6, _bq), (-6.1, _bq), (-6.5, [(y * 0.
 add("upper", "upperarm", yl([(-17.0, 2.9, 3.0), (-32.6, 2.9, 3.0)], S, Z_SHO), both=True)
 add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 4.4), (-36.3, 3.8, 4.0)], P, Z_SHO),
     both=True)
-FA_HZ, FA_HX = 5.4, 5.4
+FA_HZ, FA_HX = 4.6, 4.6
 
 
 def fb(secs, ch, c=1.5):
@@ -497,12 +496,7 @@ add("forearm", "forearm", fb([(-36.2, 0.80, 0.80), (-37.4, 1.0, 1.0), (-57.0, 1.
     both=True)
 add("wrist", "forearm", fb([(-56.6, 1.0, 1.0), (-57.2, 1.1, 1.1), (-58.4, 1.1, 1.1), (-59.0, 0.9, 0.9)], T),
     both=True)
-# gauntlet ribs (sprite repair/idle: dark grille at the lower forearm): stepped-profile rings (real ridges + grooves)
-_rb = []
-for _i in range(6):
-    _y = -43.0 - _i * 1.7
-    _rb += [(_y, 0.97, 0.97), (_y - 0.06, 1.07, 1.07), (_y - 0.85, 1.07, 1.07), (_y - 0.91, 0.97, 0.97)]
-add("fa_ribs", "forearm", fb(_rb, T, c=1.3), both=True)
+# (gauntlet ribs removed: the sprite and HD references show a plain forearm)
 # hand (sprite view 0: P block 8 px long x 8 tall, knuckle row stepped 2 px past the heel, thumb bump on top): round
 # forms = palm/heel drum + a knuckle drum raised 1 px and reaching 2 px further + a thumb capsule on the underside front
 _HZ = FR(17.5)
@@ -520,15 +514,15 @@ def leg(secs, ch, n=12, p=2.0, dx=0.0):
     return ploft("z", [(z, ering(XL + dx, -Y_LEG, rx, ry, n, p)) for z, rx, ry in secs], ch)
 
 
-add("thigh", "thigh", leg([(Z_KNEE - 1.5, 4.4, 4.0), (Z_KNEE + 9.0, 4.8, 4.0), (Z_HIPL + 2.5, 5.2, 4.2)], T), both=True)
+add("thigh", "thigh", leg([(Z_KNEE - 1.5, 3.9, 3.8), (Z_KNEE + 9.0, 4.2, 3.8), (Z_HIPL + 2.5, 4.6, 4.2)], T), both=True)
 # knee block: overlaps the thigh bottom and the shin top (rooted in both), gold pad proud at the front
-add("knee", "shin", ploft("z", [(Z_KNEE - 0.5, rect(XL - 3.8, XL + 4.6, -Y_LEG - 3.9, -Y_LEG + 3.9, 1.0)),
-                                (Z_KNEE + 6.0, rect(XL - 4.0, XL + 5.0, -Y_LEG - 4.4, -Y_LEG + 4.4, 1.2))], T),
+add("knee", "shin", ploft("z", [(Z_KNEE - 0.5, rect(XL - 3.6, XL + 4.2, -Y_LEG - 3.6, -Y_LEG + 3.6, 1.0)),
+                                (Z_KNEE + 6.0, rect(XL - 3.8, XL + 4.6, -Y_LEG - 4.0, -Y_LEG + 4.0, 1.2))], T),
     both=True)
 # sprite (vs_front + turntable rows 58-63): the gold knee pad is a NARROW (3 px) strip at the front centre, not the full knee width
 add("kneepad", "shin", ploft("z", [(Z_KNEE + 1.6, rect(XL + 3.0, XL + 5.6, -Y_LEG - 1.5, -Y_LEG + 1.5, 0.6)),
                                    (Z_KNEE + 6.4, rect(XL + 3.0, XL + 5.9, -Y_LEG - 1.5, -Y_LEG + 1.5, 0.6))], P), both=True)
-add("shin", "shin", leg([(Z_ANKLE - 0.5, 4.2, 4.6), (Z_KNEE + 2.5, 4.8, 5.2)], T, p=2.4), both=True)
+add("shin", "shin", leg([(Z_ANKLE - 0.5, 3.8, 3.8), (Z_KNEE + 2.5, 4.2, 4.2)], T, p=2.4), both=True)
 add("cuff", "foot", leg([(Z_ANKLE - 5.0, 5.4, 5.4), (Z_ANKLE - 1.5, 5.0, 5.0), (Z_ANKLE + 1.5, 4.0, 4.2)], S, n=14, p=3.2),
     both=True)
 # ankle-cuff wings: thin red plates swept back on both sides of the cuff (HD wings are angular), rooted in the cuff;
