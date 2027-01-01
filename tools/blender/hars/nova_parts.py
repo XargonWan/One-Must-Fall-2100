@@ -170,7 +170,141 @@ def _helmet():
 
 
 _HV, _HF, _HC = _helmet()
-add("head", "head", (_HV, _HF, _HC))
+
+# ---- owner close-up: the OUTER helmet shell has a pentagonal WINDOW at the front (wide at the top, straight sides, tapering
+# to a blunt chin point) edged by a thin lighter RIM; the dark INNER HEAD (head_inner) shows through it.
+_WT = DZC + 0.45 * DHZ          # window top z
+_WH = 0.6 * 1.9 * DHZ          # window height = 60% of the helmet height (photo proportions; spec 45% read as a flat mouth)
+_WB = _WT - _WH                 # window bottom z
+_WHW = 0.45 * DR             # half width 45% of the helmet half width (spec 55%: too wide vs the photo)
+_WPOLY = [(-_WHW, _WT), (_WHW, _WT), (_WHW, _WT - 0.42 * _WH), (0.25 * _WHW, _WB), (-0.25 * _WHW, _WB)]  # bottom width 25% of the top
+_RIM = 0.8
+
+
+def _planes(poly, d=0.0):
+    """inside half-planes (a, b, c): a*y + b*z + c >= 0 for a CW/CCW polygon (auto-oriented), each edge shifted out by d."""
+    area = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1] for i in range(len(poly)))
+    sg = 1.0 if area > 0 else -1.0
+    out = []
+    for i in range(len(poly)):
+        (y0, z0), (y1, z1) = poly[i], poly[(i + 1) % len(poly)]
+        dy, dz = y1 - y0, z1 - z0
+        ln = math.hypot(dy, dz)
+        a, b = -dz * sg / ln, dy * sg / ln
+        out.append((a, b, -(a * y0 + b * z0) + d))
+    return out
+
+
+def _clip(poly, pl, keep_inside=True):
+    """Sutherland-Hodgman against one half-plane on [(y, z, x)] points."""
+    a, b, c = pl
+    if not keep_inside:
+        a, b, c = -a, -b, -c
+    res = []
+    n = len(poly)
+    for i in range(n):
+        p, q = poly[i], poly[(i + 1) % n]
+        fp, fq = a * p[0] + b * p[1] + c, a * q[0] + b * q[1] + c
+        if fp >= 0:
+            res.append(p)
+        if (fp >= 0) != (fq >= 0):
+            t = fp / (fp - fq)
+            res.append(tuple(p[k] + t * (q[k] - p[k]) for k in range(3)))
+    return res
+
+
+def _subtract(poly, planes):
+    """(inside, [outside convex pieces]) of a convex poly against a convex region given by half-planes."""
+    outside = []
+    cur = poly
+    for pl in planes:
+        if len(cur) < 3:
+            break
+        o = _clip(cur, pl, False)
+        if len(o) >= 3:
+            outside.append(o)
+        cur = _clip(cur, pl, True)
+    return (cur if len(cur) >= 3 else None), outside
+
+
+def _window_helmet():
+    tris = []
+    for f in _HF:
+        for k in range(1, len(f) - 1):
+            tris.append((f[0], f[k], f[k + 1]))
+    pw, po = _planes(_WPOLY), _planes(_WPOLY, _RIM)
+    keep, rim = [], []
+    for tri in tris:
+        P3 = [_HV[i] for i in tri]
+        ux, uy, uz = [P3[1][k] - P3[0][k] for k in range(3)]
+        vx, vy, vz = [P3[2][k] - P3[0][k] for k in range(3)]
+        nx = uy * vz - uz * vy
+        nref = (nx, uz * vx - ux * vz, ux * vy - uy * vx)
+        nl = math.sqrt(nx * nx + nref[1] ** 2 + nref[2] ** 2)
+        cx = sum(p[0] for p in P3) / 3
+        if abs(nx) / max(nl, 1e-9) < 0.25 or cx < DCX + 1.5:
+            keep.append((P3, nref))
+            continue
+        # plane x = x0 + ay*(y-y0) + az*(z-z0) from the triangle
+        det = uy * vz - uz * vy
+        # solve x as a function of (y, z): du = (uy, uz) -> ux, dv = (vy, vz) -> vx
+        ay = (ux * vz - vx * uz) / det
+        az = (uy * vx - vy * ux) / det
+
+        def lift(y, z, P=P3, ay=ay, az=az):
+            return (y, z, P[0][0] + ay * (y - P[0][1]) + az * (z - P[0][2]))
+        poly = [(q[1], q[2], q[0]) for q in P3]
+        _, outs = _subtract(poly, pw)
+        for o in outs:
+            inr, rest = _subtract(o, po)
+            if inr:
+                rim.append(([(lift(y, z)[2], y, z) for (y, z, _x) in inr], nref))
+            for r in rest:
+                keep.append(([(lift(y, z)[2], y, z) for (y, z, _x) in r], nref))
+    return keep, rim
+
+
+def _weld(polys, ch):
+    idx, V, F = {}, [], []
+    for pl, nr in polys:
+        a_, b_, c_ = pl[0], pl[1], pl[2]
+        cr = ((b_[1] - a_[1]) * (c_[2] - a_[2]) - (b_[2] - a_[2]) * (c_[1] - a_[1]),
+              (b_[2] - a_[2]) * (c_[0] - a_[0]) - (b_[0] - a_[0]) * (c_[2] - a_[2]),
+              (b_[0] - a_[0]) * (c_[1] - a_[1]) - (b_[1] - a_[1]) * (c_[0] - a_[0]))
+        if sum(cr[k] * nr[k] for k in range(3)) < 0:
+            pl = pl[::-1]
+        ids = []
+        for p in pl:
+            k = tuple(round(c, 4) for c in p)
+            if k not in idx:
+                idx[k] = len(V)
+                V.append(list(k))
+            ids.append(idx[k])
+        ids = [i for n, i in enumerate(ids) if i != ids[n - 1]]
+        for k in range(1, len(ids) - 1):
+            F.append([ids[0], ids[k], ids[k + 1]])
+    return V, F, [ch] * len(F)
+
+
+_KEEP, _RIMP = _window_helmet()
+add("head", "head", _weld(_KEEP, VIOLET))
+add("head_rim", "head", _weld(_RIMP, STEEL))
+
+
+def _shell_x(y, z):
+    """front surface x of the UNCUT helmet at (y, z) (x-ray against the shell triangles, nearest front hit)."""
+    best = -99.0
+    for f in _HF:
+        for k in range(1, len(f) - 1):
+            a, b, c = _HV[f[0]], _HV[f[k]], _HV[f[k + 1]]
+            d = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
+            if abs(d) < 1e-9:
+                continue
+            u = ((y - a[1]) * (c[2] - a[2]) - (z - a[2]) * (c[1] - a[1])) / d
+            v = ((b[1] - a[1]) * (z - a[2]) - (b[2] - a[2]) * (y - a[1])) / d
+            if u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6:
+                best = max(best, a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]))
+    return best
 
 
 def _dome_h(x, y):
@@ -247,18 +381,9 @@ def _lens(grow=1.0, back=0.0, ch=NAVY):
     return _o(out, F, [ch] * len(F))
 
 
-# lens = very dark navy only (owner: rims deleted, lenses moved down 2 rows)
-add("eye0", "head", _lens(), both=True)
-# mouth (owner): dark block (chin) with two big flat rounded RABBIT BUCK TEETH side by side; no white circles
-for _sg in (-1, 1):
-    _zc = FTH(11.3)
-    add("tooth_r" if _sg < 0 else "tooth_l", "head", ploft("x", [
-        (8.0, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0)), (9.4, ering(_sg * 2.1, _zc, 1.9, 2.7, 16, 4.0))], W))
-# jaw guard: gold lower face rows 9-11 with a dark chin vent (sprite rows 10-11 P with T slits)
-add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
-                       (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
+# (owner close-up: no eyes and no teeth; the window in the helmet shows the dark inner head)
 # chin vent: painted detail (sprite rows 10-11 T slits), no geometry
-add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(4.4), 2.6, -3.0, 3.6)], T, n=10))
+add("neck", "neck", zl([(FT(14.5), 2.2, -2.6, 2.8), (FT(11.5), 2.2, -2.6, 2.8), (FT(4.4), 2.2, -2.6, 2.8)], NAVY, n=10))
 # ---- head step 5 (wiki NovaHead top view only; the END1 ending crop is ANOTHER pilot/HAR and is not used): faceted dome,
 # two LARGE curved petal fins over the dome (front-up to back), two big side pods (length ~ dome width, forward-down
 # tilt ~15 deg) with a round lens end, two long thin dark spikes behind the pods.
@@ -411,29 +536,41 @@ def _leaf():
 
 
 add("petal", "head", _leaf(), both=True)
-# FACEPLATE: dark navy tapered polygon, wide under the red leaves, narrowing to the chin, central vertical ridge (two
-# slightly angled front facets). Sections (z, front x at the ridge, half width); sides step back by _PK * half width.
+# INNER HEAD (owner): a complete dark navy faceted wedge INSIDE the helmet: front ridge (two angled faces) seen through the
+# window recessed 1.2 px, own sides/back/top, chin projecting below the window rim.
 _PK = 0.17
-_PLATE = [(FTH(6.2), 6.2, 10.6), (FTH(8.6), 7.4, 10.0), (FTH(11.0), 8.5, 6.0), (FTH(13.2), 8.5, 4.2)]
+_REC = 1.2
 
 
-def _faceplate():
+def _inner_head():
     from sculpt_clean import _orient as _o
+    zs = [_WT + 0.8, _WT, _WT - 0.42 * _WH, _WB, _WB - 1.0, _WB - 2.3]
     V, F = [], []
-    for z, xf, w in _PLATE:
-        for x, y in ((xf, 0.0), (xf - _PK * w, w), (1.0, w), (1.0, -w), (xf - _PK * w, -w)):
+    for i, z in enumerate(zs):
+        zc = min(max(z, _WB), _WT)
+        t = (zc - _WB) / _WH
+        hw = (_WHW * 0.25 + (_WHW - _WHW * 0.25) * min(1.0, t / 0.58)) if z <= _WT else _WHW
+        if z < _WB:
+            hw = _WHW * 0.25 * (1.0 - 0.22 * (_WB - z))
+        hw += 0.8 if z >= _WB else 0.0
+        zq = min(z, _WT - 0.02)
+        xr = _shell_x(0.0, max(zq, _WB)) - _REC
+        if z < _WB:
+            xr -= 0.55 * (_WB - z)
+        xs = min(xr - _PK * hw, _shell_x(hw, max(zq, _WB)) - 1.0)
+        for x, y in ((xr, 0.0), (xs, hw), (-3.2, hw), (-3.2, -hw), (xs, -hw)):
             V.append([x, y, z])
     n = 5
-    for k in range(len(_PLATE) - 1):
+    for k in range(len(zs) - 1):
         for j in range(n):
             j2 = (j + 1) % n
             F.append([k * n + j, k * n + j2, (k + 1) * n + j2, (k + 1) * n + j])
     F.append(list(range(n))[::-1])
-    F.append([(len(_PLATE) - 1) * n + j for j in range(n)])
+    F.append([(len(zs) - 1) * n + j for j in range(n)])
     return _o(V, F, [NAVY] * len(F))
 
 
-add("chin", "head", _faceplate())
+add("head_inner", "head", _inner_head())
 
 # ---------------------------------------------------------------- torso: wide shoulder plate (row 13-14 hw 28 over
 # the upper arms, rows 15-20 hw 21, rows 21-23 hw 18 -> 15), chest rows 24-30 (hw 14), waist row 31 hw 13,
@@ -672,7 +809,7 @@ _HP = (-1.2, 0.0, 54.4)
 PARTS = [(n, b, ([[_HP[0] + (v[0] - _HP[0]) * HEAD_SCALE, v[1] * HEAD_SCALE, _HP[2] + (v[2] - _HP[2]) * HEAD_SCALE] for v in V], F, C))
          if b == "head" else (n, b, (V, F, C)) for n, b, (V, F, C) in PARTS]
 
-FLAT_PARTS = ("head", "petal", "chin")  # flat-shaded facets (sculpt_clean writer: sharp_deg 5)
+FLAT_PARTS = ("head", "head_rim", "head_inner", "petal")  # flat-shaded facets (sculpt_clean writer: sharp_deg 5)
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
 X_UP = 2.2
@@ -680,7 +817,7 @@ _LOWER = ("thigh", "shin", "foot")
 PARTS = [(n, b, ([[v[0] + (0.8 if b.startswith(_LOWER) else X_UP), v[1], v[2]] for v in V], F, C))
          for n, b, (V, F, C) in PARTS]
 BONES = {b: tuple((h[0] + (0.8 if b.startswith(_LOWER) else X_UP), h[1], h[2]) for h in ht) for b, ht in BONES.items()}
-_PAINTED = {"crest", "neck", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
+_PAINTED = {"crest", "torso", "abdomen", "sho_plate", "skirt", "spike", "upper", "forearm",
             "thigh", "shin", "cuff", "boot", "chest_plate", "codpiece", "knee", "groin", "hip_ball"}
 _PAINTED |= {n + s for n in list(_PAINTED) for s in ("_r", "_l")}
 PARTS = paint(PARTS, "nova", AX, _PAINTED, allowed={**{n: "TSP" for n in _PAINTED},
