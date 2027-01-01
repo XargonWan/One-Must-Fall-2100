@@ -167,11 +167,12 @@ var _tt_vc: float = 0.0 # projected centre of the viewport
 
 ## Rest-pose (T-pose, skinned) vertices of every mesh under `model`, in the model's own space
 ## (arms, spikes, wings, chains included). Used to frame the turntable by the REAL silhouette.
-static func rest_points(model: Node3D, rigid_points: Dictionary = {}) -> PackedVector3Array:
+## Optional projection collects current world XY triangles, restricted to a rigid bone if supplied.
+static func rest_points(model: Node3D, rigid_points: Dictionary = {}, projection: Dictionary = {}) -> PackedVector3Array:
 	var pts: PackedVector3Array = PackedVector3Array()
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
-		if mi.mesh == null:
+		if mi.mesh == null or (not projection.is_empty() and not mi.is_visible_in_tree()):
 			continue
 		var to_model: Transform3D = Transform3D.IDENTITY
 		var p: Node = mi
@@ -186,7 +187,7 @@ static func rest_points(model: Node3D, rigid_points: Dictionary = {}) -> PackedV
 				var bi: int = mi.skin.get_bind_bone(i)
 				if bi < 0:
 					bi = sk.find_bone(mi.skin.get_bind_name(i))
-				if rigid_points.has(bi):
+				if rigid_points.has(bi) or projection.get("bone") == bi:
 					rigid[i] = bi
 				skin_pose.append(sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(i) if bi >= 0 else Transform3D.IDENTITY)
 		for si: int in mi.mesh.get_surface_count():
@@ -195,12 +196,13 @@ static func rest_points(model: Node3D, rigid_points: Dictionary = {}) -> PackedV
 			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES] if arr[Mesh.ARRAY_BONES] != null else PackedInt32Array()
 			var wts: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS] if arr[Mesh.ARRAY_WEIGHTS] != null else PackedFloat32Array()
 			var per: int = bones.size() / maxi(1, vs.size())
+			var start := pts.size()
 			for vi: int in vs.size():
 				var v: Vector3 = vs[vi]
 				# Retain rigid geometry in bone space for fight registration.
-				if not rigid.is_empty() and per > 0 and wts[vi * per] == 1.0:
+				if not rigid_points.is_empty() and per > 0 and wts[vi * per] == 1.0:
 					var bind := bones[vi * per]
-					if rigid.has(bind):
+					if rigid.has(bind) and rigid_points.has(rigid[bind]):
 						rigid_points[rigid[bind]].append(mi.skin.get_bind_pose(bind) * v)
 				if not skin_pose.is_empty() and per > 0 and bones.size() >= (vi + 1) * per:
 					var acc: Vector3 = Vector3.ZERO
@@ -214,6 +216,19 @@ static func rest_points(model: Node3D, rigid_points: Dictionary = {}) -> PackedV
 					if wsum > 0.0:
 						v = acc / wsum
 				pts.append(to_model * v)
+			if not projection.is_empty():
+				var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(vs.size()))
+				var triangles: PackedVector2Array = projection.triangles
+				var xf := model.global_transform
+				for j in range(0, indices.size() - 2, 3):
+					var mark := triangles.size()
+					for k in 3:
+						var idx := indices[j + k]
+						if projection.has("bone") and (per == 0 or rigid.get(bones[idx * per], -1) != projection.bone):
+							triangles.resize(mark)
+							break
+						var point := xf * pts[start + idx]
+						triangles.append(Vector2(point.x, point.y))
 	return pts
 
 

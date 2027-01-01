@@ -682,6 +682,8 @@ func _fx_burst(e: Dictionary, blocked: bool) -> bool:
 	if view_mode != VIEW_3D or har_fx == null or view3d == null:
 		return false
 	var att: int = 1 - clampi(int(e.get("player", 0)), 0, 1)
+	if not blocked:
+		har_fx.confirm_contact(sim, e)
 	return har_fx.burst(float(e.x), float(e.y), int(e.get("damage", 0)), blocked, 1.5, HAR_NAMES[har_ids[att]].to_lower())
 
 

@@ -75,6 +75,58 @@ func test_nova_victim_blasts_after_pyros_and_shadow_finishers() -> void:
 	_check_footer_blasts(1, 10, [56, 56, 56, 56, 56, 56, 55])
 
 
+func test_kick_surface_gap_uses_edges_and_rejects_overlap() -> void:
+	var toe := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.UP])
+	var body := PackedVector2Array([Vector2(3, -2), Vector2(3, 2), Vector2(5, 0)])
+	assert_eq(HarFx._surface_gap(toe, body), PackedVector2Array([Vector2.RIGHT, Vector2(3, 0)]))
+	assert_eq(HarFx._surface_gap(toe, toe).is_empty(), true)
+	var inner := PackedVector2Array([Vector2(3.2, 0), Vector2(4, 0), Vector2(3.5, 0.2)])
+	assert_eq(HarFx._surface_gap(inner, body).is_empty(), true)
+	assert_eq(HarFx._surface_gap(body, inner).is_empty(), true)
+
+
+class KickProbe extends HarFx:
+	var gap := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT])
+	func _contact_points(_att: int) -> PackedVector2Array:
+		return gap
+
+
+func test_kick_bridge_requires_hit_and_clears_without_fade() -> void:
+	var af := OriginalData.load_af(4)
+	if af == null:
+		return
+	for victim: int in 2:
+		var sim := MatchSim.new([af, af], [4, 4], [{}, {}])
+		sim.hars[1 - victim].set_ani(41, false)
+		sim.hit_pause = 4
+		var fx := KickProbe.new()
+		fx.root = Node3D.new()
+		fx.data = HarFx.load_data()
+		fx.har_names.assign(["electra", "electra"])
+		var event := {"type": "block", "player": victim, "move": 41, "damage": 12}
+		fx.confirm_contact(sim, event)
+		fx._update_contact(sim, 0.016)
+		assert_eq(fx.root.get_child_count(), 0)
+		event.type = "hit"
+		fx.confirm_contact(sim, event)
+		fx._update_contact(sim, 0.016)
+		assert_eq(fx.root.get_child_count(), 1, "confirmed separated kick")
+		if fx.root.get_child_count():
+			var mesh: ImmediateMesh = fx.root.get_child(0).bone_arc_mesh
+			assert_eq(mesh.get_surface_count(), 1)
+			fx.gap.clear()
+			fx._update_contact(sim, 0.016)
+			assert_eq(mesh.get_surface_count(), 0, "overlap during pause")
+			fx.gap = PackedVector2Array([Vector2.ZERO, Vector2.LEFT])
+			sim.hit_pause = 0
+			fx._update_contact(sim, 0.016)
+			assert_eq(mesh.get_surface_count(), 0, "release")
+		fx.root.free()
+		for obj: SimObject in sim.objects:
+			obj.enemy = null
+			obj.world = null
+
+
 func test_electra_close_shock_tracks_hold_before_delayed_damage() -> void:
 	var af := OriginalData.load_af(4)
 	if af == null:

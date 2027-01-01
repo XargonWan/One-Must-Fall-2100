@@ -21,6 +21,9 @@ const VICTIM_MAX_S: float = 2.5
 
 var data: Dictionary = {}
 var root: Node3D
+var _contact: Emitter
+var _contact_tick := -1
+var _kicker := -1
 var palette: PackedColorArray
 var har_names: Array = []
 var quality: int = 2 # graphics/particles: 0 off, 1 low, 2 high
@@ -158,6 +161,7 @@ func update_list(objs: Array, dt: float) -> void:
 func update(sim: MatchSim, rect_of: Callable, owner_of: Callable, har_z: Array, dt: float) -> void:
 	if root == null:
 		return
+	_update_contact(sim, dt)
 	var objs: Array = []
 	if quality > 0:
 		for o: SimObject in sim.objects:
@@ -353,7 +357,85 @@ func oneshot(pn: String, x: float, y: float, k: float, z: float) -> bool:
 	return true
 
 
+## Only the damage event can arm this effect. Simulation ticks freeze during hit pause.
+func confirm_contact(sim: MatchSim, event: Dictionary) -> void:
+	if quality == 0 or event.type != "hit" or event.get("move") != 41 or event.get("damage", 0) <= 0:
+		return
+	var att := 1 - int(event.player)
+	if att >= 0 and att < har_names.size() and har_names[att] == "electra" and sim.hars[att].anim_id == 41:
+		_contact_tick = sim.tick
+		_kicker = att
+
+
+func _update_contact(sim: MatchSim, dt: float) -> void:
+	if _kicker < 0:
+		return
+	if _contact != null:
+		_contact.bone_arc_mesh.clear_surfaces()
+	if quality == 0 or sim.tick != _contact_tick or sim.hit_pause <= 0 or sim.hars[_kicker].anim_id != 41:
+		_kicker = -1
+		return
+	var points := _contact_points(_kicker)
+	if points.is_empty():
+		return
+	if _contact == null:
+		var arc: Dictionary = data.presets.electra_sparks.bone_arcs.duplicate()
+		arc.jitter = 0.14
+		_contact = Emitter.new(self, "electra_sparks", {"bone_arcs": arc}, _kicker, _kicker)
+		root.add_child(_contact)
+	_contact._build_bone_arcs(null, 3.5, dt, points)
+
+
+func _contact_points(att: int) -> PackedVector2Array:
+	var sk := skeleton(att)
+	if sk == null or skeleton(1 - att) == null:
+		return []
+	var foot := sk.find_bone("foot_l")
+	if foot < 0:
+		return []
+	var toe := PackedVector2Array()
+	var victim := PackedVector2Array()
+	HarStage3D.rest_points(view.models[att], {}, {"triangles": toe, "bone": foot})
+	HarStage3D.rest_points(view.models[1 - att], {}, {"triangles": victim})
+	return _surface_gap(toe, victim)
+
+
+## Orthographic fight camera: nearest projected edges, not the AF hit point or bone origins.
+static func _surface_gap(toe: PackedVector2Array, victim: PackedVector2Array) -> PackedVector2Array:
+	var best := INF
+	var result := PackedVector2Array()
+	if toe.is_empty():
+		return result
+	var bounds := Rect2(toe[0], Vector2.ZERO)
+	for point in toe:
+		bounds = bounds.expand(point)
+	var search := bounds
+	for j in range(0, victim.size(), 3):
+		var box := Rect2(victim[j], Vector2.ZERO).expand(victim[j + 1]).expand(victim[j + 2])
+		if best < INF and not search.intersects(box, true):
+			continue
+		for i in range(0, toe.size(), 3):
+			if Geometry2D.point_is_inside_triangle(toe[i], victim[j], victim[j + 1], victim[j + 2]) or Geometry2D.point_is_inside_triangle(victim[j], toe[i], toe[i + 1], toe[i + 2]):
+				return []
+			for a in 3:
+				for b in 3:
+					var pair := Geometry2D.get_closest_points_between_segments(toe[i + a], toe[i + (a + 1) % 3], victim[j + b], victim[j + (b + 1) % 3])
+					var d := pair[0].distance_squared_to(pair[1])
+					if d <= PX * PX:
+						return []
+					if d < best:
+						best = d
+						search = bounds.grow(sqrt(d))
+						result = pair
+	return result
+
+
 func clear() -> void:
+	_kicker = -1
+	if _contact != null:
+		_contact.hide()
+		_contact.queue_free()
+		_contact = null
 	_launch_ticks.clear()
 	for k: String in _live:
 		(_live[k] as Node).queue_free()
@@ -807,10 +889,10 @@ class Emitter:
 	var _barc_next: float = 0.0
 	var _barc_rng := RandomNumberGenerator.new()
 	var _barc_state: int
-	func _build_bone_arcs(sk: Skeleton3D, zf: float, dt: float) -> void:
+	func _build_bone_arcs(sk: Skeleton3D, zf: float, dt: float, contact := PackedVector2Array()) -> void:
 		var ac: Dictionary = cfg.bone_arcs
 		_barc_next -= dt
-		if sk == null or stopping:
+		if (sk == null and contact.is_empty()) or stopping:
 			_barc_next = 0.0
 			bone_arc_mesh.clear_surfaces()
 			return
@@ -824,9 +906,9 @@ class Emitter:
 		_barc_rng.state = _barc_state
 		bone_arc_mesh.clear_surfaces()
 		var ids: Array[int] = fx.bone_ids(target, ac.get("bones", ["head", "chest", "spine", "pelvis", "forearm", "hand", "shin", "upperarm", "thigh"]))
-		if ids.size() < 2:
+		if ids.size() < 2 and contact.is_empty():
 			return
-		var n: int = int(ac.get("count", 4))
+		var n: int = int(ac.get("count", 4)) if contact.is_empty() else 1
 		if fx.quality < 2:
 			n = maxi(1, n / 2)
 		var col: Color = fx.color(ac.get("color", "#6fd0ff"), player)
@@ -834,15 +916,21 @@ class Emitter:
 		var w: float = float(ac.get("width", 1.0)) * PX
 		bone_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		for k: int in n:
-			var b0: int = ids[_barc_rng.randi() % ids.size()]
-			var b1: int = sk.get_bone_parent(b0)
-			if b1 < 0 or _barc_rng.randf() < 0.5:
-				b1 = ids[_barc_rng.randi() % ids.size()]
-			var spur := Vector3(_barc_rng.randf_range(-1, 1), _barc_rng.randf_range(-1, 1), 0)
-			var a3: Vector3 = fx.bone_xf(target, b0).origin
-			var b3: Vector3 = fx.bone_xf(target, b1).origin
-			if a3.distance_to(b3) < 0.1:
-				b3 = a3 + spur.normalized() * 0.6
+			var a3: Vector3
+			var b3: Vector3
+			if not contact.is_empty():
+				a3 = Vector3(contact[0].x, contact[0].y, 0)
+				b3 = Vector3(contact[1].x, contact[1].y, 0)
+			else:
+				var b0: int = ids[_barc_rng.randi() % ids.size()]
+				var b1: int = sk.get_bone_parent(b0)
+				if b1 < 0 or _barc_rng.randf() < 0.5:
+					b1 = ids[_barc_rng.randi() % ids.size()]
+				var spur := Vector3(_barc_rng.randf_range(-1, 1), _barc_rng.randf_range(-1, 1), 0)
+				a3 = fx.bone_xf(target, b0).origin
+				b3 = fx.bone_xf(target, b1).origin
+				if a3.distance_to(b3) < 0.1:
+					b3 = a3 + spur.normalized() * 0.6
 			var pts: Array[Vector3] = [a3, b3]
 			var jit: float = float(ac.get("jitter", 0.3)) * a3.distance_to(b3)
 			for lvl: int in 3:
