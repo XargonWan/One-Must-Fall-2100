@@ -10,6 +10,31 @@ class NozzlePair extends HarFx:
 		return Transform3D(Basis.IDENTITY, Vector3.RIGHT * b * PX)
 
 
+class MovingPair extends NozzlePair:
+	var offset := Vector3.ZERO
+	func bone_ids(_i: int, _names: Array) -> Array[int]:
+		return [0, 1]
+	func bone_xf(i: int, b: int) -> Transform3D:
+		return super.bone_xf(i, b).translated(offset)
+
+
+func test_bone_arcs_follow_between_refreshes() -> void:
+	var fx := MovingPair.new()
+	var sk := Skeleton3D.new()
+	sk.add_bone("left")
+	sk.add_bone("right")
+	var em := HarFx.Emitter.new(fx, "pair", {"bone_arcs": {"refresh": 0.08}}, 0, 0)
+	em._build_bone_arcs(sk, 0.0, 0.016)
+	var before := em.bone_arc_mesh.get_aabb().get_center()
+	var state := em.rng.state
+	fx.offset = Vector3.RIGHT
+	em._build_bone_arcs(sk, 0.0, 0.016)
+	assert_eq(em.rng.state, state, "do not reroll lightning between flashes")
+	assert_eq(em.bone_arc_mesh.get_aabb().get_center().is_equal_approx(before + fx.offset), true, "arcs follow bones between flashes")
+	em.free()
+	sk.free()
+
+
 func test_particle_offset_does_not_change_nozzle_selection() -> void:
 	var fx := NozzlePair.new()
 	var em := HarFx.Emitter.new(fx, "pair", {}, 0, 0)

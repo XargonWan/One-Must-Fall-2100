@@ -798,15 +798,23 @@ class Emitter:
 
 	# electric arcs jumping between bones of the target (victim crackling with current)
 	var _barc_next: float = 0.0
+	var _barc_rng := RandomNumberGenerator.new()
+	var _barc_state: int
 	func _build_bone_arcs(sk: Skeleton3D, zf: float, dt: float) -> void:
 		var ac: Dictionary = cfg.bone_arcs
 		_barc_next -= dt
 		if sk == null or stopping:
+			_barc_next = 0.0
 			bone_arc_mesh.clear_surfaces()
 			return
-		if _barc_next > 0.0:
-			return
-		_barc_next = float(ac.get("refresh", 0.08))
+		# Replay one flash's random choices against the current bones every render.
+		# Draw the spur direction unconditionally so moving endpoints cannot shift
+		# the random stream for the rest of the flash.
+		if _barc_next <= 0.0:
+			_barc_next = float(ac.get("refresh", 0.08))
+			_barc_rng.seed = rng.randi()
+			_barc_state = _barc_rng.state
+		_barc_rng.state = _barc_state
 		bone_arc_mesh.clear_surfaces()
 		var ids: Array[int] = fx.bone_ids(target, ac.get("bones", ["head", "chest", "spine", "pelvis", "forearm", "hand", "shin", "upperarm", "thigh"]))
 		if ids.size() < 2:
@@ -819,14 +827,15 @@ class Emitter:
 		var w: float = float(ac.get("width", 1.0)) * PX
 		bone_arc_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 		for k: int in n:
-			var b0: int = ids[rng.randi() % ids.size()]
+			var b0: int = ids[_barc_rng.randi() % ids.size()]
 			var b1: int = sk.get_bone_parent(b0)
-			if b1 < 0 or rng.randf() < 0.5:
-				b1 = ids[rng.randi() % ids.size()]
+			if b1 < 0 or _barc_rng.randf() < 0.5:
+				b1 = ids[_barc_rng.randi() % ids.size()]
+			var spur := Vector3(_barc_rng.randf_range(-1, 1), _barc_rng.randf_range(-1, 1), 0)
 			var a3: Vector3 = fx.bone_xf(target, b0).origin
 			var b3: Vector3 = fx.bone_xf(target, b1).origin
 			if a3.distance_to(b3) < 0.1:
-				b3 = a3 + Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), 0).normalized() * 0.6
+				b3 = a3 + spur.normalized() * 0.6
 			var pts: Array[Vector3] = [a3, b3]
 			var jit: float = float(ac.get("jitter", 0.3)) * a3.distance_to(b3)
 			for lvl: int in 3:
@@ -836,7 +845,7 @@ class Emitter:
 					var d: Vector3 = pts[i + 1] - pts[i]
 					var nrm: Vector3 = Vector3(-d.y, d.x, 0).normalized()
 					nxt.append(pts[i])
-					nxt.append(m + nrm * rng.randf_range(-jit, jit))
+					nxt.append(m + nrm * _barc_rng.randf_range(-jit, jit))
 				nxt.append(pts[-1])
 				pts = nxt
 				jit *= 0.5
