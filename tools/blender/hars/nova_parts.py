@@ -367,18 +367,17 @@ add("torso", "chest", zl([
     (FT(15.0), 7.6, -8.0, 12.0, 3.0),
     (FT(12.6), 4.6, -5.6, 9.0, 3.0),
 ], T, n=20))
-# wide shoulder plate (bow-tie wing): straight top edge row 12.5 over the upper arms (hw 28.6), lower edge from
-# the outer ends (row 16) slanting in to a V at the centre (row 23.5); front face proud of the chest
-_PT = 3.0  # top edge dipped by 3 px under the head so the low side tubes never touch it (silhouette at the arms unchanged)
-_pl = [(-28.6, FT(12.6)), (-28.2, FB(14.0)), (-14.0, FB(19.5)), (0.0, FB(21.4)), (14.0, FB(19.5)),
-       (28.2, FB(14.0)), (28.6, FT(12.6)), (28.3, FT(12.6)), (27.3, FT(12.2 + _PT)), (-27.3, FT(12.2 + _PT)), (-28.3, FT(12.6))]
-add("sho_plate", "chest", ploft("x", [(-8.0, [(y, z - 0.3) for y, z in _pl]), (-7.4, _pl), (6.8, _pl),
-                                      (7.6, [(y * 0.97, z - 0.4) for y, z in _pl])], T))
-# lower lip of the shoulder plate (sprite side/3-4 views: a visible V lip under the flat top slab): a thin strip along
-# the lower edge, proud of the plate front and back, rooted in the plate
-_lw = [(y, z) for y, z in _pl[1:6]]
-_lip = [(y, z + 0.5) for y, z in _lw] + [(y * 0.98, z + 2.4) for y, z in reversed(_lw)]
-add("sho_lip", "chest", ploft("x", [(-8.2, _lip), (-7.6, _lip), (5.7, _lip), (6.4, _lip)], T))
+# ANGULAR BOW-TIE shoulder plate (sprite + HD: two flat wing panels meeting at the centre, V-shaped lower edge with the lowest
+# point in the middle, tips upswept; no smooth bowl). Loft along y, one flat quad ring (z, x) per station: a near-vertical panel
+# (leaning back by _SK px of x per px of height), thickness _SX = 1.5 px in x, top edge dipped under the head, lower edge a V
+# (centre lowest); faces between the stations are planar. Span as before (hw 28.6).
+_SX, _SK, _XB = 1.5, 0.3, -2.2
+_ST = [(28.6, FT(12.6), FB(14.0)), (24.0, FT(13.6), FB(16.4)), (14.0, FT(13.6), FB(19.5)), (0.0, FT(13.6), FB(21.4))]
+_ST = sorted([(-y, t, b) for y, t, b in _ST[:-1]] + _ST)
+_ST = sorted(_ST + [(y, t, b) for y, t, b in _ST if y < 0][::-1][:0])
+_ST = sorted(set([(-y, t, b) for y, t, b in _ST] + _ST))
+add("sho_plate", "chest", ploft("y", [
+    (y, [(b, _XB + _SK * (t - b)), (t, _XB), (t, _XB + _SX), (b, _XB + _SK * (t - b) + _SX)]) for y, t, b in _ST], T, res=3.0))
 add("abdomen", "spine", zl([
     (FB(39.0), 5.4, -5.6, 6.4, 3.0),
     (FB(38.0), 7.4, -6.8, 15.0, 3.0),
@@ -449,7 +448,7 @@ def _plate(x0, x1, x2, quad, k=0.9):
 # ---------------------------------------------------------------- appliqué plates on the smooth shells (audit #11):
 # chest V plate (rows 24-28.5), codpiece strip (rows 32-42), helmet visor (rows 5-9.5)
 add("chest_plate", "chest", ploft("x", _plate(6.9, 7.9, 8.4, [(-5.0, FT(24.0)), (5.0, FT(24.0)), (1.2, FB(28.5)),
-                                                              (-1.2, FB(28.5))]), P))
+                                                              (-1.2, FB(28.5))]), S))
 add("codpiece", "spine", ploft("x", _plate(6.0, 10.6, 11.1, [(-4.2, FT(32.0)), (4.2, FT(32.0)), (4.2, FB(38.5)),
                                                            (-4.2, FB(38.5))]), P))
 
@@ -477,7 +476,7 @@ add("back_plate", "chest", ploft("x", [(-4.6, _bq), (-6.1, _bq), (-6.5, [(y * 0.
 # 15-20 (r 3), gold elbow ring cols 33-36 rows 14-22, blue forearm box cols 8-32 rows 13-23 (bevelled, wider at the
 # far end), gold fist cols 0-7 rows 15-22
 add("upper", "upperarm", yl([(-17.0, 2.9, 3.0), (-32.6, 2.9, 3.0)], S, Z_SHO), both=True)
-add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 4.4), (-36.3, 3.8, 4.0)], P, Z_SHO),
+add("elbow", "upperarm", yl([(-31.8, 3.6, 3.8), (-32.6, 4.3, 4.4), (-35.6, 4.3, 4.4), (-36.3, 3.8, 4.0)], S, Z_SHO),
     both=True)
 FA_HZ, FA_HX = 4.6, 4.6
 
