@@ -176,8 +176,9 @@ _HV, _HF, _HC = _helmet()
 _WT = DZC + 0.45 * DHZ          # window top z
 _WH = 0.6 * 1.9 * DHZ          # window height = 60% of the helmet height (photo proportions; spec 45% read as a flat mouth)
 _WB = _WT - _WH                 # window bottom z
-_WHW = 0.45 * DR             # half width 45% of the helmet half width (spec 55%: too wide vs the photo)
-_WPOLY = [(-_WHW, _WT), (_WHW, _WT), (_WHW, _WT - 0.42 * _WH), (0.25 * _WHW, _WB), (-0.25 * _WHW, _WB)]  # bottom width 25% of the top
+_WHW = 0.40 * DR             # half width 45% of the helmet half width (spec 55%: too wide vs the photo)
+_WBF = 0.22
+_WPOLY = [(-_WHW, _WT), (_WHW, _WT), (_WHW, _WT - 0.55 * _WH), (_WBF * _WHW, _WB), (-_WBF * _WHW, _WB), (-_WHW, _WT - 0.55 * _WH)]  # vertical upper 55%, bottom 22% of the top
 _RIM = 0.8
 
 
@@ -488,38 +489,112 @@ add("ant_cone", "head", _blade(), both=True)
 # glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
 # sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
 # surface 0.4 above it (base end sunk 0.6 into the dome)
-FIN_L, FIN_W = 2.0 * 0.95 * 11.5 * 0.78, 0.65 * 1.8 * 0.42 * 11.5  # x2 in width; length x2 clamped to the oval chord
+LENS_L, LENS_W, LENS_T = 16.0, 5.6, 2.2   # unscaled head units (x0.78 later): ~17 x 5.3 px, 1.7 px thick
+LENS_RISE = 0.6       # outer end z above the inner tip
+LENS_TIPZ = -2.8      # inner tip height relative to the window top (keeps the lens top under the helmet top)
+LENS_GAP = 1.3        # half gap between the inner tips (x0.78 x2 = ~2 px)
+LENS_HOVER = 1.6      # min clearance of the lens underside over the shell (x0.78 = ~1.7 px)
+_DG = (0.92, 0.39)  # (x, z) of the diagonal "front-up" viewing / standoff direction
 
 
-def _leaf():
-    """convex faceted leaf: 3 cross rows (edge, ridge, edge) = a 2-facet ridge along the length, sharp perimeter."""
+def _ray_hit(o, d):
+    """nearest ray/shell-triangle hit distance (Moller-Trumbore) or None."""
+    best = None
+    for f in _HF:
+        for k in range(1, len(f) - 1):
+            a, b, c = _HV[f[0]], _HV[f[k]], _HV[f[k + 1]]
+            e1 = [b[i] - a[i] for i in range(3)]
+            e2 = [c[i] - a[i] for i in range(3)]
+            pv = (d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0])
+            det = sum(e1[i] * pv[i] for i in range(3))
+            if abs(det) < 1e-9:
+                continue
+            tv = [o[i] - a[i] for i in range(3)]
+            u = sum(tv[i] * pv[i] for i in range(3)) / det
+            if u < 0 or u > 1:
+                continue
+            qv = (tv[1] * e1[2] - tv[2] * e1[1], tv[2] * e1[0] - tv[0] * e1[2], tv[0] * e1[1] - tv[1] * e1[0])
+            v = sum(d[i] * qv[i] for i in range(3)) / det
+            if v < 0 or u + v > 1:
+                continue
+            t = sum(e2[i] * qv[i] for i in range(3)) / det
+            if t > 0 and (best is None or t < best):
+                best = t
+    return best
+
+
+def _surf(y, z):
+    """shell point nearest (y, z) along the front-up diagonal."""
+    t = None
+    for dz in range(0, 40):
+        o = (DCX + 30 * _DG[0], y, z - 0.5 * dz + 30 * _DG[1])
+        t = _ray_hit(o, (-_DG[0], 0.0, -_DG[1]))
+        if t is not None:
+            break
+    return (o[0] - t * _DG[0], y, o[2] - t * _DG[1])
+
+
+def _fix_out(V, F, ref):
+    """flip each face so its normal points away from ref(face centroid) (a point inside the solid near that face)."""
+    out = []
+    for f in F:
+        P = [V[i] for i in f]
+        cn = [sum(q[k] for q in P) / len(P) for k in range(3)]
+        u = [P[1][k] - P[0][k] for k in range(3)]
+        v = [P[2][k] - P[0][k] for k in range(3)]
+        nr = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        r = ref(cn)
+        out.append(f if sum(nr[k] * (cn[k] - r[k]) for k in range(3)) >= 0 else f[::-1])
+    return out
+
+
+LENS_DATA = {}
+
+
+def _lens():
+    """RIGID SUNGLASS LENS (right side y<0): a straight, thick, convex almond slab (pointed at both ends, sharp perimeter, flat
+    underside) held ABOVE the helmet on two navy bridge studs. Inner tip low near the centre (half gap LENS_GAP), outer end up
+    and outward; the slab is a plane, NOT bent to the dome. Returns (lens, studs)."""
     from sculpt_clean import _orient as _o
-    L, W, TH = FIN_L, FIN_W, 0.9
-    bx, by = DCX - 6.5, -0.85 * DR
-    ty = -0.1 * DR
-    dy = ty - by
-    dx = math.sqrt(L * L - dy * dy)
-    ux, uy = dx / L, dy / L
-    nx_, ny_ = -uy, ux
-    NT = 8
-    V, F = [], []
-    rows = []
+    ai = _surf(-LENS_GAP, _WT + LENS_TIPZ)
+    ao = list(_surf(-11.5, _WT + 8.0))
+    ao[2] = ai[2] + LENS_RISE   # straight slab tilted up-outward (the dome falls away below it)
+    ax_ = [ao[i] - ai[i] for i in range(3)]
+    ln = math.sqrt(sum(c * c for c in ax_))
+    ax_ = [c / ln for c in ax_]
+    m = [_DG[0], 0.0, _DG[1]]
+    dm = sum(m[i] * ax_[i] for i in range(3))
+    m = [m[i] - dm * ax_[i] for i in range(3)]
+    ml = math.sqrt(sum(c * c for c in m))
+    m = [c / ml for c in m]
+    w = [ax_[1] * m[2] - ax_[2] * m[1], ax_[2] * m[0] - ax_[0] * m[2], ax_[0] * m[1] - ax_[1] * m[0]]
+    c0 = [ai[i] + ax_[i] * LENS_L / 2 for i in range(3)]
+    NT = 10
+    prof = []
     for i in range(NT + 1):
         t = i / NT
-        w = max(0.1, 0.5 * W * math.sin(math.pi * t) ** 0.8)
-        off = -0.6 + min(1.0, t / 0.35) * 0.6
+        prof.append((t, max(0.15, 0.5 * LENS_W * math.sin(math.pi * t) ** 0.75)))
+
+    def pt(off, t, wu):
+        return [c0[k] + ax_[k] * LENS_L * (t - 0.5) + w[k] * wu + m[k] * off for k in range(3)]
+    clear = 99.0
+    for t, wh in prof:
+        for u in (-1, 0, 1):
+            q = pt(0.0, t, wh * u)
+            h = _ray_hit([q[k] + m[k] * 40 for k in range(3)], [-m[k] for k in range(3)])
+            if h is not None:
+                clear = min(clear, h - 40)
+    off = LENS_HOVER - clear
+    V, F = [], []
+    rows = []
+    for t, wh in prof:
         row = []
         for u in (-1, 0, 1):
-            x = bx + ux * L * t + nx_ * w * u
-            y = by + uy * L * t + ny_ * w * u
-            _k = math.hypot((x - DCX) / DAX, y / DR)
-            if _k > 0.96:
-                x, y = DCX + (x - DCX) * 0.96 / _k, y * 0.96 / _k
-            zb = _dome_h(x, y) + off + 0.25 * u * u
-            zt = zb + (TH if u == 0 else 0.12)
+            top = pt(off + (LENS_T if u == 0 else 0.3), t, wh * u)
+            bot = pt(off, t, wh * u)
             row.append((len(V), len(V) + 1))
-            V.append((x, y, zt))
-            V.append((x, y, zb))
+            V.append(top)
+            V.append(bot)
         rows.append(row)
     for i in range(NT):
         for j in range(2):
@@ -532,26 +607,57 @@ def _leaf():
             F.append([rows[i][j][0], rows[i + 1][j][0], rows[i + 1][j][1], rows[i][j][1]])
     for i in (0, NT):
         F.append([rows[i][0][0], rows[i][0][1], rows[i][2][1], rows[i][2][0]])
-    return _o(V, F, [RED] * len(F))
+    def _ref(c):
+        t = sum((c[k] - c0[k]) * ax_[k] for k in range(3)) / LENS_L + 0.5
+        return pt(off + 0.5 * LENS_T, min(max(t, 0.0), 1.0), 0.0)
+    lens = (V, _fix_out(V, F, _ref), [RED] * len(F))
+    SV, SF = [], []
+    for t in (0.3, 0.7):
+        q = pt(0.0, t, 0.0)
+        h = _ray_hit([q[k] + m[k] * 40 for k in range(3)], [-m[k] for k in range(3)])
+        dist = (h - 40) if h is not None else LENS_HOVER
+        base = len(SV)
+        for ex in (-0.9 - dist, off + 0.15):
+            for r in range(6):
+                an = 2 * math.pi * r / 6
+                SV.append([q[k] + m[k] * ex + ax_[k] * 0.8 * math.cos(an) + w[k] * 0.8 * math.sin(an) for k in range(3)])
+        for r in range(6):
+            r2 = (r + 1) % 6
+            SF.append([base + r, base + r2, base + 6 + r2, base + 6 + r])
+        SF.append([base + 5 - r for r in range(6)])
+        SF.append([base + 6 + r for r in range(6)])
+    LENS_DATA.update(clear=clear, off=off, chord=ln, ai=ai, ao=ao)
+    def _sref(c):
+        q = min(((sum((c[k] - pt(0.0, t, 0.0)[k]) ** 2 for k in range(3)), t) for t in (0.3, 0.7)))[1]
+        b0 = pt(0.0, q, 0.0)
+        d = sum((c[k] - b0[k]) * m[k] for k in range(3))
+        return [b0[k] + m[k] * d for k in range(3)]
+    return lens, (SV, _fix_out(SV, SF, _sref), [NAVY] * len(SF))
 
 
-add("petal", "head", _leaf(), both=True)
+_LENS, _STUD = _lens()
+print("LENS", LENS_DATA)
+add("petal", "head", _LENS, both=True)
+add("petal_stud", "head", _STUD, both=True)
 # INNER HEAD (owner): a complete dark navy faceted wedge INSIDE the helmet: front ridge (two angled faces) seen through the
 # window recessed 1.2 px, own sides/back/top, chin projecting below the window rim.
 _PK = 0.17
+LIGHT_FACET = VIOLET   # lighter blue-steel class for the lit facet of the central ridge
+LIGHT_J = 4             # quad index: 0 = y>0 face, 4 = y<0 face
 _REC = 1.2
 
 
 def _inner_head():
     from sculpt_clean import _orient as _o
-    zs = [_WT + 0.8, _WT, _WT - 0.42 * _WH, _WB, _WB - 1.0, _WB - 2.3]
+    CH = []
+    zs = [_WT + 0.8, _WT, _WT - 0.55 * _WH, _WB, _WB - 1.0, _WB - 2.3]
     V, F = [], []
     for i, z in enumerate(zs):
         zc = min(max(z, _WB), _WT)
         t = (zc - _WB) / _WH
-        hw = (_WHW * 0.25 + (_WHW - _WHW * 0.25) * min(1.0, t / 0.58)) if z <= _WT else _WHW
+        hw = (_WHW * _WBF + (_WHW - _WHW * _WBF) * min(1.0, t / 0.45)) if z <= _WT else _WHW
         if z < _WB:
-            hw = _WHW * 0.25 * (1.0 - 0.22 * (_WB - z))
+            hw = _WHW * _WBF * (1.0 - 0.22 * (_WB - z))
         hw += 0.8 if z >= _WB else 0.0
         zq = min(z, _WT - 0.02)
         xr = _shell_x(0.0, max(zq, _WB)) - _REC
@@ -565,9 +671,11 @@ def _inner_head():
         for j in range(n):
             j2 = (j + 1) % n
             F.append([k * n + j, k * n + j2, (k + 1) * n + j2, (k + 1) * n + j])
+            CH.append(LIGHT_FACET if j == LIGHT_J else NAVY)
     F.append(list(range(n))[::-1])
     F.append([(len(zs) - 1) * n + j for j in range(n)])
-    return _o(V, F, [NAVY] * len(F))
+    CH += [NAVY, NAVY]
+    return _o(V, F, CH)
 
 
 add("head_inner", "head", _inner_head())
@@ -809,7 +917,7 @@ _HP = (-1.2, 0.0, 54.4)
 PARTS = [(n, b, ([[_HP[0] + (v[0] - _HP[0]) * HEAD_SCALE, v[1] * HEAD_SCALE, _HP[2] + (v[2] - _HP[2]) * HEAD_SCALE] for v in V], F, C))
          if b == "head" else (n, b, (V, F, C)) for n, b, (V, F, C) in PARTS]
 
-FLAT_PARTS = ("head", "head_rim", "head_inner", "petal")  # flat-shaded facets (sculpt_clean writer: sharp_deg 5)
+FLAT_PARTS = ("head", "head_rim", "head_inner", "petal", "petal_stud")  # flat-shaded facets (sculpt_clean writer: sharp_deg 5)
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
 X_UP = 2.2
