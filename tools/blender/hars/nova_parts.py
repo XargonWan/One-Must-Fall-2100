@@ -218,7 +218,7 @@ for _sg in (-1, 1):
 add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
 # chin vent: painted detail (sprite rows 10-11 T slits), no geometry
-add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(10.2), 2.6, -3.0, 3.6)], T, n=10))
+add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(5.2), 2.6, -3.0, 3.6)], T, n=10))
 # ---- head step 5 (wiki NovaHead top view only; the END1 ending crop is ANOTHER pilot/HAR and is not used): faceted dome,
 # two LARGE curved petal fins over the dome (front-up to back), two big side pods (length ~ dome width, forward-down
 # tilt ~15 deg) with a round lens end, two long thin dark spikes behind the pods.
@@ -293,7 +293,7 @@ _TUBE_D = (0.45, -0.72, 0.42)  # forward-out and tilted up so the open end faces
 _TUBE_L, _TUBE_R = 10.0, 5.9  # prop round: diameter x1.3, length x1.25
 _TUBE_WALL = 0.25 * _TUBE_R
 _TUBE_IN = _TUBE_R - _TUBE_WALL
-_TUBE_O = (-1.5, -12.0, _pz - 6.5)  # back end of the tube
+_TUBE_O = (-1.5, -12.0, _pz - 4.5)  # back end of the tube
 add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _TUBE_IN), (_TUBE_L - 3.0, _TUBE_IN), (_TUBE_L - 3.0, 0.05)],
                                 NAVY, _TUBE_O, _TUBE_D), both=True)
 add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
@@ -371,7 +371,7 @@ add("torso", "chest", zl([
 # the outer ends (row 16) slanting in to a V at the centre (row 23.5); front face proud of the chest
 _PT = 3.0  # top edge dipped by 3 px under the head so the low side tubes never touch it (silhouette at the arms unchanged)
 _pl = [(-28.6, FT(12.6)), (-28.2, FB(14.0)), (-14.0, FB(19.5)), (0.0, FB(21.4)), (14.0, FB(19.5)),
-       (28.2, FB(14.0)), (28.6, FT(12.6)), (27.0, FT(12.6)), (24.5, FT(12.2 + _PT)), (-24.5, FT(12.2 + _PT)), (-27.0, FT(12.6))]
+       (28.2, FB(14.0)), (28.6, FT(12.6)), (28.3, FT(12.6)), (27.3, FT(12.2 + _PT)), (-27.3, FT(12.2 + _PT)), (-28.3, FT(12.6))]
 add("sho_plate", "chest", ploft("x", [(-8.0, [(y, z - 0.3) for y, z in _pl]), (-7.4, _pl), (6.8, _pl),
                                       (7.6, [(y * 0.97, z - 0.4) for y, z in _pl])], T))
 # lower lip of the shoulder plate (sprite side/3-4 views: a visible V lip under the flat top slab): a thin strip along

@@ -54,7 +54,7 @@
    "faces_per_channel": {
     "fixed": 4836,
     "white": 84,
-    "tertiary": 312
+    "tertiary": 392
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 5230,
-    "secondary": 1222,
-    "primary": 1529
+    "tertiary": 5193,
+    "secondary": 1269,
+    "primary": 1533
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,9 +118,9 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 1889,
-    "secondary": 236,
-    "primary": 599
+    "tertiary": 1891,
+    "secondary": 233,
+    "primary": 600
    },
    "material": "nova_arm_r_paint",
    "stats": {}
@@ -166,9 +166,9 @@
     "hand_l"
    ],
    "faces_per_channel": {
-    "tertiary": 1880,
-    "secondary": 247,
-    "primary": 597
+    "tertiary": 1881,
+    "secondary": 243,
+    "primary": 600
    },
    "material": "nova_arm_l_paint",
    "stats": {}
@@ -262,7 +262,7 @@
    "name": "neck",
    "bone": "neck",
    "component": "head",
-   "faces": 102
+   "faces": 182
   },
   "8": {
    "name": "antenna_r",
@@ -328,7 +328,7 @@
    "name": "sho_plate",
    "bone": "chest",
    "component": "torso",
-   "faces": 1528
+   "faces": 1542
   },
   "19": {
    "name": "sho_lip",
