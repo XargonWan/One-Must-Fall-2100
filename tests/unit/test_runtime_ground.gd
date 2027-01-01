@@ -3,6 +3,26 @@ extends TestBase
 const Probe = preload("res://tools/dev/runtime_ground.gd")
 
 
+func test_finisher_probe_tracks_attacker_not_approach_or_victim() -> void:
+	var af := OriginalData.load_af(4)
+	if af == null:
+		return
+	for move: int in [27, 28]:
+		var sim := MatchSim.new([af, af], [4, 4], [{}, {}])
+		Probe.start_move(sim, move)
+		var attacker: Har = sim.hars[0]
+		assert_eq(attacker.anim_id, move)
+		assert_true(sim.hars[1].anim_id != move)
+		var seen := {}
+		for tick: int in attacker.ascript.total_ticks():
+			seen[attacker.cur_sprite_id] = true
+			attacker.dynamic_tick()
+		assert_true(seen.has(3 if move == 27 else 10))
+		for obj: SimObject in sim.objects:
+			obj.enemy = null
+			obj.world = null
+
+
 func test_lower_arm_does_not_count_as_support() -> void:
 	var bottoms := {&"foot_l": 2.0, &"foot_r": 4.0, &"forearm_r": 9.0}
 	assert_eq(Probe.support(bottoms), 4.0)

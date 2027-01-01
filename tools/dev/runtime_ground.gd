@@ -74,14 +74,28 @@ static func reset_track(renderer: HarView3D, i: int) -> void:
 	renderer._release_from[i] = NAN
 
 
+static func start_move(sim: MatchSim, move: int) -> void:
+	var idle := move == Har.ANIM_IDLE
+	var h: Har = sim.hars[0]
+	var category := h.af.get_move(move).category
+	# Measure the move itself, not the BM approach. Use the same resume guard
+	# as Har on arrival; the other fighter must remain available for victim tags.
+	var finisher := category in [Har.CAT_SCRAP, Har.CAT_DESTRUCTION]
+	if finisher:
+		h.walk_done_anim = move
+	h.set_ani(move, idle)
+	h.executing_move = not idle
+	if finisher:
+		h.walk_done_anim = 0
+		h.state = Har.STATE_SCRAP if category == Har.CAT_SCRAP else Har.STATE_DESTRUCTION
+
+
 func _measure(sim: MatchSim, move: int) -> int:
 	var idle := move == Har.ANIM_IDLE
 	var dt := sim.ms_per_tick()
 	for i: int in 2:
 		reset_track(view, i)
-		var h: Har = sim.hars[i]
-		h.set_ani(move, idle)
-		h.executing_move = not idle
+	start_move(sim, move)
 	var p: Har = sim.hars[0]
 	var band := HarView3D.contact_band(p.anim)
 	var ticks := p.ascript.total_ticks()
@@ -99,7 +113,7 @@ func _measure(sim: MatchSim, move: int) -> int:
 			last = p.cur_sprite_id
 			age = 0
 		for i: int in 2:
-			if not _show(i, sim.hars[i]):
+			if not _show(i, p):
 				return 2
 		for sub: int in range(0, dt, 2):
 			if sub > 0 and age + sub > BLEND_MS:
@@ -121,8 +135,7 @@ func _measure(sim: MatchSim, move: int) -> int:
 						p.py(), p.o_correction_y, bottoms.get(view.support_bones[i][0]), bottoms.get(&"foot_r"),
 						bottoms.find_key(lowest), lowest]))
 		age += dt
-		for h: Har in sim.hars:
-			h.dynamic_tick()
+		p.dynamic_tick()
 	var status := 0
 	for i: int in 2:
 		var low: float = samples[i].min()
@@ -147,7 +160,8 @@ func _show(i: int, h: Har) -> bool:
 	var sprite := h.current_sprite()
 	if sprite == null:
 		return false
-	var right := h.direction == A.FACE_RIGHT
+	# Project the same attacker twice, never the opponent's reaction pose.
+	var right := i == 0
 	var x := 40 + 240 * i + h.o_correction_x * (1 if right else -1)
 	var y := h.py() + h.o_correction_y
 	if not view.update(i, x, y, right != ((h.flipmode & A.FLIP_HORIZONTAL) != 0), h.anim_id,
