@@ -26,20 +26,19 @@ fixes the part shapes, not the pose library.
 Biggest three (numbers above): 1 forearm thickness + ribs (over 0.21-0.25), 2 shin/knee/boot width and ribs (over 0.18-0.35),
 3 thigh depth in side views (over 0.35).
 
-## Fixes (status: NOT applied to nova_parts.py yet)
+## Fixes applied (4 commits, turntable IoU per view 0/3/5/10)
 
-The head/tube agent still had uncommitted edits in `nova_parts.py` after a 15+ min wait, so no rebuild/commit was made.
-The three body fixes are prepared as `tools/comparison/nova_body_fixes.patch` (`git apply`; body lines only: `FA_HZ/FA_HX` 5.4->4.6 and
-shallower `fa_ribs` ridges 1.07->1.03; shin 4.2/4.6,4.8/5.2 -> 3.8/3.8,4.2/4.2 and knee block -0.3..0.4; thigh rx/ry 4.4-5.2/4.0-4.2 ->
-3.9-4.6/3.8-4.2). Measured with `nova_body_measure.py --parts <trial copy>` (no Blender; silhouette IoU whole view, before -> after):
+| step | commit | view 0 | view 3 | view 5 | view 10 |
+|---|---|---|---|---|---|
+| before | - | 0.65 | 0.63 | 0.78 | 0.61 |
+| 1 limbs thinner (`nova_body_fixes.patch`), `fa_ribs`/`shin_ribs` removed | 4c5df5c | 0.65 | 0.62 | 0.79 | 0.60 |
+| 2 wedge boot (pointed toe, heel block higher, old flat boot + `toe` removed) | step 2 | 0.64 | 0.61 | 0.79 | 0.60 |
+| 3 bow-tie shoulder plate (flat thin wing panels, V lower edge), `chest_plate` and `elbow` to the red channel | dcb7830 | 0.65 | 0.61 | 0.79 | 0.61 |
+| 4 head scaled x0.78 about the head base (oval 29.6 -> 23 px wide), neck top raised | step 4 | 0.72 | 0.63 | 0.81 | 0.66 |
 
-| view | 0 | 3 | 5 | 10 |
-|---|---|---|---|---|
-| whole IoU | 0.788 -> 0.815 | 0.772 -> 0.783 | 0.781 -> 0.786 | 0.789 -> 0.799 |
-| forearm over | 0.24 -> 0.11 | 0.25 -> 0.17 | 0.10 -> 0.04 | 0.13 -> 0.05 |
-| shin over | 0.18 -> 0.10 | 0.22 -> 0.18 | 0.33 -> 0.36 (worse) | 0.24 -> 0.12 |
-| thigh over | 0.09 -> 0.06 | 0.06 -> 0.02 | 0.35 -> 0.20 | 0.08 -> 0.07 |
+Connectivity after each step: 0 floating / 0 rest gaps / 0 posed bad. Unit suite after step 4: 408 tests, 0 failures.
+Sheets: `~/.hermes/cache/scratch/review/nova_body_r1..r3.png`, `nova_head_scaled.png` (local only).
 
-Still to do after applying: `tools/blender/tt.sh nova`, connectivity (0 floating/rest gaps/posed bad), full unit suite, clipping check (connector burial >= 0.6 px
-is unchanged: connectors sit inside the forearm/shin/thigh which only shrank by <= 0.8 px, re-verify), after sheet.
-Not addressed by these fixes: side-view leg x-offset (legs sit forward vs the sprite), boot/toe over 0.2-0.7, chest_plate colour (gold vs red), poses.
+Still different: the bow-tie plate is thin and mostly hidden behind the torso in the centre (only the wing tips read clearly), the
+sprite plate is a large forward-facing triangle; legs still sit forward in side views; wedge toe is less pointed than the HD boot;
+poses unchanged (IoU 0.52-0.72); HEAD_UP lift kept (the plate is not touched, lowering it would move tubes/neck).

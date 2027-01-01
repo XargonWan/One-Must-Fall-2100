@@ -218,7 +218,7 @@ for _sg in (-1, 1):
 add("jaw", "head", zl([(FTH(12.0), 5.0, -7.2, 6.4, 2.4), (FTH(11.2), 5.9, -8.0, 7.7, 2.4), (FTH(10.4), 6.1, -8.2, 8.0, 2.4),
                        (FTH(9.7), 5.9, -8.0, 7.7, 2.4)], T))
 # chin vent: painted detail (sprite rows 10-11 T slits), no geometry
-add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(5.2), 2.6, -3.0, 3.6)], T, n=10))
+add("neck", "neck", zl([(FT(14.5), 2.6, -3.0, 3.6), (FT(11.5), 2.6, -3.0, 3.6), (FT(4.4), 2.6, -3.0, 3.6)], T, n=10))
 # ---- head step 5 (wiki NovaHead top view only; the END1 ending crop is ANOTHER pilot/HAR and is not used): faceted dome,
 # two LARGE curved petal fins over the dome (front-up to back), two big side pods (length ~ dome width, forward-down
 # tilt ~15 deg) with a round lens end, two long thin dark spikes behind the pods.
@@ -585,6 +585,14 @@ def _arm_side(b):
 PARTS = [(n, b, ([list(_yaw_arm(v, _arm_side(b))) for v in V], F, C) if b.startswith(_ARM) else (V, F, C))
          for n, b, (V, F, C) in PARTS]
 BONES = {b: (tuple(_yaw_arm(h, _arm_side(b)) for h in ht) if b.startswith(_ARM) else ht) for b, ht in BONES.items()}
+
+# HEAD SCALE (owner: the head is too big): the whole head assembly (oval, lenses, teeth, chin, tubes, cones, petals) is scaled
+# uniformly about the head base centre so the oval width is the sprite's ~23 px (was 29.6 after the +30% widening); the base
+# stays on the neck (neck top raised so the neck overlaps the oval by >= 1.5 px)
+HEAD_SCALE = 0.78
+_HP = (-1.2, 0.0, 54.4)
+PARTS = [(n, b, ([[_HP[0] + (v[0] - _HP[0]) * HEAD_SCALE, v[1] * HEAD_SCALE, _HP[2] + (v[2] - _HP[2]) * HEAD_SCALE] for v in V], F, C))
+         if b == "head" else (n, b, (V, F, C)) for n, b, (V, F, C) in PARTS]
 
 # side views f05/f15 agree: the upper body sits ~2.2 px forward of the turntable axis (legs ~0.8): shift it
 X_UP = 2.2

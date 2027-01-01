@@ -54,7 +54,7 @@
    "faces_per_channel": {
     "fixed": 4836,
     "white": 84,
-    "tertiary": 392
+    "tertiary": 412
    },
    "material": "nova_head_paint",
    "stats": {}
@@ -76,9 +76,9 @@
     "fin_r"
    ],
    "faces_per_channel": {
-    "tertiary": 2486,
+    "tertiary": 2484,
     "secondary": 1204,
-    "primary": 1527
+    "primary": 1529
    },
    "material": "nova_torso_paint",
    "stats": {}
@@ -118,8 +118,8 @@
     "hand_r"
    ],
    "faces_per_channel": {
-    "tertiary": 876,
-    "secondary": 331,
+    "tertiary": 877,
+    "secondary": 330,
     "primary": 483
    },
    "material": "nova_arm_r_paint",
@@ -262,7 +262,7 @@
    "name": "neck",
    "bone": "neck",
    "component": "head",
-   "faces": 182
+   "faces": 202
   },
   "8": {
    "name": "antenna_r",
