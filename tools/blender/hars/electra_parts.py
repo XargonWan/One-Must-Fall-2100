@@ -4,7 +4,7 @@ Edit by hand. Units = MECHLAB px, hull frame (x front, y = HAR's left = image ri
 Front view f00 at frame (85, 8), side view f05 at frame (145, 6) (side row s = front row s - 2), turntable axis
 column 155.61 (electra_hull.npz).
 Electra is sharp and flat-faceted: a cream V crown with a red nose wedge, a blue inverted-triangle chest with
-up-swept shoulder fins over separate cream thigh plates, cream tapering arm rods ending
+up-swept shoulder fins over separate cream thigh plates, overlapping cream arm crystals ending
 in red lightning-bolt forearms, and red spike legs with outer fins and splayed pointed feet.
 Right-side parts are authored (y < 0, image left in the front view) and mirrored to the left.
 """
@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from sculpt_clean import F, P, S, T, adder, apply_tune, box, group_of, joint, load_tune, loft, prism, rect  # noqa: E402,F401
+from sculpt_clean import F, P, S, T, adder, _orient  # noqa: E402,F401
 
 AX = 155.61
 COS = math.cos(math.radians(15))
@@ -60,7 +60,7 @@ Z_KNEE = FR(62.5)
 Z_ANKLE = FR(74.5)
 Z_SOLE = FB(79)
 X_ARM = 2.5
-Y_SHO = 20.0  # outside the shield edge (|y| ~15.5), at the fin tip (sprite shoulder blob cols 40-49)
+Y_SHO = 20.0  # outside the chest edge (|y| ~15.5), at the fin tip (sprite shoulder blob cols 40-49)
 Y_ELB = 32.0
 Y_WRI = 42.0
 Y_HAND = 70.0
@@ -87,167 +87,60 @@ for _s, _g in (("r", -1), ("l", 1)):
 PARTS = []
 add = adder(PARTS)
 
-# ---------------------------------------------------------------- head: cream V crown (rows 0-13, horns at cols
-# 58-59 / 82-83 row 0), red nose wedge (rows 9-14, apex col 70-71 row 9, base cols 65-77 row 13) jutting forward
-# (side rows 9-12 reach col 5)
-def _ell(cx, cy, hx, hy, n=12):
-    """Smooth elliptic ring (x, y) for a z-loft; cx/cy are column boundaries in the side/front frame."""
-    return [(XF(cx) + hx * math.cos(2 * math.pi * k / n), YL(cy) + hy * math.sin(2 * math.pi * k / n))
-            for k in range(n)]
+
+def shard(name, bone, paint, start, end, width, depth, peak=.45, both=True, normal=(1, 0, 0)):
+    """Kite with staggered corners and a biased keel on each side. Tips extend past pivots."""
+    a = np.array(start, float)
+    axis = np.subtract(end, a)
+    across = np.cross(normal, axis)
+    across /= np.linalg.norm(across)
+    front = np.cross(axis, across) / np.linalg.norm(axis)
+    centre = a + peak * axis
+    verts = [a, centre + width * across, end,
+             centre - .86 * width * across + .12 * axis,
+             centre + depth * front + .15 * width * across + .04 * axis,
+             centre - .85 * depth * front - .09 * width * across + .08 * axis]
+    faces = [(i, (i + 1) % 4, 4) for i in range(4)] + [((i + 1) % 4, i, 5) for i in range(4)]
+    add(name, bone, _orient(verts, faces, [paint] * len(faces)), both=both)
 
 
-# rounded tapered horns (measured at 8x on views 0/3/5/10): tips at cols 58-59 / 82-83 on row 0, 1 px deep, widening
-# to ~8 cols x 5 px deep at row 8 where they merge into the head block; each horn leans in towards the centre
-_horn = [(0, 59.0, 1.0, 12.5, 0.5), (2, 60.4, 2.0, 12.0, 1.0), (4, 62.5, 3.2, 11.8, 1.5), (6, 64.7, 4.2, 11.8, 2.0),
-         (8, 66.8, 5.0, 11.5, 2.5)]
-add("crown", "head", loft("z", [(FT(r), _ell(cx, cy, hx, hy)) for r, cy, hy, cx, hx in _horn], S), both=True)
-# cream head block rows 8-14 (cols 61-80 at the top, 63-78 at the chin), horns and wedge sit on it
-add("skull", "head", loft("z", [
-    (FB(14), rect(XF(8.5), XB(13), YL(63.5), YR(78.5), 1.2)),
-    (FT(11), rect(XF(8.5), XB(13), YL(62), YR(79.5), 1.2)),
-    (FT(8), rect(XF(9), XB(13), YL(61), YR(80), 1.5)),
-], S))
-# red wedge: apex row 9 (col 70-71), base row 13 cols 65-77, jutting forward to side col 5
-add("face", "head", loft("x", [
-    (XB(12) + 0.5, [(0.4, FT(8.5)), (YL(64), FB(13.5)), (YR(77), FB(13.5))]),
-    (XF(9), [(0.4, FT(9)), (YL(65), FB(13)), (YR(76), FB(13))]),
-    (XF(5), [(0.4, FT(11)), (YL(68), FB(13)), (YR(73), FB(13))]),
-], P))
-# back view shows the same red patch as a diamond (rows 9-16: widths 2, 14 at row 14, 5 at row 16) on the nape
-add("nape", "head", loft("z", [
-    (FB(16), rect(XB(13) - 0.5, XB(13) + 1.5, YL(68.5), YR(72.5), 0.3)),
-    (FT(14), rect(XB(13) - 0.5, XB(13) + 1.5, YL(63), YR(77), 0.8)),
-    (FT(12), rect(XB(13) - 0.5, XB(13) + 1.5, YL(65.5), YR(75.5), 0.8)),
-    (FT(9), rect(XB(13) - 0.5, XB(13) + 1.5, YL(69), YR(72), 0.3)),
-], P))
+# Forked crown and short projecting beak, with the occipital diamond behind it.
+shard('crown', 'head', S, (-2, -12, Z_TOP), (0, 2, FT(16)), 5, 3.2, .53)
+shard('face', 'head', P, (1, 0, FT(8)), (2, 0, FT(15)), 7, 4, .58, False)
+shard('nape', 'head', P, (-2, 0, FT(8)), (-2, 0, FT(18)), 7, 2.5, .47, False)
 
-# ---------------------------------------------------------------- body + shield: smooth shells (no bevel facets)
-# Sprite (MECHLAB c00/c05, blue mask): ONE blue triangle, rows 14-45, 32 cols wide at rows 17-23 (cols 55-86), apex
-# row 45; in side view it is a thin plate (cols 7-13 = 6-7 px deep at rows 17-23, 2-4 px below, back face flush
-# at col 13). Cream: larger inverted triangle behind it (flanks 3 px each side), body depth cols 3-13 (~9-10 px).
-# Rounded superellipse rings (16 verts) instead of chamfered rects: smooth shading, no seams, no second slab.
-def _rr(xf, xb, y0, y1, n=2.6, N=16):
-    cx, cy, hx, hy = (xf + xb) / 2, (y0 + y1) / 2, abs(xf - xb) / 2, abs(y1 - y0) / 2
-    out = []
-    for k in range(N):
-        t = 2 * math.pi * k / N
-        c, sn = math.cos(t), math.sin(t)
-        out.append((cx + hx * math.copysign(abs(c) ** (2 / n), c), cy + hy * math.copysign(abs(sn) ** (2 / n), sn)))
-    return out
+# Three overlapping blue leaves. The outer pair sweep up past the shoulder roots;
+# their lower edges cross the keel, not a second contrasting breastplate.
+shard('keel', 'chest', T, (0, 0, FT(12)), (-1, 0, FT(47)), 10, 5, .25, False)
+shard('mantle', 'chest', T, (-1, -22, FT(11)), (-1, 0, FT(42)), 8, 4.7, .36)
+shard('flank', 'chest', S, (-2, -17, FT(17)), (-2, 0, FT(50)), 6, 3.6, .35)
+shard('waist', 'spine', S, (-2, 0, FT(30)), (0, 0, FT(54)), 6, 4, .55, False)
+shard('hip', 'pelvis', S, (-1, 0, FT(40)), (0, 0, FT(55)), 10, 4, .42, False)
+# The discharge stance carries the thigh forward and out from its rest pivot.
+shard('haunch', 'pelvis', S, (0, 0, FT(43)), (3, -11, FT(54)), 4, 4, .53)
+shard('inset', 'chest', F, (4.4, 0, FT(19)), (4.4, 0, FT(22)), 1, .6, both=False)
+
+# Alternating rake along the arm and the two lobes of the lightning blade.
+def arm(name, bone, paint, root, tip, width, depth, peak):
+    def point(pair):
+        return X_ARM, -pair[0], Z_SHO + pair[1]
+    shard(name, bone, paint, point(root), point(tip), width, depth, peak)
 
 
-# shield rows -> (left col, right col edge of the blue mask), front surface x (side-view slope), back face x
-_SH = [(14, 64, 78, 3.0, -3.0), (17, 55, 87, 3.6, -3.4), (23, 55, 87, 2.8, -3.4), (30, 59, 83, 1.0, -3.4),
-       (35, 62, 80, 0.2, -3.0), (40, 67, 76, -0.6, -2.6), (45, 70.2, 71.8, -1.4, -2.0)]
+arm('shoulder', 'shoulder', S, (-1, 1), (26, -1), 5, 3.8, .58)
+arm('bicep', 'upperarm', S, (15, -1), (37, 1), 4, 3, .40)
+arm('fore', 'forearm', S, (28, 1), (46, -1), 3.2, 2.5, .36)
+arm('bolt', 'hand', P, (38, -.4), (58, .6), 4, 3, .45)
+arm('tip', 'hand', P, (50, 1.4), (Y_HAND, -1), 3.1, 2.4, .42)
 
+# The cream leaves belong to individual thighs. Each red core overlaps the
+# following shard on the actual hip/knee/ankle axis, even as the legs split.
+shard('plate', 'thigh', S, (3, -6, FT(41)), (4, -4, FT(63)), 5.7, 4.6, .37)
+shard('thigh', 'thigh', P, (0, -6, FT(42)), (0, -5, FT(69)), 6.2, 5.5, .53)
+shard('spur', 'thigh', P, (0, -12, FT(45)), (1, -6, FT(64)), 3.3, 3, .43)
+shard('shin', 'shin', P, (0, -6, FT(56)), (0, -5, FT(79)), 5.2, 5.5, .35)
+for i, (x, y) in enumerate(((8.6, -4.5), (-6.4, -4.5), (1.2, -6))):
+    shard(f'toe{i}', 'foot', P, (0, -Y_LEG, FT(71)), (x, y, FB(79.5)), 2.3, 2, .40, normal=(0, 1, 0))
 
-def _sh_front(r):
-    return float(np.interp(r, [q[0] for q in _SH], [q[3] for q in _SH]))
-
-
-add("chest_t", "chest", loft("z", [(FB(r) if r == 45 else FT(r), _rr(xf, xb, YL(c0), YR(c1))) for r, c0, c1, xf, xb in _SH], T))
-# The fight views show an uninterrupted shield, not two raised rails framing it.
-# Keep the supporting shell behind the face and narrow it into the hip joint.
-add("body", "chest", loft("z", [
-    (FT(23), _rr(1.0, -4.5, -14, 14)),
-    (FT(33), _rr(-0.4, -4.0, -8, 8)),
-    (FT(42), _rr(-1.6, -3.8, -4, 4)),
-    (FT(47), _rr(-1.8, -3.6, -3, 3)),
-], S))
-add("hip_bridge", "pelvis", loft("z", [
-    (FT(42), _rr(-1.5, -3.9, -3, 3)),
-    (FT(47), _rr(1.5, -3.9, -7, 7)),
-    (FT(50), _rr(1.0, -3.0, -6, 6)),
-], S))
-# The two cream points meet in the straight MECHLAB stance. They separate
-# with the legs in the AF: each covers its own thigh, not the pelvis.
-add("thigh_plate", "thigh", loft("z", [
-    (FB(61), _rr(XF(5), XB(9), -4.5, -3.9)),
-    (FT(52), _rr(XF(2.5), XB(10), YL(61), -0.3)),
-    (FT(45.5), _rr(XF(2), XB(10), YL(61), -0.3)),
-], S), both=True)
-# applique: the sprite's single dark dot on the shield (row 19.5, col 71) as a thin plate 0.4 px above the surface
-_xs = _sh_front(19.5)
-_dot = [(0.4 + 0.9 * math.cos(2 * math.pi * k / 12), FR(19.5) + 0.9 * math.sin(2 * math.pi * k / 12)) for k in range(12)]
-add("shield_dot", "chest", loft("x", [(_xs - 0.5, _dot), (_xs + 0.4, _dot)], F))
-# shoulder fins T: rows 11-16 from the shoulder (cols 55-58) up-out to the tip at col 49 row 11
-add("fin", "chest", prism("x", XB(12), XF(8), [(YL(49), FT(11)), (YR(50), FT(11)), (YR(58), FT(16)), (YR(58), FB(18)),
-                                               (YL(54), FB(17))], T), both=True)
-
-# ---------------------------------------------------------------- arms (right authored, mirrored)
-# cream rod S rows 17-24 at the shoulder (col 54) tapering to rows 20-22 at col 28
-def ZA(t):
-    """z range of an arm part t rows thick, centred on the arm axis (row 21)."""
-    return FT(21) - t / 2 / COS, FT(21) + t / 2 / COS
-
-
-# Shoulder joint now OUTSIDE the shield (edge |y| ~15.5, fin tip 20.6): cap rows 17-25 from inside the shield (y -13)
-# to y -24 (sprite: 8-row shoulder blob at cols 40-49), cream arms ~20% thinner than before (8 -> 6.4 rows upper,
-# 5 -> 4 elbow/forearm), elbow block and wrist collar overlap both neighbours by >= 1.5 px.
-add("shoulder_cap", "shoulder", loft("y", [
-    (-13.0, rect(*ZA(7.2), X_ARM - 3.2, X_ARM + 3.2, 0.8)),
-    (-Y_SHO - 3.5, rect(*ZA(6.8), X_ARM - 2.8, X_ARM + 2.8, 0.8)),
-], S), both=True)
-add("arm_rod", "upperarm", loft("y", [
-    (-Y_SHO - 2.0, rect(*ZA(6.4), X_ARM - 2.4, X_ARM + 2.4, 0.7)),
-    (-Y_ELB - 0.3, rect(*ZA(4.2), X_ARM - 1.8, X_ARM + 1.8, 0.6)),
-], S), both=True)
-add("elbow", "forearm", loft("y", [
-    (-Y_ELB + 1.5, rect(*ZA(4.8), X_ARM - 2.1, X_ARM + 2.1, 0.6)),
-    (-Y_ELB - 3.0, rect(*ZA(4.8), X_ARM - 2.1, X_ARM + 2.1, 0.6)),
-], S), both=True)
-add("fore_rod", "forearm", loft("y", [
-    (-Y_ELB - 1.3, rect(*ZA(4.0), X_ARM - 1.7, X_ARM + 1.7, 0.5)),
-    (-Y_WRI - 0.5, rect(*ZA(3.2), X_ARM - 1.4, X_ARM + 1.4, 0.4)),
-], S), both=True)
-# wrist collar (hand bone): a red band slightly wider than the forearm, overlaps forearm rod and bolt by 2 px
-add("wrist", "hand", loft("y", [
-    (-Y_WRI + 1.5, rect(*ZA(4.4), X_ARM - 1.9, X_ARM + 1.9, 0.5)),
-    (-Y_WRI - 4.0, rect(*ZA(4.4), X_ARM - 1.9, X_ARM + 1.9, 0.5)),
-], P), both=True)
-# red lightning bolt P rows 18-24 cols 0-28: lobes at cols 19-24 (rows 18-24) and 6-12 (rows 20-23), point col 0
-add("bolt", "hand", loft("y", [
-    (-Y_WRI - 2.0, rect(FB(22), FT(20.5), X_ARM - 1.2, X_ARM + 1.2, 0.3)),
-    (YL(22), rect(FB(24), FT(18), X_ARM - 2.5, X_ARM + 2.5, 0.6)),
-    (YL(15), rect(FB(22), FT(20.5), X_ARM - 1.4, X_ARM + 1.4, 0.4)),
-    (YL(9), rect(FB(23), FT(20), X_ARM - 2.0, X_ARM + 2.0, 0.5)),
-    (YL(0), rect(FB(22) - 0.6, FT(21) + 0.6, X_ARM - 0.3, X_ARM + 0.3, 0.1)),
-], P), both=True)
-
-# ---------------------------------------------------------------- legs: red spikes (P) with an outer fin
-# right leg: row 52 cols 60-70, row 62 cols 62-70, row 66 cols 64-70, rows 70-74 cols 66-70 (gap col 71);
-# side cols 4-14 (x 6.6..-3.4); outer fin rows 46-56 cols 59-63
-# owner rebuild: the red legs are the outer bands beside the cream V (row 46 cols 59-63 widening to row 61
-# cols 62-70), then separate legs (1-col gap) narrowing to cols 66-70 at row 74; side cols 4-13
-add("thigh", "thigh", loft("z", [
-    (FB(65), rect(XF(4.5), XB(12.5), YL(61), -0.6, 1.0)),  # thigh tail runs on into the knee block
-    (FT(58), rect(XF(4.5), XB(12.5), YL(60.5), -0.6, 1.0)),
-    (FT(52), rect(XF(4.5), XB(12), YL(60), -0.6, 1.0)),
-    (FT(46), rect(XF(5), XB(11), YL(59), YL(65), 1.0)),
-], P), both=True)
-# sprite legs (docs/comparison/ELECTRA_DETAILS.md): hip row 47.5, knee 62.5 (9 cols per leg), ankle 74.5 (5 cols),
-# side cols 4-13. Knee block overlaps the thigh tail and the shin head by >= 1.5 px.
-add("knee", "shin", loft("z", [
-    (FB(66), rect(XF(4.5), XB(12.5), YL(61.5), -0.6, 1.0)),
-    (FT(62), rect(XF(4), XB(13), YL(61), -0.6, 1.0)),
-    (FT(60), rect(XF(4.5), XB(12.5), YL(61.5), -0.6, 1.0)),
-], P), both=True)
-add("shin", "shin", loft("z", [
-    (FB(75), rect(XF(5.5), XB(11.5), YL(65.6), -0.6, 0.8)),
-    (FT(68), rect(XF(5), XB(12), YL(64), -0.6, 0.9)),
-    (FT(61), rect(XF(4.5), XB(12.5), YL(61.5), -0.6, 1.0)),  # shin head runs up inside the knee block
-], P), both=True)
-_yc = -Y_LEG
-# splayed foot points (side view rows 74-80: one to the front to x 8.6, one back to x -6.4; front view: one
-# straight down at col 66), thin spikes from the ankle
-for _k, (tx, ty) in enumerate(((8.6, _yc + 1.0), (-6.4, _yc + 1.0), (1.2, _yc - 0.5))):
-    add(f"toe{_k}", "foot", loft("z", [
-        (FT(74.5), rect(-0.5, 2.8, _yc - 0.8, _yc + 2.2)),
-        (FT(76.5), rect(0.4 + 0.5 * tx - 0.9, 0.4 + 0.5 * tx + 0.9, 0.5 * (ty + _yc + 0.7) - 0.8,
-                        0.5 * (ty + _yc + 0.7) + 0.8)),
-        (FB(79.5), rect(tx - 0.25, tx + 0.25, ty - 0.25, ty + 0.25)),
-    ], P), both=True)
-
-# ---------------------------------------------------------------- blueprint fit (per part group, parts_fit.py)
+FLAT_PARTS = {name.split('_')[0] for name, _, _ in PARTS}
 CARRIER = {}
-# no silhouette tune: the measured numbers rule (the old electra_tune.json moved/scaled whole parts off the sprite)
