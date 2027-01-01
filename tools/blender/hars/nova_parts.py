@@ -298,7 +298,30 @@ add("antenna", "head", _ax_part([(0.0, _TUBE_R), (_TUBE_L, _TUBE_R), (_TUBE_L, _
                                 NAVY, _TUBE_O, _TUBE_D), both=True)
 add("ant_lens", "head", _ax_part([(_TUBE_L - 3.4, _TUBE_IN), (_TUBE_L - 2.9, _TUBE_IN), (_TUBE_L - 2.9, 0.05)], STEEL, _TUBE_O, _TUBE_D), both=True)
 _CO = (_TUBE_O[0] + 0.5, _TUBE_O[1] - 1.5, _TUBE_O[2] + 0.05 * _TUBE_R)
-add("ant_cone", "head", _ax_part([(-1.5, 0.4 * _TUBE_R), (0.0, 0.4 * _TUBE_R), (24.0, 0.05)], NAVY, _CO, (-0.40, -0.90, -0.10)), both=True)
+def _blade(L=24.0, W=7.0, TH=1.0):
+    """flat triangular side fin: broad root buried in the ear unit's back, sharp tip out/up/back (one side; mirrored)."""
+    import numpy as np
+    from sculpt_clean import _orient as _o
+    d = np.array([-0.45, -0.80, 0.40])
+    d /= np.linalg.norm(d)
+    w = np.array([0.0, 0.0, 1.0]) - d * d[2]
+    w /= np.linalg.norm(w)
+    n = np.cross(d, w)
+    O = np.array(_CO)
+    r = O - d * 1.5
+    V = []
+    for sn in (-1, 1):
+        for sw in (-1, 1):
+            V.append((r + sw * 0.5 * W * w + sn * 0.5 * TH * n).tolist())
+        V.append((O + d * L + sn * 0.05 * n).tolist())
+    # 0,1,2 = -n side (root a, root b, tip); 3,4,5 = +n side
+    F = [[0, 2, 1], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]]
+    return _o(V, F, [NAVY] * len(F))
+
+
+add("ant_cone", "head", _blade(), both=True)
+# cheek sensors (drawing): two small angular RED blocks low on both sides of the faceplate
+add("cheek", "head", ploft("x", [(6.6, ering(-4.6, FTH(12.8), 1.3, 1.1, 4, 4.0)), (9.0, ering(-4.6, FTH(12.8), 1.3, 1.1, 4, 4.0))], RED), both=True)
 # glossy dark RED leaf fins (fixed RED channel), step A: two pointed leaf plates ON the dome in a V: bases at the back
 # sides, tips converging at the front centre (gap 0.1 R), length 0.95 R, width 0.42 R, 0.8 thick, following the dome
 # surface 0.4 above it (base end sunk 0.6 into the dome)

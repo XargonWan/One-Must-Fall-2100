@@ -638,3 +638,5 @@ Head proportions round 1: tubes R 5.9 (x1.3 of pre-9267c34), length 10, cone 24,
 - Cones leave the tube's back horizontally, about 6 deg down, outward/back; never up.
 - Contact with the shoulder plate: head group raised by 4 px (`HEAD_UP` 1.8 -> 5.8, neck top extended to keep the joint), plate top edge dipped 3 px under the head (|y| < 27), tubes 1 px further out and 2 px higher than 9267c34.
 - Min tube-to-plate distance (px): T-pose 3.15, idle (m11) 2.17; strongly tilted poses (m1, m10, m41, m42, m48) still touch (0.02 px, slight overlap): the authored head bone sinks/tilts into the plate there, more clearance needs a bigger head lift.
+
+- Head round 1: side fins are flat triangular navy blades (24 px, root 7 px, 1 px thick); two small red cheek sensors on the faceplate sides.
