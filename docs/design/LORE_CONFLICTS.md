@@ -41,8 +41,8 @@ decision, NAME = spelling. Original data stays git-ignored; short quotes only.
 | B8 | INFO | Jester is the secret Tournament fighter (3 consecutive Perfects, once per entry) | `CHARACTERS.md`: The Doctor (Chronos) is a secret opponent in one tournament; codex events already use 'flawless' (3 perfect) unlocks | Two secret opponents is fine; do not reuse the same trigger without telling the owner |
 | B9 | INFO | Jester 'inspired by Kefka Palazzo' | Skill/ASSET_LICENSES rule: third-party IP needs redesign/permission (like Cyberpunk cameo portraits) | Inspiration only, no copied name/story; keep note out of in-game text |
 | B10 | INFO | Document embeds openai-hosted images (Old-Games.RU screenshots, ModDB OMF Destiny, World Anvil, GetYourGuide, NASA/Krispmedia) | Licensing gate: only owner art or licensed assets | Ignore every image link; they are not ours to use |
-| B11 | OK | Kreissack 'il maggiore', Jean-Paul/Nicoli roles | Names/roles match prologue (Jean-Paul president 2098, Nicoli coup 2100, Raven released by WAR, Rekku first SyntH, Nara first) | No conflict: confirmed consistent |
-| B12 | SOFT | Act IX: WAR council meeting 'alla presenza di Jean-Paul' | Same document: Jean-Paul expelled from WAR and under investigation; canon: thrown out by Nicoli's coup | Internal inconsistency in the draft: Jean-Paul cannot sit in the WAR council in Career; ask owner (maybe a flashback or 'former board member') |
+| B11 | OK | Kreissack 'il maggiore', Jean-Paul/Nicoli roles | SUPERSEDED 2027-01-01: prologue now says Nicoli president from 2097, no coup, Jean-Paul never president (see REVISION_2027-01-01.md). Other items match ( Raven released by WAR, Rekku first SyntH, Nara first) | No conflict: confirmed consistent |
+| B12 | SOFT | Act IX: WAR council meeting 'alla presenza di Jean-Paul' | Same document: Jean-Paul expelled from WAR and under investigation. SUPERSEDED 2027-01-01: the investigated WAR officer is Milano Steele; Jean-Paul held no WAR office | Internal inconsistency in the draft: Jean-Paul cannot sit in the WAR council in Career; ask owner (maybe a flashback or 'former board member') |
 | B13 | SOFT | New HARs Kraken, Pulse, Scorpion, Korean taekwondo HAR (name pending); Chimera/Hydra secret | None in repo (11 HARs only, Nova normal pilot HAR). Names do not clash with 2097 (manual mentions Mantis and Omega only as Ibrahim designs) | OK; keep Chimera/Hydra out of the codex until revealed |
 
 No other contradictions found: Kreissack dead, Raven released by WAR (controversial), Jean-Paul coup and Nicoli, SyntH distrusted or
@@ -89,3 +89,10 @@ Prologue ch. 2097 matches.
 Plug McEllis: Team Chief of the player's repair crew ('Plug' McEllis, MANUAL.DOC intro), gruff older mechanic who calls the pilot 'kid'; his
 post-fight lines are ENGLISH.DAT 587-605 (mentions his wife and 'if I was younger'). Our canon: Lynn Yarr replaces him in the UI
 (`lynn_lines.json`, same 19 slots); prologue: works with Lynn in 2099. No bio exists in the original.
+
+
+## Decision 2027-01-01: Milano replaces Jean-Paul in the Campaign role (owner brief, Lore Bible v0.7)
+- Supersedes: B11/B12 above and the earlier 'Jean-Paul president 2098 / Nicoli coup 2100' prologue; Jean-Paul as the Campaign informant (N01-N04); his 'former president' Arcade pre-fight lines.
+- New canon: Nicoli president since 2097; Milano Steele (Angston) reformer, marginalised, investigated after Hydra, contacts Raven (under surveillance on Earth) -> Plug McEllis -> Dr. Lynn Yarr. Crystal/Orion/investigation sequence unchanged. Hydra's final battle stays on Earth.
+- Jean-Paul unchanged as a distinct playable pilot; Ganymede lab canon kept.
+- Open: Jean-Paul's future role; Jean-Paul/Hydra/Chimera relation; Milano's exact 2100 post; Raven's status (prologue scene 22 says WAR released him, Campaign says he is under surveillance and cannot leave Earth); no WRDE NEWS texts exist in the repo; prologue scene 21 image (prologue_23) still shows Rekku.
