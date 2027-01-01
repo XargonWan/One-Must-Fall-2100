@@ -2,7 +2,7 @@
   "title": "Campaign",
   "portraits": {
     "Raven": "raven",
-    "Jean-Paul": "jean_paul",
+    "Milano": "milano",
     "Crystal": "crystal",
     "Lynn": "lynn_neutral",
     "Plug": "plug_mcellis"
@@ -12,7 +12,7 @@
       "scene": 1,
       "chapter": "N01",
       "title": "A Discreet Contact",
-      "text": "The destruction of Hydra left more questions than answers. While WAR faced growing public scrutiny, Jean-Paul found himself under investigation, unable to act through the corporation.",
+      "text": "The destruction of Hydra left more questions than answers. While WAR faced growing public scrutiny, Milano Steele, the son of founder Herbert Angston, found himself under investigation by the corporation he had spent years trying to reform, unable to act from inside it.",
       "image": "res://assets/ui/story/N01.webp"
     },
     {
@@ -25,20 +25,20 @@
       "scene": 1,
       "chapter": "N01",
       "title": "A Discreet Contact",
-      "text": "Someone who knew more than most about WAR's darkest secrets."
+      "text": "Someone who knew more than most about WAR's darkest secrets, and who had recruited him into its security division back in 2090."
     },
     {
       "scene": 1,
       "chapter": "N01",
       "title": "A Discreet Contact",
-      "text": "\"Raven... I never thought I'd be the one asking you for a favor.\"",
-      "speaker": "Jean-Paul"
+      "text": "\"Raven... it's Milano. I never thought I'd be the one calling you for help.\"",
+      "speaker": "Milano"
     },
     {
       "scene": 2,
       "chapter": "N02",
       "title": "An Old Friend",
-      "text": "Jean-Paul contacted me. He believes WAR is hiding something about the Hydra incident.",
+      "text": "Milano contacted me. WAR has him under investigation now, and he believes it's hiding something about the Hydra incident.",
       "image": "res://assets/ui/story/N02.webp",
       "speaker": "Raven"
     },
@@ -46,14 +46,14 @@
       "scene": 2,
       "chapter": "N02",
       "title": "An Old Friend",
-      "text": "Knowing WAR, I wouldn't be surprised. What does he want you to do?",
+      "text": "Knowing WAR, I wouldn't be surprised. Milano Steele, the kid you brought into security? What does he want you to do?",
       "speaker": "Plug"
     },
     {
       "scene": 2,
       "chapter": "N02",
       "title": "An Old Friend",
-      "text": "Investigate. But I'm still under surveillance, and I'm not allowed to leave Earth. I need someone I can trust.",
+      "text": "Investigate. He can't move inside WAR anymore, and I'm still under surveillance, not allowed to leave Earth. I need someone I can trust. Milano is stubborn, but he still wants to save WAR, not burn it down.",
       "speaker": "Raven"
     },
     {
@@ -122,13 +122,13 @@
       "scene": 3,
       "chapter": "N03",
       "title": "The Investigation",
-      "text": "The Hydra incident and the information provided by Jean-Paul may finally offer an opportunity to uncover the truth."
+      "text": "The Hydra incident and the information provided by Milano may finally offer an opportunity to uncover the truth."
     },
     {
       "scene": 3,
       "chapter": "N03",
       "title": "The Investigation",
-      "text": "With Jean-Paul under investigation and Raven under constant surveillance, they need an independent pilot to carry out their investigation without attracting WAR's attention."
+      "text": "With Milano under investigation and Raven under constant surveillance, they need an independent pilot to carry out their investigation without attracting WAR's attention."
     },
     {
       "scene": 3,
@@ -148,7 +148,7 @@
       "scene": 4,
       "chapter": "N04",
       "title": "The Pilot",
-      "text": "The destruction of Hydra has raised more questions than answers. Jean-Paul suspects WAR is hiding something, but neither he nor Raven is in a position to investigate directly.",
+      "text": "The destruction of Hydra has raised more questions than answers. Milano suspects WAR is hiding something, but neither he nor Raven is in a position to investigate directly.",
       "speaker": "Lynn"
     },
     {

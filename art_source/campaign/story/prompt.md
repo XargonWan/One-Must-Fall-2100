@@ -9,25 +9,25 @@ Riorganizza queste funzioni in modo che siano dei json in modo che siano facili 
 ### **N01 · A Discreet Contact**
 
 Narrator:
-The destruction of Hydra left more questions than answers. While WAR faced growing public scrutiny, Jean-Paul found himself under investigation, unable to act through the corporation.
+The destruction of Hydra left more questions than answers. While WAR faced growing public scrutiny, Milano Steele, the son of founder Herbert Angston, found himself under investigation by the corporation he had spent years trying to reform, unable to act from inside it.
 
 Convinced that the truth had yet to emerge, he decided to contact someone outside the corporate hierarchy.
 
-Someone who knew more than most about WAR's darkest secrets.
+Someone who knew more than most about WAR's darkest secrets, and who had recruited him into its security division back in 2090.
 
-Jean-Paul:
-"Raven... I never thought I'd be the one asking you for a favor."
+Milano:
+"Raven... it's Milano. I never thought I'd be the one calling you for help."
 
 ### **N02 · An Old Friend**
 
 **Raven:**\
-Jean-Paul contacted me. He believes WAR is hiding something about the Hydra incident.
+Milano contacted me. WAR has him under investigation now, and he believes it's hiding something about the Hydra incident.
 
 **Plug:**\
-Knowing WAR, I wouldn't be surprised. What does he want you to do?
+Knowing WAR, I wouldn't be surprised. Milano Steele, the kid you brought into security? What does he want you to do?
 
 **Raven:**\
-Investigate. But I'm still under surveillance, and I'm not allowed to leave Earth. I need someone I can trust.
+Investigate. He can't move inside WAR anymore, and I'm still under surveillance, not allowed to leave Earth. I need someone I can trust. Milano is stubborn, but he still wants to save WAR, not burn it down.
 
 **Plug:**\
 Raven, I'm retired. My days of running around hangars and getting involved in corporate affairs are over.
@@ -56,9 +56,9 @@ Following Plug's recommendation, Lynn meets with Crystal and Christian to discus
 
 For years, the siblings have suspected WAR's involvement in the shuttle explosion that killed their parents. However, they have never obtained enough evidence to prove it.
 
-The Hydra incident and the information provided by Jean-Paul may finally offer an opportunity to uncover the truth.
+The Hydra incident and the information provided by Milano may finally offer an opportunity to uncover the truth.
 
-With Jean-Paul under investigation and Raven under constant surveillance, they need an independent pilot to carry out their investigation without attracting WAR's attention.
+With Milano under investigation and Raven under constant surveillance, they need an independent pilot to carry out their investigation without attracting WAR's attention.
 
 Lynn agrees to coordinate the operation.
 
@@ -67,7 +67,7 @@ N04 - The Pilot
 
 **Lynn:** We've worked together throughout the tournament, and I've seen what you're capable of. You didn't become World Champion by chance.
 
-The destruction of Hydra has raised more questions than answers. Jean-Paul suspects WAR is hiding something, but neither he nor Raven is in a position to investigate directly.
+The destruction of Hydra has raised more questions than answers. Milano suspects WAR is hiding something, but neither he nor Raven is in a position to investigate directly.
 
 Crystal and Christian have agreed to support our investigation. They're still searching for the truth behind their parents' deaths.
 
@@ -104,3 +104,10 @@ Lynn:
 
 Crystal:
 "Let's find out what WAR has been hiding."
+
+
+---
+Revision 2027-01-01 (text only): Milano Steele (Angston) replaces Jean-Paul in N01-N04 (see docs/story/REVISION_2027-01-01.md).
+Illustration notes for the maintainer: N01 should show Milano Steele (former kickboxer and WAR security officer, disciplined, in a plain
+jacket, calling Raven from a dim private room; use his pilot portrait assets/pilots/portraits/milano_big.png as reference). N02 is already updated.
+Prologue scene 14 (art_source/story/16.png) shows Nicoli becoming president of WAR (already updated).

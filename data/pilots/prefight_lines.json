@@ -42,11 +42,13 @@
     "milano": {
       "taunts": [
         "The ring is my home. You're just visiting.",
-        "Let me show you real technique."
+        "Let me show you real technique.",
+        "WAR was built on better ideals than this. I'll remind it."
       ],
       "replies": [
         "You fight with your mouth. I fight with my hands.",
-        "Feet planted. Let's go."
+        "Feet planted. Let's go.",
+        "Discipline first. Everything else follows."
       ]
     },
     "christian": {
@@ -71,12 +73,12 @@
     },
     "jean_paul": {
       "taunts": [
-        "I ran WAR once. I can still run this ring.",
-        "Presidents come and go. Pilots remain."
+        "I have already calculated your next three moves.",
+        "Ambition is only patience with a plan."
       ],
       "replies": [
-        "You're looking at a man with nothing left to lose.",
-        "Office politics never hit this hard."
+        "Emotion is a poor strategy. Proceed.",
+        "Interesting. Let's see what the numbers say."
       ]
     },
     "ibrahim": {
@@ -350,22 +352,22 @@
       ]
     },
     {
-      "a": "jean_paul",
+      "a": "milano",
       "b": "nicoli",
       "lines": [
         [
-          "You stole my presidency behind closed doors.",
-          "I took it in the open. You just weren't looking."
+          "Every reform I put on your desk ended up in a drawer.",
+          "You brought a proposal. I brought a majority, Steele."
         ]
       ]
     },
     {
       "a": "nicoli",
-      "b": "jean_paul",
+      "b": "milano",
       "lines": [
         [
-          "Retirement doesn't suit you, Jean-Paul.",
-          "Neither does my chair suit you."
+          "Herbert Angston's son, still waiting for a seat at my table?",
+          "Still waiting for you to remember what the table was built for."
         ]
       ]
     },
@@ -478,22 +480,22 @@
       ]
     },
     {
-      "a": "jean_paul",
+      "a": "milano",
       "b": "raven",
       "lines": [
         [
-          "They released you over my objection, Raven.",
-          "Your objections stopped mattering in January."
+          "Nobody briefed me on your release, Raven.",
+          "Nobody briefs either of us anymore, Milano. Guard up."
         ]
       ]
     },
     {
       "a": "*",
-      "b": "jean_paul",
+      "b": "milano",
       "lines": [
         [
-          "How's it feel, former president?",
-          "Lighter. I can finally fight back."
+          "They sidelined you, Steele. Why stay in WAR?",
+          "WAR isn't the problem. The people running it are."
         ]
       ]
     },
@@ -548,22 +550,22 @@
       ]
     },
     {
-      "a": "jean_paul",
+      "a": "milano",
       "b": "*",
       "lines": [
         [
-          "They took WAR from me. They won't take this ring.",
-          "A president without a company. How sad."
+          "WAR deserves better than this. So does this ring.",
+          "A reformer without a voice. How sad."
         ]
       ]
     },
     {
       "a": "raven",
-      "b": "jean_paul",
+      "b": "milano",
       "lines": [
         [
-          "Jean-Paul. They threw you out the week I walked out.",
-          "Enjoy the irony while you still have a HAR."
+          "Milano. I told you in 2090 the boardroom bites harder than the ring.",
+          "And you told me to keep my guard up. It never dropped."
         ]
       ]
     },
